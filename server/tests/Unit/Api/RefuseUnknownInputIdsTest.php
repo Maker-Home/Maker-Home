@@ -30,11 +30,11 @@ final class RefuseUnknownInputIdsTest extends TestCase
 {
     public function test_a_success_with_an_id_of_none_is_answered_the_held_refusal(): void
     {
-        $answer = $this->handle(static fn (): SymfonyResponse => new Response('', 201));
+        $response = $this->handle(static fn (): SymfonyResponse => new Response('', 201));
 
-        $this->assertSame(422, $answer->getStatusCode());
-        $this->assertSame('unknownReference', json_decode((string) $answer->getContent(), true)['error']['code']);
-        $this->assertArrayHasKey('itemId', json_decode((string) $answer->getContent(), true)['error']['fields']);
+        $this->assertSame(422, $response->getStatusCode());
+        $this->assertSame('unknownReference', json_decode((string) $response->getContent(), true)['error']['code']);
+        $this->assertArrayHasKey('itemId', json_decode((string) $response->getContent(), true)['error']['fields']);
     }
 
     public function test_the_operations_own_refusal_stands(): void

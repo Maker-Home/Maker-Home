@@ -31,12 +31,12 @@ final readonly class DocumentFixture
     public const string PNG = "\x89PNG\r\n\x1A\n\0\0\0\rIHDR";
 
     /**
-     * @param  DocumentRepository  $book  The documents.
+     * @param  DocumentRepository  $repository  The documents.
      * @param  DocumentFiles  $files  Their files.
      * @param  RandomSource  $random  The tail of every title.
      */
     public function __construct(
-        private DocumentRepository $book,
+        private DocumentRepository $repository,
         private DocumentFiles $files,
         private RandomSource $random,
     ) {}
@@ -52,7 +52,7 @@ final readonly class DocumentFixture
      */
     public function document(?PeopleSetChoice $audience = null, string $body = "# Sample\n\nA sample page.", ?Person $by = null): Document
     {
-        $document = $this->book->create(new DocumentWriting('Sample page '.bin2hex($this->random->bytes(4)), $body), $audience, true, ActedBy::personOrSystem($by));
+        $document = $this->repository->create(new DocumentWriting('Sample page '.bin2hex($this->random->bytes(4)), $body), $audience, true, ActedBy::personOrSystem($by));
         if ($document instanceof Refusal) {
             throw new \LogicException("The sample page was refused: {$document->devMessage}");
         }
@@ -71,7 +71,7 @@ final readonly class DocumentFixture
      */
     public function agreement(bool $holdsMemberships = false, ?int $signatureLifetimeDays = null): Document
     {
-        $signed = $this->book->setSigning($this->document(), $holdsMemberships, $signatureLifetimeDays, null);
+        $signed = $this->repository->setSigning($this->document(), $holdsMemberships, $signatureLifetimeDays, null);
         if ($signed instanceof Refusal) {
             throw new \LogicException("Signing the sample page was refused: {$signed->devMessage}");
         }

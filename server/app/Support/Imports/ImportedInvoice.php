@@ -24,7 +24,7 @@ use App\Support\Memberships\Money;
 final readonly class ImportedInvoice
 {
     /**
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      * @param  string  $personReference  The source's id for the person who pays it.
      * @param  LedgerInvoiceType  $type  Where it came from.
      * @param  ?string  $raisedOn  The day it was raised, `Y-m-d`; null when the source gives none.
@@ -36,7 +36,7 @@ final readonly class ImportedInvoice
      * @param  ?int  $totalAtSource  What the source says it comes to, in minor units; null when it does not say.
      */
     public function __construct(
-        public string $outsideId,
+        public string $externalId,
         public string $personReference,
         public LedgerInvoiceType $type,
         public ?string $raisedOn,

@@ -27,13 +27,13 @@ final readonly class ListMessages
 {
     /**
      * @param  MessageQuery  $query  The messages.
-     * @param  MessageResources  $answers  Their answers.
+     * @param  MessageResources  $resources  Their answers.
      * @param  PersonRepository  $people  The person asked for.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private MessageQuery $query,
-        private MessageResources $answers,
+        private MessageResources $resources,
         private PersonRepository $people,
         private DayRanges $ranges,
     ) {}
@@ -60,6 +60,6 @@ final readonly class ListMessages
             return $messages;
         }
 
-        return $messages->withItems($this->answers->rows($messages->items, Caller::of($request)));
+        return $messages->withItems($this->resources->rows($messages->items, Caller::of($request)));
     }
 }

@@ -42,7 +42,7 @@ final class NothingSecretKeptTest extends TestCase
     private const string PASSWORDS = '/api/v1/frontendSignIns/passwords';
 
     /** The token address. */
-    private const string TOKEN_ADDRESS = 'https://api.mh.test/oauth/token';
+    private const string TOKEN_URL = 'https://api.mh.test/oauth/token';
 
     /** The browser handle the server answers a password with, which a sign-in it made is held by. */
     private const string NEW_HANDLE = 'aNewBrowserHandleOfFortyLettersAndDig456';
@@ -58,7 +58,7 @@ final class NothingSecretKeptTest extends TestCase
 
     public function test_a_refused_sign_in_comes_back_to_the_event_with_the_servers_words_above_an_empty_form_and_keeps_nothing_typed(): void
     {
-        $this->api->answer('POST', self::PASSWORDS, 422, A::refusal('signInRefused', 'That address and password do not go together.'));
+        $this->api->respond('POST', self::PASSWORDS, 422, A::refusal('signInRefused', 'That address and password do not go together.'));
 
         $refused = $this->withCookie(BrowserHandle::COOKIE, 'aBrowserHandleOfFortyLettersAndDigits123')
             ->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => $this->path()]);
@@ -77,9 +77,9 @@ final class NothingSecretKeptTest extends TestCase
 
     public function test_a_sign_in_that_succeeds_comes_back_to_the_event_and_keeps_nothing_typed(): void
     {
-        Http::fake([self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
-        $this->api->answerWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
+        Http::fake([self::TOKEN_URL => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
+        $this->api->respondWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
         $signedIn = $this->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => $this->path()]);
 

@@ -14,7 +14,7 @@ namespace App\Support;
 final readonly class FeedbackWidget
 {
     /** The address the two files are served under. */
-    public const string ADDRESS = '/feedbackWidget/';
+    public const string URL = '/feedbackWidget/';
 
     /** The two files served, and nothing else of the package. */
     public const array FILES = ['feedback.js', 'feedbackPanel.js'];
@@ -40,13 +40,13 @@ final readonly class FeedbackWidget
     /**
      * The address of the stub, with its version; null where the package is not installed.
      */
-    public function stubAddress(): ?string
+    public function stubUrl(): ?string
     {
         $path = $this->path(self::FILES[0]);
         if ($path === null || ! is_file($path)) {
             return null;
         }
 
-        return self::ADDRESS.self::FILES[0].'?v='.(int) filemtime($path);
+        return self::URL.self::FILES[0].'?v='.(int) filemtime($path);
     }
 }

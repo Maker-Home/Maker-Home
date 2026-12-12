@@ -59,7 +59,7 @@ final readonly class SignedNoticeProof
     public const string ALGORITHM = 'SHA256withRSA';
 
     /** What a certificate's address looks like, with its host and its id. */
-    private const string CERTIFICATE_ADDRESS = '#^https://([a-z0-9.-]{1,100})/v1/notifications/certs/(CERT-[A-Za-z0-9-]{1,100})$#';
+    private const string CERTIFICATE_URL = '#^https://([a-z0-9.-]{1,100})/v1/notifications/certs/(CERT-[A-Za-z0-9-]{1,100})$#';
 
     /** How long a certificate fetched is kept, in seconds, from its fetch or from the last call it verified: half a day. */
     public const int KEPT_SECONDS = 43_200;
@@ -117,8 +117,8 @@ final readonly class SignedNoticeProof
         $id = $call->header('PAYPAL-TRANSMISSION-ID');
         $time = $call->header('PAYPAL-TRANSMISSION-TIME');
         $signature = $call->header('PAYPAL-TRANSMISSION-SIG');
-        $address = $call->header('PAYPAL-CERT-URL');
-        if ($id === null || $time === null || $signature === null || $address === null || $call->header('PAYPAL-AUTH-ALGO') !== self::ALGORITHM) {
+        $url = $call->header('PAYPAL-CERT-URL');
+        if ($id === null || $time === null || $signature === null || $url === null || $call->header('PAYPAL-AUTH-ALGO') !== self::ALGORITHM) {
             return WebhookVerification::refused('The call does not carry PayPal\'s signature with its transmission and certificate.');
         }
         if (preg_match('/^[A-Za-z0-9-]{1,100}$/', $id) !== 1) {
@@ -132,7 +132,7 @@ final readonly class SignedNoticeProof
         if ($decoded === false || $decoded === '') {
             return WebhookVerification::refused('The call\'s signature is not base64.');
         }
-        if (preg_match(self::CERTIFICATE_ADDRESS, $address, $parts) !== 1) {
+        if (preg_match(self::CERTIFICATE_URL, $url, $parts) !== 1) {
             return WebhookVerification::refused('The call names a certificate that is not one of PayPal\'s.');
         }
         if ($parts[1] !== $settings->certificateHost()) {

@@ -60,7 +60,7 @@ final class TaskListsWaitingReportTest extends ReportsTestCase
     private function waitingIn(string $taskList, array $headers): int
     {
         $response = $this->callOperation('POST', '/api/v1/reports/taskListsWaiting/runs', [], $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
         foreach ((array) $response->json('result.rows') as $row) {
             $cells = array_column((array) $row['cells'], 'value', 'column');

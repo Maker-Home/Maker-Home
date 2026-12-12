@@ -55,12 +55,12 @@ final class MinorSignsBothTest extends AgreementsTestCase
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $this->sign($agreement, $minor, $guardian);
-        $this->book->publish($agreement, 'The second text.');
+        $this->repository->publish($agreement, 'The second text.');
         $this->sign($agreement, $minor);
         $this->assertSame([true, []], $this->partsOf($minor, $agreement), 'The guardian\'s of version 1 and their own of version 2.');
 
         $day = MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), 2);
-        $this->book->publish($agreement, 'The third text.', $day);
+        $this->repository->publish($agreement, 'The third text.', $day);
         $this->assertSame([true, []], $this->partsOf($minor, $agreement), 'Before the day.');
         $this->assertSame($day, $this->signatures->statesOf($minor, [$agreement], $this->now())[0]->signAgainBy);
         $this->assertSame($day, $this->signatures->askedToSignAgain([$minor], $agreement, $this->now())[$minor->id]['signAgainBy'] ?? null, 'A current minor is asked to sign again too.');
@@ -124,7 +124,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         $this->assertSame(2, $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->count());
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('person_id', $adult->id)->count());
 
-        $this->book->publish($agreement, 'The second text.');
+        $this->repository->publish($agreement, 'The second text.');
         $this->callOperation('POST', $this->signPath($adult), [...$body, 'versionNumber' => 2], $asAdult)->assertStatus(201);
         $this->callOperation('POST', $this->signPath($minor), [...$body, 'versionNumber' => 2], $asMinor)->assertStatus(201);
     }

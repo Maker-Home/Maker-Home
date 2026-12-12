@@ -404,13 +404,13 @@ final class MembershipActivityTest extends MembershipsTestCase
      *
      * @template TAnswer of object
      *
-     * @param  TAnswer|Refusal  $answer  The answer.
+     * @param  TAnswer|Refusal  $result  The answer.
      * @return TAnswer
      */
-    private function accepted(object $answer): object
+    private function accepted(object $result): object
     {
-        $this->assertNotInstanceOf(Refusal::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $this->assertNotInstanceOf(Refusal::class, $result, $result instanceof Refusal ? $result->devMessage : '');
 
-        return $answer;
+        return $result;
     }
 }

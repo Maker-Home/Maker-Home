@@ -25,12 +25,12 @@ final readonly class ListPersonCreditPayoutOrders
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  PayoutOrders  $orders  Each order as read, with where it stands.
-     * @param  PayerVisibility  $sight  Whether the caller may be given the person's money.
+     * @param  PayerVisibility  $visibility  Whether the caller may be given the person's money.
      */
     public function __construct(
         private LedgerReader $reader,
         private PayoutOrders $orders,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
     ) {}
 
     /**
@@ -46,7 +46,7 @@ final readonly class ListPersonCreditPayoutOrders
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $shown = $this->sight->forPayersList($request, $personId);
+        $shown = $this->visibility->forPayersList($request, $personId);
         if ($shown !== true) {
             return $shown;
         }

@@ -28,11 +28,11 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
         $this->givePassword($person);
         $before = $this->newHandle();
 
-        $answer = $this->signIn($this->addressOf($person), handle: $before);
+        $response = $this->signIn($this->addressOf($person), handle: $before);
 
-        $answer->assertStatus(200)->assertExactJson(['state' => 'signedIn']);
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
-        $handle = $this->handleOf($answer);
+        $response->assertStatus(200)->assertExactJson(['state' => 'signedIn']);
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $handle = $this->handleOf($response);
         $this->assertNotSame($before, $handle, 'A sign-in gives the browser a new handle.');
         $sessions = $this->openSessionsOf($person);
         $this->assertCount(1, $sessions);
@@ -52,9 +52,9 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
     {
         $made = $this->withAuthenticator();
 
-        $answer = $this->signIn($this->addressOf($made['person']));
+        $response = $this->signIn($this->addressOf($made['person']));
 
-        $answer->assertStatus(200)->assertExactJson(['state' => 'secondFactorNeeded']);
+        $response->assertStatus(200)->assertExactJson(['state' => 'secondFactorNeeded']);
         $this->assertSame([], $this->openSessionsOf($made['person']));
     }
 
@@ -91,10 +91,10 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
         $this->givePassword($person);
         $this->hasher->checks = 0;
 
-        $answer = $this->callOperation('POST', self::PASSWORDS, ['address' => $this->addressOf($person), 'password' => self::PASSWORD, 'remember' => true], $this->through());
+        $response = $this->callOperation('POST', self::PASSWORDS, ['address' => $this->addressOf($person), 'password' => self::PASSWORD, 'remember' => true], $this->through());
 
-        $answer->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->assertSame(['remember'], array_keys((array) $answer->json('error.fields')));
+        $response->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertSame(['remember'], array_keys((array) $response->json('error.fields')));
         $this->assertSame(0, $this->hasher->checks, 'No password is checked.');
         $this->assertSame([], $this->openSessionsOf($person));
     }
@@ -108,9 +108,9 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
         $this->hasher->checks = 0;
         $sessions = DB::table('sessions')->count();
 
-        $answer = $this->signIn($this->addressOf($person), more: [KeyOnlyCallerIdentifier::KEY_HEADER => $unmarked->text->text()]);
+        $response = $this->signIn($this->addressOf($person), more: [KeyOnlyCallerIdentifier::KEY_HEADER => $unmarked->text->text()]);
 
-        $answer->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
+        $response->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
         $this->assertSame(0, $this->hasher->checks);
         $this->assertSame($sessions, DB::table('sessions')->count(), 'No browser\'s session is opened.');
         $this->assertSame([], $this->openSessionsOf($person));

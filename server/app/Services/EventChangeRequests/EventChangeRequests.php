@@ -64,7 +64,7 @@ final readonly class EventChangeRequests
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  EventRepository  $book  Checks a move, and makes the move or the cancel once approved.
+     * @param  EventRepository  $repository  Checks a move, and makes the move or the cancel once approved.
      * @param  AreaRepository  $areas  The area a move names.
      * @param  ClassScheduling  $scheduling  The bounds of what an instructor schedules.
      * @param  Teaching  $teaching  Whether the person who asks teaches the class, asked again under its lock.
@@ -77,7 +77,7 @@ final readonly class EventChangeRequests
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventRepository $book,
+        private EventRepository $repository,
         private AreaRepository $areas,
         private ClassScheduling $scheduling,
         private Teaching $teaching,
@@ -140,7 +140,7 @@ final readonly class EventChangeRequests
                 if ($locked->canceled_at !== null) {
                     return EventRepository::canceled();
                 }
-                $meetings = $this->book->meetingsOf([$locked])[$locked->id] ?? [];
+                $meetings = $this->repository->meetingsOf([$locked])[$locked->id] ?? [];
                 $spans = [];
                 $schedule = null;
                 $asked = $ask->meetings ?? [];
@@ -153,7 +153,7 @@ final readonly class EventChangeRequests
                     if ($schedule instanceof Refusal) {
                         return $schedule;
                     }
-                    $would = $this->book->wouldSchedule($locked, $schedule);
+                    $would = $this->repository->wouldSchedule($locked, $schedule);
                     if ($would instanceof Refusal) {
                         return $would;
                     }
@@ -161,16 +161,16 @@ final readonly class EventChangeRequests
                     if (! $changes) {
                         return StandardRefusals::invalidArgument(['meetings' => 'The class meets at these times and in these areas already.'], 'The move asked changes neither the meetings nor their areas.');
                     }
-                    if ($atOnce && $this->touchesStarted($meetings, $this->book->meetingAreasOf([$locked]), $asked, $spans)) {
+                    if ($atOnce && $this->touchesStarted($meetings, $this->repository->meetingAreasOf([$locked]), $asked, $spans)) {
                         $atOnce = false;
                         $waits = $this->refusalOfWaiting($locked, $ask, 'A meeting of this class has started, so an admin decides: say why, for the admin.');
                         if ($waits !== null) {
                             return $waits;
                         }
                     }
-                } elseif ($this->book->isOver($meetings)) {
+                } elseif ($this->repository->isOver($meetings)) {
                     return EventRepository::ended();
-                } elseif ($atOnce && $this->book->hasStarted($meetings)) {
+                } elseif ($atOnce && $this->repository->hasStarted($meetings)) {
                     $atOnce = false;
                     $waits = $this->refusalOfWaiting($locked, $ask, 'A meeting of this class has started, so an admin decides: say why, for the admin.');
                     if ($waits !== null) {
@@ -365,10 +365,10 @@ final readonly class EventChangeRequests
     private function make(EventChangeRequest $request, Event $event, ?EventSchedule $schedule, ?string $reason, bool $allowDoubleBooking, ?\Closure $readsEveryEvent = null): Event|Refusal
     {
         if ($request->type === EventChangeRequestType::Move) {
-            return $this->book->schedule($event, $schedule ?? throw new \LogicException('A move is made with its times and place.'), $allowDoubleBooking, $readsEveryEvent);
+            return $this->repository->schedule($event, $schedule ?? throw new \LogicException('A move is made with its times and place.'), $allowDoubleBooking, $readsEveryEvent);
         }
 
-        return $this->book->cancel($event, $reason ?? throw new \LogicException('A cancel is made with a reason.'));
+        return $this->repository->cancel($event, $reason ?? throw new \LogicException('A cancel is made with a reason.'));
     }
 
     /**
@@ -441,7 +441,7 @@ final readonly class EventChangeRequests
     private function outOfBounds(Event $event, array $meetings): ?Refusal
     {
         $starts = [];
-        foreach ($this->book->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
+        foreach ($this->repository->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
             $starts[$meeting->public_id] = $meeting->starts_at;
         }
         $kept = [];

@@ -30,13 +30,13 @@ final class ClosureRacesTest extends ClosuresTestCase
         $gate = 'test.gate:closure-'.bin2hex(random_bytes(4));
         $this->declaredElsewhere([$event->public_id]);
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentClosureDeclaration::command([$event->public_id], $first->public_id, $gate),
             ConcurrentClosureDeclaration::command([$event->public_id], $second->public_id, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['declared', 'unknownReference'], $answers);
+        sort($responses);
+        $this->assertSame(['declared', 'unknownReference'], $responses);
         $this->assertNotNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
         $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count(), 'The event is canceled once.');
         $this->assertSame(1, DB::table('announcements')->where('title', ConcurrentClosureDeclaration::title([$event->public_id]))->count(), 'One announcement is posted.');
@@ -68,7 +68,7 @@ final class ClosureRacesTest extends ClosuresTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -76,9 +76,9 @@ final class ClosureRacesTest extends ClosuresTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

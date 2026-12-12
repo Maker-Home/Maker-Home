@@ -49,13 +49,13 @@ final class PurchaseCodeClaimEndsTest extends PurchasesTestCase
 
     public function test_a_checkout_that_runs_out_at_the_payment_company_frees_the_use_before_its_purchase_ends(): void
     {
-        $this->company->checkoutsExpireAt = CarbonImmutable::now()->addMinute();
+        $this->provider->checkoutsExpireAt = CarbonImmutable::now()->addMinute();
         $first = $this->withCode();
         $this->startCheckout($first, ['expectedTotal' => $this->total(750)])->assertStatus(201);
         $this->assertHeld();
 
         $this->travel(61)->seconds();
-        $this->company->checkoutsExpireAt = null;
+        $this->provider->checkoutsExpireAt = null;
 
         $this->assertFreeForAnother();
     }

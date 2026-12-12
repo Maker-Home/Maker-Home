@@ -25,14 +25,14 @@ final class PagesLayerTest extends SignInPagesTestCase
     {
         foreach ([['GET', '/signIn/nowhere'], ['POST', '/signIn/nowhere/at/all'], ['GET', '/signIn/password'], ['PUT', '/signIn/security'], ['POST', '/signIn'], ['DELETE', '/signIn']] as [$method, $path]) {
             $this->cookie = null;
-            $answer = $this->browse($method, $path);
+            $response = $this->browse($method, $path);
 
-            $answer->assertStatus(404);
-            $this->assertStringStartsWith(PageHeaders::POLICY, (string) $answer->headers->get(PageHeaders::POLICY_HEADER), "{$method} {$path} carries the policy.");
-            $this->assertSame(PageHeaders::TRANSPORT_SECURITY, $answer->headers->get('Strict-Transport-Security'));
-            $this->assertSame('DENY', $answer->headers->get('X-Frame-Options'));
-            $this->assertSame('no-referrer', $answer->headers->get('Referrer-Policy'));
-            $answer->assertSee('There is no page at this address.');
+            $response->assertStatus(404);
+            $this->assertStringStartsWith(PageHeaders::POLICY, (string) $response->headers->get(PageHeaders::POLICY_HEADER), "{$method} {$path} carries the policy.");
+            $this->assertSame(PageHeaders::TRANSPORT_SECURITY, $response->headers->get('Strict-Transport-Security'));
+            $this->assertSame('DENY', $response->headers->get('X-Frame-Options'));
+            $this->assertSame('no-referrer', $response->headers->get('Referrer-Policy'));
+            $response->assertSee('There is no page at this address.');
         }
         $this->assertSame(PageHeaders::TRANSPORT_SECURITY, $this->browse('GET', '/signIn')->headers->get('Strict-Transport-Security'));
     }
@@ -85,17 +85,17 @@ final class PagesLayerTest extends SignInPagesTestCase
     {
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 2);
         $new = 'counted-'.Str::lower(Str::random(10)).'@example.org';
-        $answers = [];
+        $responses = [];
         foreach (['2001:db8:22::1', '2001:db8:22::2', '2001:db8:22::3'] as $source) {
             $this->browserAddress = $source;
             $this->cookie = null;
             $person = $this->people->withSignIn();
             $this->givePassword($person);
             $this->signInWithPassword($this->addressOf($person));
-            $answers[] = $this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $new])->getStatusCode();
+            $responses[] = $this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $new])->getStatusCode();
         }
 
-        $this->assertSame([303, 303, 429], $answers);
+        $this->assertSame([303, 303, 429], $responses);
         $this->workQueue();
         $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $new));
     }
@@ -117,12 +117,12 @@ final class PagesLayerTest extends SignInPagesTestCase
 
         $this->browserAddress = '2001:db8:23::9';
         $this->cookie = $own;
-        $answers = [];
+        $responses = [];
         foreach (range(1, 3) as $asked) {
-            $answers[] = $this->browse('POST', '/signIn/security/link', ['change' => 'password'])->getStatusCode();
+            $responses[] = $this->browse('POST', '/signIn/security/link', ['change' => 'password'])->getStatusCode();
         }
 
-        $this->assertSame([303, 303, 429], $answers, 'The person\'s own browser is counted on its own.');
+        $this->assertSame([303, 303, 429], $responses, 'The person\'s own browser is counted on its own.');
         $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person)));
     }
 

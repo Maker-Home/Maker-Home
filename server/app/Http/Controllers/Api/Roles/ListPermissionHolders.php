@@ -25,13 +25,13 @@ use App\Support\Refusal;
 final readonly class ListPermissionHolders
 {
     /**
-     * @param  RoleGrantReader  $holdings  Who holds what.
+     * @param  RoleGrantReader  $grants  Who holds what.
      * @param  SectionPager  $pager  Pages the list.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  CertificationSourceResources  $certifications  The certifications that give it, for the page.
      */
     public function __construct(
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private SectionPager $pager,
         private PersonMentions $mentions,
         private CertificationSourceResources $certifications,
@@ -47,15 +47,15 @@ final readonly class ListPermissionHolders
     public function __invoke(Permission $permissionKey, PagedListRequest $request): PermissionHolderList|Refusal
     {
         $shown = $this->mentions->givenTo(Caller::of($request));
-        $holders = array_values(array_filter($this->holdings->holders($permissionKey), static fn (PermissionHolderGrants $holding): bool => $shown($holding->person)));
+        $holders = array_values(array_filter($this->grants->listHolders($permissionKey), static fn (PermissionHolderGrants $holderGrants): bool => $shown($holderGrants->person)));
         $page = $this->pager->page([$holders], $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }
         /** @var list<PermissionHolderGrants> $items */
         $items = $page->items;
-        $certifications = $this->certifications->of(array_map(static fn (PermissionHolderGrants $holding): array => $holding->certifications, $items), Caller::of($request));
+        $certifications = $this->certifications->of(array_map(static fn (PermissionHolderGrants $holderGrants): array => $holderGrants->certifications, $items), Caller::of($request));
 
-        return new PermissionHolderList(array_map(static fn (PermissionHolderGrants $holding, int $row): PermissionHolder => PermissionHolder::of($holding, $certifications[$row] ?? []), $items, array_keys($items)), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PermissionHolderList(array_map(static fn (PermissionHolderGrants $holderGrants, int $row): PermissionHolder => PermissionHolder::of($holderGrants, $certifications[$row] ?? []), $items, array_keys($items)), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

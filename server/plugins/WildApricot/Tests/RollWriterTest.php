@@ -77,7 +77,7 @@ final class RollWriterTest extends TestCase
         $writes = $this->account->writes();
         $this->assertCount(1, $writes);
         $this->assertSame('PUT', $writes[0]->method());
-        $this->assertSame(AccountApi::API_ADDRESS.'/accounts/'.RecordedAccount::ACCOUNT_ID.'/contacts/'.self::SWITCHED_OFF, $writes[0]->url());
+        $this->assertSame(AccountApi::API_URL.'/accounts/'.RecordedAccount::ACCOUNT_ID.'/contacts/'.self::SWITCHED_OFF, $writes[0]->url());
         $this->assertSame(['Id' => self::SWITCHED_OFF, 'MembershipEnabled' => true, 'Status' => 'Active', 'RecreateInvoice' => false, 'FieldValues' => [['FieldName' => 'Renewal due', 'Value' => $day]]], $writes[0]->data());
         $this->assertKeysKeptApart();
     }
@@ -185,10 +185,10 @@ final class RollWriterTest extends TestCase
                 ->writeMembership(RollWrite::inForce((string) self::SWITCHED_OFF, null, $day))];
         }
 
-        foreach ($refused as [$why, $answer]) {
-            $this->assertInstanceOf(Refusal::class, $answer, "Refused where the renewal type is {$why}.");
-            $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
-            $this->assertStringContainsString($why, $answer->message, 'The refusal says why.');
+        foreach ($refused as [$why, $result]) {
+            $this->assertInstanceOf(Refusal::class, $result, "Refused where the renewal type is {$why}.");
+            $this->assertSame(RefusalCode::InvalidArgument, $result->code);
+            $this->assertStringContainsString($why, $result->message, 'The refusal says why.');
         }
         $this->assertSame([], $this->account->writes(), 'Nothing is written for any of them.');
 
@@ -296,12 +296,12 @@ final class RollWriterTest extends TestCase
     public function test_its_page_says_whether_the_key_to_write_is_saved_and_its_last_write(): void
     {
         $source = $this->writer();
-        $this->assertSame(['Saved. It is used only to write the member roll, on a production site.', 'None yet'], [$this->factOf($source, 'Key to write the member roll'), $this->factOf($source, 'Last write to the member roll')]);
+        $this->assertSame(['Saved. It is used only to write the member roll, on a production site.', 'None yet'], [$this->getDetail($source, 'Key to write the member roll'), $this->getDetail($source, 'Last write to the member roll')]);
 
         $source->writeMembership(RollWrite::notInForce((string) self::MEMBER, null));
 
-        $this->assertSame('Not in force, contact '.self::MEMBER.' written', $this->factOf($source, 'Last write to the member roll'));
-        $this->assertSame('Not saved, so the member roll is not written', $this->factOf($this->writerWith(['apiKey' => RecordedAccount::KEY]), 'Key to write the member roll'));
+        $this->assertSame('Not in force, contact '.self::MEMBER.' written', $this->getDetail($source, 'Last write to the member roll'));
+        $this->assertSame('Not saved, so the member roll is not written', $this->getDetail($this->writerWith(['apiKey' => RecordedAccount::KEY]), 'Key to write the member roll'));
         $this->assertIsString($this->store->get(RollWriter::LAST_WRITE));
     }
 
@@ -312,7 +312,7 @@ final class RollWriterTest extends TestCase
     private function assertKeysKeptApart(): void
     {
         foreach ($this->account->requests() as $request) {
-            if ($request->url() === AccountApi::TOKEN_ADDRESS) {
+            if ($request->url() === AccountApi::TOKEN_URL) {
                 continue;
             }
             $token = $request->header('Authorization')[0] ?? '';
@@ -331,7 +331,7 @@ final class RollWriterTest extends TestCase
      * @param  WildApricotImportSource  $source  The source.
      * @param  string  $label  The line's label.
      */
-    private function factOf(WildApricotImportSource $source, string $label): string
+    private function getDetail(WildApricotImportSource $source, string $label): string
     {
         $found = array_values(array_filter($source->details(), static fn (PluginFact $fact): bool => $fact->label === $label));
         $this->assertCount(1, $found);

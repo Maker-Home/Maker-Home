@@ -263,7 +263,7 @@ final readonly class RouteWalk
             if ($closed || isset($open[$declared->operationId])) {
                 continue;
             }
-            $secret = self::answersSecret($declared->controller);
+            $secret = self::respondsWithSecret($declared->controller);
             if ($secret !== null) {
                 $findings[] = "{$declared->operationId}: its answer {$secret} carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason";
             }
@@ -321,7 +321,7 @@ final readonly class RouteWalk
             }
             if ($type === 'fact') {
                 $permission = $permissions[$operationId];
-                if ($permission !== null && in_array($permission, GivenPermissions::givenByAnyRole(), true)) {
+                if ($permission !== null && in_array($permission, GivenPermissions::listGrantableToRoles(), true)) {
                     $findings[] = "{$operationId}: its census row is a fact, and a role gives {$permission->value}, so a key may hold it";
                 }
                 if (isset($declaring[$operationId])) {
@@ -452,7 +452,7 @@ final readonly class RouteWalk
      * @param  string  $controller  The operation's controller, which the walk has found is a class.
      * @return ?string The class answered, and the classes it was found through, such as `Outer, through Inner`.
      */
-    private static function answersSecret(string $controller): ?string
+    private static function respondsWithSecret(string $controller): ?string
     {
         if (! method_exists($controller, '__invoke')) {
             return null;
@@ -613,12 +613,12 @@ final readonly class RouteWalk
                     $request = $type->getName();
                 }
             }
-            if ($request === null || ! self::answersList($invoke)) {
+            if ($request === null || ! self::respondsWithList($invoke)) {
                 continue;
             }
             $reflection = new \ReflectionClass($request);
             $rules = $reflection->newInstanceWithoutConstructor()->rules();
-            $setAside = [...ContractFrame::PAGE_PARAMETERS, ListFilterSchemas::SORT, ...(self::answersNeighbors($invoke) ? [ListFilterSchemas::PLACE] : [])];
+            $setAside = [...ContractFrame::PAGE_PARAMETERS, ListFilterSchemas::SORT, ...(self::respondsWithNeighbors($invoke) ? [ListFilterSchemas::PLACE] : [])];
             $fields = array_values(array_filter(array_map('strval', array_keys($rules)),
                 static fn (string $field): bool => ! str_contains($field, '.') && ! in_array($field, $setAside, true)));
             $lists[$declared->operationId] = [
@@ -637,7 +637,7 @@ final readonly class RouteWalk
      *
      * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
      */
-    private static function answersNeighbors(\ReflectionMethod $invoke): bool
+    private static function respondsWithNeighbors(\ReflectionMethod $invoke): bool
     {
         $returned = $invoke->getReturnType();
         $types = $returned instanceof \ReflectionUnionType ? $returned->getTypes() : [$returned];
@@ -656,7 +656,7 @@ final readonly class RouteWalk
      *
      * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
      */
-    private static function answersList(\ReflectionMethod $invoke): bool
+    private static function respondsWithList(\ReflectionMethod $invoke): bool
     {
         $returned = $invoke->getReturnType();
         $types = $returned instanceof \ReflectionUnionType ? $returned->getTypes() : [$returned];
@@ -701,7 +701,7 @@ final readonly class RouteWalk
                 continue;
             }
             $ofRecord = preg_match('/(\{[^}]+\}|\/current)$/', $declared->path) === 1;
-            $ofPart = ! $ofRecord && preg_match('/\{[^}]+\}\/[A-Za-z]+$/', $declared->path) === 1 && ! self::answersList(new \ReflectionMethod($declared->controller, '__invoke'));
+            $ofPart = ! $ofRecord && preg_match('/\{[^}]+\}\/[A-Za-z]+$/', $declared->path) === 1 && ! self::respondsWithList(new \ReflectionMethod($declared->controller, '__invoke'));
             if ($declared->method !== 'GET' || (! $ofRecord && ! $ofPart)) {
                 $findings[] = "{$id}: takes include, and only a GET of one record does";
             }
@@ -801,7 +801,7 @@ final readonly class RouteWalk
      */
     private static function ownAlone(Permission $permission): bool
     {
-        return ! $permission->roleMayHold() && $permission->builtInRelationships() === [Relationship::Own];
+        return ! $permission->isGrantable() && $permission->builtInRelationships() === [Relationship::Own];
     }
 
     /**

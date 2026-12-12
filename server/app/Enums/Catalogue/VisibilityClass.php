@@ -54,7 +54,7 @@ enum VisibilityClass: string
      *
      * @return list<Relationship>
      */
-    public function seenThrough(): array
+    public function listVisibleThrough(): array
     {
         return match ($this) {
             self::Profile => [Relationship::Own, Relationship::Guardian, Relationship::Child],
@@ -76,7 +76,7 @@ enum VisibilityClass: string
      * record for their own work are all seen with the one permission to view people. The account, the
      * roles, the messages, an admin's note, the violations and the money are other records, and keep permissions of their own.
      */
-    public function seenWith(): Permission
+    public function getVisibilityPermission(): Permission
     {
         return match ($this) {
             self::Profile => Permission::MembersPersonView,

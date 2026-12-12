@@ -33,10 +33,10 @@ final class BillingDaysRacesTest extends MembershipsTestCase
         // A household's account holds no person's row, so the account's lock alone keeps the two apart.
         ['membership' => $membership, 'household' => $household] = $this->fixture->family();
 
-        $answers = $this->runTogether($membership->public_id, [$this->fixture->day(-3), $this->fixture->day(-2)]);
+        $responses = $this->runTogether($membership->public_id, [$this->fixture->day(-3), $this->fixture->day(-2)]);
 
-        $this->assertCount(1, array_unique($answers), 'Both are answered the one day that stands.');
-        $this->assertContains($answers[0], [$this->fixture->day(-3), $this->fixture->day(-2)]);
+        $this->assertCount(1, array_unique($responses), 'Both are answered the one day that stands.');
+        $this->assertContains($responses[0], [$this->fixture->day(-3), $this->fixture->day(-2)]);
         $this->assertSame(1, $this->stored(AccountBillingDay::class)->where('household_id', $household->id)->count());
     }
 
@@ -109,7 +109,7 @@ final class BillingDaysRacesTest extends MembershipsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -117,9 +117,9 @@ final class BillingDaysRacesTest extends MembershipsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

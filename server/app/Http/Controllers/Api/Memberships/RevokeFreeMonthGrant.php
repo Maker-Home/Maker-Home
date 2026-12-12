@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Http\Resources\Memberships\FreeMonthGrant as Answer;
+use App\Http\Resources\Memberships\FreeMonthGrant as FreeMonthGrantResource;
 use App\Models\Memberships\FreeMonthGrant;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Memberships\FreeMonthGrantResources;
@@ -25,12 +25,12 @@ final readonly class RevokeFreeMonthGrant
 {
     /**
      * @param  FreeMonthService  $grants  Takes it back.
-     * @param  FreeMonthGrantResources  $answers  The grant as the list gives it.
+     * @param  FreeMonthGrantResources  $resources  The grant as the list gives it.
      * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      */
     public function __construct(
         private FreeMonthService $grants,
-        private FreeMonthGrantResources $answers,
+        private FreeMonthGrantResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -39,11 +39,11 @@ final readonly class RevokeFreeMonthGrant
      *
      * @param  Request  $request  The caller.
      * @param  FreeMonthGrant  $freeMonthGrantId  The grant the path named.
-     * @return Answer|Refusal The grant as it now stands. A refusal with code `freeMonthsUsed` for one with a month
-     *                        used, `unavailable` while a run of the payer's account holds it past the wait, and
-     *                        `noCredential` for a caller who is neither a person on file nor a key.
+     * @return FreeMonthGrantResource|Refusal The grant as it now stands. A refusal with code `freeMonthsUsed` for one with a month
+     *                                        used, `unavailable` while a run of the payer's account holds it past the wait, and
+     *                                        `noCredential` for a caller who is neither a person on file nor a key.
      */
-    public function __invoke(Request $request, FreeMonthGrant $freeMonthGrantId): Answer|Refusal
+    public function __invoke(Request $request, FreeMonthGrant $freeMonthGrantId): FreeMonthGrantResource|Refusal
     {
         $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
@@ -51,6 +51,6 @@ final readonly class RevokeFreeMonthGrant
         }
         $grant = $this->grants->takeBack($freeMonthGrantId, $by);
 
-        return $grant instanceof Refusal ? $grant : $this->answers->one($grant);
+        return $grant instanceof Refusal ? $grant : $this->resources->one($grant);
     }
 }

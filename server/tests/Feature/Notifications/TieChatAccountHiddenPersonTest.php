@@ -23,7 +23,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
         $hiding = new HidingAuthorizer($this->permissions);
         $hiding->hide($person->publicId());
         $this->swap(Authorizer::class, $hiding);
@@ -44,7 +44,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
         $this->tieChat($person, $chat);
         $hiding = new HidingAuthorizer($this->permissions);
         $hiding->hide($person->publicId());

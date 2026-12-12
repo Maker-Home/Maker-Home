@@ -50,7 +50,7 @@ final class OnboardingTest extends PortalTestCase
     public function test_orientation_in_the_homes_utilities_card_opens_the_page_which_is_no_entry_of_the_menu_and_leads_back_home(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
 
         $home = $this->get('/portal')->assertOk();
 
@@ -95,9 +95,9 @@ final class OnboardingTest extends PortalTestCase
     public function test_a_name_is_found_in_two_reads_with_those_who_hold_what_entering_requires_marked_onboarded(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam', 'Samuel Sample')]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('oldMember', 'Sample Done')]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam', 'Samuel Sample')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('oldMember', 'Sample Done')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
 
         $page = $this->get(self::PAGE.'?search=Sam');
         self::assertPortalPage($page);
@@ -115,8 +115,8 @@ final class OnboardingTest extends PortalTestCase
     public function test_where_no_certification_is_required_to_enter_nobody_is_marked_onboarded_and_waiting_says_why_it_is_empty(): void
     {
         $this->signInAsMember(permissions: [...self::ONBOARDS, 'certifications.certification.view']);
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam'), self::row('oldMember', 'Sample Done')]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam'), self::row('oldMember', 'Sample Done')]));
 
         $page = $this->get(self::PAGE.'?search=Sam')->assertOk();
 
@@ -132,7 +132,7 @@ final class OnboardingTest extends PortalTestCase
     public function test_a_name_nobody_has_says_nobody_found(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
 
         $this->get(self::PAGE.'?search=Nobody')->assertOk()->assertSee('No results.')->assertSee('Nobody is waiting.');
     }
@@ -140,7 +140,7 @@ final class OnboardingTest extends PortalTestCase
     public function test_without_the_permission_to_view_holdings_a_name_is_read_once_and_waiting_says_why_it_is_not_drawn(): void
     {
         $this->signInAsMember(permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.identityCheck.create']);
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam')]));
 
         $page = $this->get(self::PAGE.'?search=Sam')->assertOk();
 
@@ -154,8 +154,8 @@ final class OnboardingTest extends PortalTestCase
     public function test_waiting_lists_the_new_members_whose_first_term_waits_then_the_newest_in_good_standing_and_more_adds_the_next_page_under_them(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('pending', 'Pending Newcomer') + ['etag' => '"rb26aeedb85b867ee45be893abb30b837"', 'standing' => 'pending']]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('first', 'First Waiting')], 'cursorTwo'));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('pending', 'Pending Newcomer') + ['etag' => '"rb26aeedb85b867ee45be893abb30b837"', 'standing' => 'pending']]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('first', 'First Waiting')], 'cursorTwo'));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -167,9 +167,9 @@ final class OnboardingTest extends PortalTestCase
         $more = 'http://localhost/portal/onboarding?after%5B0%5D=cursorTwo';
         $page->assertSee('href="'.$more.'" data-mh-target="'.ShowOnboarding::WAITING.'" data-testid="waitingMore">More</a>', false);
 
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('first', 'First Waiting')], 'cursorTwo'));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('second', 'Second Waiting')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('first', 'First Waiting')], 'cursorTwo'));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('second', 'Second Waiting')]));
         $html = (string) $this->get($more, InPlace::read(ShowOnboarding::WAITING))->assertOk()->getContent();
 
         $calls = $this->api->callsTo('GET', self::PEOPLE);
@@ -184,7 +184,7 @@ final class OnboardingTest extends PortalTestCase
     public function test_the_name_sent_in_place_redraws_the_results(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam')]));
 
         $html = (string) $this->get(self::PAGE.'?search=Sam', InPlace::read(ShowOnboarding::RESULTS))->assertOk()->getContent();
 
@@ -195,7 +195,7 @@ final class OnboardingTest extends PortalTestCase
     public function test_a_scan_that_finds_a_person_goes_to_their_page_and_keeps_no_code(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', '/api/v1/people/identify', 200, self::row('newMember', 'Sam'));
+        $this->api->respond('POST', '/api/v1/people/identify', 200, self::row('newMember', 'Sam'));
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding/'.A::id('newMember'));
@@ -207,11 +207,11 @@ final class OnboardingTest extends PortalTestCase
     public function test_a_scan_refused_draws_the_servers_words_in_the_panel_in_place_and_keeps_no_code(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', '/api/v1/people/identify', 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
+        $this->api->respond('POST', '/api/v1/people/identify', 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding');
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboarding::SCAN))->assertOk()->getContent();
 
         $panel = InPlace::part($html, ShowOnboarding::SCAN);

@@ -12,9 +12,9 @@ use App\Enums\Registrations\EventWalkInCodeStatus;
 use App\Http\Resources\Calendar\CalendarMissing;
 use App\Http\Resources\Calendar\CalendarOther;
 use App\Http\Resources\Calendar\CalendarToSign;
-use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Http\Resources\Reference;
-use App\Http\Resources\Registrations\EventWalkInCode as EventWalkInCodeAnswer;
+use App\Http\Resources\Registrations\EventWalkInCode as EventWalkInCodeResource;
 use App\Http\Resources\Registrations\EventWalkInCodeRegistration;
 use App\Http\Resources\Registrations\EventWalkInCodeYours;
 use App\Models\Events\Event;
@@ -49,28 +49,28 @@ final readonly class EventWalkInCodeResources
      * @param  EventWalkInCodes  $codes  Where each stands, and whether one would let a person in.
      * @param  RegistrationChecks  $checks  The checks of registering, with what a code lifts, and what is still to sign.
      * @param  EventPurchases  $purchases  Whether a payment for seats the caller bought at the event is going through.
-     * @param  RosterAuthorization  $reach  Whose registrations the caller is given, as the roster gives them.
+     * @param  RosterAuthorization  $authorization  Whose registrations the caller is given, as the roster gives them.
      * @param  EventResources  $events  The event, as reading it by its id answers it.
      * @param  EventAudiences  $audiences  Which price the caller would pay, and whether they are a member.
-     * @param  EventRepository  $book  The event's prices as they stand.
+     * @param  EventRepository  $repository  The event's prices as they stand.
      * @param  PriceQuotes  $quotes  The price quote both ways of registering are billed by.
      * @param  MembershipDays  $days  Today, the day a quote is asked for.
      * @param  LedgerReader  $ledger  The currency the organization charges in, for a seat that costs nothing, and the reader's credit to spend.
-     * @param  RegistrationDetailsReader  $facts  The other people a reader may register with the code.
+     * @param  RegistrationDetailsReader  $details  The other people a reader may register with the code.
      * @param  BatchVisibility  $visible  What the reader sees of those people's names, read for them all at once.
      */
     public function __construct(
         private EventWalkInCodes $codes,
         private RegistrationChecks $checks,
         private EventPurchases $purchases,
-        private RosterAuthorization $reach,
+        private RosterAuthorization $authorization,
         private EventResources $events,
         private EventAudiences $audiences,
-        private EventRepository $book,
+        private EventRepository $repository,
         private PriceQuotes $quotes,
         private MembershipDays $days,
         private LedgerReader $ledger,
-        private RegistrationDetailsReader $facts,
+        private RegistrationDetailsReader $details,
         private BatchVisibility $visible,
     ) {}
 
@@ -80,11 +80,11 @@ final readonly class EventWalkInCodeResources
      * @param  EventWalkInCode  $code  The code.
      * @param  string  $secret  Its secret, given by the press that made it alone.
      */
-    public function one(EventWalkInCode $code, #[\SensitiveParameter] string $secret): EventWalkInCodeAnswer
+    public function one(EventWalkInCode $code, #[\SensitiveParameter] string $secret): EventWalkInCodeResource
     {
         $standing = $this->codes->statusesOf([$code])[$code->id];
 
-        return new EventWalkInCodeAnswer($code->publicId(), self::eventIdOf($code), $code->created_at, $code->expires_at, $standing->status, $secret);
+        return new EventWalkInCodeResource($code->publicId(), self::eventIdOf($code), $code->created_at, $code->expires_at, $standing->status, $secret);
     }
 
     /**
@@ -99,7 +99,7 @@ final readonly class EventWalkInCodeResources
      * @param  ?Person  $reader  The person signed in, who is told what it is to them; null for none.
      * @param  ?string  $levelId  The pricing level the price is for; null, or one the event does not offer, for its first offered (EVT-43).
      */
-    public function read(EventWalkInCode $code, Caller $caller, ?Person $reader, ?string $levelId = null): EventWalkInCodeAnswer
+    public function read(EventWalkInCode $code, Caller $caller, ?Person $reader, ?string $levelId = null): EventWalkInCodeResource
     {
         $standing = $this->codes->statusesOf([$code])[$code->id];
         $event = Event::query()->whereKey($code->event_id)->firstOrFail();
@@ -108,9 +108,9 @@ final readonly class EventWalkInCodeResources
         $answer = $shown ? $this->events->calendar([$event], $this->audiences->viewerOf($caller), $reader, byId: true, asking: $caller, audienceLifted: true)[0] : null;
         $price = $shown ? $this->charged($event, $reader, $levelId) : null;
         // The reader's credit comes off it, as registering with the code works it out (PAY-32).
-        $credit = $price === null ? null : new MoneyAnswer($reader === null ? 0 : $this->ledger->creditApplied($reader, $price->amount), $price->currency);
+        $credit = $price === null ? null : new MoneyResource($reader === null ? 0 : $this->ledger->creditApplied($reader, $price->amount), $price->currency);
 
-        return new EventWalkInCodeAnswer(
+        return new EventWalkInCodeResource(
             $code->publicId(),
             $event->publicId(),
             $code->created_at,
@@ -120,7 +120,7 @@ final readonly class EventWalkInCodeResources
             event: $answer,
             price: $price,
             creditApplied: $credit,
-            amountDue: $price === null || $credit === null ? null : MoneyAnswer::of(new Money($price->amount, $price->currency)->minus(new Money($credit->amount, $credit->currency))),
+            amountDue: $price === null || $credit === null ? null : MoneyResource::of(new Money($price->amount, $price->currency)->minus(new Money($credit->amount, $credit->currency))),
         );
     }
 
@@ -135,15 +135,15 @@ final readonly class EventWalkInCodeResources
      * @param  ?Person  $reader  The person signed in; null for none.
      * @param  ?string  $levelId  The pricing level of the seat; null, or one the event does not offer, for its first offered.
      */
-    private function charged(Event $event, ?Person $reader, ?string $levelId): ?MoneyAnswer
+    private function charged(Event $event, ?Person $reader, ?string $levelId): ?MoneyResource
     {
-        $rules = $this->book->rulesOf($event);
+        $rules = $this->repository->rulesOf($event);
         $level = $levelId === null ? null : $rules->level($levelId);
         $level = $level === null || $level->retired ? $rules->first() : $level;
         $charge = RegistrationChecks::seatCharge($rules, $level, $reader === null ? EventPriceFor::Nonmember : $this->checks->priceFor($reader));
         $beforeTax = $charge->total();
         if ($beforeTax === null) {
-            return new MoneyAnswer(0, $this->ledger->currency());
+            return new MoneyResource(0, $this->ledger->currency());
         }
         $currency = $beforeTax->currency;
         $lines = $this->quotes->quote(new PriceRequest($charge->items($event->public_id, mb_substr($rules->title, 0, self::TITLE_LENGTH), new Money(0, $currency), $reader?->public_id), $this->days->today(), $reader?->public_id));
@@ -152,7 +152,7 @@ final readonly class EventWalkInCodeResources
         }
         $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
 
-        return new MoneyAnswer(max(0, $total), $currency);
+        return new MoneyResource(max(0, $total), $currency);
     }
 
     /**
@@ -173,7 +173,7 @@ final readonly class EventWalkInCodeResources
             default => $this->checks->firstRefusal($event, [$person], $person, walkIn: true),
         };
         $toSign = $this->checks->toSign($event, $person);
-        $others = $this->facts->listOthers($person, $event, walkIn: true);
+        $others = $this->details->listOthers($person, $event, walkIn: true);
         $seen = $others === [] ? [] : $this->visible->listVisibleClasses($caller, array_map(static fn (RegistrationOther $other): Person => $other->person, $others));
 
         return new EventWalkInCodeYours(
@@ -192,7 +192,7 @@ final readonly class EventWalkInCodeResources
      * @param  list<EventWalkInCode>  $codes  The codes, all of the event.
      * @param  Caller  $caller  Who lists them.
      * @param  Event  $event  The event whose codes they are.
-     * @return list<EventWalkInCodeAnswer>
+     * @return list<EventWalkInCodeResource>
      */
     public function listed(array $codes, Caller $caller, Event $event): array
     {
@@ -204,7 +204,7 @@ final readonly class EventWalkInCodeResources
         foreach ($standings as $standing) {
             array_push($used, ...$standing->registrations);
         }
-        $given = array_fill_keys(array_map(static fn (Registration $registration): int => $registration->id, $this->reach->shown($caller, $event, $used)), true);
+        $given = array_fill_keys(array_map(static fn (Registration $registration): int => $registration->id, $this->authorization->shown($caller, $event, $used)), true);
         $personKeys = array_map(static fn (EventWalkInCode $code): int => $code->made_by_person_id, $codes);
         foreach ($used as $registration) {
             if (isset($given[$registration->id])) {
@@ -214,7 +214,7 @@ final readonly class EventWalkInCodeResources
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
         $eventId = $event->publicId();
 
-        return array_map(static function (EventWalkInCode $code) use ($standings, $people, $eventId, $given): EventWalkInCodeAnswer {
+        return array_map(static function (EventWalkInCode $code) use ($standings, $people, $eventId, $given): EventWalkInCodeResource {
             $standing = $standings[$code->id];
             $maker = $people->get($code->made_by_person_id);
             $registrations = [];
@@ -225,7 +225,7 @@ final readonly class EventWalkInCodeResources
                 }
             }
 
-            return new EventWalkInCodeAnswer(
+            return new EventWalkInCodeResource(
                 $code->publicId(),
                 $eventId,
                 $code->created_at,

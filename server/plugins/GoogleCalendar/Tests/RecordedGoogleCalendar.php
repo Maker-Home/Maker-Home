@@ -90,7 +90,7 @@ final class RecordedGoogleCalendar
     public function __construct()
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): mixed => $this->answer($request));
+        $this->http->fake(fn (Request $request): mixed => $this->respond($request));
     }
 
     /**
@@ -138,7 +138,7 @@ final class RecordedGoogleCalendar
      */
     public function calendarRequests(string $method): array
     {
-        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->method() === $method && str_starts_with($request->url(), GoogleCalendarApi::ADDRESS)));
+        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->method() === $method && str_starts_with($request->url(), GoogleCalendarApi::URL)));
     }
 
     /**
@@ -148,7 +148,7 @@ final class RecordedGoogleCalendar
      */
     public function tokenRequests(): array
     {
-        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->url() === GoogleCalendarApi::TOKEN_ADDRESS));
+        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->url() === GoogleCalendarApi::TOKEN_URL));
     }
 
     /**
@@ -177,15 +177,15 @@ final class RecordedGoogleCalendar
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): mixed
+    private function respond(Request $request): mixed
     {
         if ($this->unreachable) {
             return Factory::failedConnection('Could not resolve host: www.googleapis.com')($request);
         }
-        if ($request->url() === GoogleCalendarApi::TOKEN_ADDRESS) {
+        if ($request->url() === GoogleCalendarApi::TOKEN_URL) {
             return $this->token($request);
         }
-        if (! str_starts_with($request->url(), GoogleCalendarApi::ADDRESS)) {
+        if (! str_starts_with($request->url(), GoogleCalendarApi::URL)) {
             return self::error(404, 'notFound');
         }
         if (! $request->hasHeader('Authorization', 'Bearer '.self::TOKEN)) {
@@ -253,7 +253,7 @@ final class RecordedGoogleCalendar
             && ($header['kid'] ?? null) === self::KEY_ID
             && ($claims['iss'] ?? null) === self::CLIENT_EMAIL
             && ($claims['scope'] ?? null) === GoogleCalendarApi::SCOPE
-            && ($claims['aud'] ?? null) === GoogleCalendarApi::TOKEN_ADDRESS
+            && ($claims['aud'] ?? null) === GoogleCalendarApi::TOKEN_URL
             && ($claims['iat'] ?? null) === $this->now
             && ($claims['exp'] ?? null) === $this->now + 3600;
     }

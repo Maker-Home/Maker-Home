@@ -33,12 +33,12 @@ final class TasksTest extends TestCase
         $taskList = self::taskList($reader);
         $items = $this->app->make(Tasks::class);
 
-        $this->assertSame([$oldest, $newest], $items->facts($taskList));
+        $this->assertSame([$oldest, $newest], $items->getDetails($taskList));
         $this->assertSame(2, $items->summary($taskList)->count);
-        $reader->facts = [$newest];
+        $reader->details = [$newest];
         $this->assertSame(1, $items->summary($taskList)->count, 'Nothing is kept between asks.');
         $this->assertSame(3, $reader->asked, 'A reader that cannot read a page is read whole, once for each summary.');
-        $this->assertSame(0, $items->summary($taskList, static fn (array $facts): array => array_values(array_filter($facts, static fn (TaskDetails $fact): bool => $fact !== $newest)))->count, 'A caller\'s count is of the items they are given.');
+        $this->assertSame(0, $items->summary($taskList, static fn (array $details): array => array_values(array_filter($details, static fn (TaskDetails $detail): bool => $detail !== $newest)))->count, 'A caller\'s count is of the items they are given.');
     }
 
     public function test_a_summary_gives_when_the_oldest_item_the_caller_is_given_began(): void
@@ -57,11 +57,11 @@ final class TasksTest extends TestCase
         $this->assertSame($oldest->since, $whole->oldestSince, 'The oldest is the earliest fact, whatever order the reader gives.');
         $this->assertSame(1, $reader->asked, 'Count and oldest come from one reading.');
 
-        $notOldest = $items->summary($taskList, static fn (array $facts): array => array_values(array_filter($facts, static fn (TaskDetails $fact): bool => $fact !== $oldest)));
+        $notOldest = $items->summary($taskList, static fn (array $details): array => array_values(array_filter($details, static fn (TaskDetails $detail): bool => $detail !== $oldest)));
         $this->assertSame(2, $notOldest->count);
         $this->assertSame($middle->since, $notOldest->oldestSince, 'An item the caller is not given moves neither the count nor the oldest.');
 
-        $none = $items->summary($taskList, static fn (array $facts): array => []);
+        $none = $items->summary($taskList, static fn (array $details): array => []);
         $this->assertSame(0, $none->count);
         $this->assertNull($none->oldestSince, 'With nothing given there is no oldest.');
     }
@@ -69,19 +69,19 @@ final class TasksTest extends TestCase
     public function test_an_item_is_found_by_its_record_s_id_only_while_it_is_in_the_task_list(): void
     {
         $ids = $this->app->make(PublicIdGenerator::class);
-        $fact = new TaskDetails(TaskRecordType::IntegrationKey, $ids->next(), null, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
-        $reader = new ListedDetails([$fact]);
+        $detail = new TaskDetails(TaskRecordType::IntegrationKey, $ids->next(), null, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        $reader = new ListedDetails([$detail]);
         $taskList = self::taskList($reader);
         $items = $this->app->make(Tasks::class);
 
-        $found = $items->find($taskList, $fact->recordId->value);
+        $found = $items->find($taskList, $detail->recordId->value);
         $this->assertNotNull($found);
-        $this->assertSame($fact, $found->fact);
+        $this->assertSame($detail, $found->fact);
         $this->assertSame($taskList->roleKeys, $found->roleKeys(), 'An item is reached through its task list\'s roles.');
         $this->assertNull($items->find($taskList, $ids->next()->value));
         $this->assertNull($items->find($taskList, 'not an id'));
-        $reader->facts = [];
-        $this->assertNull($items->find($taskList, $fact->recordId->value), 'An item that left is not found.');
+        $reader->details = [];
+        $this->assertNull($items->find($taskList, $detail->recordId->value), 'An item that left is not found.');
     }
 
     /**

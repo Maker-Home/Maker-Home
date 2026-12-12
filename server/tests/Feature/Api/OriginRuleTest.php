@@ -69,8 +69,8 @@ final class OriginRuleTest extends ApiTestCase
 
     public function test_no_origin_may_read_the_answer_of_an_operation_that_takes_a_credential(): void
     {
-        $this->permissions->hold($this->memberId, Permission::MembersPersonView);
-        $this->permissions->reach($this->memberId, $this->sample->id);
+        $this->permissions->grant($this->memberId, Permission::MembersPersonView);
+        $this->permissions->authorize($this->memberId, $this->sample->id);
 
         $answered = $this->callOperation('GET', '/api/v1/samples/'.$this->sample->id->value, headers: ['Origin' => self::OTHER_SITE, 'Authorization' => 'Bearer memberToken']);
         $refused = $this->callOperation('GET', '/api/v1/samples/'.$this->sample->id->value, headers: ['Origin' => self::OTHER_SITE]);

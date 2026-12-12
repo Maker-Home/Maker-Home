@@ -51,9 +51,9 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $teacher = $this->instructor($course);
         $as = $this->callers->signedIn($teacher)['headers'];
 
-        $answer = $this->change($course, $teacher, ['active' => false], $as)->assertStatus(200)
+        $response = $this->change($course, $teacher, ['active' => false], $as)->assertStatus(200)
             ->assertJsonPath('person.id', $teacher->public_id)->assertJsonPath('active', false);
-        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertFalse($this->isActive($course, $teacher));
         $this->change($course, $teacher, [], $as)->assertStatus(200)->assertJsonPath('active', false);
         $this->change($course, $teacher, ['active' => 'yes'], $as)->assertStatus(400);

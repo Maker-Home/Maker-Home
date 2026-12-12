@@ -50,7 +50,7 @@ final readonly class PaymentPluginWords
     public function call(string $action, \Closure $call): mixed
     {
         try {
-            $answer = $call();
+            $result = $call();
         } catch (PluginFailure|PluginTimedOut|PluginNonsense $thrown) {
             if (PaymentFields::isWords($thrown->getMessage())) {
                 throw $thrown;
@@ -61,13 +61,13 @@ final readonly class PaymentPluginWords
                 default => new PluginNonsense(self::HELD_BACK),
             };
         }
-        if ($answer instanceof Refusal && ! self::isPlainRefusal($answer)) {
-            $this->faults->record($this->plugin, $action, PluginFaultType::Nonsense, 'It refused with code '.$answer->code->value.'. '.self::HELD_BACK);
+        if ($result instanceof Refusal && ! self::isPlainRefusal($result)) {
+            $this->faults->record($this->plugin, $action, PluginFaultType::Nonsense, 'It refused with code '.$result->code->value.'. '.self::HELD_BACK);
 
-            return new Refusal($answer->code, self::REFUSED, 'The plugin refused with code '.$answer->code->value.'. '.self::HELD_BACK);
+            return new Refusal($result->code, self::REFUSED, 'The plugin refused with code '.$result->code->value.'. '.self::HELD_BACK);
         }
 
-        return $answer;
+        return $result;
     }
 
     /**

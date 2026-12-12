@@ -47,7 +47,7 @@ final class NothingSecretKeptTest extends AdminTestCase
         config(['app.debug' => true]);
         $this->holding(PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->always('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => 'ProofProofProofProof01',
             'etag' => '"r2ccfab08fd76679a5c751554069fdbbb"', 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
@@ -57,9 +57,9 @@ final class NothingSecretKeptTest extends AdminTestCase
 
     public function test_an_answer_refused_and_then_taken_is_kept_nowhere(): void
     {
-        $this->api->answer('POST', self::ANSWERS, 400, self::refusal('invalidArgument', 'That did not work.', ['answer' => 'That code is not right.']));
-        $this->api->answer('POST', self::ANSWERS, 204);
-        $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->api->respond('POST', self::ANSWERS, 400, self::refusal('invalidArgument', 'That did not work.', ['answer' => 'That code is not right.']));
+        $this->api->respond('POST', self::ANSWERS, 204);
+        $this->api->respond('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->state();
 
@@ -76,8 +76,8 @@ final class NothingSecretKeptTest extends AdminTestCase
 
     public function test_a_form_sent_from_a_modal_that_asks_a_reauthentication_keeps_its_answer_nowhere(): void
     {
-        $this->api->answer('POST', self::ANSWERS, 204);
-        $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->api->respond('POST', self::ANSWERS, 204);
+        $this->api->respond('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
         $fromModal = $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [RespondToModal::HEADER => '1']);
         $fromModal->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $state = $this->state();

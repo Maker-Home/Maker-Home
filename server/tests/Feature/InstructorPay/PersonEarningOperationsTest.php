@@ -240,10 +240,10 @@ final class PersonEarningOperationsTest extends EarningsTestCase
                 $two = $lines;
             }
         }
-        $answers = $this->app->make(PersonEarningResources::class);
-        $answers->of($two);
+        $resources = $this->app->make(PersonEarningResources::class);
+        $resources->of($two);
 
-        $this->assertSame($this->statementsOf(static fn (): array => $answers->of($two)), $this->statementsOf(static fn (): array => $answers->of($ten)));
+        $this->assertSame($this->statementsOf(static fn (): array => $resources->of($two)), $this->statementsOf(static fn (): array => $resources->of($ten)));
     }
 
     /**
@@ -320,7 +320,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
     {
         $person = $this->people->withSignIn();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 

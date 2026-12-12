@@ -18,11 +18,11 @@ use App\Services\Permissions\RoleNeeds;
 final readonly class ReadRole
 {
     /**
-     * @param  RoleGrantReader  $holdings  The permissions it holds.
+     * @param  RoleGrantReader  $grants  The permissions it holds.
      * @param  RoleNeeds  $needs  The certifications it needs.
      */
     public function __construct(
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private RoleNeeds $needs,
     ) {}
 
@@ -33,6 +33,6 @@ final readonly class ReadRole
      */
     public function __invoke(RoleRecord $roleId): Role
     {
-        return Role::of($roleId, $this->holdings->heldOf([$roleId])[$roleId->id] ?? [], $this->needs->of([$roleId])[$roleId->id] ?? []);
+        return Role::of($roleId, $this->grants->listPermissionsByRole([$roleId])[$roleId->id] ?? [], $this->needs->of([$roleId])[$roleId->id] ?? []);
     }
 }

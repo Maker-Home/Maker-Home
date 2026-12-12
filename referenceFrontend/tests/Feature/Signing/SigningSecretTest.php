@@ -40,7 +40,7 @@ final class SigningSecretTest extends SigningTestCase
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
         $this->assertKeptNowhere(self::SECRET, $landed, $page);
         $this->assertSame(self::SECRET, session(SigningCodes::SESSION)[$this->requestId]['secret'] ?? null);
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
         $pressed = $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303);
         $signed = $this->get('/sign/'.$this->requestId)->assertOk();
 
@@ -52,11 +52,11 @@ final class SigningSecretTest extends SigningTestCase
     {
         $this->scriptRequest('open');
         $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertStatus(303);
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
 
         $pressed = $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
-        $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 404, A::refusal('notFound', 'There is no such signature request.'));
+        $this->api->respond('GET', '/api/v1/signatureRequests/'.$this->requestId, 404, A::refusal('notFound', 'There is no such signature request.'));
         $wrong = $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertStatus(303)->assertRedirect('/sign/notWorking');
         $notWorking = $this->get('/sign/notWorking')->assertOk();
 
@@ -66,7 +66,7 @@ final class SigningSecretTest extends SigningTestCase
 
     public function test_a_links_secret_is_kept_nowhere(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged());
         $this->scriptRequest('open');
 
         $landed = $this->get('/sign/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertHeader('Referrer-Policy', 'no-referrer');

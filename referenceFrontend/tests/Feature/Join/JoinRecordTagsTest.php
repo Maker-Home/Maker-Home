@@ -29,9 +29,9 @@ final class JoinRecordTagsTest extends JoinTestCase
         $this->keepPurchase(email: 'visitor@example.org');
         $drawn = $this->purchase('open', [self::asked(signed: true)]);
         $withCode = [...$this->purchase('open', [self::asked(signed: true)], 4000, ['discountCodeApplied' => true]), 'etag' => self::WITH_CODE];
-        $this->api->answer('GET', $this->purchaseApi(), 200, $drawn);
-        $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 200, $withCode);
-        $this->api->answer('GET', $this->purchaseApi(), 200, $withCode);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $drawn);
+        $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 200, $withCode);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $withCode);
 
         $before = (string) $this->get($this->purchasePath())->assertOk()->getContent();
         $this->call('PUT', $this->purchasePath().'/discountCode', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'SPRING'],
@@ -49,9 +49,9 @@ final class JoinRecordTagsTest extends JoinTestCase
     {
         $this->keepPurchase();
         $drawn = $this->purchase('open', [], 0);
-        $this->api->answer('GET', $this->purchaseApi(), 200, $drawn);
-        $this->api->answer('POST', $this->purchaseApi().'/complete', 412, A::refusal('changedSinceRead', self::CHANGED));
-        $this->api->answer('GET', $this->purchaseApi(), 200, [...$this->purchase('open', [], 0), 'etag' => self::WITH_CODE]);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $drawn);
+        $this->api->respond('POST', $this->purchaseApi().'/complete', 412, A::refusal('changedSinceRead', self::CHANGED));
+        $this->api->respond('GET', $this->purchaseApi(), 200, [...$this->purchase('open', [], 0), 'etag' => self::WITH_CODE]);
 
         $form = (string) $this->get($this->purchasePath())->assertOk()->getContent();
         $this->post($this->purchasePath().'/completion', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('cd', 16)])->assertRedirect($this->purchasePath());

@@ -35,13 +35,13 @@ final class HomeAnnouncementsTest extends TestCase
 
     public function test_a_visitor_sees_three_one_or_no_announcement_above_the_calendar_read_in_one_call(): void
     {
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([
             self::announcement('first', 'Open house Friday', 'Come see the *shop*.', '2030-01-18T15:00:00Z'),
             self::announcement('second', 'New classes', '- Welding', '2030-01-16T15:00:00Z'),
             self::announcement('third', 'Parking', 'Use the back lot.', '2030-01-15T15:00:00Z'),
         ]));
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([self::announcement('first', 'Open house Friday', 'Come see the shop.', '2030-01-18T15:00:00Z')]));
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([self::announcement('first', 'Open house Friday', 'Come see the shop.', '2030-01-18T15:00:00Z')]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
 
         $three = $this->get('/')->assertOk();
         $this->asANewRequest();

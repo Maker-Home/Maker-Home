@@ -156,7 +156,7 @@ abstract class ReferralSettlingTestCase extends LedgerTestCase
      *
      * @param  Referral  $referral  The referral.
      */
-    protected function standing(Referral $referral): ReferralStatusView
+    protected function getStatus(Referral $referral): ReferralStatusView
     {
         $stored = $this->fresh($referral);
 

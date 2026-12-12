@@ -202,9 +202,9 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $events[] = $this->fresh($timed);
         $reader = $this->app->make(TaughtEventReader::class);
         $two = [$events[0], $events[4]];
-        $reader->answers($teacher, $two);
+        $reader->getResources($teacher, $two);
 
-        $this->assertSame($this->statementsOf(static fn (): array => $reader->answers($teacher, $two)), $this->statementsOf(static fn (): array => $reader->answers($teacher, $events)));
+        $this->assertSame($this->statementsOf(static fn (): array => $reader->getResources($teacher, $two)), $this->statementsOf(static fn (): array => $reader->getResources($teacher, $events)));
     }
 
     public function test_while_the_migration_is_pending_no_class_is_listed(): void

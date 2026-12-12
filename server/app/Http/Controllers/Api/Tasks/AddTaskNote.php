@@ -44,6 +44,6 @@ final readonly class AddTaskNote
     {
         $state = $this->items->addNote($taskId, $this->callers->of($request), $request->text());
 
-        return Task::of($taskListKey->declaration->key, $state, $this->mentions->givenTo(Caller::of($request)), $this->given->factsFor(Caller::of($request)));
+        return Task::of($taskListKey->declaration->key, $state, $this->mentions->givenTo(Caller::of($request)), $this->given->getDetailsFor(Caller::of($request)));
     }
 }

@@ -80,7 +80,7 @@ final class StartingRoleGrantTest extends CertificationsTestCase
         $this->assertInstanceOf(RoleDefinition::class, $definition, $name);
         $signedIn = $this->callers->admin();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $definition->permissions));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($signedIn['person'], $role, null, ActedBy::system()));
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
     }

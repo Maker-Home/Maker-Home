@@ -119,8 +119,8 @@ abstract class AdminScreenTestCase extends TestCase
     protected function signInHolding(array $permissions, string $timeZone = 'UTC', string $name = self::ACCOUNT_NAME, ?string $signInAddress = self::ACCOUNT_ADDRESS): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, $permissions, $name, $signInAddress));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization($timeZone));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, $permissions, $name, $signInAddress));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization($timeZone));
     }
 
     /**
@@ -168,23 +168,23 @@ abstract class AdminScreenTestCase extends TestCase
      * first drawing names by its `data-testid` is in the second too, but those that go with a record or a
      * field the person is not shown (SEC-10).
      *
-     * @param  string  $address  The page's address.
+     * @param  string  $url  The page's address.
      * @param  list<PermissionKey>  $viewPermissions  The permissions that open the page.
      * @param  \Closure(): void  $script  Scripts the API's answers for one drawing of the page.
      * @param  list<string>  $leftOutWithTheirRecord  The `data-testid`s of the controls left out with their record or field.
      */
-    protected function assertControlsDisabledNotLeftOut(string $address, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
+    protected function assertControlsDisabledNotLeftOut(string $url, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
     {
         $pages = [];
         foreach ([PermissionKey::cases(), $viewPermissions] as $permissions) {
-            $this->api->forgetAnswers();
+            $this->api->forgetResponses();
             $this->app->forgetScopedInstances();
             foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
                 $route->flushController();
             }
             $this->signInHolding(array_map(static fn (PermissionKey $key): string => $key->value, $permissions));
             $script();
-            $pages[] = (string) $this->get($address)->assertOk()->getContent();
+            $pages[] = (string) $this->get($url)->assertOk()->getContent();
         }
 
         self::assertSame([], self::controlsLeftOut($pages[0], $pages[1], $leftOutWithTheirRecord), 'Each of these is left out for want of a permission, where it should be drawn disabled.');
@@ -368,10 +368,10 @@ abstract class AdminScreenTestCase extends TestCase
      */
     protected function sendThroughReauthentication(string $method, string $apiPath, int $status, ?array $success, string $from, string $formMethod, string $action, array $input, string $operationId, array $pathParameters): TestResponse
     {
-        $this->api->answer($method, $apiPath, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer($method, $apiPath, $status, $success);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond($method, $apiPath, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond($method, $apiPath, $status, $success);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $first = $this->from($from)->call($formMethod, $action, $input);
 

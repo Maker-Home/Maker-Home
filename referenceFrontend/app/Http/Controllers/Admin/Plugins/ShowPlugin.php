@@ -101,7 +101,7 @@ final readonly class ShowPlugin
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of faults as the page shows it.
      * @param  CurrentPerson  $permissions  Which forms to offer.
@@ -114,7 +114,7 @@ final readonly class ShowPlugin
     public function __construct(
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private CurrentPerson $permissions,
@@ -141,7 +141,7 @@ final readonly class ShowPlugin
         $this->permissions->token();
         $plugin = $this->pool->readPlugin($pluginId)->answer();
         if (! $plugin instanceof Plugin) {
-            return $this->answers->unreadable($plugin, 'readPlugin', 'Plugin');
+            return $this->responses->unreadable($plugin, 'readPlugin', 'Plugin');
         }
         // The neighbors are read once the plugin is given, and only where the list of plugins opened it.
         $steps = $this->stepping->steps($request, InstalledPluginList::ROUTE, InstalledPluginList::OPERATION, $pluginId, 'admin.plugins.show', 'pluginId')
@@ -171,7 +171,7 @@ final readonly class ShowPlugin
             'kept' => $kept,
             'types' => PluginPage::types($plugin),
             'problems' => PluginPage::problems($plugin),
-            'facts' => PluginPage::facts($plugin),
+            'facts' => PluginPage::getDetails($plugin),
             'importRuns' => $importRuns,
             'runs' => $runs instanceof ImportRunList ? $runs->items : [],
             'runsRefusal' => $runs instanceof Refusal ? $this->refusals->forPerson($runs, 'listImportRuns') : null,
@@ -189,7 +189,7 @@ final readonly class ShowPlugin
             'previousFaults' => $faults instanceof PluginFaultList && $faults->previousCursor !== null ? $faultsAt($faults->previousCursor) : null,
             'nextFaults' => $faults instanceof PluginFaultList && $faults->nextCursor !== null ? $faultsAt($faults->nextCursor) : null,
             'connects' => $settings?->connected !== null,
-            'returnAddress' => ConnectPlugin::returnAddress($this->urls, $pluginId),
+            'returnAddress' => ConnectPlugin::returnUrl($this->urls, $pluginId),
             'accounting' => $accounting,
             'balances' => $balances instanceof AccountingBalanceLineList ? $balances->items : null,
             'balancesRefusal' => $balances instanceof Refusal ? $this->refusals->forPerson($balances, 'listAccountingBalances') : null,
@@ -222,8 +222,8 @@ final readonly class ShowPlugin
         if (! isset($from[ListAddress::FIELD]) || $kept === []) {
             return $from;
         }
-        $address = $from[ListAddress::FIELD].(str_contains($from[ListAddress::FIELD], '?') ? '&' : '?').http_build_query($kept);
+        $url = $from[ListAddress::FIELD].(str_contains($from[ListAddress::FIELD], '?') ? '&' : '?').http_build_query($kept);
 
-        return strlen($address) <= ListAddress::LENGTH ? [ListAddress::FIELD => $address] : $from;
+        return strlen($url) <= ListAddress::LENGTH ? [ListAddress::FIELD => $url] : $from;
     }
 }

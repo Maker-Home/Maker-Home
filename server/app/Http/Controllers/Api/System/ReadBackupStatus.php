@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\System;
 
-use App\Http\Resources\Backups\BackupStatus as BackupStatusAnswer;
+use App\Http\Resources\Backups\BackupStatus as BackupStatusResource;
 use App\Services\Backups\BackupStatus;
 
 /**
@@ -23,8 +23,8 @@ final readonly class ReadBackupStatus
     /**
      * The state now.
      */
-    public function __invoke(): BackupStatusAnswer
+    public function __invoke(): BackupStatusResource
     {
-        return BackupStatusAnswer::of($this->status->now());
+        return BackupStatusResource::of($this->status->now());
     }
 }

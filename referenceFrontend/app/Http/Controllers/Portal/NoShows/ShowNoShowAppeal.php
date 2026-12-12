@@ -31,7 +31,7 @@ final readonly class ShowNoShowAppeal
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  NoShowAppealSubjects  $subjects  The registration and its class's day.
-     * @param  PortalResponses  $answers  The page when the registration cannot be read.
+     * @param  PortalResponses  $responses  The page when the registration cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Session  $session  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page it comes back to and the form's address.
@@ -41,7 +41,7 @@ final readonly class ShowNoShowAppeal
         private CurrentPerson $access,
         private ApiClient $api,
         private NoShowAppealSubjects $subjects,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private Session $session,
         private UrlGenerator $urls,
@@ -59,7 +59,7 @@ final readonly class ShowNoShowAppeal
         $this->access->token();
         $subject = $this->subjects->read($this->api, $this->api, $eventRegistrationId);
         if ($subject instanceof Refusal) {
-            return $this->answers->refusedPage($subject, 'readEventRegistration', NoShowAppealForm::TITLE);
+            return $this->responses->refusedPage($subject, 'readEventRegistration', NoShowAppealForm::TITLE);
         }
         $carried = NoShowAppealForm::carried($request);
 

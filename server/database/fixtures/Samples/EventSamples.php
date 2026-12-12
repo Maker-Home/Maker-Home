@@ -71,7 +71,7 @@ final readonly class EventSamples implements SampleChapter
     public const array PICTURES = ['teachToSew' => [0xC2, 0x4E, 0x6B], 'miniMakerMarket' => [0x4A, 0x8F, 0x3C]];
 
     /**
-     * @param  EventRepository  $book  The events.
+     * @param  EventRepository  $repository  The events.
      * @param  EventRepeats  $repeats  Their repeats.
      * @param  SampleEventsFound  $found  The set's events there already.
      * @param  SettingsReader  $settings  The organization's currency.
@@ -82,7 +82,7 @@ final readonly class EventSamples implements SampleChapter
      * @param  CoursePictures  $coursePictures  Gives the class's course its picture.
      */
     public function __construct(
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventRepeats $repeats,
         private SampleEventsFound $found,
         private SettingsReader $settings,
@@ -145,8 +145,8 @@ final readonly class EventSamples implements SampleChapter
             if ($events === []) {
                 continue;
             }
-            $facts = SampleSetWords::EVENTS[$row];
-            if (($facts['run'] ?? false) === true) {
+            $details = SampleSetWords::EVENTS[$row];
+            if (($details['run'] ?? false) === true) {
                 $made[] = new SampleAction($this->publishedAt($context, $events[0]), $this->key(), fn (): int => $this->run($context, $row, $events));
             } else {
                 foreach ($events as $place => $event) {
@@ -154,7 +154,7 @@ final readonly class EventSamples implements SampleChapter
                 }
             }
             foreach ($events as $event) {
-                $state = EventPlan::stateOf($facts, $event->step);
+                $state = EventPlan::stateOf($details, $event->step);
                 if ($state !== null && $state[0] !== 'draft') {
                     $at = $event->start()->modify('-2 days');
                     $states[] = new SampleAction($at > $context->now ? $context->now : max($at, $this->publishedAt($context, $event)), $this->key(), fn (): int => $this->stateOf($context, $row, $event, $state));
@@ -176,9 +176,9 @@ final readonly class EventSamples implements SampleChapter
         $found = $this->found->byTitle($context->categories);
         $until = $context->now->modify('+'.($context->size->weeksAhead * 7).' days');
         $made = 0;
-        foreach (SampleSetWords::EVENTS as $row => $facts) {
-            $every = $facts['every'] ?? null;
-            $existing = $found[$facts['title']] ?? [];
+        foreach (SampleSetWords::EVENTS as $row => $details) {
+            $every = $details['every'] ?? null;
+            $existing = $found[$details['title']] ?? [];
             if ($every === null || $existing === [] || isset($context->planned[$row])) {
                 continue;
             }
@@ -205,25 +205,25 @@ final readonly class EventSamples implements SampleChapter
             $previousStart = $start;
             // An event held in an area that is no longer the row's, retired or replaced since, is no event to
             // start from: the next is made from the row, in the row's area as this load found it.
-            $firstArea = self::firstAreaOf($facts);
-            $anew = is_string($firstArea) && ($this->book->firstAreasOf([$previous])[$previous->id] ?? null) !== $context->areas[$firstArea]->key;
-            if (($facts['run'] ?? false) === true) {
+            $firstArea = self::firstAreaOf($details);
+            $anew = is_string($firstArea) && ($this->repository->firstAreasOf([$previous])[$previous->id] ?? null) !== $context->areas[$firstArea]->key;
+            if (($details['run'] ?? false) === true) {
                 if ($passed || $anew) {
                     // The weeks since the last load have passed, or its area is gone: the run starts again at the first event to come.
                     $previousStart = array_shift($starts);
-                    $previous = $this->make($context, $facts, $anew ? null : $previous, self::spans($previousStart, $facts), true);
+                    $previous = $this->make($context, $details, $anew ? null : $previous, self::spans($previousStart, $details), true);
                     $made++;
                     if ($starts === []) {
                         continue;
                     }
                 }
                 $repeated = $this->repeatEvery($previous, $previousStart, $every === 'lastOfMonth' ? $every : (int) $every, count($starts));
-                $made += count(self::made($repeated, $facts['title']));
+                $made += count(self::made($repeated, $details['title']));
 
                 continue;
             }
             foreach ($starts as $next) {
-                $previous = $this->make($context, $facts, $anew ? null : $previous, self::spans($next, $facts), true);
+                $previous = $this->make($context, $details, $anew ? null : $previous, self::spans($next, $details), true);
                 $anew = false;
                 $made++;
             }
@@ -241,14 +241,14 @@ final readonly class EventSamples implements SampleChapter
      */
     private function run(SampleContext $context, string $row, array $events): int
     {
-        $facts = SampleSetWords::EVENTS[$row];
-        $first = $this->make($context, $facts, null, $events[0]->meetings, true);
+        $details = SampleSetWords::EVENTS[$row];
+        $first = $this->make($context, $details, null, $events[0]->meetings, true);
         $context->events[$row.':'.$events[0]->step] = $first;
         if (count($events) === 1) {
             return 1;
         }
-        $every = $facts['every'] ?? 1;
-        $repeated = self::made($this->repeatEvery($first, $events[0]->meetings[0][0]->setTimezone($context->zone), $every === 'lastOfMonth' ? $every : (int) $every, count($events) - 1), (string) $facts['title']);
+        $every = $details['every'] ?? 1;
+        $repeated = self::made($this->repeatEvery($first, $events[0]->meetings[0][0]->setTimezone($context->zone), $every === 'lastOfMonth' ? $every : (int) $every, count($events) - 1), (string) $details['title']);
         foreach ($repeated as $place => $event) {
             $context->events[$row.':'.$events[$place + 1]->step] = $event;
         }
@@ -286,10 +286,10 @@ final readonly class EventSamples implements SampleChapter
      */
     private function single(SampleContext $context, string $row, PlannedEvent $event, ?PlannedEvent $before): int
     {
-        $facts = SampleSetWords::EVENTS[$row];
-        $state = EventPlan::stateOf($facts, $event->step);
+        $details = SampleSetWords::EVENTS[$row];
+        $state = EventPlan::stateOf($details, $event->step);
         $previous = $before === null ? null : ($context->events[$row.':'.$before->step] ?? null);
-        $context->events[$row.':'.$event->step] = $this->make($context, $facts, $previous, $event->meetings, $state === null || $state[0] !== 'draft', $previous === null ? (self::PICTURES[$row] ?? null) : null);
+        $context->events[$row.':'.$event->step] = $this->make($context, $details, $previous, $event->meetings, $state === null || $state[0] !== 'draft', $previous === null ? (self::PICTURES[$row] ?? null) : null);
 
         return 1;
     }
@@ -312,9 +312,9 @@ final readonly class EventSamples implements SampleChapter
         }
         $title = (string) SampleSetWords::EVENTS[$row]['title'];
         $answer = match ($state[0]) {
-            'canceled' => $this->book->cancel($event, (string) $state[1]),
+            'canceled' => $this->repository->cancel($event, (string) $state[1]),
             'moved' => $this->moved($context, $event, $row, $planned, (string) $state[1]),
-            'forEveryone' => $this->book->change($event, new EventInput(['whoCanCome', 'pricingLevels'], audience: EventAudience::Everyone, ageLines: $this->linesOf($event), pricingLevels: array_map(fn (PricingLevelInput $level): PricingLevelInput => $level->withPrices($level->memberPrice, $this->money(0), $level->materialsFee), $this->book->getDetails($event)->pricingLevels))),
+            'forEveryone' => $this->repository->change($event, new EventInput(['whoCanCome', 'pricingLevels'], audience: EventAudience::Everyone, ageLines: $this->linesOf($event), pricingLevels: array_map(fn (PricingLevelInput $level): PricingLevelInput => $level->withPrices($level->memberPrice, $this->money(0), $level->materialsFee), $this->repository->getDetails($event)->pricingLevels))),
             default => $event,
         };
         self::made($answer, $title);
@@ -333,12 +333,12 @@ final readonly class EventSamples implements SampleChapter
      */
     private function moved(SampleContext $context, Event $event, string $row, PlannedEvent $planned, string $reason): Event|Refusal
     {
-        $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
+        $meetings = $this->repository->meetingsOf([$event])[$event->id] ?? [];
         $moved = $planned->movedMeetings ?? $planned->meetings;
-        $facts = SampleSetWords::EVENTS[$row];
-        $inputs = array_map(static fn (EventMeeting $meeting, array $span): MeetingInput => new MeetingInput($meeting->public_id, $span[0], $span[1], self::areasOf($context, $facts, $span[0])), $meetings, array_slice($moved, 0, count($meetings)));
+        $details = SampleSetWords::EVENTS[$row];
+        $inputs = array_map(static fn (EventMeeting $meeting, array $span): MeetingInput => new MeetingInput($meeting->public_id, $span[0], $span[1], self::areasOf($context, $details, $span[0])), $meetings, array_slice($moved, 0, count($meetings)));
 
-        return $this->book->schedule($event, new EventSchedule($inputs, $this->place($context, $facts), $reason));
+        return $this->repository->schedule($event, new EventSchedule($inputs, $this->place($context, $details), $reason));
     }
 
     /**
@@ -346,7 +346,7 @@ final readonly class EventSamples implements SampleChapter
      * private.
      *
      * @param  SampleContext  $context  The load.
-     * @param  array<string, mixed>  $facts  Its row.
+     * @param  array<string, mixed>  $details  Its row.
      * @param  ?Event  $previous  The event it is started from; null to make it from its row.
      * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings.
      * @param  bool  $publish  Whether it is published, where it is not private.
@@ -354,13 +354,13 @@ final readonly class EventSamples implements SampleChapter
      *
      * @throws \LogicException When the events part refuses it.
      */
-    private function make(SampleContext $context, array $facts, ?Event $previous, array $meetings, bool $publish, ?array $colour = null): Event
+    private function make(SampleContext $context, array $details, ?Event $previous, array $meetings, bool $publish, ?array $colour = null): Event
     {
-        $title = (string) $facts['title'];
-        $times = array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1], self::areasOf($context, $facts, $span[0])), $meetings);
+        $title = (string) $details['title'];
+        $times = array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1], self::areasOf($context, $details, $span[0])), $meetings);
         $event = self::made($previous === null
-            ? $this->book->create($this->input($context, $facts), null, $this->place($context, $facts), $times)
-            : $this->book->create(new EventInput([]), $previous, null, $times), $title);
+            ? $this->repository->create($this->input($context, $details), null, $this->place($context, $details), $times)
+            : $this->repository->create(new EventInput([]), $previous, null, $times), $title);
         if ($colour !== null && $event->course_id === null) {
             $this->pictures->set($event, self::flat($colour));
         } elseif ($colour !== null && $this->coursePictures->of([$event->course_id]) === []) {
@@ -371,7 +371,7 @@ final readonly class EventSamples implements SampleChapter
         }
         if ($publish && ! $event->private) {
             $this->taught($context, $event, $title);
-            $event = self::made($this->book->publish($event), $title);
+            $event = self::made($this->repository->publish($event), $title);
         }
 
         return $event;
@@ -393,8 +393,8 @@ final readonly class EventSamples implements SampleChapter
             return;
         }
         $teacher = $context->people[self::CLASS_INSTRUCTOR] ?? throw new \LogicException('The sample set has no class instructor.');
-        $facts = $this->courses->getByKeys([$event->course_id])[$event->course_id] ?? null;
-        $course = $facts === null ? null : $this->courses->record($facts->id);
+        $details = $this->courses->getByKeys([$event->course_id])[$event->course_id] ?? null;
+        $course = $details === null ? null : $this->courses->record($details->id);
         $listed = $course === null ? null : $this->courseInstructors->add(null, $course, $teacher);
         $named = $listed instanceof Refusal ? $listed : $this->instructors->set($event, [$teacher]);
         if ($named instanceof Refusal) {
@@ -406,12 +406,12 @@ final readonly class EventSamples implements SampleChapter
      * The facts of a row's first event, as an admin sends them.
      *
      * @param  SampleContext  $context  The load.
-     * @param  array<string, mixed>  $facts  The row.
+     * @param  array<string, mixed>  $details  The row.
      */
-    private function input(SampleContext $context, array $facts): EventInput
+    private function input(SampleContext $context, array $details): EventInput
     {
-        $course = $facts['course'] ?? null;
-        $registration = EventRegistration::from((string) $facts['registration']);
+        $course = $details['course'] ?? null;
+        $registration = EventRegistration::from((string) $details['registration']);
         $sent = ['registration'];
         $values = ['registration' => $registration];
         if (is_string($course)) {
@@ -419,9 +419,9 @@ final readonly class EventSamples implements SampleChapter
             $values['courseId'] = $context->courses[$course]->id;
         } else {
             $sent = [...$sent, 'title', 'categoryIds', 'whoCanCome'];
-            $values['title'] = (string) $facts['title'];
-            $values['categoryIds'] = [$context->categories[(string) $facts['category']]->id];
-            $audience = (string) ($facts['audience'] ?? 'everyone');
+            $values['title'] = (string) $details['title'];
+            $values['categoryIds'] = [$context->categories[(string) $details['category']]->id];
+            $audience = (string) ($details['audience'] ?? 'everyone');
             $values['audience'] = $audience === 'private' ? EventAudience::Members : EventAudience::from($audience);
             $values['ageLines'] = [];
             if ($audience === 'private') {
@@ -429,25 +429,25 @@ final readonly class EventSamples implements SampleChapter
                 $values['private'] = true;
             }
         }
-        if (is_string($facts['note'] ?? null)) {
+        if (is_string($details['note'] ?? null)) {
             $sent[] = 'note';
-            $values['note'] = $facts['note'];
+            $values['note'] = $details['note'];
         }
-        if (! is_string($course) && is_string($facts['description'] ?? null)) {
+        if (! is_string($course) && is_string($details['description'] ?? null)) {
             $sent[] = 'description';
-            $values['description'] = $facts['description'];
+            $values['description'] = $details['description'];
         }
         // A class is sent none of its course's pricing levels and seats: it reads them from its course.
-        $levels = SampleSetWords::EVENT_LEVELS[(string) array_search($facts, SampleSetWords::EVENTS, true)] ?? null;
-        if (! is_string($course) && (is_int($facts['member'] ?? null) || $levels !== null)) {
+        $levels = SampleSetWords::EVENT_LEVELS[(string) array_search($details, SampleSetWords::EVENTS, true)] ?? null;
+        if (! is_string($course) && (is_int($details['member'] ?? null) || $levels !== null)) {
             $sent[] = 'pricingLevels';
-            $values['pricingLevels'] = CourseSamples::levelsOf($levels ?? [[null, null, (int) $facts['member'], is_int($facts['nonmember'] ?? null) ? $facts['nonmember'] : null, null, null]], $this->money(0)->currency);
+            $values['pricingLevels'] = CourseSamples::levelsOf($levels ?? [[null, null, (int) $details['member'], is_int($details['nonmember'] ?? null) ? $details['nonmember'] : null, null, null]], $this->money(0)->currency);
         }
-        if (! is_string($course) && (array_key_exists('seats', $facts) || $registration === EventRegistration::Here)) {
+        if (! is_string($course) && (array_key_exists('seats', $details) || $registration === EventRegistration::Here)) {
             $sent[] = 'seats';
-            $values['seats'] = is_int($facts['seats'] ?? null) ? $facts['seats'] : null;
+            $values['seats'] = is_int($details['seats'] ?? null) ? $details['seats'] : null;
         }
-        if (! is_string($course) && isset($facts['online'])) {
+        if (! is_string($course) && isset($details['online'])) {
             $sent[] = 'agreementsAsked';
             $values['agreementsAsked'] = false;
         }
@@ -464,7 +464,7 @@ final readonly class EventSamples implements SampleChapter
     private function linesOf(Event $event): array
     {
         $lines = [];
-        foreach ($this->book->rulesOf($event)->whoCanCome->ageLines->all() as $fromAge => $line) {
+        foreach ($this->repository->rulesOf($event)->whoCanCome->ageLines->all() as $fromAge => $line) {
             $lines[] = ['fromAge' => $fromAge, 'line' => $line];
         }
 
@@ -475,13 +475,13 @@ final readonly class EventSamples implements SampleChapter
      * Where a row's events are: an area, online, or a place elsewhere.
      *
      * @param  SampleContext  $context  The load.
-     * @param  array<string, mixed>  $facts  The row.
+     * @param  array<string, mixed>  $details  The row.
      */
-    private function place(SampleContext $context, array $facts): EventPlaceInput
+    private function place(SampleContext $context, array $details): EventPlaceInput
     {
         return match (true) {
-            isset($facts['online']) => new EventPlaceInput(EventPlaceType::Online, onlineLink: (string) $facts['online']),
-            isset($facts['elsewhere']) => new EventPlaceInput(EventPlaceType::Elsewhere, words: (string) $facts['elsewhere']),
+            isset($details['online']) => new EventPlaceInput(EventPlaceType::Online, onlineLink: (string) $details['online']),
+            isset($details['elsewhere']) => new EventPlaceInput(EventPlaceType::Elsewhere, words: (string) $details['elsewhere']),
             default => new EventPlaceInput(EventPlaceType::Area),
         };
     }
@@ -490,13 +490,13 @@ final readonly class EventSamples implements SampleChapter
      * The key of the area a row's events are placed in on the calendar: its first part's, else its one
      * area's; null for a row online or elsewhere.
      *
-     * @param  array<string, mixed>  $facts  The row.
+     * @param  array<string, mixed>  $details  The row.
      */
-    private static function firstAreaOf(array $facts): ?string
+    private static function firstAreaOf(array $details): ?string
     {
-        $parts = $facts['parts'] ?? null;
+        $parts = $details['parts'] ?? null;
         $first = is_array($parts) ? (array_values($parts)[0] ?? null) : null;
-        $area = is_array($first) ? ($first[0] ?? null) : ($facts['area'] ?? null);
+        $area = is_array($first) ? ($first[0] ?? null) : ($details['area'] ?? null);
 
         return is_string($area) ? $area : null;
     }
@@ -507,18 +507,18 @@ final readonly class EventSamples implements SampleChapter
      * none for a row online or elsewhere.
      *
      * @param  SampleContext  $context  The load.
-     * @param  array<string, mixed>  $facts  The row.
+     * @param  array<string, mixed>  $details  The row.
      * @param  \DateTimeImmutable  $start  The meeting's start.
      * @return list<MeetingAreaInput>
      */
-    private static function areasOf(SampleContext $context, array $facts, \DateTimeImmutable $start): array
+    private static function areasOf(SampleContext $context, array $details, \DateTimeImmutable $start): array
     {
-        if (isset($facts['online']) || isset($facts['elsewhere'])) {
+        if (isset($details['online']) || isset($details['elsewhere'])) {
             return [];
         }
-        $parts = $facts['parts'] ?? null;
+        $parts = $details['parts'] ?? null;
         if (! is_array($parts)) {
-            return [new MeetingAreaInput($context->areas[(string) $facts['area']]->id)];
+            return [new MeetingAreaInput($context->areas[(string) $details['area']]->id)];
         }
 
         return array_values(array_map(static fn (array $part): MeetingAreaInput => new MeetingAreaInput(
@@ -556,14 +556,14 @@ final readonly class EventSamples implements SampleChapter
      * The meetings of an event of a row that starts at a moment.
      *
      * @param  \DateTimeImmutable  $start  The first meeting's start, where the organization is.
-     * @param  array<string, mixed>  $facts  The row.
+     * @param  array<string, mixed>  $details  The row.
      * @return list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>
      */
-    private static function spans(\DateTimeImmutable $start, array $facts): array
+    private static function spans(\DateTimeImmutable $start, array $details): array
     {
-        $minutes = is_int($facts['minutes'] ?? null) ? $facts['minutes'] : 120;
+        $minutes = is_int($details['minutes'] ?? null) ? $details['minutes'] : 120;
         $spans = [];
-        for ($meeting = 0; $meeting < (is_int($facts['meetings'] ?? null) ? $facts['meetings'] : 1); $meeting++) {
+        for ($meeting = 0; $meeting < (is_int($details['meetings'] ?? null) ? $details['meetings'] : 1); $meeting++) {
             $begins = $start->modify("+{$meeting} weeks");
             $spans[] = [$begins, $begins->modify("+{$minutes} minutes")];
         }

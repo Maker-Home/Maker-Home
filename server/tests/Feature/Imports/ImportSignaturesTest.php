@@ -136,11 +136,11 @@ final class ImportSignaturesTest extends ImportsTestCase
      * The person a record of the source is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      */
-    private function person(InstalledPlugin $source, string $outsideId): Person
+    private function person(InstalledPlugin $source, string $externalId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

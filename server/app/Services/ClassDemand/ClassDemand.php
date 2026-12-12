@@ -50,7 +50,7 @@ final readonly class ClassDemand
 
     /**
      * @param  ClassRequestReader  $classes  The coming classes.
-     * @param  CertificationStatuses  $standings  The rule of a holding due for renewal or expired, as a condition of a query.
+     * @param  CertificationStatuses  $statuses  The rule of a holding due for renewal or expired, as a condition of a query.
      * @param  CertificationHoldings  $holdings  The day today, as the certifications count it.
      * @param  EventDays  $days  The time now.
      * @param  SettingsReader  $settings  The threshold, how many classes are looked at, and whether expiring holders count.
@@ -59,7 +59,7 @@ final readonly class ClassDemand
      */
     public function __construct(
         private ClassRequestReader $classes,
-        private CertificationStatuses $standings,
+        private CertificationStatuses $statuses,
         private CertificationHoldings $holdings,
         private EventDays $days,
         private SettingsReader $settings,
@@ -81,7 +81,7 @@ final readonly class ClassDemand
         }
         $demand = [];
         foreach ($this->demand($keys)->get() as $row) {
-            $demand[(int) $row->id] = self::answer($row);
+            $demand[(int) $row->id] = self::getResource($row);
         }
 
         return $demand;
@@ -297,8 +297,8 @@ final readonly class ClassDemand
     private function expiring(): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
-        [$expired, $expiredBindings] = $this->standings->condition(CertificationState::Expired, $today);
+        [$due, $dueBindings] = $this->statuses->condition(CertificationState::DueForRenewal, $today);
+        [$expired, $expiredBindings] = $this->statuses->condition(CertificationState::Expired, $today);
 
         return $this->connections->connection()->table('certification_holdings')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -332,7 +332,7 @@ final readonly class ClassDemand
             ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
             ->whereColumn('events.course_id', 'courses.id')
             ->whereNotNull('events.published_at')->where('events.published_at', '<=', $moment)
-            ->where(static fn (QueryBuilder $standing): QueryBuilder => $standing->whereNull('events.canceled_at')->orWhere('events.canceled_at', '>', $moment))
+            ->where(static fn (QueryBuilder $status): QueryBuilder => $status->whereNull('events.canceled_at')->orWhere('events.canceled_at', '>', $moment))
             ->where('events.private', false)
             ->groupBy('events.id')
             ->havingRaw('min(event_meetings.starts_at) <= ?', [$moment])
@@ -385,7 +385,7 @@ final readonly class ClassDemand
      *
      * @param  \stdClass  $row  The row of `demand`: each number, the two objects of counts as text, and the two flags.
      */
-    private static function answer(\stdClass $row): CourseDemand
+    private static function getResource(\stdClass $row): CourseDemand
     {
         return new CourseDemand(
             (int) $row->total,

@@ -122,7 +122,7 @@ final readonly class IncomingWebhookDoor
      */
     public function receive(InstalledPlugin $plugin, IncomingWebhook $call, string $callerAddress): true|WebhookResponse|Refusal|RefusalResponse
     {
-        if (! $plugin->hasAddress() || $plugin->recordId === null) {
+        if (! $plugin->hasUrl() || $plugin->recordId === null) {
             if ($plugin->receivesCalls() && $plugin->unfit !== null && $plugin->state === PluginState::InUse) {
                 $this->unfit->report($plugin);
             }

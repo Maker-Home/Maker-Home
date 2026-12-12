@@ -60,7 +60,7 @@ final readonly class EventChangeRequestSamples implements SampleChapter
      * @param  EventChangeRequestReader  $reader  The requests there already.
      * @param  EventLists  $lists  The calendar, for the classes.
      * @param  EventInstructors  $instructors  Which classes the person teaches now.
-     * @param  EventRepository  $book  Each class's meetings.
+     * @param  EventRepository  $repository  Each class's meetings.
      * @param  EventRules  $rules  Whether a class's course states how long a meeting is.
      * @param  ClassSignUps  $signUps  Which classes somebody is signed up for.
      * @param  EventDays  $days  The moment now.
@@ -70,7 +70,7 @@ final readonly class EventChangeRequestSamples implements SampleChapter
         private EventChangeRequestReader $reader,
         private EventLists $lists,
         private EventInstructors $instructors,
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventRules $rules,
         private ClassSignUps $signUps,
         private EventDays $days,
@@ -137,7 +137,7 @@ final readonly class EventChangeRequestSamples implements SampleChapter
         if ($taught === [] || $this->reader->pendingOf($taught) !== []) {
             return 0;
         }
-        $meetings = $this->book->meetingsOf($found);
+        $meetings = $this->repository->meetingsOf($found);
         $signedUp = $this->signUps->signedUpAt($taught);
         $classes = array_values(array_filter($found, static fn (Event $event): bool => in_array($event->id, $signedUp, true) && ($meetings[$event->id] ?? []) !== []));
         // One not started yet is asked of first; one under way after it, its meetings to come alone moved.
@@ -153,7 +153,7 @@ final readonly class EventChangeRequestSamples implements SampleChapter
                 continue;
             }
             // Each meeting keeps its areas, a part moved a week on with its meeting (EVT-25).
-            $areas = $this->book->meetingAreasOf([$event]);
+            $areas = $this->repository->meetingAreasOf([$event]);
             $ids = [];
             foreach (array_merge([], ...array_values($areas)) as $area) {
                 $ids[$area->areaKey] ??= (new Area)->newQuery()->whereKey($area->areaKey)->value('public_id');

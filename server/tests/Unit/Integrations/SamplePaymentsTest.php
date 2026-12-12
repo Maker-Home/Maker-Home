@@ -111,10 +111,10 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
         $start = $plugin->createCheckout($request);
         $this->assertInstanceOf(PaymentCheckout::class, $start);
 
-        $answer = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'A card', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242'], $start->providerReference));
+        $result = $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $request->idempotencyKey, $request->amount, false, 'A card', ['checkout' => $start->providerReference, 'testOutcome' => 'succeeded', 'note' => '4242 4242 4242 4242'], $start->providerReference));
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::InvalidArgument, $result->code);
         $this->assertSame(0, $this->timesTaken($request->referenceId));
     }
 

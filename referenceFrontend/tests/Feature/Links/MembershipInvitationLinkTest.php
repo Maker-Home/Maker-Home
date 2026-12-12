@@ -35,7 +35,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
         $this->get('/membershipInvitation?link='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/membershipInvitation/'.$this->invitationId)->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -47,7 +47,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
 
     public function test_a_link_of_another_type_leads_to_the_page_that_says_it_no_longer_works(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('payOverdue'));
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged('payOverdue'));
 
         $this->get('/membershipInvitation?link='.self::LINK_SECRET)->assertRedirect('/membershipInvitation/notWorking');
         $this->get('/membershipInvitation')->assertRedirect('/membershipInvitation/notWorking');
@@ -56,7 +56,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     public function test_the_page_says_who_invited_them_to_which_plan_and_offers_accept_and_decline(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
 
         $page = $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
@@ -93,7 +93,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     public function test_the_page_says_what_accepting_does_to_their_own_membership_and_offers_no_choice(int $unused, int $refund, int $credit, array $said, array $unsaid): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own($unused, $refund, $credit)));
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own($unused, $refund, $credit)));
 
         $page = $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()
             ->assertSeeText('Accepting ends your own Individual membership, and your place on this one starts today.');
@@ -110,8 +110,8 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     {
         $own = $this->own(2000, 1250, 750);
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($own));
-        $this->api->answer('POST', $this->response(), 200, ['state' => 'accepted'] + $this->invitation($own));
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($own));
+        $this->api->respond('POST', $this->response(), 200, ['state' => 'accepted'] + $this->invitation($own));
 
         $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['etag' => '"rTestTag"', 'response' => 'accepted', 'dateOfBirth' => '1990-04-02', 'refundAmount' => '1250', 'refundCurrency' => 'USD']);
 
@@ -124,9 +124,9 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     {
         $this->holdToken();
         // The press reads the invitation first, and the page drawn again reads it afresh.
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own(2000, 1250, 750)))
-            ->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own(1900, 1100, 800)));
-        $this->api->answer('POST', $this->response(), 400, A::refusal('invalidArgument', 'The refund is now $11.00. Review it again.', ['refundAmount' => 'The refund is now $11.00. Review it again.']));
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own(2000, 1250, 750)))
+            ->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation($this->own(1900, 1100, 800)));
+        $this->api->respond('POST', $this->response(), 400, A::refusal('invalidArgument', 'The refund is now $11.00. Review it again.', ['refundAmount' => 'The refund is now $11.00. Review it again.']));
         $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['etag' => '"rTestTag"', 'response' => 'accepted', 'dateOfBirth' => '1990-04-02', 'refundAmount' => '1250', 'refundCurrency' => 'USD']);
 
         $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()
@@ -138,9 +138,9 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     {
         $this->holdToken();
         $tag = $this->invitation()['etag'];
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, [...$this->invitation(), 'etag' => '"r7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e"']);
-        $this->api->answer('POST', $this->response(), 200, ['state' => 'accepted', 'payer' => null] + $this->invitation());
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, [...$this->invitation(), 'etag' => '"r7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e"']);
+        $this->api->respond('POST', $this->response(), 200, ['state' => 'accepted', 'payer' => null] + $this->invitation());
 
         $this->get('/membershipInvitation/'.$this->invitationId)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($tag).'">', false);
         $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['etag' => $tag, 'response' => 'accepted', 'dateOfBirth' => '1990-04-02'])->assertRedirect('/membershipInvitation/'.$this->invitationId);
@@ -155,8 +155,8 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     public function test_declining_sends_no_date_and_says_the_payer_was_told(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
-        $this->api->answer('POST', $this->response('decline'), 200, ['state' => 'declined', 'payer' => null] + $this->invitation());
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
+        $this->api->respond('POST', $this->response('decline'), 200, ['state' => 'declined', 'payer' => null] + $this->invitation());
 
         $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['etag' => '"rTestTag"', 'response' => 'declined', 'dateOfBirth' => '1990-04-02']);
 
@@ -168,8 +168,8 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     public function test_a_person_who_pays_for_their_own_membership_is_told_so_and_the_date_is_kept(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
-        $this->api->answer('POST', $this->response(), 409, A::refusal('alreadyMember', 'You pay for a membership of your own, so you cannot take this place yet. Ask an admin to end your membership first.'));
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 200, $this->invitation());
+        $this->api->respond('POST', $this->response(), 409, A::refusal('alreadyMember', 'You pay for a membership of your own, so you cannot take this place yet. Ask an admin to end your membership first.'));
 
         $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['etag' => '"rTestTag"', 'response' => 'accepted', 'dateOfBirth' => '1990-04-02'])->assertRedirect('/membershipInvitation/'.$this->invitationId);
 
@@ -180,7 +180,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     public function test_one_answered_already_leads_to_the_page_that_says_it_no_longer_works(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 401, A::refusal('noCredential', 'Sign in first.'));
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 401, A::refusal('noCredential', 'Sign in first.'));
 
         $this->get('/membershipInvitation/'.$this->invitationId)->assertRedirect('/membershipInvitation/notWorking');
         $this->get('/membershipInvitation/notWorking')->assertOk()->assertSeeText('This invitation was answered or canceled, or it has run out.');
@@ -190,7 +190,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
     public function test_an_answer_refused_at_the_records_leads_to_the_page_that_says_it_no_longer_works(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.membershipInvitation.view'));
+        $this->api->respond('GET', '/api/v1/membershipInvitations/'.$this->invitationId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.membershipInvitation.view'));
 
         $this->post('/membershipInvitation/'.$this->invitationId.'/response', ['etag' => '"rTestTag"', 'response' => 'declined'])->assertRedirect('/membershipInvitation/notWorking');
 

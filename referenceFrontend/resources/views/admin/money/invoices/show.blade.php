@@ -26,7 +26,7 @@
 
     Every press acts in place (public/assets/parts.js) and names every part, the part it is made in first:
     Record a payment by ShowInvoice::HEAD, Charge the saved card by ShowInvoice::CHARGE, Adjust by
-    ShowInvoice::FACTS. Charge the saved card leads on to the charge's own page, which goes back to the
+    ShowInvoice::DETAILS. Charge the saved card leads on to the charge's own page, which goes back to the
     invoice; a press the API asks a reauthentication of loads the page with the dialog that confirms it is
     you, as before.
 --}}

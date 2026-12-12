@@ -53,10 +53,10 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePublisher());
         $this->script->misbehave($plugin->name(), 'post', 'throw');
 
-        $answer = $this->publisher($plugin)->publish($this->listing());
+        $result = $this->publisher($plugin)->publish($this->listing());
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code, 'The job queue asks it again.');
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::Unavailable, $result->code, 'The job queue asks it again.');
         $fault = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->first();
         $this->assertNotNull($fault);
         $this->assertSame(['threw', 'eventPublisherInterface.publish', 'It threw RuntimeException.'], [$fault->type, $fault->action, $fault->summary]);
@@ -67,10 +67,10 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePublisher());
         $this->script->misbehave($plugin->name(), 'change', 'nonsenseValue');
 
-        $answer = $this->publisher($plugin)->update('scripted-one', $this->listing());
+        $result = $this->publisher($plugin)->update('scripted-one', $this->listing());
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::Unavailable, $result->code);
         $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
@@ -79,10 +79,10 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePublisher());
         $this->script->misbehave($plugin->name(), 'post', 'refuse');
 
-        $answer = $this->publisher($plugin)->publish($this->listing());
+        $result = $this->publisher($plugin)->publish($this->listing());
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::PermissionMissing, $answer->code, 'Any refusal but unavailable leaves the listing for a person to post.');
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::PermissionMissing, $result->code, 'Any refusal but unavailable leaves the listing for a person to post.');
         $this->assertSame(0, $this->faults($plugin));
     }
 

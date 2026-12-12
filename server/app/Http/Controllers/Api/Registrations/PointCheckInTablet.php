@@ -29,12 +29,12 @@ final readonly class PointCheckInTablet
 {
     /**
      * @param  HardwarePointing  $pointing  Points it.
-     * @param  CheckInTabletResources  $answers  The tablet's answer.
+     * @param  CheckInTabletResources  $resources  The tablet's answer.
      * @param  ActedByCaller  $actors  Who points it: the caller's person, or an integration key.
      */
     public function __construct(
         private HardwarePointing $pointing,
-        private CheckInTabletResources $answers,
+        private CheckInTabletResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -62,6 +62,6 @@ final readonly class PointCheckInTablet
         }
         $pointed = $this->pointing->point($tablet->hardware, $eventId, $by);
 
-        return $pointed instanceof Refusal ? $pointed : $this->answers->one($pointed, $eventId);
+        return $pointed instanceof Refusal ? $pointed : $this->resources->one($pointed, $eventId);
     }
 }

@@ -19,11 +19,11 @@ final class ShellTest extends PortalTestCase
 {
     public function test_the_manifest_names_the_organization_and_installs_the_portal_with_its_icons(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"r2a55f74afaa1383b4990398875efc2ff"', 'name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"r2a55f74afaa1383b4990398875efc2ff"', 'name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
 
         $response = $this->get('/portal/manifest.webmanifest');
 
-        self::assertShellAnswer($response, 'application/manifest+json');
+        self::assertShellResponse($response, 'application/manifest+json');
         $manifest = $response->json();
         $this->assertSame('Sample Organization', $manifest['name']);
         $this->assertSame('SO', $manifest['short_name'], 'A name of more than twelve characters is shortened to its words\' first letters.');
@@ -50,7 +50,7 @@ final class ShellTest extends PortalTestCase
 
     public function test_the_manifest_of_an_organization_with_a_logo_names_the_icons_made_from_it(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
 
         $manifest = $this->get('/portal/manifest.webmanifest')->assertOk()->json();
 
@@ -68,8 +68,8 @@ final class ShellTest extends PortalTestCase
 
     public function test_every_pages_head_names_the_touch_icon_and_the_bar_colour_of_each_theme(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+        $this->signInAsMember([], [self::membershipResponse('good')]);
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
         $withoutLogo = (string) $this->get('/portal')->assertOk()->getContent();
         $this->app->forgetScopedInstances();
         $withLogo = (string) $this->get('/portal')->assertOk()->getContent();
@@ -83,7 +83,7 @@ final class ShellTest extends PortalTestCase
 
     public function test_the_manifest_takes_the_systems_name_when_the_api_does_not_answer_the_organizations(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'The member system is busy.'));
+        $this->api->respond('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'The member system is busy.'));
 
         $this->assertSame('MakerHome', $this->get('/portal/manifest.webmanifest')->assertOk()->json('name'));
     }
@@ -92,7 +92,7 @@ final class ShellTest extends PortalTestCase
     {
         $response = $this->get('/portal/serviceWorker.js');
 
-        self::assertShellAnswer($response, 'text/javascript; charset=utf-8');
+        self::assertShellResponse($response, 'text/javascript; charset=utf-8');
         $response->assertHeader('Service-Worker-Allowed', '/portal');
         $this->assertSame(file_get_contents(public_path(PortalShell::WORKER)), $response->getContent());
         $this->assertSame([], $this->api->callsBesideTheOrganization());
@@ -126,7 +126,7 @@ final class ShellTest extends PortalTestCase
 
     public function test_a_portal_page_carries_the_offer_to_install_hidden_with_its_script(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -157,7 +157,7 @@ final class ShellTest extends PortalTestCase
     {
         $response = $this->get('/portal/updateBrowser');
 
-        self::assertShellAnswer($response, 'text/html; charset=utf-8');
+        self::assertShellResponse($response, 'text/html; charset=utf-8');
         $response->assertSee('Update your browser')->assertSee('data-testid="updateBrowser"', false);
         $response->assertDontSee('assets/portal/portal.js', false);
         $this->assertSame([], $this->api->callsBesideTheOrganization());
@@ -169,7 +169,7 @@ final class ShellTest extends PortalTestCase
      * @param  TestResponse<Response>  $response  The answer.
      * @param  string  $type  Its content type.
      */
-    private static function assertShellAnswer(TestResponse $response, string $type): void
+    private static function assertShellResponse(TestResponse $response, string $type): void
     {
         $response->assertOk();
         $response->assertHeader('Content-Type', $type);

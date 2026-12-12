@@ -42,7 +42,7 @@ final class FirstTermBillingTest extends PortalTestCase
     public function test_the_cancel_page_says_the_membership_ends_now_and_the_payment_goes_back(): void
     {
         $this->signInAsMember([], [self::waiting()]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/recurringItems', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/recurringItems', 200, A::list([]));
 
         $this->get('/portal/membership/cancel')->assertOk()
             ->assertSeeText('Your membership ends now, and what you paid for it is refunded to the payment method you used. What can\'t go back that way is added to your credit. You will not be charged again.')
@@ -54,7 +54,7 @@ final class FirstTermBillingTest extends PortalTestCase
         $answered = Membership::fromArray(['standing' => 'ended', 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'heldAsCredit' => ['amount' => 500, 'currency' => 'USD']] + self::waiting());
 
         $this->assertSame('$20.00 is being refunded to the payment method you used. $5.00 was added to your credit. It shows on your Billing page.', CancelMembership::refundLine($answered));
-        $this->assertNull(CancelMembership::refundLine(Membership::fromArray(self::membershipAnswer('good'))));
+        $this->assertNull(CancelMembership::refundLine(Membership::fromArray(self::membershipResponse('good'))));
     }
 
     /**
@@ -68,6 +68,6 @@ final class FirstTermBillingTest extends PortalTestCase
             'paidThrough' => null,
             'firstTermStartsAfterCourse' => ['id' => A::id('orientation'), 'etag' => '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'name' => 'Sample orientation'],
             'firstTermStartsBy' => self::day('+50 days'),
-        ] + self::membershipAnswer('pending');
+        ] + self::membershipResponse('pending');
     }
 }

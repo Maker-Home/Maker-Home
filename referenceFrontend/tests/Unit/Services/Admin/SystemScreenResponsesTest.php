@@ -40,9 +40,9 @@ final class SystemScreenResponsesTest extends TestCase
     {
         $this->outcomes = ['It is done.'];
 
-        $answer = $this->answers()->carryOut($this->action(), $this->form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
+        $response = $this->makeResponses()->carryOut($this->action(), $this->form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
 
-        $this->assertSame('/done', $answer->getTargetUrl());
+        $this->assertSame('/done', $response->getTargetUrl());
         $this->assertSame([['a' => 1]], $this->performed);
         $this->assertSame('It is done.', (new AdminFeedback($this->session))->notice());
         $this->assertNull((new AdminFeedback($this->session))->refusal());
@@ -52,9 +52,9 @@ final class SystemScreenResponsesTest extends TestCase
     {
         $this->outcomes = [new ShownRefusal('invalidArgument', 'Check it.', ['a' => 'Not this.'])];
 
-        $answer = $this->answers()->carryOut($this->action(), $this->form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
+        $response = $this->makeResponses()->carryOut($this->action(), $this->form(), 'sampleOperation', [], ['a' => 1], ['a' => '1'], '/form', '/done');
 
-        $this->assertSame('/form', $answer->getTargetUrl());
+        $this->assertSame('/form', $response->getTargetUrl());
         $this->assertEquals(new ShownRefusal('invalidArgument', 'Check it.', ['a' => 'Not this.']), (new AdminFeedback($this->session))->refusal());
         $this->assertSame(['a' => '1'], $this->session->get('_flash.new') === null ? null : $this->session->get('_old_input'));
     }
@@ -64,14 +64,14 @@ final class SystemScreenResponsesTest extends TestCase
         $this->outcomes = [new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'It is done.'];
         $transport = new FakeApiTransport([[200, ReauthenticationsHarness::token()], [200, ReauthenticationsHarness::begun()]]);
 
-        $answer = $this->answers($transport)->carryOut($this->action(), $this->form(), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done');
+        $response = $this->makeResponses($transport)->carryOut($this->action(), $this->form(), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done');
 
-        $this->assertSame('/page?tab=a', $answer->getTargetUrl());
+        $this->assertSame('/page?tab=a', $response->getTargetUrl());
         $this->assertSame('/form', $this->session->get(Reauthentications::DIALOG_KEY.'.sendTo'));
         $waiting = $this->session->get(Reauthentications::SESSION_KEY);
         $this->assertIsArray($waiting);
         $this->assertCount(1, $waiting);
-        $this->assertSame('/done', $this->answers()->carryOut($this->action(), $this->form(resumed: true), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done')->getTargetUrl());
+        $this->assertSame('/done', $this->makeResponses()->carryOut($this->action(), $this->form(resumed: true), 'sampleOperation', ['recordId' => 'R'], ['a' => 1], [], '/form', '/done')->getTargetUrl());
         $this->assertSame([['a' => 1], ['a' => 1]], $this->performed);
     }
 
@@ -80,9 +80,9 @@ final class SystemScreenResponsesTest extends TestCase
         $this->outcomes = [new ShownRefusal('reauthenticationNeeded', 'Prove it.')];
         $transport = new FakeApiTransport;
 
-        $answer = $this->answers($transport)->carryOut($this->action(), $this->form(resumed: true), 'sampleOperation', [], ['a' => 1], [], '/form', '/done');
+        $response = $this->makeResponses($transport)->carryOut($this->action(), $this->form(resumed: true), 'sampleOperation', [], ['a' => 1], [], '/form', '/done');
 
-        $this->assertSame('/form', $answer->getTargetUrl());
+        $this->assertSame('/form', $response->getTargetUrl());
         $this->assertSame('reauthenticationNeeded', (new AdminFeedback($this->session))->refusal()?->code);
         $this->assertSame([], $transport->calls);
     }
@@ -91,10 +91,10 @@ final class SystemScreenResponsesTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, ReauthenticationsHarness::token()], [200, ReauthenticationsHarness::begun()]]);
 
-        $answer = $this->answers($transport)->reauthenticationForPage(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'listLogEntries', [], Request::create('https://frontend.mh.test/admin/log?level=error'));
+        $response = $this->makeResponses($transport)->reauthenticationForPage(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'listLogEntries', [], Request::create('https://frontend.mh.test/admin/log?level=error'));
 
-        $this->assertNotInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('reauthenticationNeeded', $answer->code);
+        $this->assertNotInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('reauthenticationNeeded', $response->code);
         $this->assertSame(['/admin/log', '/confirm', 'POST'], [$this->session->get(Reauthentications::DIALOG_KEY.'.shownAt'), $this->session->get(Reauthentications::DIALOG_KEY.'.sendTo'), $this->session->get(Reauthentications::DIALOG_KEY.'.method')]);
         $this->assertNotContains(Reauthentications::DIALOG_KEY, $this->session->get('_flash.old', []), 'A page\'s dialog is kept while the page waits, so a reload draws it again.');
         $waiting = $this->session->get(Reauthentications::SESSION_KEY);
@@ -110,7 +110,7 @@ final class SystemScreenResponsesTest extends TestCase
      *
      * @param  ?FakeApiTransport  $transport  The API; one that answers nothing when null.
      */
-    private function answers(?FakeApiTransport $transport = null): SystemScreenResponses
+    private function makeResponses(?FakeApiTransport $transport = null): SystemScreenResponses
     {
         return new SystemScreenResponses(
             $reauthentications = ReauthenticationsHarness::reauthentications($this->session, $transport ?? new FakeApiTransport, signedIn: true),

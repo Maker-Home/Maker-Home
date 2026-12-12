@@ -26,12 +26,12 @@ final class GivenRoleNeeds
     /**
      * The lines of the certifications the holder lacks now; empty where they lack none.
      *
-     * @param  GivenRole  $holding  The holding, as the API answers it.
+     * @param  GivenRole  $grant  The holding, as the API answers it.
      * @return list<string>
      */
-    public static function outOfDate(GivenRole $holding): array
+    public static function outOfDate(GivenRole $grant): array
     {
-        return array_map(self::outOfDateLine(...), $holding->unmetNeeds);
+        return array_map(self::outOfDateLine(...), $grant->unmetNeeds);
     }
 
     /**
@@ -65,15 +65,15 @@ final class GivenRoleNeeds
      * The line of the day the holding stops unless a certification due for renewal is renewed; null where
      * none is due.
      *
-     * @param  GivenRole  $holding  The holding, as the API answers it.
+     * @param  GivenRole  $grant  The holding, as the API answers it.
      */
-    public static function stops(GivenRole $holding): ?string
+    public static function stops(GivenRole $grant): ?string
     {
-        if ($holding->stopsOn === null) {
+        if ($grant->stopsOn === null) {
             return null;
         }
-        $names = array_map(static fn (NeededCertification $certification): string => $certification->name, $holding->stopsOnCertifications);
-        $day = MembershipWords::day($holding->stopsOn);
+        $names = array_map(static fn (NeededCertification $certification): string => $certification->name, $grant->stopsOnCertifications);
+        $day = MembershipWords::day($grant->stopsOn);
         if ($names === []) {
             return 'Stops on '.$day.' unless its training is renewed.';
         }

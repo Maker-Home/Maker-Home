@@ -41,7 +41,7 @@ final readonly class SignChildAgreement
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalResponses  $answers  The page when the child is not theirs.
+     * @param  PortalResponses  $responses  The page when the child is not theirs.
      * @param  FormOutcome  $outcome  On to the way back, or back to the form.
      * @param  NoLongerAsked  $gone  Whether a refusal says the document no longer asks to be signed.
      * @param  UrlGenerator  $urls  The page, and the child's page.
@@ -49,7 +49,7 @@ final readonly class SignChildAgreement
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private FormOutcome $outcome,
         private NoLongerAsked $gone,
         private UrlGenerator $urls,
@@ -67,7 +67,7 @@ final readonly class SignChildAgreement
     {
         $child = ShowChildAgreement::child($this->person, $personId);
         if ($child === null) {
-            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'signAgreement', 'Your child');
+            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'signAgreement', 'Your child');
         }
         $back = ChildAgreementReturn::of($request);
         $page = $this->urls->route('portal.profile.child.agreement', ['personId' => $personId, 'documentId' => $documentId, 'versionNumber' => $versionNumber, ...$back->carried()]);
@@ -81,12 +81,12 @@ final readonly class SignChildAgreement
         );
         $gone = $signed instanceof Refusal ? $this->gone->refusal($signed, 'signAgreement') : null;
         if ($gone !== null) {
-            return $this->outcome->refusedShown($request, $gone, null, $back->address($this->urls, $personId), []);
+            return $this->outcome->refusedShown($request, $gone, null, $back->url($this->urls, $personId), []);
         }
         if ($signed instanceof Refusal) {
             return $this->outcome->refused($request, $signed, 'signAgreement', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $back->address($this->urls, $personId), 'Agreement signed');
+        return $this->outcome->done($request, $back->url($this->urls, $personId), 'Agreement signed');
     }
 }

@@ -69,7 +69,7 @@ final readonly class ShowCourse
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  OrganizationTime  $organization  The time zone a day is shown in.
-     * @param  PortalResponses  $answers  The page when the course cannot be read.
+     * @param  PortalResponses  $responses  The page when the course cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
      * @param  UrlGenerator  $urls  The forms, the class's page and the way back.
      * @param  Session  $session  What the last press left.
@@ -79,7 +79,7 @@ final readonly class ShowCourse
         private CurrentPerson $access,
         private ApiPool $pool,
         private OrganizationTime $organization,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Session $session,
@@ -103,7 +103,7 @@ final readonly class ShowCourse
                 throw new NotFoundHttpException;
             }
 
-            return $this->answers->refusedPage($course, 'readCourse', ShowClasses::TITLE);
+            return $this->responses->refusedPage($course, 'readCourse', ShowClasses::TITLE);
         }
         // The summary of its reviews is asked once the course says the person teaches it, or where their role reads every course's.
         $relationships = $course->yours?->instructor !== null ? [Relationship::CourseInstructor] : [];
@@ -115,7 +115,7 @@ final readonly class ShowCourse
         return new Response($this->views->make('portal.classes.course', [
             'course' => $course,
             'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
-            'facts' => self::facts($course),
+            'facts' => self::getDetails($course),
             'reviews' => $summary instanceof ClassReviewSummary ? $summary : null,
             'gallery' => CourseGallery::items($course, fn (string $pictureId): string => $this->urls->route('portal.classes.picture', ['courseId' => $course->id, 'classReviewPictureId' => $pictureId]), $zone),
             'nextClass' => $next === null ? null : [
@@ -148,7 +148,7 @@ final readonly class ShowCourse
      * @param  Course  $course  The course.
      * @return list<array{label: string, value: string|list<string>}>
      */
-    private static function facts(Course $course): array
+    private static function getDetails(Course $course): array
     {
         $who = ClassRequestWords::whoCanCome($course->whoCanCome);
 

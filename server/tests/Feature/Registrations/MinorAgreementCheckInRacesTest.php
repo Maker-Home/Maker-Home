@@ -31,13 +31,13 @@ final class MinorAgreementCheckInRacesTest extends SignatureRequestsTestCase
         $gate = 'test.gate:minorParts-'.bin2hex(random_bytes(4));
         $now = CarbonImmutable::now()->format('U.u');
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentPartSigning::command($minor->public_id, null, $this->placeAgreement->public_id, $now, $gate),
             ConcurrentPartSigning::command($minor->public_id, $guardian->public_id, $this->placeAgreement->public_id, $now, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['0', '1'], $answers, 'Both signed, and one of the two checked them in.');
+        sort($responses);
+        $this->assertSame(['0', '1'], $responses, 'Both signed, and one of the two checked them in.');
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
         $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::RegistrationCheckedIn->value)->whereRaw("ids->>'eventCheckInId' = ?", [$at['checkInId']])->count());
     }

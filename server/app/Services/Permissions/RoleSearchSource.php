@@ -29,11 +29,11 @@ final readonly class RoleSearchSource implements SearchSource
 {
     /**
      * @param  Authorizer  $permissions  Whether the caller may view roles.
-     * @param  RoleGrantReader  $holdings  The roles in use.
+     * @param  RoleGrantReader  $grants  The roles in use.
      */
     public function __construct(
         private Authorizer $permissions,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
     ) {}
 
     /**
@@ -99,7 +99,7 @@ final readonly class RoleSearchSource implements SearchSource
     #[\Override]
     public function listIds(?string $after, int $limit): array
     {
-        $query = $this->holdings->inUse()->orderByRaw('public_id collate "C"')->limit($limit);
+        $query = $this->grants->inUse()->orderByRaw('public_id collate "C"')->limit($limit);
         if ($after !== null) {
             $query->whereRaw('public_id collate "C" > ?', [$after]);
         }
@@ -122,7 +122,7 @@ final readonly class RoleSearchSource implements SearchSource
 
         return array_values(array_map(
             static fn (Role $role): SearchDocument => new SearchDocument($role->public_id, ['name' => $role->name]),
-            $this->holdings->inUse()->whereIn('public_id', $ids)->orderBy('id')->get(['public_id', 'name'])->all(),
+            $this->grants->inUse()->whereIn('public_id', $ids)->orderBy('id')->get(['public_id', 'name'])->all(),
         ));
     }
 
@@ -157,7 +157,7 @@ final readonly class RoleSearchSource implements SearchSource
         if ($hits === [] || ! $this->mayView($caller)) {
             return [];
         }
-        $names = $this->holdings->inUse()->whereIn('public_id', array_map(static fn (SearchHit $hit): string => $hit->id, $hits))->pluck('name', 'public_id')->all();
+        $names = $this->grants->inUse()->whereIn('public_id', array_map(static fn (SearchHit $hit): string => $hit->id, $hits))->pluck('name', 'public_id')->all();
         $lines = [];
         foreach ($hits as $hit) {
             $name = $names[$hit->id] ?? null;

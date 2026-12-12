@@ -202,19 +202,19 @@ final class OutsideSalesTest extends PaymentReportsTestCase
         $paid = $this->paid([1800]);
         $plugin = $paid['plugin'];
         $charge = $paid['charge'];
-        $companyId = (string) $charge->company_reference;
+        $providerReference = (string) $charge->company_reference;
         $other = $this->fakePlugin();
 
         $carryingReference = $this->record($plugin, new ExternalPayment('sq-own-marked', 'mh-own-'.bin2hex(random_bytes(8)), new Money(1_800, 'USD'), null, $this->hoursAgo(3)));
-        $aCharge = $this->record($plugin, $this->payment($companyId, 1_800, $this->hoursAgo(3)));
+        $aCharge = $this->record($plugin, $this->payment($providerReference, 1_800, $this->hoursAgo(3)));
         $chargesId = $this->record($plugin, new ExternalPayment('sq-own-public', $charge->public_id, new Money(1_800, 'USD'), null, $this->hoursAgo(3)));
-        $elsewhere = $this->record($other, $this->payment($companyId, 1_800, $this->hoursAgo(3)));
+        $elsewhere = $this->record($other, $this->payment($providerReference, 1_800, $this->hoursAgo(3)));
 
         $this->assertSame([[], [], []], [$carryingReference, $aCharge, $chargesId], 'Each is on the ledger already, through its charge.');
         $this->assertSame(0, $this->stored(OutsideSale::class)->where('plugin_id', $this->keyOf($plugin))->count());
         $this->assertCount(1, $elsewhere, 'A charge of another plugin with the same company id does not stop it.');
         $this->assertSame(
-            [['providerReference' => 'sq-own-marked'], ['providerReference' => $companyId], ['providerReference' => 'sq-own-public']],
+            [['providerReference' => 'sq-own-marked'], ['providerReference' => $providerReference], ['providerReference' => 'sq-own-public']],
             array_values(array_map(static fn (array $entry): array => $entry['context'], array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'debug' && str_contains($entry['message'], 'started')))),
             'Each one skipped is logged with the company\'s id alone.',
         );
@@ -364,12 +364,12 @@ final class OutsideSalesTest extends PaymentReportsTestCase
      * subscriptions record one.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  string  $companyId  The company's id for the payment.
+     * @param  string  $providerReference  The company's id for the payment.
      * @param  int  $amount  How much, in cents.
      */
-    private function subscriptionPayment(InstalledPlugin $plugin, string $companyId, int $amount): void
+    private function subscriptionPayment(InstalledPlugin $plugin, string $providerReference, int $amount): void
     {
-        $payment = new NewPayment($this->people->person(), new Money($amount, 'USD'), LedgerPaymentMethod::Plugin, LegacySubscriptionPayments::reference($plugin, $companyId), $this->app->make(MembershipDays::class)->today(), [], pluginId: $plugin->id->value);
+        $payment = new NewPayment($this->people->person(), new Money($amount, 'USD'), LedgerPaymentMethod::Plugin, LegacySubscriptionPayments::reference($plugin, $providerReference), $this->app->make(MembershipDays::class)->today(), [], pluginId: $plugin->id->value);
         $recorded = $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordAwaitingDecision($payment)));
         $this->assertInstanceOf(Payment::class, $recorded);
     }
@@ -377,19 +377,19 @@ final class OutsideSalesTest extends PaymentReportsTestCase
     /**
      * A payment the import brought, with the payment company's id the source gave for it.
      *
-     * @param  string  $companyId  The company's id for the payment.
+     * @param  string  $providerReference  The company's id for the payment.
      * @param  int  $amount  How much, in cents.
      */
-    private function importedPayment(string $companyId, int $amount): void
+    private function importedPayment(string $providerReference, int $amount): void
     {
         $payer = $this->people->person();
         $line = new PricedLine(new DueItem(InvoiceLineType::Fee, $payer->public_id, 'A fee brought from before', new Money($amount, 'USD')));
-        $payment = $this->actors->actingAs(self::importActor(), fn (): mixed => DB::transaction(function () use ($payer, $line, $amount, $companyId): Payment {
+        $payment = $this->actors->actingAs(self::importActor(), fn (): mixed => DB::transaction(function () use ($payer, $line, $amount, $providerReference): Payment {
             $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::ByHand, [$line], $this->ledgerRows->day(0), originKey: 'import.invoice.'.$payer->public_id));
             $this->assertInstanceOf(Invoice::class, $invoice);
             $payment = $this->ledger()->bringPayment(new NewPayment($payer, new Money($amount, 'USD'), LedgerPaymentMethod::Plugin, 'import.payment.'.$payer->public_id, $this->ledgerRows->day(0), $this->linesOf($invoice)));
             $this->assertInstanceOf(Payment::class, $payment);
-            $this->app->make(ImportedPaymentDetails::class)->keep($payment, $companyId, null, []);
+            $this->app->make(ImportedPaymentDetails::class)->keep($payment, $providerReference, null, []);
 
             return $payment;
         }));
@@ -510,13 +510,13 @@ final class OutsideSalesTest extends PaymentReportsTestCase
     private function stateOf(Person $person): array
     {
         $fresh = $this->stored(Person::class)->whereKey($person->id)->sole();
-        $answer = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($fresh, Carbon::now()->toDateTimeImmutable(), true));
+        $result = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($fresh, Carbon::now()->toDateTimeImmutable(), true));
 
         return [
             'standing' => $this->app->make(MembershipStatuses::class)->getStatusNow($fresh)->standing,
             'invoices' => $this->stored(Invoice::class)->where('payer_person_id', $person->id)->orderBy('id')->get()->map(static fn (Invoice $invoice): array => $invoice->getAttributes())->all(),
             'credit' => array_map(static fn (array $entry): array => array_map(static fn (Credit|int $value): mixed => $value instanceof Credit ? $value->getAttributes() : $value, $entry), $this->app->make(LedgerReader::class)->creditsToSpend($fresh)),
-            'access' => [$answer->allowed, $answer->reasons],
+            'access' => [$result->allowed, $result->reasons],
         ];
     }
 

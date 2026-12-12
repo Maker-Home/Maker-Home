@@ -39,7 +39,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * membership started, the first to start since, with its plan. One that started the same day counts where it
  * did not cover them yet at the event's start: the person who comes to a class and joins before going home. Where a person stood is read at each
  * event's start by the one decider of standing ({@see MembershipStatuses::getStatusesAtMoments()}), and the day a
- * membership started from its facts ({@see MembershipStatuses::getFactsByMembership()}); nothing is stored.
+ * membership started from its facts ({@see MembershipStatuses::getDetailsByMembership()}); nothing is stored.
  *
  * It holds personal data. Its permission and the class a run for a day before today tells are the list of
  * people's, by that list's own code ({@see PeopleListReport}). A row tells that its person became a member,
@@ -76,7 +76,7 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
         SQL;
 
     /**
-     * @param  MembershipStatuses  $standings  Where a person stood at an event's start, and the day a membership started.
+     * @param  MembershipStatuses  $statuses  Where a person stood at an event's start, and the day a membership started.
      * @param  MembershipDays  $days  Where the span starts, and each event's day.
      * @param  ConnectionResolverInterface  $connections  Reads the registrations. Its default connection is asked at each call.
      * @param  EventRules  $rules  Each event's title.
@@ -84,7 +84,7 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
      * @param  MembershipListReport  $memberships  The list of memberships, whose row class it keeps.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
         private ConnectionResolverInterface $connections,
         private EventRules $rules,
@@ -321,8 +321,8 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
             $byKey[$membership->id] = $membership;
         }
         $joined = [];
-        foreach ($this->standings->getFactsByMembership($memberships) as $key => $facts) {
-            $startedOn = $facts->startedOn();
+        foreach ($this->statuses->getDetailsByMembership($memberships) as $key => $details) {
+            $startedOn = $details->startedOn();
             if ($startedOn !== null && $startedOn <= $query->to && isset($byKey[$key])) {
                 $joined[$byKey[$key]->person_id][] = ['startedOn' => $startedOn, 'madeAt' => $byKey[$key]->created_at->toDateTimeImmutable(), 'plan' => $byKey[$key]->plan_id];
             }
@@ -384,9 +384,9 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
         }
         $texts = array_keys($moments);
         $member = [];
-        foreach ($this->standings->getStatusesAtMoments(array_map(static fn (array $asking): array => ['people' => array_values($asking['people']), 'at' => $asking['at']], array_values($moments))) as $position => $standings) {
-            foreach ($standings as $personKey => $standing) {
-                $member[$texts[$position]][$personKey] = $standing === Standing::Good || $standing === Standing::Grace;
+        foreach ($this->statuses->getStatusesAtMoments(array_map(static fn (array $asking): array => ['people' => array_values($asking['people']), 'at' => $asking['at']], array_values($moments))) as $position => $statuses) {
+            foreach ($statuses as $personKey => $status) {
+                $member[$texts[$position]][$personKey] = $status === Standing::Good || $status === Standing::Grace;
             }
         }
         $found = [];

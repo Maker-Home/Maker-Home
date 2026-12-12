@@ -240,10 +240,10 @@ final class TaxTableTest extends PricingTestCase
      */
     private function quote(array $items, ?string $day = null): array
     {
-        $answer = $this->app->make(PriceQuotes::class)->quote(new PriceRequest($items, $day ?? $this->fixture->day(0), null, null));
-        $this->assertIsArray($answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $result = $this->app->make(PriceQuotes::class)->quote(new PriceRequest($items, $day ?? $this->fixture->day(0), null, null));
+        $this->assertIsArray($result, $result instanceof Refusal ? $result->devMessage : '');
 
-        return $answer;
+        return $result;
     }
 
     /**

@@ -45,7 +45,7 @@ final readonly class AreaFixture
     {
         $parent = $inside === null ? null : ($this->areas->inUseForUpdate($inside->id) ?? throw new \LogicException('The area it goes inside is retired.'));
 
-        return $this->facts(self::accepted($this->areas->create($stem.' '.bin2hex($this->random->bytes(4)), $parent, $address)));
+        return $this->getDetails(self::accepted($this->areas->create($stem.' '.bin2hex($this->random->bytes(4)), $parent, $address)));
     }
 
     /**
@@ -69,7 +69,7 @@ final readonly class AreaFixture
     {
         $record = $this->areas->record($area->id) ?? throw new \LogicException('The area is not on record.');
 
-        return $this->facts(self::accepted($this->areas->retire($record)));
+        return $this->getDetails(self::accepted($this->areas->retire($record)));
     }
 
     /**
@@ -91,7 +91,7 @@ final readonly class AreaFixture
             $record->save();
         });
 
-        return $this->facts($record);
+        return $this->getDetails($record);
     }
 
     /**
@@ -101,7 +101,7 @@ final readonly class AreaFixture
      *
      * @throws \LogicException When it is not on record.
      */
-    private function facts(Area $area): AreaDetails
+    private function getDetails(Area $area): AreaDetails
     {
         return $this->eventAreas->find($area->public_id) ?? throw new \LogicException('The area is not on record.');
     }
@@ -109,16 +109,16 @@ final readonly class AreaFixture
     /**
      * What the areas' service answered, where it did not refuse.
      *
-     * @param  Area|Refusal  $answer  The answer.
+     * @param  Area|Refusal  $result  The answer.
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(Area|Refusal $answer): Area
+    private static function accepted(Area|Refusal $result): Area
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("An area was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("An area was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

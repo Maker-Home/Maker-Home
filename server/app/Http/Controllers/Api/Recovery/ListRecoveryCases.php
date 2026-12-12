@@ -34,14 +34,14 @@ final readonly class ListRecoveryCases
 {
     /**
      * @param  RecoveryCaseListing  $listing  The cases kept to the filter.
-     * @param  RecoveryCaseResources  $answers  Each as it stands.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's cases.
+     * @param  RecoveryCaseResources  $resources  Each as it stands.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's cases.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private RecoveryCaseListing $listing,
-        private RecoveryCaseResources $answers,
-        private PayerListVisibility $sight,
+        private RecoveryCaseResources $resources,
+        private PayerListVisibility $visibility,
         private DayRanges $ranges,
     ) {}
 
@@ -58,7 +58,7 @@ final readonly class ListRecoveryCases
     public function __invoke(ListRecoveryCasesRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $refused = $this->sight->refusal($caller, $request->query->has('contacted') ? [VisibilityClass::Admin] : []);
+        $refused = $this->visibility->refusal($caller, $request->query->has('contacted') ? [VisibilityClass::Admin] : []);
         if ($refused !== null) {
             return $refused;
         }
@@ -67,6 +67,6 @@ final readonly class ListRecoveryCases
             return $page;
         }
 
-        return $page->withItems($this->answers->rows($page->items, $caller));
+        return $page->withItems($this->resources->rows($page->items, $caller));
     }
 }

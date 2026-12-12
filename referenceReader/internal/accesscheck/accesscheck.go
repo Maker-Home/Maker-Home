@@ -129,8 +129,8 @@ const EndedAtFormat = "2006-01-02T15:04:05.000Z07:00"
 // End tells the server a session this reader opened has ended (ACC-9): POST
 // /api/v1/toolSessions/{id}/end with the reason and the moment, answered 204. A session that is not
 // this key's or not there (404, or the code notFound), and an end the server cannot read (400
-// malformed), are answered core.ErrEndNotTaken beside the refusal, since sending it again would change
-// nothing.
+// invalidArgument), are answered core.ErrEndNotTaken beside the refusal, since sending it again would
+// change nothing.
 func (c *Client) End(ctx context.Context, sessionID, reason string, endedAt time.Time) error {
 	body, err := json.Marshal(endRequest{Reason: reason, EndedAt: endedAt.UTC().Format(EndedAtFormat)})
 	if err != nil {
@@ -138,7 +138,7 @@ func (c *Client) End(ctx context.Context, sessionID, reason string, endedAt time
 	}
 	err = c.call(ctx, http.MethodPost, paths.ToolSessions+url.PathEscape(sessionID)+paths.ToolSessionEndSuffix, body, nil)
 	var status *StatusError
-	if errors.As(err, &status) && (status.Status == http.StatusNotFound || status.Code == "notFound" || status.Status == http.StatusBadRequest || status.Code == "malformed") {
+	if errors.As(err, &status) && (status.Status == http.StatusNotFound || status.Code == "notFound" || status.Status == http.StatusBadRequest || status.Code == "invalidArgument") {
 		return fmt.Errorf("%w: %w", core.ErrEndNotTaken, err)
 	}
 	return err
@@ -437,7 +437,7 @@ func refused(response *http.Response) *StatusError {
 		}
 	case e.Status == http.StatusNotFound || e.Code == "notFound":
 		e.means = core.ErrNotOffered
-	case e.Status == http.StatusBadRequest || e.Status == http.StatusRequestEntityTooLarge || e.Code == "malformed" || e.Code == "requestTooLarge":
+	case e.Status == http.StatusBadRequest || e.Status == http.StatusRequestEntityTooLarge || e.Code == "invalidArgument" || e.Code == "requestTooLarge":
 		e.means = core.ErrOwnFault
 	}
 	return e

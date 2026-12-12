@@ -37,7 +37,7 @@ final class PurchaseRepeatedPressTest extends PurchasesTestCase
 
         $references = [$this->checkoutOf($firstId)->charge_reference, $this->checkoutOf($secondId)->charge_reference];
         $this->assertSame(1, $this->stored(Charge::class)->whereIn('public_id', $references)->count());
-        $this->assertSame([1, 0], [$this->company->taken[$references[0]] ?? 0, $this->company->taken[$references[1]] ?? 0], 'The company took money once.');
+        $this->assertSame([1, 0], [$this->provider->taken[$references[0]] ?? 0, $this->provider->taken[$references[1]] ?? 0], 'The company took money once.');
         $this->assertSame(1, $this->stored(Payment::class)->whereIn('reference', $references)->count());
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
         $this->assertSame(1, $this->type->places, 'It is placed once.');

@@ -33,13 +33,13 @@ final readonly class SubmitEventAttendance
 {
     /**
      * @param  AttendanceSubmissions  $submissions  Submits it.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      * @param  ActedByCaller  $actors  Who submits it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a grant keeps the key yet.
      */
     public function __construct(
         private AttendanceSubmissions $submissions,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -70,6 +70,6 @@ final readonly class SubmitEventAttendance
             return $submitted;
         }
 
-        return $this->answers->of([$submitted], $caller, submitted: true)[0];
+        return $this->resources->of([$submitted], $caller, submitted: true)[0];
     }
 }

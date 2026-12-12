@@ -24,7 +24,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSearchStateView, PermissionKey::SystemSearchStateRebuild);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 1204, 'documents' => 1203], ['group' => 'clients', 'records' => 3, 'documents' => 3]]));
+        $this->respond('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 1204, 'documents' => 1203], ['group' => 'clients', 'records' => 3, 'documents' => 3]]));
 
         $response = $this->get('/admin/searchEngine')->assertOk();
 
@@ -40,7 +40,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSearchStateView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/searchState', 200, self::state(true, false, true, [['group' => 'people', 'records' => 12, 'documents' => null]]));
+        $this->respond('GET', '/api/v1/searchState', 200, self::state(true, false, true, [['group' => 'people', 'records' => 12, 'documents' => null]]));
 
         $response = $this->get('/admin/searchEngine')->assertOk();
 
@@ -55,7 +55,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     {
         $this->assertControlsDisabledNotLeftOut('/admin/searchEngine', [PermissionKey::SystemSearchStateView], function (): void {
             $this->organizationIn();
-            $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 12, 'documents' => 12]]));
+            $this->respond('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 12, 'documents' => 12]]));
         });
     }
 
@@ -63,7 +63,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSearchStateView, PermissionKey::SystemSearchStateRebuild);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/searchState', 200, self::state(false, false, false, [['group' => 'people', 'records' => 4, 'documents' => null]]));
+        $this->respond('GET', '/api/v1/searchState', 200, self::state(false, false, false, [['group' => 'people', 'records' => 4, 'documents' => null]]));
 
         $response = $this->get('/admin/searchEngine')->assertOk();
 
@@ -74,7 +74,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     public function test_a_rebuild_of_one_type_and_of_all_is_ordered_and_said(): void
     {
         $this->signInHolding(PermissionKey::SystemSearchStateView, PermissionKey::SystemSearchStateRebuild);
-        $this->answer('POST', '/api/v1/searchState/rebuild', 202, ['group' => 'people', 'startedAt' => gmdate('Y-m-d\TH:i:s\Z')]);
+        $this->respond('POST', '/api/v1/searchState/rebuild', 202, ['group' => 'people', 'startedAt' => gmdate('Y-m-d\TH:i:s\Z')]);
 
         $this->post('/admin/searchEngine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/searchEngine')->assertSessionHas('admin.done', 'Rebuild started');
         $this->post('/admin/searchEngine/rebuilds')->assertRedirect('http://localhost/admin/searchEngine')->assertSessionHas('admin.done', 'Rebuild started');
@@ -98,11 +98,11 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSearchStateView, PermissionKey::SystemSearchStateRebuild);
         $this->organizationIn();
-        $this->answer('POST', '/api/v1/searchState/rebuild', 202, ['group' => 'people', 'startedAt' => gmdate('Y-m-d\TH:i:s\Z')]);
+        $this->respond('POST', '/api/v1/searchState/rebuild', 202, ['group' => 'people', 'startedAt' => gmdate('Y-m-d\TH:i:s\Z')]);
         $this->refuse('POST', '/api/v1/searchState/rebuild', 409, 'searchRunInProgress', 'The search index is being brought up to date now. Try again when that is done.');
         $groups = [['group' => 'people', 'records' => 12, 'documents' => 3], ['group' => 'clients', 'records' => 3, 'documents' => 3]];
-        $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, true, $groups));
-        $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, true, $groups));
+        $this->respond('GET', '/api/v1/searchState', 200, self::state(true, true, true, $groups));
+        $this->respond('GET', '/api/v1/searchState', 200, self::state(true, true, true, $groups));
         $page = 'http://localhost/admin/searchEngine';
 
         $this->call('POST', '/admin/searchEngine/rebuilds', ['group' => 'people'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))

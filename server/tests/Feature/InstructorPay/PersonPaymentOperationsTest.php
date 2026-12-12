@@ -240,15 +240,15 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         foreach ($lines as $line) {
             $payments[] = $this->stored(PersonPayment::class)->where('public_id', $this->record($teacher, [$line], $as)->assertStatus(201)->json('id'))->sole();
         }
-        $answers = $this->app->make(PersonPaymentResources::class);
-        $answers->of([$payments[0]]);
+        $resources = $this->app->make(PersonPaymentResources::class);
+        $resources->of([$payments[0]]);
 
-        $this->assertSame($this->statementsOf(static fn (): array => $answers->of([$payments[0]])), $this->statementsOf(static fn (): array => $answers->of($payments)));
+        $this->assertSame($this->statementsOf(static fn (): array => $resources->of([$payments[0]])), $this->statementsOf(static fn (): array => $resources->of($payments)));
         $this->taughtLine($this->people->withSignIn(), 700);
-        $fewer = $this->statementsOf(static fn (): array => $answers->due());
+        $fewer = $this->statementsOf(static fn (): array => $resources->due());
         $this->taughtLine($this->people->withSignIn(), 800);
         $this->taughtLine($teacher, 900);
-        $this->assertSame($fewer, $this->statementsOf(static fn (): array => $answers->due()));
+        $this->assertSame($fewer, $this->statementsOf(static fn (): array => $resources->due()));
     }
 
     /**

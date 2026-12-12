@@ -40,7 +40,7 @@ final readonly class PaymentsReader
     /**
      * @param  LedgerReader  $ledger  The payment a charge made.
      * @param  PaymentMethods  $methods  The methods' plugins.
-     * @param  MembershipStatuses  $standings  The last day each membership was paid for.
+     * @param  MembershipStatuses  $statuses  The last day each membership was paid for.
      * @param  MembershipDays  $days  Today.
      * @param  CursorPager  $pager  Pages a person's methods.
      * @param  StuckAge  $stuck  Whether a charge is stuck.
@@ -49,7 +49,7 @@ final readonly class PaymentsReader
     public function __construct(
         private LedgerReader $ledger,
         private PaymentMethods $methods,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
         private CursorPager $pager,
         private StuckAge $stuck,
@@ -180,8 +180,8 @@ final readonly class PaymentsReader
         $memberships = array_values(Membership::query()->where('payer_person_id', $person->id)->where('billed_by', MembershipBiller::Here->value)->whereNull('canceled_at')
             ->where(static fn (Builder $query): Builder => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today))->orderBy('id')->get()->all());
         $soonest = null;
-        foreach ($this->standings->getFactsByMembership($memberships) as $facts) {
-            $paidThrough = $facts->paidThrough();
+        foreach ($this->statuses->getDetailsByMembership($memberships) as $details) {
+            $paidThrough = $details->paidThrough();
             if ($paidThrough === null) {
                 continue;
             }

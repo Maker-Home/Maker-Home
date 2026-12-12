@@ -78,13 +78,13 @@ final class SeveralCallSave
     public function call(Closure $call): ?Refusal
     {
         $this->made++;
-        $answer = $call($this->etag);
-        if ($answer instanceof Refusal) {
+        $result = $call($this->etag);
+        if ($result instanceof Refusal) {
             $this->callRefused = true;
 
-            return $answer;
+            return $result;
         }
-        $this->etag = $answer;
+        $this->etag = $result;
         $this->saved = true;
 
         return null;
@@ -95,12 +95,12 @@ final class SeveralCallSave
      * new record's first calls are made with the tag its creation answered: counted as {@see call()} counts
      * one, the calls after it going with the tag it answered.
      *
-     * @param  Refusal|string  $answer  The tag of the record as its answer carries it, or the refusal.
+     * @param  Refusal|string  $result  The tag of the record as its answer carries it, or the refusal.
      * @return ?Refusal The refusal; null where the call saved.
      */
-    public function madeOutside(Refusal|string $answer): ?Refusal
+    public function madeOutside(Refusal|string $result): ?Refusal
     {
-        return $this->call(static fn (string $tag): Refusal|string => $answer);
+        return $this->call(static fn (string $tag): Refusal|string => $result);
     }
 
     /**

@@ -28,9 +28,9 @@ final class TaxTableRacesTest extends PricingTestCase
         $key = 'race'.$this->ids->next()->value;
         $gate = 'test.gate:taxClass-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [ConcurrentTaxTableChange::command('', $key, $gate), ConcurrentTaxTableChange::command('', $key, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentTaxTableChange::command('', $key, $gate), ConcurrentTaxTableChange::command('', $key, $gate)]);
 
-        $this->assertSame(['set', 'set'], $answers);
+        $this->assertSame(['set', 'set'], $responses);
         $this->assertSame(1, DB::table('tax_classes')->where('key', $key)->count());
     }
 
@@ -43,9 +43,9 @@ final class TaxTableRacesTest extends PricingTestCase
         $classes = [$this->pricing->taxClass(taxed: false), $this->pricing->taxClass(taxed: false)];
         $gate = 'test.gate:lineTypeTaxClass-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [ConcurrentTaxTableChange::command($type->value, $classes[0]->key, $gate), ConcurrentTaxTableChange::command($type->value, $classes[1]->key, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentTaxTableChange::command($type->value, $classes[0]->key, $gate), ConcurrentTaxTableChange::command($type->value, $classes[1]->key, $gate)]);
 
-        $this->assertSame(['set', 'set'], $answers);
+        $this->assertSame(['set', 'set'], $responses);
         $rows = DB::table('line_type_tax_classes')->where('line_type', $type->value)->get()->all();
         $this->assertCount(1, $rows);
         $this->assertContains($rows[0]->tax_class_id, [$classes[0]->id, $classes[1]->id]);

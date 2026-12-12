@@ -59,7 +59,7 @@ final class MembershipPageTest extends AdminTestCase
         $this->holding(...self::EVERY);
         $this->api->always('GET', self::PATH, 200, self::membership(self::MEMBERSHIP));
         $this->api->always('GET', self::PATH.'/freeMonthGrants', 200, self::page([]));
-        $this->api->answer('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
+        $this->api->respond('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
 
         $this->get(self::PAGE, ['Referer' => 'http://localhost/admin/people/'.self::OTHER])
             ->assertRedirect('http://localhost'.self::PAGE.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER);
@@ -109,7 +109,7 @@ final class MembershipPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView);
         $own = ['person' => ['id' => self::ME, 'etag' => '"rf730ce3625a76b4dc6b9a97cf43db276"', 'name' => 'Sample Viewer']];
         $this->api->always('GET', self::PATH, 200, self::membership(self::MEMBERSHIP, $own));
-        $this->api->answer('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, [...$own, 'endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
+        $this->api->respond('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, [...$own, 'endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
 
         $this->from(self::PAGE)->post(self::PAGE.'/cancel', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost'.self::PAGE);
 
@@ -121,9 +121,9 @@ final class MembershipPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView);
         $this->api->always('GET', self::PATH, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')]));
-        $this->api->answer('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
-        $this->api->answer('POST', self::PATH.'/reactivate', 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
+        $this->api->respond('POST', self::PATH.'/reactivate', 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
 
         $this->from(self::PAGE)->post(self::PAGE.'/cancel', ['etag' => '"rTestTag"']);
         $this->from(self::PAGE)->post(self::PAGE.'/keep', ['etag' => '"rTestTag"']);
@@ -138,7 +138,7 @@ final class MembershipPageTest extends AdminTestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 503, self::refusal('unavailable', 'Try again in a moment.'));
-        $this->api->answer('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['standing' => 'ended']));
+        $this->api->respond('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['standing' => 'ended']));
 
         $this->post(self::PAGE.'/end', ['etag' => '"rTestTag"', 'reason' => 'Moved away.']);
 
@@ -148,11 +148,11 @@ final class MembershipPageTest extends AdminTestCase
     public function test_a_holder_sends_each_press_with_its_tag_and_key_to_its_operation(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
-        $this->api->answer('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['standing' => 'ended']));
-        $this->api->answer('POST', self::PATH.'/reactivate', 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('DELETE', self::PATH.'/renewalHold', 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
+        $this->api->respond('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['standing' => 'ended']));
+        $this->api->respond('POST', self::PATH.'/reactivate', 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('DELETE', self::PATH.'/renewalHold', 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
 
         foreach (['cancel', 'end', 'keep', 'resumeRenewal'] as $press) {
             $this->from(self::PAGE)->post(self::PAGE.'/'.$press, ['etag' => '"rTag'.$press.'"', 'reason' => 'Moved away.'])->assertRedirect('http://localhost'.self::PAGE);

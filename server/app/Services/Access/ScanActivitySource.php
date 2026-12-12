@@ -103,7 +103,7 @@ final readonly class ScanActivitySource implements ActivitySource
     private function scans(Person $person): Builder
     {
         $query = AccessRecord::query()->where('person_id', $person->id)->where('action', AccessAction::Start->value);
-        AccessRecords::keepToAreas($query, $this->records->reach(($this->caller)(), Permission::AccessAccessRecordView));
+        AccessRecords::keepToAreas($query, $this->records->getAuthorization(($this->caller)(), Permission::AccessAccessRecordView));
 
         return $query;
     }
@@ -134,8 +134,8 @@ final readonly class ScanActivitySource implements ActivitySource
         $seesKeys = $this->permissions->checkAllRecords($caller, Permission::SystemIntegrationKeyView) === true;
         $keys = $seesKeys ? self::byKey(IntegrationKey::query(), array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records)) : [];
         $ended = self::sessionsEndedBy($records);
-        $toolReach = $this->records->reach($caller, Permission::AccessToolView);
-        $areaReach = $this->records->reach($caller, Permission::AccessAreaView);
+        $toolAuthorization = $this->records->getAuthorization($caller, Permission::AccessToolView);
+        $areaAuthorization = $this->records->getAuthorization($caller, Permission::AccessAreaView);
         $lines = [];
         foreach ($records as $record) {
             $facts = [];
@@ -147,7 +147,7 @@ final readonly class ScanActivitySource implements ActivitySource
                 $facts['reason'] = $record->reason->value;
             }
             $tool = $record->tool_id === null ? null : $tools[$record->tool_id] ?? null;
-            if ($tool !== null && AccessRecords::reaches($toolReach, $tool->area_id)) {
+            if ($tool !== null && AccessRecords::isAuthorized($toolAuthorization, $tool->area_id)) {
                 $facts['toolId'] = $tool->public_id;
                 $facts['tool'] = $tool->name;
             }
@@ -156,7 +156,7 @@ final readonly class ScanActivitySource implements ActivitySource
             }
             $area = $record->area_id === null ? null : $areas[$record->area_id] ?? null;
             $place = null;
-            if ($area !== null && AccessRecords::reaches($areaReach, $area->id)) {
+            if ($area !== null && AccessRecords::isAuthorized($areaAuthorization, $area->id)) {
                 $facts['areaId'] = $area->public_id;
                 $facts['area'] = $area->name;
                 $place = $area->publicId();

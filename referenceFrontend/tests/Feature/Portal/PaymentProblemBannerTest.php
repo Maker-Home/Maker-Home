@@ -33,7 +33,7 @@ final class PaymentProblemBannerTest extends PortalTestCase
     public function test_one_open_case_is_told_with_what_it_owes_and_pay_now_to_the_billing_page(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->cases, 200, A::list([B::recoveryCase('firstCase', ['words' => 'Sample Plan dues', 'owed' => M::money(5000)])]));
+        $this->api->respond('GET', $this->cases, 200, A::list([B::recoveryCase('firstCase', ['words' => 'Sample Plan dues', 'owed' => M::money(5000)])]));
 
         $banner = self::bannerOf($this->get('/portal')->assertOk());
 
@@ -59,7 +59,7 @@ final class PaymentProblemBannerTest extends PortalTestCase
     public function test_two_open_cases_are_each_told_with_their_own_pay_now(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->cases, 200, A::list([
+        $this->api->respond('GET', $this->cases, 200, A::list([
             B::recoveryCase('firstCase', ['words' => 'Sample Plan dues', 'owed' => M::money(5000)]),
             B::recoveryCase('secondCase', ['type' => 'itemTerm', 'words' => 'Sample locker', 'owed' => M::money(1500)]),
         ]));
@@ -73,7 +73,7 @@ final class PaymentProblemBannerTest extends PortalTestCase
     public function test_more_cases_than_the_banner_names_end_with_a_line_that_says_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->cases, 200, A::list([B::recoveryCase('firstCase')], 'nextCases'));
+        $this->api->respond('GET', $this->cases, 200, A::list([B::recoveryCase('firstCase')], 'nextCases'));
 
         $banner = self::bannerOf($this->get('/portal')->assertOk());
 
@@ -83,7 +83,7 @@ final class PaymentProblemBannerTest extends PortalTestCase
     public function test_the_day_a_memberships_grace_ends_is_said_as_the_server_gives_it(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->cases, 200, A::list([B::recoveryCase('firstCase', ['graceEndsOn' => '2030-01-22'])]));
+        $this->api->respond('GET', $this->cases, 200, A::list([B::recoveryCase('firstCase', ['graceEndsOn' => '2030-01-22'])]));
 
         $banner = self::bannerOf($this->get('/portal')->assertOk());
 
@@ -103,7 +103,7 @@ final class PaymentProblemBannerTest extends PortalTestCase
     public function test_a_refused_read_draws_the_page_without_the_banner_and_says_nothing_of_it(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->cases, 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->respond('GET', $this->cases, 404, A::refusal('notFound', 'There is no such person.'));
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -115,7 +115,7 @@ final class PaymentProblemBannerTest extends PortalTestCase
     public function test_an_answer_the_client_cannot_read_draws_the_page_without_the_banner(): void
     {
         $this->signInAsMember();
-        $this->api->answerOutsideTheContract('GET', $this->cases, 200, ['items' => 'not a list']);
+        $this->api->respondOutsideTheContract('GET', $this->cases, 200, ['items' => 'not a list']);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 

@@ -18,11 +18,11 @@ final readonly class ListChangeRequests
 {
     /**
      * @param  EventChangeRequestReader  $reader  The requests.
-     * @param  EventChangeRequestResources  $answers  The answer for each.
+     * @param  EventChangeRequestResources  $resources  The answer for each.
      */
     public function __construct(
         private EventChangeRequestReader $reader,
-        private EventChangeRequestResources $answers,
+        private EventChangeRequestResources $resources,
     ) {}
 
     /**
@@ -38,6 +38,6 @@ final readonly class ListChangeRequests
             return $page;
         }
 
-        return new EventChangeRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new EventChangeRequestList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

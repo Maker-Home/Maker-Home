@@ -16,12 +16,12 @@ final readonly class CourseFieldAccess
 {
     /**
      * @param  list<EditableFieldItem>  $items  The fields, each once.
-     * @param  list<GrantRef>  $holdings  The holdings that gave them, each once.
+     * @param  list<GrantRef>  $grants  The holdings that gave them, each once.
      * @param  list<string>  $courses  The public ids of the courses they were given through, each once.
      */
     public function __construct(
         public array $items,
-        public array $holdings = [],
+        public array $grants = [],
         public array $courses = [],
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class CourseFieldAccess
      *
      * @param  EditableFieldItem  $item  The item.
      */
-    public function givesItem(EditableFieldItem $item): bool
+    public function isItemGranted(EditableFieldItem $item): bool
     {
         foreach ($this->items as $given) {
             if ($given->identity() === $item->identity()) {
@@ -54,7 +54,7 @@ final readonly class CourseFieldAccess
      *
      * @param  InstructorEditableField  $field  The field, not `profileField`.
      */
-    public function gives(InstructorEditableField $field): bool
+    public function isGranted(InstructorEditableField $field): bool
     {
         foreach ($this->items as $item) {
             if ($item->field === $field) {

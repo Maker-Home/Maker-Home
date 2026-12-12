@@ -35,7 +35,7 @@ final class PluginScript
     public array $listings = [];
 
     /** @var array<string, \Closure(AccessRuleRequest, PluginStore): mixed> What each access rule plugin answers, by plugin. */
-    private array $accessAnswers = [];
+    private array $accessResults = [];
 
     /** @var array<string, \Closure(PluginStore): void> What each access rule plugin does as it is made, by plugin. */
     private array $onMaking = [];
@@ -70,9 +70,9 @@ final class PluginScript
      * @param  string  $plugin  The plugin's name.
      * @param  \Closure(AccessRuleRequest, PluginStore): mixed  $answer  Its answer to each request.
      */
-    public function answerAccess(string $plugin, \Closure $answer): void
+    public function respondToAccess(string $plugin, \Closure $answer): void
     {
-        $this->accessAnswers[$plugin] = $answer;
+        $this->accessResults[$plugin] = $answer;
     }
 
     /**
@@ -109,10 +109,10 @@ final class PluginScript
      * @param  AccessRuleRequest  $request  The request.
      * @param  PluginStore  $store  The plugin's own store.
      */
-    public function accessAnswer(string $plugin, AccessRuleRequest $request, PluginStore $store): mixed
+    public function accessResult(string $plugin, AccessRuleRequest $request, PluginStore $store): mixed
     {
         $this->accessRequests[$plugin][] = $request;
-        $answer = $this->accessAnswers[$plugin] ?? null;
+        $answer = $this->accessResults[$plugin] ?? null;
 
         return $answer === null ? AccessRuleVerdict::noOpinion() : $answer($request, $store);
     }

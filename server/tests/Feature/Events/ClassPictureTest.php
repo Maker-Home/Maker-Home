@@ -203,8 +203,8 @@ final class ClassPictureTest extends EventsTestCase
      */
     private function courseFor(EventAudience $audience = EventAudience::Everyone): Course
     {
-        $facts = $this->ground->membersCourse($this->money(0), 10);
-        $course = $this->stored(Course::class)->where('public_id', $facts->id)->sole();
+        $details = $this->ground->membersCourse($this->money(0), 10);
+        $course = $this->stored(Course::class)->where('public_id', $details->id)->sole();
         // A class made of it gives the course who it is for, as the events fixture makes one.
         $course->audience = $audience;
 

@@ -41,7 +41,7 @@ final class ImportSettlingTest extends ImportsTestCase
         [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemImportRunView]);
         $email = 'unconfirmed-'.$this->tail().'@example.org';
         $person = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sedge Sample', email: $email));
-        $this->permissions->reach($adminId, $person->public_id);
+        $this->permissions->authorize($adminId, $person->public_id);
         $this->held->hold($source->name(), self::personRecord('h1', 'Sedge Sample', [ImportFields::EMAIL => $email]));
         $run = $this->importFrom($source);
         $this->assertSame(1, $run->unplacedCount);
@@ -71,7 +71,7 @@ final class ImportSettlingTest extends ImportsTestCase
         [, $otherAdmin] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
         $first = $this->people->person();
         $second = $this->people->person();
-        $this->permissions->reach($adminId, $first->public_id, $second->public_id);
+        $this->permissions->authorize($adminId, $first->public_id, $second->public_id);
         $this->held->hold($source->name(), self::personRecord('k1', 'Kept Sample'), self::personRecord('k2', 'Typed Sample', [ImportFields::EMAIL => $this->typedAddress()]), self::personRecord('k4', ''));
         $this->importFrom($source);
         $links = $this->rows('import_links');

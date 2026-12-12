@@ -25,11 +25,11 @@ final readonly class ChangePluginSettings
 {
     /**
      * @param  PluginAdministration  $administration  Makes the change.
-     * @param  PluginResources  $answers  Makes the answer.
+     * @param  PluginResources  $resources  Makes the answer.
      */
     public function __construct(
         private PluginAdministration $administration,
-        private PluginResources $answers,
+        private PluginResources $resources,
     ) {}
 
     /**
@@ -48,8 +48,8 @@ final readonly class ChangePluginSettings
         if ($changed instanceof Refusal) {
             return $changed;
         }
-        $page = $this->answers->one($changed, Caller::of($request));
+        $page = $this->resources->one($changed, Caller::of($request));
 
-        return $page ?? $this->answers->changed($changed);
+        return $page ?? $this->resources->changed($changed);
     }
 }

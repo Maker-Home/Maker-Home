@@ -36,7 +36,7 @@ final readonly class ShowPlanChangeCharge
      * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
      * @param  PortalPerson  $person  Who is signed in, and their plan now.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -44,7 +44,7 @@ final readonly class ShowPlanChangeCharge
         private ApiClient $api,
         private CheckoutWait $wait,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Factory $views,
     ) {}
 
@@ -58,7 +58,7 @@ final readonly class ShowPlanChangeCharge
         $this->access->token();
         $charge = $this->wait->charge($this->api, $chargeId);
         if ($charge instanceof Refusal) {
-            return $this->answers->refusedPage($charge, 'readCharge', self::TITLE);
+            return $this->responses->refusedPage($charge, 'readCharge', self::TITLE);
         }
         $plan = null;
         if ($charge->state === PaymentsChargeState::Succeeded) {

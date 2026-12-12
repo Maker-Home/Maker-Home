@@ -31,12 +31,12 @@ final readonly class InstallHardwareRelease
 {
     /**
      * @param  HardwareReleaseOrders  $orders  Makes the order.
-     * @param  HardwareResources  $answers  The piece's answer.
+     * @param  HardwareResources  $resources  The piece's answer.
      * @param  ActedByCaller  $actors  Who orders it: the caller's person, or an integration key.
      */
     public function __construct(
         private HardwareReleaseOrders $orders,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -58,6 +58,6 @@ final readonly class InstallHardwareRelease
         }
         $ordered = $this->orders->order($hardwareId, $request->releaseId(), $request->softwareVersion(), $by);
 
-        return $ordered instanceof Refusal ? $ordered : $this->answers->one($ordered, $caller);
+        return $ordered instanceof Refusal ? $ordered : $this->resources->one($ordered, $caller);
     }
 }

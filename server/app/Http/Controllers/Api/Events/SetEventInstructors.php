@@ -37,12 +37,12 @@ final readonly class SetEventInstructors
     /**
      * @param  EventInstructors  $instructors  Who teaches each event.
      * @param  EventRanges  $ranges  The event, or the range of its run, set.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller may see each person named.
      */
     public function __construct(
         private EventInstructors $instructors,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
         private PersonViews $views,
         private EventRanges $ranges,
     ) {}
@@ -79,6 +79,6 @@ final readonly class SetEventInstructors
         }
         $set = $this->ranges->setInstructors($eventId, $request->range(), $people);
 
-        return $set instanceof Refusal ? $set : $this->answers->of([$set], $caller)[0];
+        return $set instanceof Refusal ? $set : $this->resources->of([$set], $caller)[0];
     }
 }

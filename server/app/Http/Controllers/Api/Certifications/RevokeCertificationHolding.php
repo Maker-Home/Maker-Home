@@ -27,13 +27,13 @@ final readonly class RevokeCertificationHolding
     /**
      * @param  CertificationHoldings  $holdings  The holdings.
      * @param  ActedByCaller  $actors  Who revokes it: the caller's person, or an integration key.
-     * @param  CertificationResources  $answers  The answer.
+     * @param  CertificationResources  $resources  The answer.
      * @param  KeyColumns  $keyColumns  Whether the holding keeps the key yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private ActedByCaller $actors,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private KeyColumns $keyColumns,
     ) {}
 
@@ -56,6 +56,6 @@ final readonly class RevokeCertificationHolding
             return $pending;
         }
 
-        return $this->answers->holding($this->holdings->revoke($certificationHoldingId, $by, $request->reason()), $caller);
+        return $this->resources->holding($this->holdings->revoke($certificationHoldingId, $by, $request->reason()), $caller);
     }
 }

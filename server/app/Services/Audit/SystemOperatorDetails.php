@@ -72,20 +72,20 @@ final readonly class SystemOperatorDetails implements OperatorDetails
     /**
      * A stated fact, or null when none was stated.
      *
-     * @param  ?string  $fact  The fact.
+     * @param  ?string  $detail  The fact.
      */
-    private static function given(?string $fact): ?string
+    private static function given(?string $detail): ?string
     {
-        return $fact === null || trim($fact) === '' ? null : $fact;
+        return $detail === null || trim($detail) === '' ? null : $detail;
     }
 
     /**
      * The refusal of a command run in the container without the facts `mh` states.
      *
-     * @param  string  $fact  `host` or `account`.
+     * @param  string  $detail  `host` or `account`.
      */
-    private static function unstated(string $fact): AuditPathViolation
+    private static function unstated(string $detail): AuditPathViolation
     {
-        return new AuditPathViolation("This command runs in the server's container and was not told the {$fact} at the terminal, so it cannot say who ran it and writes nothing (OPS-31). Run it through mh.");
+        return new AuditPathViolation("This command runs in the server's container and was not told the {$detail} at the terminal, so it cannot say who ran it and writes nothing (OPS-31). Run it through mh.");
     }
 }

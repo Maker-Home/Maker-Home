@@ -76,9 +76,9 @@ final class PayPalSearchRead
      */
     public function search(\DateTimeImmutable $from, \DateTimeImmutable $until, int $page, string $fields = PayPalApi::SEARCH_FIELDS, int $pageSize = PayPalApi::SEARCH_PAGE_SIZE): PayPalResponse|Refusal
     {
-        $answer = $this->api->searchTransactions($this->settings, $this->token, $from, $until, $page, $fields, $pageSize);
-        if ($answer->status !== 401) {
-            return $answer;
+        $response = $this->api->searchTransactions($this->settings, $this->token, $from, $until, $page, $fields, $pageSize);
+        if ($response->status !== 401) {
+            return $response;
         }
         $token = $this->api->accessToken($this->settings, true);
         if ($token instanceof Refusal) {

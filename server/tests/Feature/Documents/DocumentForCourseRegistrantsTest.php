@@ -291,12 +291,12 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
     /**
      * Set a course's documents whole, past the operations.
      *
-     * @param  CourseDetails  $facts  The course.
+     * @param  CourseDetails  $details  The course.
      * @param  list<Document>  $documents  Its documents.
      */
-    private function carriedBy(CourseDetails $facts, array $documents): void
+    private function carriedBy(CourseDetails $details, array $documents): void
     {
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCourse($course, $documents)));
     }

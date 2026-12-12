@@ -58,7 +58,7 @@ final readonly class ShowReferrals
      * @param  PortalPerson  $person  Who is signed in, and their own record.
      * @param  CurrentPerson  $caller  What the read of who is calling says they may do on their own record.
      * @param  OrganizationTime  $organization  Whether the organization offers referrals.
-     * @param  PortalResponses  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $responses  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
@@ -68,7 +68,7 @@ final readonly class ShowReferrals
         private PortalPerson $person,
         private CurrentPerson $caller,
         private OrganizationTime $organization,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private Session $session,
         private Factory $views,
@@ -88,7 +88,7 @@ final readonly class ShowReferrals
         }
         $record = $this->person->record();
         if (! $record instanceof Person) {
-            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $refers = $this->caller->mayCallOnOwn('listPersonReferrals');
         $cursor = FormInput::query($request, 'cursor');

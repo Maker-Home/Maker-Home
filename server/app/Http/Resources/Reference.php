@@ -116,7 +116,7 @@ final readonly class Reference
      *
      * @return ?list<VisibilityClass>
      */
-    public function classesSeen(): ?array
+    public function visibleClasses(): ?array
     {
         return $this->seen;
     }

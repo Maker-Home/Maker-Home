@@ -141,11 +141,11 @@ final class HouseholdServiceTest extends PeopleTestCase
      * Assert an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  true|Household|Refusal  $answer  The answer.
+     * @param  true|Household|Refusal  $result  The answer.
      */
-    private function assertRefused(RefusalCode $code, true|Household|Refusal $answer): void
+    private function assertRefused(RefusalCode $code, true|Household|Refusal $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code);
     }
 }

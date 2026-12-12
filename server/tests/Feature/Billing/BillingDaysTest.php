@@ -457,12 +457,12 @@ final class BillingDaysTest extends MembershipsTestCase
         $other->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([BillingDays::lockName(BillingAccount::of($membership))]);
 
         try {
-            $answer = DB::transaction(fn (): BillingDay|Refusal => $shortWait->begin($membership, $this->fixture->day(0)));
+            $result = DB::transaction(fn (): BillingDay|Refusal => $shortWait->begin($membership, $this->fixture->day(0)));
         } finally {
             $other->exec('SELECT pg_advisory_unlock_all()');
         }
 
-        $this->assertRefusal(RefusalCode::Unavailable, $answer);
+        $this->assertRefusal(RefusalCode::Unavailable, $result);
         $this->assertSame(0, $this->stored(AccountBillingDay::class)->where('person_id', $membership->payer_person_id)->count());
         $this->assertSame($this->fixture->day(0), $this->begin($membership, $this->fixture->day(0))->countedFrom, 'Once let go, it is taken.');
     }
@@ -555,12 +555,12 @@ final class BillingDaysTest extends MembershipsTestCase
     }
 
     #[DataProvider('standings')]
-    public function test_a_begin_beside_another_membership_of_the_account_keeps_its_day_only_while_it_has_not_ended(string $standing, bool $ended): void
+    public function test_a_begin_beside_another_membership_of_the_account_keeps_its_day_only_while_it_has_not_ended(string $status, bool $ended): void
     {
         $payer = $this->people->person();
-        [$other, $otherDay] = $this->inStanding($payer, $standing);
+        [$other, $otherDay] = $this->inStanding($payer, $status);
         $membership = $this->paid($payer, 0, 29);
-        $this->suspendWhere($standing, $payer);
+        $this->suspendWhere($status, $payer);
 
         $begun = $this->begin($membership, $this->fixture->day(0));
 
@@ -570,11 +570,11 @@ final class BillingDaysTest extends MembershipsTestCase
     }
 
     #[DataProvider('standings')]
-    public function test_a_begin_of_the_membership_itself_keeps_its_day_while_it_has_not_ended_and_starts_a_new_one_once_it_has(string $standing, bool $ended): void
+    public function test_a_begin_of_the_membership_itself_keeps_its_day_while_it_has_not_ended_and_starts_a_new_one_once_it_has(string $status, bool $ended): void
     {
         $payer = $this->people->person();
-        [$membership, $day] = $this->inStanding($payer, $standing);
-        $this->suspendWhere($standing, $payer);
+        [$membership, $day] = $this->inStanding($payer, $status);
+        $this->suspendWhere($status, $payer);
         $rows = $this->stored(AccountBillingDay::class)->where('person_id', $payer->id)->count();
 
         $begun = $this->begin($membership, $this->fixture->day(0));
@@ -591,34 +591,34 @@ final class BillingDaysTest extends MembershipsTestCase
     public static function standingsOnASide(): array
     {
         $cases = [];
-        foreach (self::standings() as $name => [$standing, $ended]) {
-            $cases["{$name}, on the record kept"] = [$standing, $ended, true];
-            $cases["{$name}, on the record merged"] = [$standing, $ended, false];
+        foreach (self::standings() as $name => [$status, $ended]) {
+            $cases["{$name}, on the record kept"] = [$status, $ended, true];
+            $cases["{$name}, on the record merged"] = [$status, $ended, false];
         }
 
         return $cases;
     }
 
     #[DataProvider('standingsOnASide')]
-    public function test_a_merge_beside_a_running_membership_on_another_day_is_refused_only_while_the_other_has_not_ended(string $standing, bool $ended, bool $onKept): void
+    public function test_a_merge_beside_a_running_membership_on_another_day_is_refused_only_while_the_other_has_not_ended(string $status, bool $ended, bool $onKept): void
     {
         $kept = $this->people->person();
         $merged = $this->people->person();
         [$person, $other] = $onKept ? [$kept, $merged] : [$merged, $kept];
-        [, $day] = $this->inStanding($person, $standing);
+        [, $day] = $this->inStanding($person, $status);
         $runningDay = Term::addDays($day, 1);
         $this->begin($this->paid($other, -10, 20), $runningDay);
-        $this->suspendWhere($standing, $person);
+        $this->suspendWhere($status, $person);
 
-        $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged);
+        $result = $this->app->make(PersonMerger::class)->merge($kept, $merged);
 
         if (! $ended) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::BillingDayConflict, $answer->code);
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::BillingDayConflict, $result->code);
 
             return;
         }
-        $this->assertInstanceOf(Person::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $this->assertInstanceOf(Person::class, $result, $result instanceof Refusal ? $result->devMessage : '');
         $this->assertSame($runningDay, $this->stored(AccountBillingDay::class)->where('person_id', $kept->id)->orderByDesc('id')->first()?->counted_from, 'The running membership\'s day stands.');
     }
 
@@ -634,9 +634,9 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->begin($y, '2026-08-20');
         $this->suspend($kept);
 
-        $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged);
+        $result = $this->app->make(PersonMerger::class)->merge($kept, $merged);
 
-        $this->assertInstanceOf(Person::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $this->assertInstanceOf(Person::class, $result, $result instanceof Refusal ? $result->devMessage : '');
         $this->assertSame('2026-08-20', $this->billingDays->forMembership($this->reread($x))?->countedFrom, 'The kept account is charged on the day of Y, which runs.');
     }
 
@@ -660,9 +660,9 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->begin($this->spanned($kept, '2026-03-15', '2026-04-14'), '2026-03-15');
         $this->begin($this->spanned($merged, '2026-01-15', '2026-04-14'), '2026-01-15');
 
-        $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged);
+        $result = $this->app->make(PersonMerger::class)->merge($kept, $merged);
 
-        $this->assertInstanceOf(Person::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $this->assertInstanceOf(Person::class, $result, $result instanceof Refusal ? $result->devMessage : '');
         $day = $this->stored(AccountBillingDay::class)->where('person_id', $kept->id)->orderByDesc('id')->first()?->counted_from;
         $this->assertIsString($day);
         $this->assertSame(15, (new BillingDay($day))->dayOfMonth);
@@ -676,10 +676,10 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->begin($this->spanned($kept, '2026-01-31', '2026-04-29'), '2026-01-31');
         $this->begin($this->spanned($merged, '2025-12-30', '2026-04-29'), '2025-12-30');
 
-        $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged);
+        $result = $this->app->make(PersonMerger::class)->merge($kept, $merged);
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::BillingDayConflict, $answer->code, 'They fall together only in February and the months of 30 days.');
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::BillingDayConflict, $result->code, 'They fall together only in February and the months of 30 days.');
     }
 
     public function test_a_hand_over_answered_another_memberships_day_keeps_it_when_run_again_after_that_one_ended_and_carries_it_to_a_household(): void
@@ -726,7 +726,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $merged = $this->people->person();
         $this->begin($this->paid($merged, -10, 20), $this->fixture->day(-99));
 
-        $answer = $this->app->make(PersonMerger::class)->merge($payer, $merged);
+        $result = $this->app->make(PersonMerger::class)->merge($payer, $merged);
         $kept = $this->stored(AccountBillingDay::class)->where('person_id', $payer->id)->orderByDesc('id')->first()?->counted_from;
         $other = $this->people->person();
         $otherEnded = $this->paid($other, -100, -70);
@@ -735,7 +735,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->assertInstanceOf(Membership::class, $otherAssigned);
         $begun = $this->begin($this->paid($other, 0, 29), $this->fixture->day(0));
 
-        $this->assertInstanceOf(Person::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $this->assertInstanceOf(Person::class, $result, $result instanceof Refusal ? $result->devMessage : '');
         $this->assertSame($this->fixture->day(-99), $kept);
         $this->assertSame($this->fixture->day(0), $begun->countedFrom, 'The scholarship was never billed, and holds no ended membership\'s day.');
     }
@@ -824,27 +824,27 @@ final class BillingDaysTest extends MembershipsTestCase
      * where it says.
      *
      * @param  Person  $payer  Who holds and pays for it.
-     * @param  string  $standing  `good`, `grace`, `lapsedYesterday` or `endedSuspended`.
+     * @param  string  $status  `good`, `grace`, `lapsedYesterday` or `endedSuspended`.
      * @return array{0: Membership, 1: string} The membership, and the day it was begun on.
      */
-    private function inStanding(Person $payer, string $standing): array
+    private function inStanding(Person $payer, string $status): array
     {
-        [$from, $through, $expected] = match ($standing) {
+        [$from, $through, $expected] = match ($status) {
             'grace' => [-33, -3, Standing::Grace],
             'good' => [-10, 20, Standing::Good],
             'lapsedYesterday' => [-46, -16, Standing::Lapsed],
             'endedSuspended' => [-91, -61, Standing::Lapsed],
-            default => throw new \LogicException("No such standing: {$standing}."),
+            default => throw new \LogicException("No such standing: {$status}."),
         };
         $membership = $this->paid($payer, $from, $through);
         $day = $this->fixture->day($from);
         $this->begin($membership, $day);
-        $standings = $this->app->make(MembershipStatuses::class);
+        $statuses = $this->app->make(MembershipStatuses::class);
         $days = $this->app->make(MembershipDays::class);
-        $this->assertSame($expected, $standings->getOwnStatusesAt([$membership], $days->now())[$membership->id]);
-        if ($standing === 'lapsedYesterday') {
-            $this->assertSame(Standing::Grace, $standings->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-2)))[$membership->id], 'The day before yesterday it was in grace.');
-            $this->assertSame(Standing::Lapsed, $standings->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-1)))[$membership->id]);
+        $this->assertSame($expected, $statuses->getOwnStatusesAt([$membership], $days->now())[$membership->id]);
+        if ($status === 'lapsedYesterday') {
+            $this->assertSame(Standing::Grace, $statuses->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-2)))[$membership->id], 'The day before yesterday it was in grace.');
+            $this->assertSame(Standing::Lapsed, $statuses->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-1)))[$membership->id]);
         }
 
         return [$membership, $day];
@@ -854,12 +854,12 @@ final class BillingDaysTest extends MembershipsTestCase
      * Suspend the holder where the standing is the one of a suspended holder, and check the membership
      * then reads as suspended, which is not whether it has ended.
      *
-     * @param  string  $standing  The standing built.
+     * @param  string  $status  The standing built.
      * @param  Person  $payer  The holder.
      */
-    private function suspendWhere(string $standing, Person $payer): void
+    private function suspendWhere(string $status, Person $payer): void
     {
-        if ($standing === 'endedSuspended') {
+        if ($status === 'endedSuspended') {
             $this->suspend($payer);
         }
     }
@@ -994,25 +994,25 @@ final class BillingDaysTest extends MembershipsTestCase
     /**
      * Assert an answer is a billing day, and give it.
      *
-     * @param  BillingDay|Refusal  $answer  What the service answered.
+     * @param  BillingDay|Refusal  $result  What the service answered.
      */
-    private function assertDay(BillingDay|Refusal $answer): BillingDay
+    private function assertDay(BillingDay|Refusal $result): BillingDay
     {
-        $this->assertInstanceOf(BillingDay::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $this->assertInstanceOf(BillingDay::class, $result, $result instanceof Refusal ? $result->devMessage : '');
 
-        return $answer;
+        return $result;
     }
 
     /**
      * Assert an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  BillingDay|Refusal  $answer  The answer.
+     * @param  BillingDay|Refusal  $result  The answer.
      */
-    private function assertRefusal(RefusalCode $code, BillingDay|Refusal $answer): void
+    private function assertRefusal(RefusalCode $code, BillingDay|Refusal $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code);
     }
 
     /**

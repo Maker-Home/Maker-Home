@@ -85,7 +85,7 @@ final readonly class ClassPassSampleFixture
             }
             $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+'.self::DAYS_AHEAD.' days');
             $course = $this->courses->withTwoPrices(0, 0, 0, 8);
-            $event = $this->events->event('Sample class with a pass', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $this->facts($course), 'agreementsAsked' => false]);
+            $event = $this->events->event('Sample class with a pass', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $this->getDetails($course), 'agreementsAsked' => false]);
             $registration = $this->registrations->byAdmin($event, $this->people->person(name: self::PERSON), $this->sampleAdmin->sampleAdmin());
             $this->passes->issueKnown($registration, $text);
 
@@ -117,7 +117,7 @@ final readonly class ClassPassSampleFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): string
+    private function getDetails(Course $course): string
     {
         return ($this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.'))->id;
     }

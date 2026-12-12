@@ -46,12 +46,12 @@ final readonly class ToolCertifiedMembersReport implements WholeReport
     /**
      * @param  AccessDecision  $decision  The rule of the certification step.
      * @param  AccessCertifications  $certifications  What each tool asks, as the access check reads it.
-     * @param  MembershipStatuses  $standings  Where each person stood at the moment.
+     * @param  MembershipStatuses  $statuses  Where each person stood at the moment.
      */
     public function __construct(
         private AccessDecision $decision,
         private AccessCertifications $certifications,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
     ) {}
 
     /**
@@ -223,8 +223,8 @@ final readonly class ToolCertifiedMembersReport implements WholeReport
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $standings = $this->standings->getStatusesAt($batch, $query->at);
-            $members = array_values(array_filter($batch, static fn (Person $person): bool => in_array($standings[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
+            $statuses = $this->statuses->getStatusesAt($batch, $query->at);
+            $members = array_values(array_filter($batch, static fn (Person $person): bool => in_array($statuses[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
             if ($members === []) {
                 continue;
             }

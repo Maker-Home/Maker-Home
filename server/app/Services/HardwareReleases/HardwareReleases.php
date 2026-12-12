@@ -229,8 +229,8 @@ final readonly class HardwareReleases
     private function runBy(HardwareRelease $release, array $pieces): bool
     {
         $working = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->retired_at === null));
-        foreach ($this->hardware->getDetails($working) as $facts) {
-            $stated = $facts->seen?->clientVersion;
+        foreach ($this->hardware->getDetails($working) as $details) {
+            $stated = $details->seen?->clientVersion;
             if ($stated !== null && ReleaseVersion::numbered($stated) && ReleaseVersion::compare($stated, $release->version) === 0) {
                 return true;
             }

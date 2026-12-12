@@ -75,11 +75,11 @@ final class ConcurrentItemUnitChange
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        [$answer, $done] = match (true) {
+        [$result, $done] = match (true) {
             $item !== null => [$units->add($item, $number, 'The sample rack'), 'added'],
             $act === self::RENUMBER => [$units->change($unit, $number, null), 'renumbered'],
             default => [$units->retire($unit), 'retired'],
         };
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : $done);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : $done);
     }
 }

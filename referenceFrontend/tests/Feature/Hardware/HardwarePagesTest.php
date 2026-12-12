@@ -47,7 +47,7 @@ final class HardwarePagesTest extends TestCase
 
     public function test_a_pasted_key_is_checked_and_kept_with_its_hardwares_name_type_and_pace_and_the_browser_goes_to_its_page(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['type' => 'checkInTablet', 'name' => 'Door tablet']));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['type' => 'checkInTablet', 'name' => 'Door tablet']));
 
         $this->post('/hardware/setUp', ['credential' => '  '.self::KEY.' '])->assertRedirect('/hardware');
 
@@ -59,7 +59,7 @@ final class HardwarePagesTest extends TestCase
 
     public function test_the_key_part_of_a_key_sent_with_the_servers_address_is_kept_and_the_address_is_not(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current());
 
         $this->post('/hardware/setUp', ['credential' => self::KEY.' https://server.example.org'])->assertRedirect('/hardware');
 
@@ -69,7 +69,7 @@ final class HardwarePagesTest extends TestCase
 
     public function test_a_key_that_names_no_hardware_is_refused_and_nothing_is_kept(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, ['hardware' => null] + self::current());
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, ['hardware' => null] + self::current());
 
         $this->post('/hardware/setUp', ['credential' => self::KEY])->assertRedirect('/hardware/setUp');
         $page = $this->get('/hardware/setUp')->assertOk();
@@ -81,7 +81,7 @@ final class HardwarePagesTest extends TestCase
 
     public function test_a_refused_key_is_drawn_beside_the_field_and_the_field_keeps_nothing_sent(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 401, A::refusal('noCredential', 'This key is not one the system takes.'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 401, A::refusal('noCredential', 'This key is not one the system takes.'));
 
         $this->post('/hardware/setUp', ['credential' => self::KEY])->assertRedirect('/hardware/setUp');
         $page = $this->get('/hardware/setUp')->assertOk();
@@ -116,7 +116,7 @@ final class HardwarePagesTest extends TestCase
     public function test_a_type_with_no_screen_says_which_hardware_the_browser_is_and_that_there_is_nothing_to_show(): void
     {
         $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['type' => 'reader', 'name' => 'Side door']));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['type' => 'reader', 'name' => 'Side door']));
 
         $page = $this->get('/hardware')->assertOk();
 
@@ -128,7 +128,7 @@ final class HardwarePagesTest extends TestCase
     public function test_a_wall_display_has_no_screen_here_and_says_that_there_is_nothing_to_show(): void
     {
         $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null]]));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null]]));
 
         $page = $this->get('/hardware')->assertOk();
 
@@ -140,7 +140,7 @@ final class HardwarePagesTest extends TestCase
     public function test_a_wall_display_whose_screen_is_sign_an_agreement_goes_to_the_stations_page_and_is_drawn_it_under_the_organizations_logo(): void
     {
         $this->withSession([HardwareKeys::SESSION => self::kept()]);
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
         $signing = ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'permissionsHeld' => ['events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null,
             'hardware' => self::hardware(['screen' => ['layout' => 'signAgreement', 'values' => new \stdClass, 'url' => null]])];
         $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, $signing);

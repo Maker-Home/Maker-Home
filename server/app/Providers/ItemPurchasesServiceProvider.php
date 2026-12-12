@@ -25,7 +25,7 @@ use Illuminate\Support\ServiceProvider;
  * purchase, a donation toward an item added to another purchase, a donation item's price asked of the price
  * quote, and the receipt of a donation.
  *
- * It fulfils the purchases part's seam {@see DonationOffers} with {@see ItemDonationOffers}, bound with
+ * It fulfils the purchases part's contract {@see DonationOffers} with {@see ItemDonationOffers}, bound with
  * `singleton()`, so it stands over the default whichever service provider runs first. It adds the type of
  * purchase `item`, the quotable type `donation`, the setting of how long a purchase of an item stays
  * payable, and the notice `donation.received`.
@@ -33,7 +33,7 @@ use Illuminate\Support\ServiceProvider;
 final class ItemPurchasesServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the seam of a donation added to a purchase.
+     * Fulfil the contract of a donation added to a purchase.
      */
     #[\Override]
     public function register(): void

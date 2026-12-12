@@ -123,7 +123,7 @@ final readonly class SignIns
 
             return $session;
         });
-        $next = $this->returnAddress($request);
+        $next = $this->returnUrl($request);
         $setUp = $this->secondFactor->getSetUpStep($person);
         if ($setUp === null) {
             return new SignInOutcome(FrontendSignInState::SignedIn, $next);
@@ -153,7 +153,7 @@ final readonly class SignIns
             $this->signIn($request, $this->sessions->verifyFactor($session, SignInFactor::DevelopmentSignIn));
         });
 
-        return new SignInOutcome(FrontendSignInState::SignedIn, $this->returnAddress($request));
+        return new SignInOutcome(FrontendSignInState::SignedIn, $this->returnUrl($request));
     }
 
     /**
@@ -265,7 +265,7 @@ final readonly class SignIns
      *
      * @param  Request  $request  The page's request.
      */
-    public function returnAddress(Request $request): string
+    public function returnUrl(Request $request): string
     {
         $intended = $request->session()->pull(self::INTENDED);
         if (is_string($intended)) {

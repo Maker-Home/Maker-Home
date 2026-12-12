@@ -28,13 +28,13 @@ final readonly class ConfirmImportLink
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminResponses  $pages  The one refused page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private AdminResponses $pages,
         private Factory $views,
     ) {}
@@ -55,11 +55,11 @@ final readonly class ConfirmImportLink
         }
         $run = $this->api->readImportRun($importRunId);
         if (! $run instanceof ImportRun) {
-            return $this->answers->unreadable($run, 'readImportRun', 'Link a record');
+            return $this->responses->unreadable($run, 'readImportRun', 'Link a record');
         }
         $person = $this->api->readPerson($personId);
         if (! $person instanceof Person) {
-            return $this->answers->unreadable($person, 'readPerson', 'Link a record');
+            return $this->responses->unreadable($person, 'readPerson', 'Link a record');
         }
 
         return new Response($this->views->make('admin.imports.confirmLink', [

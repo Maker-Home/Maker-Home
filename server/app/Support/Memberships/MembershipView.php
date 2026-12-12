@@ -25,7 +25,7 @@ final readonly class MembershipView
      * @param  Plan  $plan  Its plan today.
      * @param  ?PublicId  $householdId  The household it covers, if any.
      * @param  ?PublicId  $assignedById  The admin who assigned it, if a person assigned it.
-     * @param  MembershipDetails  $facts  Its spans and end.
+     * @param  MembershipDetails  $details  Its spans and end.
      * @param  Standing  $standing  Its standing at the moment read.
      * @param  ?\DateTimeImmutable  $lastBroughtAt  When the import source last brought it; null when never, or billed here.
      * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule does not renew it by itself now; empty where nothing holds it.
@@ -45,7 +45,7 @@ final readonly class MembershipView
         public Plan $plan,
         public ?PublicId $householdId,
         public ?PublicId $assignedById,
-        public MembershipDetails $facts,
+        public MembershipDetails $details,
         public Standing $standing,
         public ?\DateTimeImmutable $lastBroughtAt = null,
         public array $renewalHoldReasons = [],

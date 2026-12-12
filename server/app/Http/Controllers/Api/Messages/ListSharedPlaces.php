@@ -23,11 +23,11 @@ use App\Support\Refusal;
 final readonly class ListSharedPlaces
 {
     /**
-     * @param  PostDestinations  $places  The places the transport lists now.
+     * @param  PostDestinations  $destinations  The places the transport lists now.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
-        private PostDestinations $places,
+        private PostDestinations $destinations,
         private CursorPager $pager,
     ) {}
 
@@ -43,11 +43,11 @@ final readonly class ListSharedPlaces
     public function __invoke(PagedListRequest $request, InstalledPlugin $pluginId): Page|Refusal
     {
         $page = $request->page();
-        $places = $this->places->list($pluginId->id);
-        if ($places instanceof Refusal) {
-            return $places;
+        $destinations = $this->destinations->list($pluginId->id);
+        if ($destinations instanceof Refusal) {
+            return $destinations;
         }
 
-        return $this->pager->slice(array_map(MessagePlace::of(...), $places), $page, static fn (MessagePlace $place): string => $place->place, boundTo: 'sharedPlaces');
+        return $this->pager->slice(array_map(MessagePlace::of(...), $destinations), $page, static fn (MessagePlace $place): string => $place->place, boundTo: 'sharedPlaces');
     }
 }

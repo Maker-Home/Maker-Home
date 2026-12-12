@@ -59,7 +59,7 @@ final class ReuseRefusingAuthCodeRepository extends AuthCodeRepository
         $session = $this->sessions->find($code->user_id);
         $overBrake = $session === null ? null : $this->limits->limitSession($session);
         if ($overBrake !== null) {
-            $this->call->answerWith($overBrake);
+            $this->call->respondWith($overBrake);
 
             return true;
         }

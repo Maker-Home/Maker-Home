@@ -177,7 +177,7 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
      * @param  string  $password  The password typed, which is the password in use.
      * @return array{0: ReauthenticationOutcome, 1: string}
      */
-    protected function giveByPassword(string $handle, Reauthentication $reauthentication, string $password): array
+    protected function grantByPassword(string $handle, Reauthentication $reauthentication, string $password): array
     {
         Once::flush();
         $this->app->make('session')->forgetDrivers();

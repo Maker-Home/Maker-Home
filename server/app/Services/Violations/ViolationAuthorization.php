@@ -53,7 +53,7 @@ final readonly class ViolationAuthorization
      * @param  Permission  $permission  The permission.
      * @param  ViolationPlace  $place  The place.
      */
-    public function reachesPlace(Caller $caller, Permission $permission, ViolationPlace $place): bool
+    public function isAuthorizedForPlace(Caller $caller, Permission $permission, ViolationPlace $place): bool
     {
         $keys = $this->areaKeys($caller, $permission);
         if ($keys === null) {

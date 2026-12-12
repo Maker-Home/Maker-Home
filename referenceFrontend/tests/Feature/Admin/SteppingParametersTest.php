@@ -21,7 +21,7 @@ final class SteppingParametersTest extends EventsScreenTestCase
     public function test_each_neighbors_link_carries_the_routes_other_parameters_as_given(): void
     {
         $this->holding(PermissionKey::EventsEventView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Open night'],
             'next' => ['id' => A::id('after'), 'etag' => '"r55537de59c290faa783cfdfc26f2205c"', 'name' => 'Late night'],

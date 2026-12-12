@@ -35,12 +35,12 @@ final class MoneyReportsThroughEngineTest extends ReportsTestCase
 
         [, $sees] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $given = $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $sees)->assertStatus(202);
-        $this->assertAnswersAsDeclared($given);
+        $this->assertRespondsAsDeclared($given);
         $this->assertCount(2, array_filter((array) $given->json('result.rows'), static fn (array $row): bool => $row['personId'] === $payer->public_id), 'The fee and the credit the payment left.');
 
         [, $blind] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView]);
         $refused = $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $blind)->assertStatus(202);
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertNotContains($payer->public_id, array_column((array) $refused->json('result.rows'), 'personId'));
         $this->assertSame([], array_values(array_filter((array) $refused->json('result.totals'), static fn (array $total): bool => $total['column'] === 'amount')), 'A total over a row the caller is not given is withheld.');
         $this->assertStringNotContainsString($payer->display_name, (string) $refused->getContent());

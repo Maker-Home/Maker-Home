@@ -23,12 +23,12 @@ final readonly class ListRegistrationBlocks
 {
     /**
      * @param  RegistrationBlockRecords  $records  The blocks.
-     * @param  RegistrationBlockResources  $answers  The answer for each.
+     * @param  RegistrationBlockResources  $resources  The answer for each.
      * @param  RegistrationBlockTerms  $terms  The moment the statuses are read at.
      */
     public function __construct(
         private RegistrationBlockRecords $records,
-        private RegistrationBlockResources $answers,
+        private RegistrationBlockResources $resources,
         private RegistrationBlockTerms $terms,
     ) {}
 
@@ -45,6 +45,6 @@ final readonly class ListRegistrationBlocks
             return $page;
         }
 
-        return $page->withItems($this->answers->of($page->items));
+        return $page->withItems($this->resources->of($page->items));
     }
 }

@@ -21,9 +21,9 @@ use Illuminate\Http\Request;
 final readonly class ReadItemUnit
 {
     /**
-     * @param  RecurringItemResources  $answers  The answer.
+     * @param  RecurringItemResources  $resources  The answer.
      */
-    public function __construct(private RecurringItemResources $answers) {}
+    public function __construct(private RecurringItemResources $resources) {}
 
     /**
      * The unit and who holds it.
@@ -33,6 +33,6 @@ final readonly class ReadItemUnit
      */
     public function __invoke(Request $request, ItemUnit $itemUnitId): ItemUnitHolding
     {
-        return $this->answers->unit($itemUnitId, Caller::of($request));
+        return $this->resources->unit($itemUnitId, Caller::of($request));
     }
 }

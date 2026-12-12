@@ -158,7 +158,7 @@ final class SystemReportsTest extends ReportsTestCase
     private function runReport(string $report, array $body, array $as): TestResponse
     {
         $response = $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $body, $as)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

@@ -82,12 +82,12 @@ abstract class AdminTestCase extends TestCase
      * first drawing names by its `data-testid` is in the second too, but those that go with a record or a
      * field the person is not shown (SEC-10).
      *
-     * @param  string  $address  The page's address.
+     * @param  string  $url  The page's address.
      * @param  list<PermissionKey>  $viewPermissions  The permissions that open the page.
      * @param  \Closure(): void  $script  Scripts the API's answers for one drawing of the page.
      * @param  list<string>  $leftOutWithTheirRecord  The `data-testid`s of the controls left out with their record or field.
      */
-    protected function assertControlsDisabledNotLeftOut(string $address, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
+    protected function assertControlsDisabledNotLeftOut(string $url, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
     {
         $pages = [];
         foreach ([PermissionKey::cases(), $viewPermissions] as $permissions) {
@@ -98,7 +98,7 @@ abstract class AdminTestCase extends TestCase
             }
             $this->holding(...$permissions);
             $script();
-            $pages[] = (string) $this->get($address)->assertOk()->getContent();
+            $pages[] = (string) $this->get($url)->assertOk()->getContent();
         }
 
         self::assertSame([], AdminScreenTestCase::controlsLeftOut($pages[0], $pages[1], $leftOutWithTheirRecord), 'Each of these is left out for want of a permission, where it should be drawn disabled.');

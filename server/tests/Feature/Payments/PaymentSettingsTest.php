@@ -211,13 +211,13 @@ final class PaymentSettingsTest extends PaymentsTestCase
     /**
      * The words of a refusal, which must be one.
      *
-     * @param  InstalledPlugin|Refusal  $answer  The answer.
+     * @param  InstalledPlugin|Refusal  $result  The answer.
      */
-    private function refusalOf(InstalledPlugin|Refusal $answer): string
+    private function refusalOf(InstalledPlugin|Refusal $result): string
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->message;
+        return $result->message;
     }
 
     /**

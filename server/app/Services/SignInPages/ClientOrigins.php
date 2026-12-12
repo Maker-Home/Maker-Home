@@ -25,8 +25,8 @@ final readonly class ClientOrigins
     {
         $origins = [];
         foreach (Client::query()->where('revoked', false)->get() as $client) {
-            foreach ($client->redirect_uris as $address) {
-                $origin = FrontendOrigin::ofAddress($address);
+            foreach ($client->redirect_uris as $url) {
+                $origin = FrontendOrigin::ofUrl($url);
                 if ($origin !== null) {
                     $origins[] = $origin->text();
                 }

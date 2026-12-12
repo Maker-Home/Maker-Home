@@ -14,7 +14,7 @@ use App\Support\Refusal;
 final class FailureScript
 {
     /** The answer of every call until it is changed: a refusal, a throwable to throw, or null for a success. */
-    public Refusal|\Throwable|null $answer = null;
+    public Refusal|\Throwable|null $result = null;
 
     /** @var ?\Closure(): void What the operation does first, before it answers; null for nothing. */
     public ?\Closure $first = null;

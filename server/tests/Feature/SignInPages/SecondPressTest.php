@@ -92,8 +92,8 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->cookie = $opened;
         $interleaved = $this->browse('POST', '/signIn/reauthenticationLink');
 
-        foreach ([$first, $inTurn, $interleaved] as $answer) {
-            $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $answer->headers->get('Location'));
+        foreach ([$first, $inTurn, $interleaved] as $response) {
+            $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $response->headers->get('Location'));
         }
         $this->assertNotNull($givenAt);
         $this->assertEquals($givenAt, (new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail()->given_at, 'The reauthentication was given once.');
@@ -188,8 +188,8 @@ final class SecondPressTest extends SignInPagesTestCase
             $this->assertInstanceOf(Reauthentication::class, $this->app->make(ReauthenticationRepository::class)->grant($reauthentication, $signedIn['session'], SignInFactor::EmailedLink));
         });
 
-        $answer = $this->browse('POST', '/signIn/reauthenticationLink');
-        $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $answer->headers->get('Location'));
+        $response = $this->browse('POST', '/signIn/reauthenticationLink');
+        $this->assertStringEndsWith('/signedIn?state=state-of-the-sample-client', (string) $response->headers->get('Location'));
     }
 
     public function test_a_confirming_press_that_loses_the_claim_to_a_crossing_press_says_it_is_done(): void

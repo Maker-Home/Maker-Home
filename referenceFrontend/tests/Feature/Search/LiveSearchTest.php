@@ -20,7 +20,7 @@ final class LiveSearchTest extends AdminScreenTestCase
     public function test_a_post_with_the_words_in_its_body_answers_the_results_page_for_them(): void
     {
         $this->signInHolding(['members.plan.view']);
-        $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([AdminSearchTest::group('plans', [AdminSearchTest::line('plan', 'Sample plan')])]));
+        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([AdminSearchTest::group('plans', [AdminSearchTest::line('plan', 'Sample plan')])]));
 
         $page = $this->post('/admin/search', ['search' => '  sample  ']);
 
@@ -51,7 +51,7 @@ final class LiveSearchTest extends AdminScreenTestCase
         $this->get('/admin/search')->assertOk();
         $secret = $this->app->make('session.store')->token();
         $this->assertIsString($secret);
-        $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([]));
+        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([]));
 
         foreach (['cross-site', 'same-site', null] as $site) {
             $this->post('/admin/search', ['search' => 'anything'], $site === null ? [] : ['Sec-Fetch-Site' => $site])->assertStatus(419);

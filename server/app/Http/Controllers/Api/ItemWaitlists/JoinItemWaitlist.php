@@ -27,11 +27,11 @@ final readonly class JoinItemWaitlist
 {
     /**
      * @param  ItemWaitlists  $waitlists  Joins it.
-     * @param  ItemWaitlistResources  $answers  The answer.
+     * @param  ItemWaitlistResources  $resources  The answer.
      */
     public function __construct(
         private ItemWaitlists $waitlists,
-        private ItemWaitlistResources $answers,
+        private ItemWaitlistResources $resources,
     ) {}
 
     /**
@@ -53,6 +53,6 @@ final readonly class JoinItemWaitlist
         }
         $joined = $this->waitlists->join($item, $personId);
 
-        return $joined instanceof Refusal ? $joined : $this->answers->one($joined, Caller::of($request));
+        return $joined instanceof Refusal ? $joined : $this->resources->one($joined, Caller::of($request));
     }
 }

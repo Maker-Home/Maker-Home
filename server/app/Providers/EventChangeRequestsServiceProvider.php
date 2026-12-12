@@ -10,7 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\EventChangeRequests\ReadEventChangeRequest;
-use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
+use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestResource;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Services\EventChangeRequests\ClassChangedByInstructorNotice;
 use App\Services\EventChangeRequests\ClassSignUps;
@@ -68,7 +68,7 @@ final class EventChangeRequestsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('eventChangeRequestId', fn (): PathRecordResolver => $this->app->make(EventChangeRequestPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('eventChangeRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'eventChangeRequestId', EventChangeRequest::class, ReadEventChangeRequest::class, fn (EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer => $this->app->make(EventChangeRequestResources::class)->read($request, $caller)));
+        $this->app->make(PathRecords::class)->registerResource('eventChangeRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'eventChangeRequestId', EventChangeRequest::class, ReadEventChangeRequest::class, fn (EventChangeRequest $request, Caller $caller): ?EventChangeRequestResource => $this->app->make(EventChangeRequestResources::class)->read($request, $caller)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventChangeRequestReferenceHolder::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorRequests, 'Requests from instructors', [TaskListKey::InstructorRequests->startingRole()], fn (): TaskListReader => $this->app->make(InstructorRequestsTaskList::class)));
         $catalogue = $this->app->make(NotificationCatalogue::class);

@@ -76,7 +76,7 @@ final readonly class GiveRole
         if ($role === null) {
             return ResolveInputIds::unknown('roleId');
         }
-        $grant = $this->grants->give($personId, $role, $request->endsAt(), $by, $request->limit());
+        $grant = $this->grants->grantRole($personId, $role, $request->endsAt(), $by, $request->limit());
         if ($grant instanceof Refusal) {
             return $grant;
         }

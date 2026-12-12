@@ -41,12 +41,12 @@ final readonly class SetEventTaxClass
     /**
      * @param  EventTaxClasses  $taxClasses  The classes an event's lines are set apart in.
      * @param  EventRecordResource  $events  Whether reading the event gives it to the caller.
-     * @param  EventReadResources  $answers  The event as reading it gives it to the caller.
+     * @param  EventReadResources  $resources  The event as reading it gives it to the caller.
      */
     public function __construct(
         private EventTaxClasses $taxClasses,
         private EventRecordResource $events,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
     ) {}
 
     /**
@@ -69,7 +69,7 @@ final readonly class SetEventTaxClass
     public function __invoke(SetEventTaxClassRequest $request, Event $eventId, LineTypeInPath $lineType): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
-        if ($this->answers->readable($eventId, $caller) === null) {
+        if ($this->resources->readable($eventId, $caller) === null) {
             return RecordPermissions::notPermitted($request, Permission::EventsEventView);
         }
         if ($this->events->lockAndGet(ResolvedPath::of($request), $caller) === null) {
@@ -77,6 +77,6 @@ final readonly class SetEventTaxClass
         }
         $event = $this->taxClasses->set($eventId, $request->pricingLevelId(), $lineType->type, $request->taxClassKey(), $request->advisedBy());
 
-        return $event instanceof Refusal ? $event : $this->answers->of([$eventId->refresh()], $caller)[0];
+        return $event instanceof Refusal ? $event : $this->resources->of([$eventId->refresh()], $caller)[0];
     }
 }

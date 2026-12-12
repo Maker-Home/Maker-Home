@@ -40,7 +40,7 @@ final readonly class CourseAsks
     /**
      * @param  ClassRequests  $requests  The one decision of asking.
      * @param  ClassRequestReader  $reader  The person's open requests.
-     * @param  ClassRequestResources  $answers  Each open request as its operations give it.
+     * @param  ClassRequestResources  $resources  Each open request as its operations give it.
      * @param  EventAudiences  $audiences  Whether the caller is a member now.
      * @param  PersonRepository  $people  The caller's person.
      * @param  CourseApplications  $applying  Their open instructor application for each, and whether they may apply.
@@ -48,7 +48,7 @@ final readonly class CourseAsks
     public function __construct(
         private ClassRequests $requests,
         private ClassRequestReader $reader,
-        private ClassRequestResources $answers,
+        private ClassRequestResources $resources,
         private EventAudiences $audiences,
         private PersonRepository $people,
         private CourseApplications $applying,
@@ -72,7 +72,7 @@ final readonly class CourseAsks
         $notMember = $this->audiences->viewerOf($caller)->excluded;
         $outOfScope = TokenChoice::admits($caller, Permission::EventsClassRequestMineCreate, true, ...self::ASKING_SCOPES) ? null : StandardRefusals::scopeExcludes();
         $open = $this->reader->openForCourses($person->id, array_values(array_unique(array_map(static fn (Course $course): int => $course->id, $courses))));
-        $answered = array_combine(array_keys($open), $this->answers->of(array_values($open)));
+        $answered = array_combine(array_keys($open), $this->resources->of(array_values($open)));
         $applying = $this->applying->of($courses, $caller, $person, $notMember, $instructing);
         $yours = [];
         foreach ($courses as $course) {

@@ -15,7 +15,7 @@ final readonly class ApiCallDetail
     /**
      * @param  string  $operation  The operation's id as the contract names it; empty where it is not known.
      * @param  string  $method  The HTTP method.
-     * @param  string  $address  The path with its query and the query's values, masked.
+     * @param  string  $url  The path with its query and the query's values, masked.
      * @param  list<array{name: string, value: string}>  $requestHeaders  The request's headers, masked, one line for each value.
      * @param  ?ApiCallBody  $requestBody  The request's body; null where it had none.
      * @param  int  $status  The status of the response.
@@ -26,7 +26,7 @@ final readonly class ApiCallDetail
     public function __construct(
         public string $operation,
         public string $method,
-        public string $address,
+        public string $url,
         public array $requestHeaders,
         public ?ApiCallBody $requestBody,
         public int $status,
@@ -45,7 +45,7 @@ final readonly class ApiCallDetail
         return [
             'operation' => $this->operation,
             'method' => $this->method,
-            'address' => $this->address,
+            'address' => $this->url,
             'requestHeaders' => $this->requestHeaders,
             'requestBody' => $this->requestBody?->toArray(),
             'status' => $this->status,

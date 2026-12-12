@@ -34,6 +34,6 @@ final readonly class KeepPracticeDone
      */
     public function __invoke(): Response
     {
-        return KeepTourTaken::answer($this->tours->keepPracticeDone() ? 204 : 502);
+        return KeepTourTaken::respond($this->tours->keepPracticeDone() ? 204 : 502);
     }
 }

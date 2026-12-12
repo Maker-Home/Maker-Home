@@ -33,12 +33,12 @@ final readonly class RetireProfileField
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The field's page and the list.
-     * @param  AdminResponses  $answers  Where the browser goes next.
+     * @param  AdminResponses  $responses  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
     ) {}
 
     /**
@@ -52,13 +52,13 @@ final readonly class RetireProfileField
         $backTo = $this->urls->route('admin.profileFields.show', ['profileFieldKey' => $profileFieldKey, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('retireProfileField', $request, $backTo);
+            return $this->responses->untagged('retireProfileField', $request, $backTo);
         }
         $retired = $this->api->retireProfileField($profileFieldKey, $etag);
         if ($retired instanceof Refusal) {
-            return $this->answers->actionRefused($retired, 'retireProfileField', ['profileFieldKey' => $profileFieldKey], $request, $backTo);
+            return $this->responses->actionRefused($retired, 'retireProfileField', ['profileFieldKey' => $profileFieldKey], $request, $backTo);
         }
 
-        return $this->answers->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(ProfileFieldList::ROUTE, [], false))));
+        return $this->responses->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(ProfileFieldList::ROUTE, [], false))));
     }
 }

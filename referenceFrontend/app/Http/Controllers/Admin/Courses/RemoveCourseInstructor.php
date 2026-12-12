@@ -23,13 +23,13 @@ final readonly class RemoveCourseInstructor
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page.
-     * @param  AdminResponses  $answers  Where the browser goes next.
+     * @param  AdminResponses  $responses  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the card.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
     ) {}
 
@@ -47,6 +47,6 @@ final readonly class RemoveCourseInstructor
             return $this->outcome->refused($request, $removed, 'removeCourseInstructor', CourseInstructorCard::FORM, CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId])), ['courseId' => $courseId, 'personId' => $personId]);
         }
 
-        return $this->answers->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
+        return $this->responses->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
     }
 }

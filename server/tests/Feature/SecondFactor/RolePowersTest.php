@@ -32,7 +32,7 @@ final class RolePowersTest extends SecondFactorTestCase
     public function test_an_admin_with_no_factor_proven_is_told_a_second_factor_is_needed_on_an_operation_and_on_a_record(): void
     {
         $admin = $this->withAuthenticator()['person'];
-        $this->giveRole($admin, [Permission::MembersPersonListView, Permission::MembersPersonView]);
+        $this->grantRoleTo($admin, [Permission::MembersPersonListView, Permission::MembersPersonView]);
         $member = $this->people->withSignIn();
         $signedIn = $this->callers->signedIn($admin, secondFactor: false);
 
@@ -67,7 +67,7 @@ final class RolePowersTest extends SecondFactorTestCase
     public function test_powers_lapse_after_the_idle_time_even_with_no_call_since_the_reauthentication_and_return_when_it_is_proven_again(): void
     {
         $admin = $this->people->withSignIn();
-        $this->giveRole($admin);
+        $this->grantRoleTo($admin);
         $signedIn = $this->callers->signedIn($admin);
         $idle = $this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS);
 
@@ -87,7 +87,7 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->settings->set(SignInSettings::ROLE_POWERS_IDLE_SECONDS, 600);
         $this->settings->set(SignInSettings::ROLE_POWERS_SECONDS, 1500);
         $admin = $this->people->withSignIn();
-        $this->giveRole($admin);
+        $this->grantRoleTo($admin);
         $signedIn = $this->callers->signedIn($admin);
 
         foreach ([500, 500, 450] as $seconds) {
@@ -106,7 +106,7 @@ final class RolePowersTest extends SecondFactorTestCase
     public function test_a_key_and_a_session_that_is_not_the_callers_have_no_powers_and_a_personal_token_has_them_while_its_person_has_a_factor(): void
     {
         $admin = $this->people->withSignIn();
-        $this->giveRole($admin);
+        $this->grantRoleTo($admin);
         $powers = $this->app->make(RolePowers::class);
         $other = $this->callers->signedIn();
 
@@ -126,11 +126,11 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->settings->set(SignInSettings::ROLE_POWERS_IDLE_SECONDS, 600);
         $this->settings->set(SignInSettings::ROLE_POWERS_SECONDS, 1500);
         $admin = $this->withAuthenticator()['person'];
-        $this->giveRole($admin, [Permission::MembersPersonListView, Permission::MembersPersonView]);
+        $this->grantRoleTo($admin, [Permission::MembersPersonListView, Permission::MembersPersonView]);
         $member = $this->people->withSignIn();
         $personal = $this->callers->withPersonalToken($admin);
         $without = $this->people->withSignIn();
-        $this->giveRole($without, [Permission::MembersPersonListView, Permission::MembersPersonView]);
+        $this->grantRoleTo($without, [Permission::MembersPersonListView, Permission::MembersPersonView]);
         $noFactor = $this->callers->withPersonalToken($without);
 
         $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(200);
@@ -152,7 +152,7 @@ final class RolePowersTest extends SecondFactorTestCase
     {
         $admin = $this->withAuthenticator()['person'];
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, [Permission::MembersPersonListView, Permission::MembersPersonView]));
-        $grant = $this->app->make(RoleGrantService::class)->give($admin, $role, null, ActedBy::system());
+        $grant = $this->app->make(RoleGrantService::class)->grantRole($admin, $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
         $personal = $this->callers->withPersonalToken($admin);
         $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(200);
@@ -170,7 +170,7 @@ final class RolePowersTest extends SecondFactorTestCase
     public function test_a_reauthentication_counts_only_for_a_person_who_has_a_second_factor_set_up(): void
     {
         $admin = $this->people->withSignIn();
-        $this->giveRole($admin);
+        $this->grantRoleTo($admin);
         $signedIn = $this->callers->signedIn($admin);
         $authenticators = $this->factors->authenticatorsOf($admin);
 
@@ -185,7 +185,7 @@ final class RolePowersTest extends SecondFactorTestCase
     public function test_the_current_token_says_the_powers_are_not_live_once_the_last_factor_is_removed(): void
     {
         $admin = $this->people->withSignIn();
-        $this->giveRole($admin);
+        $this->grantRoleTo($admin);
         $signedIn = $this->callers->signedIn($admin);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('rolePowersLive', true);
 

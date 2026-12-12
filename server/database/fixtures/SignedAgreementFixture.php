@@ -153,17 +153,17 @@ final readonly class SignedAgreementFixture
      *
      * @template TAnswer of object
      *
-     * @param  TAnswer|Refusal  $answer  What a service answered.
+     * @param  TAnswer|Refusal  $result  What a service answered.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(object $answer): object
+    private static function accepted(object $result): object
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A test agreement was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A test agreement was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

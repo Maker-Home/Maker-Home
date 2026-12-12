@@ -20,16 +20,16 @@ use App\Http\Controllers\Public\Documents\ShowVersionPdf;
 final readonly class VersionPdf
 {
     /** The frontend's address of a version's PDF, the route `documents.versions.pdf` (routes/web/documentPdfs.php). */
-    public const string ADDRESS = '/documents/{documentId}/versions/{versionNumber}/pdf';
+    public const string URL = '/documents/{documentId}/versions/{versionNumber}/pdf';
 
     /**
-     * @param  string  $address  The frontend's address that serves the file.
+     * @param  string  $url  The frontend's address that serves the file.
      * @param  string  $title  The version's title.
      * @param  int  $sizeBytes  The file's size, in bytes, as the API gave it.
      * @param  bool  $agreement  Whether the document is an agreement.
      */
     private function __construct(
-        public string $address,
+        public string $url,
         public string $title,
         public int $sizeBytes,
         public bool $agreement,
@@ -46,7 +46,7 @@ final readonly class VersionPdf
      */
     public static function of(string $documentId, int $number, string $title, DocumentVersionPdf $pdf, bool $agreement): self
     {
-        return new self(self::address($documentId, $number), $title, $pdf->sizeBytes, $agreement);
+        return new self(self::url($documentId, $number), $title, $pdf->sizeBytes, $agreement);
     }
 
     /**
@@ -57,7 +57,7 @@ final readonly class VersionPdf
      */
     public static function ofCurrent(Document|DocumentSummary $document): ?string
     {
-        return $document->bodyFormat === DocumentBodyFormat::Pdf ? self::address($document->id, $document->version) : null;
+        return $document->bodyFormat === DocumentBodyFormat::Pdf ? self::url($document->id, $document->version) : null;
     }
 
     /**
@@ -66,8 +66,8 @@ final readonly class VersionPdf
      * @param  string  $documentId  The document's id.
      * @param  int  $number  The version's number.
      */
-    private static function address(string $documentId, int $number): string
+    private static function url(string $documentId, int $number): string
     {
-        return strtr(self::ADDRESS, ['{documentId}' => rawurlencode($documentId), '{versionNumber}' => (string) $number]);
+        return strtr(self::URL, ['{documentId}' => rawurlencode($documentId), '{versionNumber}' => (string) $number]);
     }
 }

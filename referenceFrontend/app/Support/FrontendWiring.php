@@ -28,8 +28,8 @@ final readonly class FrontendWiring
      * @param  string  $frontAddressHeader  The front's address header; empty when none is believed.
      * @param  string  $frontScheme  The header the front states a browser's scheme in; empty for the
      *                               usual one.
-     * @param  string  $frontendAddresses  The frontend's own addresses, separated by commas; empty when
-     *                                     unset.
+     * @param  string  $frontendUrls  The frontend's own addresses, separated by commas; empty when
+     *                                unset.
      */
     public function __construct(
         private string $apiUrl,
@@ -39,7 +39,7 @@ final readonly class FrontendWiring
         private string $sourceUrl,
         public string $frontAddressHeader,
         private string $frontScheme = '',
-        private string $frontendAddresses = '',
+        private string $frontendUrls = '',
     ) {}
 
     /**
@@ -145,18 +145,18 @@ final readonly class FrontendWiring
      *                           of a site (a scheme of http or https and a host, with no path, query or
      *                           credentials).
      */
-    public function frontendAddresses(): array
+    public function frontendUrls(): array
     {
-        $addresses = [];
-        foreach (explode(',', self::required(trim($this->frontendAddresses), 'MH_FRONTEND_ADDRESSES')) as $listed) {
-            $address = self::origin(trim($listed));
-            if ($address === null) {
+        $urls = [];
+        foreach (explode(',', self::required(trim($this->frontendUrls), 'MH_FRONTEND_ADDRESSES')) as $listed) {
+            $url = self::origin(trim($listed));
+            if ($url === null) {
                 throw new \RuntimeException('MH_FRONTEND_ADDRESSES holds something that is not the address of a site: each is a scheme, a host and a port where it is not the default, such as https://members.example.org, separated by commas.');
             }
-            $addresses[] = $address;
+            $urls[] = $url;
         }
 
-        return array_values(array_unique($addresses));
+        return array_values(array_unique($urls));
     }
 
     /**
@@ -170,22 +170,22 @@ final readonly class FrontendWiring
      */
     public function addressToState(string $used): string
     {
-        $addresses = $this->frontendAddresses();
+        $urls = $this->frontendUrls();
         $origin = self::origin($used);
 
-        return $origin !== null && in_array($origin, $addresses, true) ? $origin : $addresses[0];
+        return $origin !== null && in_array($origin, $urls, true) ? $origin : $urls[0];
     }
 
     /**
      * An address of a site in canonical form.
      *
-     * @param  string  $address  An address such as https://Members.Example.org:443.
+     * @param  string  $url  An address such as https://Members.Example.org:443.
      * @return ?string The scheme, host and a port that is not the default, such as
      *                 https://members.example.org; null when it is not the address of a site.
      */
-    private static function origin(string $address): ?string
+    private static function origin(string $url): ?string
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if (! is_array($parts) || ! isset($parts['scheme'], $parts['host']) || $parts['host'] === ''
             || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
             || ! in_array($parts['path'] ?? '', ['', '/'], true)) {

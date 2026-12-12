@@ -63,9 +63,9 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
         $listed = A::list([self::field('height', 'Height'), self::field('skills', 'Skills', 'profile', true), self::field('tShirtSize', 'T-shirt size')]);
-        $this->api->answer('GET', self::FIELDS, 200, $listed);
-        $this->api->answer('GET', self::FIELDS, 200, $listed);
-        $this->api->answer('GET', self::FIELDS.'/skills/neighbors', 200, [
+        $this->api->respond('GET', self::FIELDS, 200, $listed);
+        $this->api->respond('GET', self::FIELDS, 200, $listed);
+        $this->api->respond('GET', self::FIELDS.'/skills/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => ['id' => 'height', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Height'],
             'next' => ['id' => 'tShirtSize', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'T-shirt size'],
@@ -95,8 +95,8 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     public function test_a_neighbor_whose_id_the_page_would_not_take_is_not_offered(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
-        $this->api->answer('GET', self::FIELDS.'/skills/neighbors', 200, [
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
+        $this->api->respond('GET', self::FIELDS.'/skills/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Not a key'],
             'next' => ['id' => 'tShirtSize', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'T-shirt size'],
@@ -113,11 +113,11 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     public function test_the_page_draws_the_old_forms_fields_and_words_with_the_key_and_the_type_as_text(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('first', 'First field')], 'later'));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 2)]));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 1)]));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 0)]));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('height', 'Height', 'profile', true, 'number')]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('first', 'First field')], 'later'));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 2)]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 1)]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 0)]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('height', 'Height', 'profile', true, 'number')]));
 
         $two = (string) $this->get('/admin/profileFields/size')->assertOk()->getContent();
         $one = (string) $this->get('/admin/profileFields/size')->assertOk()->getContent();
@@ -156,8 +156,8 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->fallback('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'profile', true), self::field('size', 'Size', 'profile', false, 'multipleChoice', ['S', 'M'], 2)]));
         $this->api->fallback('GET', self::FIELDS.'/skills/neighbors', 200, ['etag' => '"r5e3a163a961535d1bce369dbf44b351d"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true]);
-        $this->api->answer('PATCH', self::FIELDS.'/skills', 200, self::field('skills', 'Skills and trades', 'profile'));
-        $this->api->answer('PATCH', self::FIELDS.'/size', 200, self::field('size', 'Size', 'profile', false, 'multipleChoice', ['M', 'L']));
+        $this->api->respond('PATCH', self::FIELDS.'/skills', 200, self::field('skills', 'Skills and trades', 'profile'));
+        $this->api->respond('PATCH', self::FIELDS.'/size', 200, self::field('size', 'Size', 'profile', false, 'multipleChoice', ['M', 'L']));
         $skills = self::sentAsDrawn((string) $this->get('/admin/profileFields/skills?'.self::FROM)->assertOk()->getContent());
         $size = self::sentAsDrawn((string) $this->get('/admin/profileFields/size')->assertOk()->getContent());
 
@@ -181,8 +181,8 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
         $words = 'People have written values of this field for fewer readers. Delete it and make a new field to open it wider.';
-        $this->api->answer('PATCH', self::FIELDS.'/skills', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['visibility' => $words]));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'admin')]));
+        $this->api->respond('PATCH', self::FIELDS.'/skills', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['visibility' => $words]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'admin')]));
 
         $this->from('/admin/profileFields/skills')->patch('/admin/profileFields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'profile', 'drawnName' => 'Skills', 'drawnVisibility' => 'admin', 'drawnInWebsiteDirectory' => '0'])
             ->assertRedirect(url('/admin/profileFields/skills'));
@@ -197,8 +197,8 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     public function test_a_stale_tag_through_save_is_refused_with_what_was_typed(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('PATCH', self::FIELDS.'/skills', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
+        $this->api->respond('PATCH', self::FIELDS.'/skills', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
         $this->from('/admin/profileFields/skills')->patch('/admin/profileFields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'profile', 'drawnName' => 'Skills', 'drawnVisibility' => 'profile', 'drawnInWebsiteDirectory' => '0'])
             ->assertRedirect(url('/admin/profileFields/skills'));
@@ -214,9 +214,9 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->fallback('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
         $this->api->fallback('GET', self::FIELDS.'/skills/neighbors', 200, ['etag' => '"r5e3a163a961535d1bce369dbf44b351d"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
-        $this->api->answer('DELETE', self::FIELDS.'/skills', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
-        $this->api->answer('DELETE', self::FIELDS.'/skills', 200, ['key' => 'skills', 'etag' => self::ETAG, 'valuesRemoved' => 3]);
-        $this->api->answer('DELETE', self::FIELDS.'/skills', 200, ['key' => 'skills', 'etag' => self::ETAG, 'valuesRemoved' => 1]);
+        $this->api->respond('DELETE', self::FIELDS.'/skills', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('DELETE', self::FIELDS.'/skills', 200, ['key' => 'skills', 'etag' => self::ETAG, 'valuesRemoved' => 3]);
+        $this->api->respond('DELETE', self::FIELDS.'/skills', 200, ['key' => 'skills', 'etag' => self::ETAG, 'valuesRemoved' => 1]);
         $page = '/admin/profileFields/skills?from=%2Fadmin%2FprofileFields%3Fcursor%3Dtwo';
 
         $head = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowProfileField::HEAD);
@@ -236,7 +236,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     {
         $view = [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView];
         $this->signInHolding(array_map(static fn (PermissionKey $permission): string => $permission->value, $view));
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
         $page = $this->get('/admin/profileFields/skills')->assertOk();
 
@@ -246,14 +246,14 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<fieldset\s+disabled data-testid="profileFieldFields">#', $html);
         $this->assertStringContainsString('data-testid="profileFieldNoPermission">You do not have permission for this.</div>', $html);
         $this->assertControlsDisabledNotLeftOut('/admin/profileFields/skills', $view, function (): void {
-            $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
+            $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
         }, ['discard', 'discardItem']);
     }
 
     public function test_a_key_on_no_page_of_the_list_is_not_found(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
         $this->get('/admin/profileFields/gone?'.self::FROM)->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', self::FIELDS.'/gone/neighbors'));

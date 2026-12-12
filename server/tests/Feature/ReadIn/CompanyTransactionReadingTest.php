@@ -52,7 +52,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     /** The secret the fake's calls are signed with. */
     private const string SECRET = 'transaction-call-secret';
 
-    private FakePaymentGateway $company;
+    private FakePaymentGateway $provider;
 
     private MemoryLogger $log;
 
@@ -60,8 +60,8 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentGateway;
-        $this->swap(FakePaymentGateway::class, $this->company);
+        $this->provider = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->provider);
         $this->log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $this->log);
     }
@@ -80,7 +80,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->transactions = [
+        $this->provider->transactions = [
             $this->transaction('tx-charge', PaymentTransactionType::Charge, $installed->modify('+1 day'), 2_500, reference: 'charge.made-here-0001'),
             $this->transaction('tx-refund', PaymentTransactionType::Refund, $installed->modify('+9 days'), 700, 'tx-charge'),
             $this->transaction('tx-credit', PaymentTransactionType::Refund, $installed->modify('+10 days'), 300),
@@ -113,8 +113,8 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         for ($index = 0; $index < CompanyTransactionReading::PAGE_LIMIT + 5; $index++) {
             $listed[] = $this->transaction('tx-paged-'.$index, PaymentTransactionType::Charge, $installed->modify('+1 day +'.$index.' seconds'), 1_000);
         }
-        $this->company->transactions = $listed;
-        $this->company->answersWrong['listTransactions'] = 'repeatsAcrossPages';
+        $this->provider->transactions = $listed;
+        $this->provider->answersWrong['listTransactions'] = 'repeatsAcrossPages';
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
 
         $this->runJob();
@@ -128,8 +128,8 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $plugin = $this->payments();
         $installed = $this->now();
         $boundary = $installed->modify('+'.CompanyTransactionReading::PERIOD_SECONDS.' seconds');
-        $this->company->transactions = [$this->transaction('tx-on-the-boundary', PaymentTransactionType::Charge, $boundary, 1_000)];
-        $this->company->answersWrong['listTransactions'] = 'includesEnd';
+        $this->provider->transactions = [$this->transaction('tx-on-the-boundary', PaymentTransactionType::Charge, $boundary, 1_000)];
+        $this->provider->answersWrong['listTransactions'] = 'includesEnd';
         Carbon::setTestNow(Carbon::instance($installed->modify('+10 days')));
 
         $this->runJob();
@@ -173,7 +173,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::ReportsTransactions));
         $silent = $this->payments(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)], marked: false);
         $installed = $this->now();
-        $this->company->transactions = [$this->transaction('tx-history', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
+        $this->provider->transactions = [$this->transaction('tx-history', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
 
         $this->runJob();
@@ -198,7 +198,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         // The earliest payment on the ledger: this test's own, or one another test of the run left earlier.
         $start = $this->app->make(MembershipDays::class)->startOf((string) DB::table('payments')->min('received_on'));
         $this->assertLessThan($base->modify('-399 days')->getTimestamp(), $start->getTimestamp(), 'The earliest payment is before the plugin was installed.');
-        $this->company->transactions = [
+        $this->provider->transactions = [
             $this->transaction('tx-long-ago', PaymentTransactionType::Charge, $start->modify('+2 hours'), 1_000),
             $this->transaction('tx-lately', PaymentTransactionType::Charge, $base->modify('-1 day'), 1_000),
         ];
@@ -234,7 +234,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $start = is_string($earliest) ? min($installed, $days->startOf(substr($earliest, 0, 10))) : $installed;
         $marks = $this->app->make(ReadInMarks::class);
         $this->assertTrue($marks->moveTo($this->key($plugin), ReadInType::Transactions, $installed, $start));
-        $this->company->transactions = [$this->transaction('tx-recent', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
+        $this->provider->transactions = [$this->transaction('tx-recent', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         $transactions = $this->app->make(CompanyTransactions::class);
         $this->runJob();
@@ -247,7 +247,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         Carbon::setTestNow(Carbon::instance($now));
         $earlierDay = $days->startOf(substr((string) DB::table('payments')->min('received_on'), 0, 10));
         $this->assertLessThan($start->getTimestamp(), $earlierDay->getTimestamp());
-        $this->company->transactions[] = $this->transaction('tx-long-ago', PaymentTransactionType::Charge, $earlierDay->modify('+2 hours'), 1_000);
+        $this->provider->transactions[] = $this->transaction('tx-long-ago', PaymentTransactionType::Charge, $earlierDay->modify('+2 hours'), 1_000);
 
         $this->runJob();
 
@@ -266,17 +266,17 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->transactions = [$this->transaction('tx-before', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
+        $this->provider->transactions = [$this->transaction('tx-before', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         $this->runJob();
         $marks = $this->app->make(ReadInMarks::class);
         $markedAt = $marks->readUntil($this->key($plugin), ReadInType::Transactions)?->getTimestamp();
-        $this->company->transactions[] = $this->transaction('tx-later', PaymentTransactionType::Charge, $installed->modify('+3 days'), 1_000);
+        $this->provider->transactions[] = $this->transaction('tx-later', PaymentTransactionType::Charge, $installed->modify('+3 days'), 1_000);
         Carbon::setTestNow(Carbon::instance($installed->modify('+5 days')));
         $transactions = $this->app->make(CompanyTransactions::class);
 
         foreach (['unavailable' => 'info', 'settingsNeeded' => 'warning'] as $code => $level) {
-            $this->company->answersWrong['listTransactions'] = $code;
+            $this->provider->answersWrong['listTransactions'] = $code;
             $this->runJob();
 
             $this->assertSame($markedAt, $marks->readUntil($this->key($plugin), ReadInType::Transactions)?->getTimestamp(), "A refusal {$code} leaves the mark.");
@@ -287,7 +287,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $this->assertSame('Enter the account\'s secret key in the plugin\'s settings.', $entries[0]['context']['words'], 'The warning carries the plugin\'s words for what to do.');
         $this->assertSame(1, $transactions->countOf($this->key($plugin)));
 
-        unset($this->company->answersWrong['listTransactions']);
+        unset($this->provider->answersWrong['listTransactions']);
         $this->runJob();
         $this->assertSame(2, $transactions->countOf($this->key($plugin)), 'The next run reads the period again.');
     }
@@ -297,7 +297,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
         $failing = $this->payments(marked: false);
         $working = $this->payments();
         $installed = $this->now();
-        $this->company->transactions = [$this->transaction('tx-shared', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
+        $this->provider->transactions = [$this->transaction('tx-shared', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         $transactions = $this->app->make(CompanyTransactions::class);
         $marks = $this->app->make(ReadInMarks::class);
@@ -317,7 +317,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->transactions = [$this->transaction('tx-claimed', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
+        $this->provider->transactions = [$this->transaction('tx-claimed', PaymentTransactionType::Charge, $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         config(['database.connections.anotherRun' => config('database.connections.'.config('database.default'))]);
         $another = DB::connection('anotherRun');
@@ -337,7 +337,7 @@ final class CompanyTransactionReadingTest extends IntegrationsTestCase
     public function test_while_the_migration_is_pending_nothing_is_read(): void
     {
         $this->payments();
-        $this->company->transactions = [$this->transaction('tx-pending', PaymentTransactionType::Charge, $this->now()->modify('+1 day'), 1_000)];
+        $this->provider->transactions = [$this->transaction('tx-pending', PaymentTransactionType::Charge, $this->now()->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($this->now()->modify('+2 days')));
         $window = $this->app->make(MigrationWindow::class);
 

@@ -258,10 +258,10 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     private bool $row;
 
     /** @var ?list<VisibilityClass> The classes the caller sees of the person, read with a page of people; null where the writer asks. */
-    private ?array $classesSeen;
+    private ?array $visibleClasses;
 
     /** @var list<string> The fields given beyond their class to this caller. */
-    private array $seenBeyondClass;
+    private array $visibleOutsideClass;
 
     /** @var list<string> The fields of a class this caller sees that are left out for them all the same. */
     private array $withheldInClass;
@@ -278,8 +278,8 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     public function __construct(PersonView $view, ?Included $included = null, bool $row = false, ?PersonCourseFields $courseFields = null)
     {
         $this->row = $row;
-        $this->classesSeen = $view->classesSeen;
-        $this->seenBeyondClass = $view->seenBeyondClass;
+        $this->visibleClasses = $view->visibleClasses;
+        $this->visibleOutsideClass = $view->visibleOutsideClass;
         $this->withheldInClass = $view->withheldInClass;
         $person = $view->person;
         $this->id = $person->publicId();
@@ -392,7 +392,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[\Override]
     public function visibleClasses(): ?array
     {
-        return $this->classesSeen;
+        return $this->visibleClasses;
     }
 
     /**
@@ -403,7 +403,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[\Override]
     public function visibleOutsideClass(): array
     {
-        return $this->seenBeyondClass;
+        return $this->visibleOutsideClass;
     }
 
     /**

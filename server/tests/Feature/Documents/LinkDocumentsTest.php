@@ -66,8 +66,8 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
             'too long' => 'https://quarry.example/'.str_repeat('a', WebAddress::MAX),
         ];
         $before = DB::table('document_versions')->where('title', self::TITLE)->count();
-        foreach ($refused as $what => $address) {
-            $response = $this->createLink(['title' => self::TITLE, 'linkAddress' => $address, 'audience' => null], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        foreach ($refused as $what => $url) {
+            $response = $this->createLink(['title' => self::TITLE, 'linkAddress' => $url, 'audience' => null], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertNotNull($response->json('error.fields.linkAddress'), $what);
         }
         $both = $this->createLink(['title' => self::TITLE, 'body' => 'Text.', 'linkAddress' => 'https://quarry.example/', 'audience' => null], $as)->assertStatus(400);

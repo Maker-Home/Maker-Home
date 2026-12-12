@@ -27,14 +27,14 @@ final readonly class ListPayments
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  PersonRepository  $people  The payer asked for.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's payments.
-     * @param  PaymentResources  $answers  The payment as answered.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's payments.
+     * @param  PaymentResources  $resources  The payment as answered.
      */
     public function __construct(
         private LedgerReader $reader,
         private PersonRepository $people,
-        private PayerListVisibility $sight,
-        private PaymentResources $answers,
+        private PayerListVisibility $visibility,
+        private PaymentResources $resources,
     ) {}
 
     /**
@@ -48,7 +48,7 @@ final readonly class ListPayments
      */
     public function __invoke(ListPaymentsRequest $request): Page|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request));
+        $refused = $this->visibility->refusal(Caller::of($request));
         if ($refused !== null) {
             return $refused;
         }
@@ -65,6 +65,6 @@ final readonly class ListPayments
             return $page;
         }
 
-        return $page->withItems($this->answers->rows($page->items));
+        return $page->withItems($this->resources->rows($page->items));
     }
 }

@@ -86,7 +86,7 @@ final class ConcurrentItemTake
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $holdings->take(new ItemTake($holder, $term, $holder, $shown));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'taken');
+        $result = $holdings->take(new ItemTake($holder, $term, $holder, $shown));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'taken');
     }
 }

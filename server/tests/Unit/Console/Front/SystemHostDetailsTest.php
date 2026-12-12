@@ -21,9 +21,9 @@ final class SystemHostDetailsTest extends TestCase
 
     public function test_a_machine_with_the_environment_runs_the_server_itself_when_it_has_the_driver(): void
     {
-        $facts = new SystemHostDetails(['MH_ENCRYPTION_KEY' => '1:'.str_repeat('0', 64)]);
+        $details = new SystemHostDetails(['MH_ENCRYPTION_KEY' => '1:'.str_repeat('0', 64)]);
 
-        $this->assertSame(extension_loaded('pdo_pgsql'), $facts->canRunServer());
+        $this->assertSame(extension_loaded('pdo_pgsql'), $details->canRunServer());
     }
 
     public function test_a_command_run_through_sudo_names_the_person_who_signed_in_and_the_account_it_ran_as(): void

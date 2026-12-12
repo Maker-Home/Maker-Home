@@ -30,11 +30,11 @@ final readonly class SetEventLinks
 {
     /**
      * @param  EventRanges  $ranges  The event, or the range of its run, set.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventRanges $ranges,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
     ) {}
 
     /**
@@ -51,6 +51,6 @@ final readonly class SetEventLinks
         $caller = Caller::of($request);
         $set = $this->ranges->setLinks($eventId, $request->range(), $request->links(), $caller);
 
-        return $set instanceof Refusal ? $set : $this->answers->of([$set], $caller)[0];
+        return $set instanceof Refusal ? $set : $this->resources->of([$set], $caller)[0];
     }
 }

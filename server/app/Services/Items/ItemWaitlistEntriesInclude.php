@@ -33,11 +33,11 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
 
     /**
      * @param  ItemWaitlistReader  $reader  The entries.
-     * @param  ItemWaitlistResources  $answers  The answer for each.
+     * @param  ItemWaitlistResources  $resources  The answer for each.
      */
     public function __construct(
         private ItemWaitlistReader $reader,
-        private ItemWaitlistResources $answers,
+        private ItemWaitlistResources $resources,
     ) {}
 
     /**
@@ -56,7 +56,7 @@ final readonly class ItemWaitlistEntriesInclude implements RecordInclude
             return $found;
         }
 
-        return new ItemWaitlistEntryList($this->answers->of($found->items, $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
+        return new ItemWaitlistEntryList($this->resources->of($found->items, $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
     }
 
     /**

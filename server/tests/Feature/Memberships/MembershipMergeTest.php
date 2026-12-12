@@ -49,9 +49,9 @@ final class MembershipMergeTest extends MembershipsTestCase
         }
         $this->assertSame(2, $this->stored(Membership::class)->where('person_id', $kept->id)->count(), 'Both people\'s memberships stay.');
         $this->assertSame($keptOwn->id, $this->stored(Membership::class)->where('person_id', $kept->id)->orderBy('id')->firstOrFail()->id);
-        $standing = $this->app->make(MembershipStatuses::class)->getStatusNow($kept);
-        $this->assertSame(Standing::Good, $standing->standing);
-        $this->assertSame($held->id, $standing->membership?->id);
+        $status = $this->app->make(MembershipStatuses::class)->getStatusNow($kept);
+        $this->assertSame(Standing::Good, $status->standing);
+        $this->assertSame($held->id, $status->membership?->id);
     }
 
     /**

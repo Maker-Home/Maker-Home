@@ -23,11 +23,11 @@ final readonly class ListPersonItemWaitlistEntries
 {
     /**
      * @param  ItemWaitlistReader  $reader  The entries.
-     * @param  ItemWaitlistResources  $answers  The answer for each.
+     * @param  ItemWaitlistResources  $resources  The answer for each.
      */
     public function __construct(
         private ItemWaitlistReader $reader,
-        private ItemWaitlistResources $answers,
+        private ItemWaitlistResources $resources,
     ) {}
 
     /**
@@ -44,6 +44,6 @@ final readonly class ListPersonItemWaitlistEntries
             return $page;
         }
 
-        return new ItemWaitlistEntryList($this->answers->of($page->items, Caller::of($request)), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ItemWaitlistEntryList($this->resources->of($page->items, Caller::of($request)), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

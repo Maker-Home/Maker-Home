@@ -25,13 +25,13 @@ final readonly class DeclineRegistrationBlock
 {
     /**
      * @param  RegistrationBlockDecisions  $decisions  Declines it.
-     * @param  RegistrationBlockResources  $answers  The answer.
+     * @param  RegistrationBlockResources  $resources  The answer.
      * @param  DecidingAdmin  $admin  Who declines it.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private RegistrationBlockDecisions $decisions,
-        private RegistrationBlockResources $answers,
+        private RegistrationBlockResources $resources,
         private DecidingAdmin $admin,
         private KeyColumns $keyColumns,
     ) {}
@@ -55,6 +55,6 @@ final readonly class DeclineRegistrationBlock
         }
         $declined = $this->decisions->decline($registrationBlockId, $by, $request->reason());
 
-        return $declined instanceof Refusal ? $declined : $this->answers->of([$declined])[0];
+        return $declined instanceof Refusal ? $declined : $this->resources->of([$declined])[0];
     }
 }

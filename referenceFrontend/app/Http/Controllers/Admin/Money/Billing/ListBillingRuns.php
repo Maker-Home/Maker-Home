@@ -64,7 +64,7 @@ final readonly class ListBillingRuns
         }
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         [$from, $until] = $this->runs->days($query);
         $runs = $this->runs->page($query);

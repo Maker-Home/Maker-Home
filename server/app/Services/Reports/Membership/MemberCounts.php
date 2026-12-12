@@ -32,11 +32,11 @@ final readonly class MemberCounts
     private const int BATCH = 500;
 
     /**
-     * @param  MembershipStatuses  $standings  Where each person stood at a moment.
+     * @param  MembershipStatuses  $statuses  Where each person stood at a moment.
      * @param  MembershipDays  $days  The moment a day ends at.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
     ) {}
 
@@ -59,16 +59,16 @@ final readonly class MemberCounts
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $atMoments = array_map(fn (\DateTimeImmutable $moment): array => $this->standings->getPersonStatusesAt($batch, $moment), $moments);
+            $atMoments = array_map(fn (\DateTimeImmutable $moment): array => $this->statuses->getPersonStatusesAt($batch, $moment), $moments);
             $membersAt = array_fill(0, count($moments), []);
             foreach ($batch as $person) {
                 $was = null;
-                foreach ($atMoments as $index => $standings) {
-                    $standing = $standings[$person->id] ?? null;
-                    $is = self::isMember($standing);
-                    if ($is && $standing !== null) {
+                foreach ($atMoments as $index => $statuses) {
+                    $status = $statuses[$person->id] ?? null;
+                    $is = self::isMember($status);
+                    if ($is && $status !== null) {
                         $counts[$index]++;
-                        $membersAt[$index][$person->id] = $standing;
+                        $membersAt[$index][$person->id] = $status;
                     }
                     if ($was !== null) {
                         $joins[$index - 1] += ! $was && $is ? 1 : 0;
@@ -102,10 +102,10 @@ final readonly class MemberCounts
     /**
      * Whether a standing is a member's: good standing or grace.
      *
-     * @param  ?PersonStatus  $standing  The standing; null for none.
+     * @param  ?PersonStatus  $status  The standing; null for none.
      */
-    public static function isMember(?PersonStatus $standing): bool
+    public static function isMember(?PersonStatus $status): bool
     {
-        return in_array($standing?->standing, [Standing::Good, Standing::Grace], true);
+        return in_array($status?->standing, [Standing::Good, Standing::Grace], true);
     }
 }

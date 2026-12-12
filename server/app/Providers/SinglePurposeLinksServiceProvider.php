@@ -27,7 +27,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The sign-in part's single-purpose links (docs/design.md SEC-32, API-19, API-24, R56): it fulfils the
- * seams `SinglePurposeLinks` and `ScopeSubjectResolver`, binds the registry of the types of sign-in session with
+ * contracts `SinglePurposeLinks` and `ScopeSubjectResolver`, binds the registry of the types of sign-in session with
  * the rules of its own three types and the registry of the records links are for, declares the links'
  * settings, and registers the links' references to people for a merge. The operation that exchanges a
  * link is in `routes/api/links.php`.
@@ -35,7 +35,7 @@ use Illuminate\Support\ServiceProvider;
 final class SinglePurposeLinksServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the registries and the two seams this part fulfils.
+     * Bind the registries and the two contracts this part fulfils.
      */
     #[\Override]
     public function register(): void

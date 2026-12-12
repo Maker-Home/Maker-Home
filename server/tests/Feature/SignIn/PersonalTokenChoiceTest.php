@@ -130,7 +130,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
     public function test_the_admin_work_still_asks_a_second_factor_set_up_and_the_ceiling_follows_the_role_ended_and_given_back(): void
     {
         $noFactor = $this->people->withSignIn();
-        $this->give($noFactor, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        $this->grantPermissionsTo($noFactor, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $this->callOperation('GET', '/api/v1/people', headers: $this->tokenOf($noFactor, [TokenScope::MembersRead, TokenScope::RolePowers]))->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
         $admin = $this->admin([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
@@ -141,7 +141,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
 
         $this->callOperation('GET', '/api/v1/people', headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin, (new Role)->newQuery()->whereKey($grant->role_id)->sole(), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($admin, (new Role)->newQuery()->whereKey($grant->role_id)->sole(), null, ActedBy::system()));
         $this->callOperation('GET', '/api/v1/people', headers: $token)->assertStatus(200);
     }
 
@@ -328,7 +328,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
     {
         $person = $this->people->withSignIn();
         $this->callers->signedIn($person);
-        $this->give($person, $permissions);
+        $this->grantPermissionsTo($person, $permissions);
 
         return $person;
     }

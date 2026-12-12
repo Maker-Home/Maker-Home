@@ -128,7 +128,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         $this->importFrom($source);
         $membership = $this->linkedMembership($source->recordId, 'r1');
         $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
-        $this->assertSame(Standing::Good, $this->standingOn($membership, 20));
+        $this->assertSame(Standing::Good, $this->getStatusOn($membership, 20));
 
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('r1', 'Rowan Sample'), self::membershipRecord('r1', 'r1', 'level-1', $this->day(-20), $this->day(10)));
@@ -138,7 +138,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         $this->assertSame($this->day(30), $this->stored(MembershipPeriod::class)->whereKey($period->id)->sole()->paid_through, 'The span is never changed.');
         $correction = $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $period->id)->sole();
         $this->assertSame([$this->day(10), PeriodSource::Import], [$correction->paid_through, $correction->recorded_by]);
-        $this->assertNotSame(Standing::Good, $this->standingOn($membership, 20), 'A day after the corrected end is no longer good.');
+        $this->assertNotSame(Standing::Good, $this->getStatusOn($membership, 20), 'A day after the corrected end is no longer good.');
         $this->assertSame([0, 1], [$this->importFrom($source)->changedCount, $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $period->id)->count()], 'The same day again writes nothing.');
 
         $this->held->clear($source->name());
@@ -146,8 +146,8 @@ final class ImportMembershipsTest extends ImportsTestCase
         $this->importFrom($source);
 
         $this->assertSame([$this->day(30), $this->day(25)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->pluck('paid_through')->all(), 'A later day is a span of its own.');
-        $this->assertSame(Standing::Good, $this->standingOn($membership, 20));
-        $this->assertNotSame(Standing::Good, $this->standingOn($membership, 28));
+        $this->assertSame(Standing::Good, $this->getStatusOn($membership, 20));
+        $this->assertNotSame(Standing::Good, $this->getStatusOn($membership, 28));
     }
 
     /**
@@ -156,7 +156,7 @@ final class ImportMembershipsTest extends ImportsTestCase
      * @param  Membership  $membership  The membership.
      * @param  int  $days  How many days on.
      */
-    private function standingOn(Membership $membership, int $days): Standing
+    private function getStatusOn(Membership $membership, int $days): Standing
     {
         $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->day($days), new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         $this->assertInstanceOf(\DateTimeImmutable::class, $day);
@@ -168,11 +168,11 @@ final class ImportMembershipsTest extends ImportsTestCase
      * The membership a source's membership record is linked to.
      *
      * @param  ?int  $pluginId  The source's plugin record.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linkedMembership(?int $pluginId, string $outsideId): Membership
+    private function linkedMembership(?int $pluginId, string $externalId): Membership
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Membership::class)->whereKey($link->localId())->sole();
     }

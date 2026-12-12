@@ -169,7 +169,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
     {
         $signedIn = $this->callers->admin();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, $permissions));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($signedIn['person'], $role, null, ActedBy::system()));
 
         return $signedIn['headers'];
     }
@@ -196,6 +196,6 @@ final class HooksRealPermissionsTest extends ApiTestCase
      */
     private static function systemPermissions(): array
     {
-        return array_values(array_filter(GivenPermissions::givenByAnyRole(), static fn (Permission $permission): bool => $permission->area() === Area::System && ! in_array($permission, [Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], true)));
+        return array_values(array_filter(GivenPermissions::listGrantableToRoles(), static fn (Permission $permission): bool => $permission->area() === Area::System && ! in_array($permission, [Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], true)));
     }
 }

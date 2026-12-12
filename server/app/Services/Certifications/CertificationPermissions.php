@@ -88,7 +88,7 @@ final readonly class CertificationPermissions
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
             }
-            $carried = $this->heldOf($locked);
+            $carried = $this->listGrantedPermissions($locked);
             $refused = $this->refusalOf($locked, $carried, $set, $by);
             if ($refused !== null) {
                 return $refused;
@@ -139,12 +139,12 @@ final readonly class CertificationPermissions
         if ($certification->retired_at !== null) {
             return StandardRefusals::notFound();
         }
-        $refused = $this->refusalOf($certification, $this->heldOf($certification), $set, $by);
+        $refused = $this->refusalOf($certification, $this->listGrantedPermissions($certification), $set, $by);
         if ($refused !== null) {
             return $refused;
         }
         $now = $this->sources->listGrants($certification);
-        $would = $this->sources->givingsIf($certification, $set->permissions, self::storedWithin($set->within));
+        $would = $this->sources->listGrantsIf($certification, $set->permissions, self::storedWithin($set->within));
 
         return new CertificationPermissionsPreview($this->holdersNow($certification), self::beyond($would, $now), self::beyond($now, $would));
     }
@@ -289,7 +289,7 @@ final readonly class CertificationPermissions
      * @param  Certification  $certification  The certification.
      * @return list<Permission>
      */
-    private function heldOf(Certification $certification): array
+    private function listGrantedPermissions(Certification $certification): array
     {
         $carried = [];
         foreach (CertificationPermission::query()->where('certification_id', $certification->id)->orderBy('id')->get() as $row) {
@@ -328,17 +328,17 @@ final readonly class CertificationPermissions
     private static function beyond(array $these, array $others): array
     {
         $beyond = [];
-        foreach ($these as $giving) {
+        foreach ($these as $grant) {
             $covered = false;
             foreach ($others as $other) {
-                if ($other->permission === $giving->permission && ($other->limit === null || ($giving->limit !== null && $other->limit->equals($giving->limit)))) {
+                if ($other->permission === $grant->permission && ($other->limit === null || ($grant->limit !== null && $other->limit->equals($grant->limit)))) {
                     $covered = true;
 
                     break;
                 }
             }
             if (! $covered) {
-                $beyond[] = $giving->permission;
+                $beyond[] = $grant->permission;
             }
         }
 

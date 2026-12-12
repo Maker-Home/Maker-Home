@@ -21,8 +21,8 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
-        $this->api->answer('POST', '/api/v1/events', 409, self::refused('areaClash', self::WORDS, ['meetings' => self::WORDS]));
-        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+        $this->api->respond('POST', '/api/v1/events', 409, self::refused('areaClash', self::WORDS, ['meetings' => self::WORDS]));
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
         $typed = ['title' => 'Safety class one', 'place' => ['type' => 'area', 'areaId' => self::AREA], 'meetings' => [['startsAt' => self::typed(self::at('+3 days'))]]];
 
         $fresh = $this->get('/admin/events/new')->assertOk();
@@ -47,9 +47,9 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::managed();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 409, self::refused('areaClash', self::WORDS, ['meetings' => self::WORDS]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 409, self::refused('areaClash', self::WORDS, ['meetings' => self::WORDS]));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $typed = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $typed['meetings'][0]['startsAt'] = self::typed(self::at('+5 days'));
 
@@ -75,9 +75,9 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $event = self::managed();
         $meeting = $event['meetings'][0];
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 409, self::refused('areaClash', self::WORDS, ['recurrence' => self::WORDS]));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 409, self::refused('areaClash', self::WORDS, ['recurrence' => self::WORDS]));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
         $repeat = ['repeat' => 'weekly', 'recurrence' => ['count' => '2'], 'ends' => 'after'];
         $moved = [...self::unchangedEdit($event), 'idempotencyKey' => self::KEY, ...$repeat];
         $moved['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));

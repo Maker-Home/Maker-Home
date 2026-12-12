@@ -133,7 +133,7 @@ final readonly class EventCategories implements EventCategoryRepository
     {
         $category = $this->record($eventCategoryId);
 
-        return $category === null ? null : self::facts($category);
+        return $category === null ? null : self::getDetails($category);
     }
 
     /**
@@ -150,7 +150,7 @@ final readonly class EventCategories implements EventCategoryRepository
         }
         $found = [];
         foreach (EventCategory::query()->whereIn('id', array_values(array_unique($keys)))->get() as $category) {
-            $found[$category->id] = self::facts($category);
+            $found[$category->id] = self::getDetails($category);
         }
 
         return $found;
@@ -161,7 +161,7 @@ final readonly class EventCategories implements EventCategoryRepository
      *
      * @param  EventCategory  $category  The category, saved.
      */
-    public static function facts(EventCategory $category): EventCategoryDetails
+    public static function getDetails(EventCategory $category): EventCategoryDetails
     {
         return new EventCategoryDetails($category->id, $category->public_id, $category->name, $category->retired_at !== null);
     }

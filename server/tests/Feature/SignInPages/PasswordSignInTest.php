@@ -108,22 +108,22 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $known = $this->people->withSignIn();
         $this->givePassword($known);
         $withoutPassword = $this->people->withSignIn();
-        $answers = [];
+        $responses = [];
         $checks = [];
         foreach ([$this->addressOf($known), 'nobody-'.Str::lower(Str::random(10)).'@example.org', $this->addressOf($withoutPassword)] as $address) {
             $this->cookie = null;
             $this->hasher->checks = 0;
-            $answer = $this->signInWithPassword($address, 'not the password of anybody');
-            $page = $this->follow($answer);
+            $response = $this->signInWithPassword($address, 'not the password of anybody');
+            $page = $this->follow($response);
             $body = (string) preg_replace('/name="_token" value="[^"]+"/', '', str_replace(e($address), '', (string) $page->getContent()));
-            $answers[] = [$answer->getStatusCode(), $this->pathOf($answer), $body];
+            $responses[] = [$response->getStatusCode(), $this->pathOf($response), $body];
             $checks[] = $this->hasher->checks;
         }
 
-        $this->assertSame($answers[0], $answers[1], 'An unknown address is told what a wrong password is.');
-        $this->assertSame($answers[0], $answers[2], 'A person with no password is told the same.');
+        $this->assertSame($responses[0], $responses[1], 'An unknown address is told what a wrong password is.');
+        $this->assertSame($responses[0], $responses[2], 'A person with no password is told the same.');
         $this->assertSame([1, 1, 1], $checks, 'Each answer checked one hash.');
-        $this->assertStringContainsString(e(SignInPage::WRONG), $answers[0][2]);
+        $this->assertStringContainsString(e(SignInPage::WRONG), $responses[0][2]);
         $this->assertSame([], $this->openSessionsOf($known));
         $this->assertSame([], $this->openSessionsOf($withoutPassword));
     }
@@ -332,7 +332,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $this->givePassword($person);
         $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
         $this->freezeTime();
-        $answers = [];
+        $responses = [];
         foreach ([$this->addressOf($person), 'nobody-'.Str::lower(Str::random(10)).'@example.org'] as $address) {
             foreach (range(1, 2) as $guess) {
                 $this->cookie = null;
@@ -340,11 +340,11 @@ final class PasswordSignInTest extends SignInPagesTestCase
             }
             $this->cookie = null;
             $page = $this->follow($this->signInWithPassword($address, 'a wrong password tried'));
-            $answers[] = (string) preg_replace('/name="_token" value="[^"]+"/', '', str_replace(e($address), '', (string) $page->getContent()));
+            $responses[] = (string) preg_replace('/name="_token" value="[^"]+"/', '', str_replace(e($address), '', (string) $page->getContent()));
         }
 
-        $this->assertSame($answers[0], $answers[1]);
-        $this->assertStringContainsString('Wait', $answers[0]);
+        $this->assertSame($responses[0], $responses[1]);
+        $this->assertStringContainsString('Wait', $responses[0]);
     }
 
     public function test_a_browser_that_signed_in_with_the_address_before_is_not_held_by_guesses_made_elsewhere(): void
@@ -384,9 +384,9 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
 
-        $answer = $this->browse('POST', '/signIn/password', ['address' => $this->addressOf($person), 'password' => self::PASSWORD, 'remember' => 'yes']);
+        $response = $this->browse('POST', '/signIn/password', ['address' => $this->addressOf($person), 'password' => self::PASSWORD, 'remember' => 'yes']);
 
-        $answer->assertStatus(302);
+        $response->assertStatus(302);
         $this->assertSame([], $this->openSessionsOf($person));
         $this->assertSame(0, $this->hasher->checks);
     }
@@ -421,20 +421,20 @@ final class PasswordSignInTest extends SignInPagesTestCase
     {
         foreach (['/signIn', '/signIn/reset', '/signIn/linkSent', '/signIn/linkNotWorking', '/signIn/signOut'] as $page) {
             $this->cookie = null;
-            $answer = $this->browse('GET', $page);
+            $response = $this->browse('GET', $page);
 
-            $answer->assertStatus(200);
-            $policy = (string) $answer->headers->get('Content-Security-Policy');
+            $response->assertStatus(200);
+            $policy = (string) $response->headers->get('Content-Security-Policy');
             $this->assertStringStartsWith("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self';", $policy, $page);
             $this->assertStringContainsString("frame-ancestors 'none'", $policy, $page);
             $this->assertStringContainsString("form-action 'self'", $policy, $page);
-            $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'), $page);
-            $this->assertSame('no-referrer', $answer->headers->get('Referrer-Policy'), $page);
-            $names = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $answer->headers->getCookies());
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'), $page);
+            $this->assertSame('no-referrer', $response->headers->get('Referrer-Policy'), $page);
+            $names = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $response->headers->getCookies());
             $this->assertSame([self::COOKIE], $names, $page.' sets the one cookie and no forgery cookie.');
-            $cookie = $answer->headers->getCookies()[0];
+            $cookie = $response->headers->getCookies()[0];
             $this->assertTrue($cookie->isSecure() && $cookie->isHttpOnly() && $cookie->getDomain() === null, $page);
-            $body = (string) $answer->getContent();
+            $body = (string) $response->getContent();
             $this->assertStringNotContainsStringIgnoringCase('<script', $body, $page);
             $this->assertStringNotContainsStringIgnoringCase('style=', $body, $page);
             $this->assertStringNotContainsStringIgnoringCase('<style', $body, $page);
@@ -448,13 +448,13 @@ final class PasswordSignInTest extends SignInPagesTestCase
     public function test_over_the_limit_a_person_sees_a_page_with_the_time_to_wait(): void
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 2);
-        $answers = [];
+        $responses = [];
         for ($try = 0; $try < 3; $try++) {
-            $answers[] = $this->signInWithPassword('someone-'.$try.'@example.org', 'a wrong password tried');
+            $responses[] = $this->signInWithPassword('someone-'.$try.'@example.org', 'a wrong password tried');
         }
 
-        $answers[2]->assertStatus(429)->assertSee('Too many attempts from here.');
-        $this->assertGreaterThan(0, (int) $answers[2]->headers->get('Retry-After'));
-        $this->assertStringStartsWith('text/html', (string) $answers[2]->headers->get('Content-Type'));
+        $responses[2]->assertStatus(429)->assertSee('Too many attempts from here.');
+        $this->assertGreaterThan(0, (int) $responses[2]->headers->get('Retry-After'));
+        $this->assertStringStartsWith('text/html', (string) $responses[2]->headers->get('Content-Type'));
     }
 }

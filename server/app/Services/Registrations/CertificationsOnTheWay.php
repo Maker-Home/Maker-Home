@@ -188,7 +188,7 @@ final readonly class CertificationsOnTheWay
         if ($registration->reason === null && ! $this->walkedIn($registration)) {
             return true;
         }
-        $standing = $this->standingOf($registration->person_id);
+        $standing = $this->getStatus($registration->person_id);
         $later = $standing['seats'][$registration->id] ?? null;
         if ($later === null) {
             return false;
@@ -228,7 +228,7 @@ final readonly class CertificationsOnTheWay
      */
     public function restsOn(array $registrations): array
     {
-        return $this->restsOnIn($registrations, $this->standingsOf($registrations));
+        return $this->restsOnIn($registrations, $this->getStatusesByRegistration($registrations));
     }
 
     /**
@@ -241,7 +241,7 @@ final readonly class CertificationsOnTheWay
      */
     public function restsOnAndLinked(array $registrations): array
     {
-        $standings = $this->standingsOf($registrations);
+        $standings = $this->getStatusesByRegistration($registrations);
 
         return ['restsOn' => $this->restsOnIn($registrations, $standings), 'linked' => $this->linkedIn($registrations, $standings, null)];
     }
@@ -288,12 +288,12 @@ final readonly class CertificationsOnTheWay
      * not stays, and so does what it rests on. Empty for one canceled, and for one nothing is linked to.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @param  ?\Closure(Registration): bool  $reach  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
+     * @param  ?\Closure(Registration): bool  $authorization  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
      * @return array<int, list<LinkedSeat>> By the registration's row key.
      */
-    public function linked(array $registrations, ?\Closure $reach = null): array
+    public function linked(array $registrations, ?\Closure $authorization = null): array
     {
-        return $this->linkedIn($registrations, $this->standingsOf($registrations), $reach);
+        return $this->linkedIn($registrations, $this->getStatusesByRegistration($registrations), $authorization);
     }
 
     /**
@@ -301,16 +301,16 @@ final readonly class CertificationsOnTheWay
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @param  array<int, Standing>  $standings  Their people's, by the person's row key.
-     * @param  ?\Closure(Registration): bool  $reach  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
+     * @param  ?\Closure(Registration): bool  $authorization  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
      * @return array<int, list<LinkedSeat>> By the registration's row key.
      */
-    private function linkedIn(array $registrations, array $standings, ?\Closure $reach): array
+    private function linkedIn(array $registrations, array $standings, ?\Closure $authorization): array
     {
         $linked = [];
         foreach ($standings as $personKey => $standing) {
             foreach ($registrations as $registration) {
                 if ($registration->person_id === $personKey) {
-                    $linked[$registration->id] = $this->linkedOf($registration->id, $standing, $reach);
+                    $linked[$registration->id] = $this->linkedOf($registration->id, $standing, $authorization);
                 }
             }
         }
@@ -333,7 +333,7 @@ final readonly class CertificationsOnTheWay
         }
         $earlier = array_values(Registration::query()->where('event_id', $event->id)->whereNull('canceled_at')->orderBy('id')->get()->all());
         $found = [];
-        foreach ($this->standingsOf($earlier) as $personKey => $standing) {
+        foreach ($this->getStatusesByRegistration($earlier) as $personKey => $standing) {
             foreach ($earlier as $registration) {
                 if ($registration->person_id !== $personKey) {
                     continue;
@@ -363,7 +363,7 @@ final readonly class CertificationsOnTheWay
         if ($later->person_id !== $earlier->person_id) {
             return [];
         }
-        $standing = $this->standingOf($later->person_id);
+        $standing = $this->getStatus($later->person_id);
         $seat = $standing['seats'][$later->id] ?? null;
 
         return $seat === null || ! $seat->live() ? [] : $this->missedAt($earlier, $seat, $standing);
@@ -386,7 +386,7 @@ final readonly class CertificationsOnTheWay
     {
         $now = $this->days->now();
         $found = [];
-        foreach ($this->standingsOf($registrations) as $personKey => $standing) {
+        foreach ($this->getStatusesByRegistration($registrations) as $personKey => $standing) {
             foreach ($registrations as $registration) {
                 $later = $registration->person_id === $personKey ? ($standing['seats'][$registration->id] ?? null) : null;
                 if ($later === null || ! $later->live() || $later->firstStart === null || $later->firstStart <= $now) {
@@ -458,7 +458,7 @@ final readonly class CertificationsOnTheWay
     {
         $now = $this->days->now();
         $items = [];
-        foreach ($this->standingsOf($registrations) as $personKey => $standing) {
+        foreach ($this->getStatusesByRegistration($registrations) as $personKey => $standing) {
             foreach ($registrations as $registration) {
                 $seat = $registration->person_id === $personKey ? ($standing['seats'][$registration->id] ?? null) : null;
                 if ($seat === null || ! $seat->live() || $registration->confirmed_at === null) {
@@ -513,16 +513,16 @@ final readonly class CertificationsOnTheWay
      *
      * @param  int  $registrationKey  The registration's row key.
      * @param  Standing  $standing  Its person's.
-     * @param  ?\Closure(Registration): bool  $reach  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
+     * @param  ?\Closure(Registration): bool  $authorization  Whether whoever asks could cancel a registration directly; null where they could cancel every one.
      * @return list<LinkedSeat>
      */
-    private function linkedOf(int $registrationKey, array $standing, ?\Closure $reach): array
+    private function linkedOf(int $registrationKey, array $standing, ?\Closure $authorization): array
     {
         $first = $standing['seats'][$registrationKey] ?? null;
         if ($first === null || ! $first->live()) {
             return [];
         }
-        $reaches = static fn (ClassSeat $seat): bool => $reach === null || $reach($seat->registration);
+        $reaches = static fn (ClassSeat $seat): bool => $authorization === null || $authorization($seat->registration);
         $gone = [$registrationKey => true];
         $links = [];
         // Down: each reached seat that would have nothing left to give what it needs, in turn.
@@ -656,9 +656,9 @@ final readonly class CertificationsOnTheWay
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, Standing> By the person's row key.
      */
-    private function standingsOf(array $registrations): array
+    private function getStatusesByRegistration(array $registrations): array
     {
-        return $this->standingsOfPeople(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
+        return $this->getStatusesByPerson(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
     }
 
     /**
@@ -667,9 +667,9 @@ final readonly class CertificationsOnTheWay
      * @param  int  $personKey  The person's row key.
      * @return Standing The person's.
      */
-    private function standingOf(int $personKey): array
+    private function getStatus(int $personKey): array
     {
-        return $this->standingsOfPeople([$personKey])[$personKey];
+        return $this->getStatusesByPerson([$personKey])[$personKey];
     }
 
     /**
@@ -679,7 +679,7 @@ final readonly class CertificationsOnTheWay
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, Standing> By the person's row key, one for each.
      */
-    private function standingsOfPeople(array $personKeys): array
+    private function getStatusesByPerson(array $personKeys): array
     {
         if ($personKeys === []) {
             return [];

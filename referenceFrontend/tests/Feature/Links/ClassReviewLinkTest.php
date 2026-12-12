@@ -38,7 +38,7 @@ final class ClassReviewLinkTest extends PortalTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, ['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'classReview', 'recordId' => R::REVIEW]);
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, ['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'classReview', 'recordId' => R::REVIEW]);
 
         $this->get('/classReviews/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect(self::PAGE)->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -50,7 +50,7 @@ final class ClassReviewLinkTest extends PortalTestCase
     public function test_the_page_says_the_review_is_confidential_and_asks_each_question_by_its_type_with_none_chosen(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', self::API_REVIEW, 200, R::review());
+        $this->api->respond('GET', self::API_REVIEW, 200, R::review());
 
         $page = $this->get(self::PAGE)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
@@ -66,7 +66,7 @@ final class ClassReviewLinkTest extends PortalTestCase
     public function test_send_review_sends_only_what_was_answered_with_the_tag_and_the_page_then_says_it_was_sent(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', self::API_REVIEW.'/submit', 200, R::answered());
+        $this->api->respond('POST', self::API_REVIEW.'/submit', 200, R::answered());
 
         $this->post(self::PAGE, ['etag' => R::TAG, 'questions' => ['overall' => 'scale', 'recommend' => 'yesNo', 'comments' => 'text'], 'answers' => ['overall' => '4', 'comments' => "More time\r\non the cutter."], 'quotable' => 'yes'])
             ->assertRedirect(self::PAGE);
@@ -81,11 +81,11 @@ final class ClassReviewLinkTest extends PortalTestCase
     public function test_a_refusal_is_drawn_beside_the_question_it_names_with_what_was_typed(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', self::API_REVIEW.'/submit', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['answers.1.words' => 'Write 2,000 characters at most.']));
+        $this->api->respond('POST', self::API_REVIEW.'/submit', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['answers.1.words' => 'Write 2,000 characters at most.']));
 
         $this->post(self::PAGE, ['etag' => R::TAG, 'questions' => ['overall' => 'scale', 'comments' => 'text'], 'answers' => ['overall' => '5', 'comments' => 'Too long.']])->assertRedirect(self::PAGE);
 
-        $this->api->answer('GET', self::API_REVIEW, 200, R::review());
+        $this->api->respond('GET', self::API_REVIEW, 200, R::review());
         $page = $this->get(self::PAGE)->assertOk();
         $page->assertSeeText('Some of what was entered needs another look.')->assertSeeInOrder(['>Too long.</textarea>', 'Write 2,000 characters at most.'], false);
         $page->assertSee('name="answers[overall]" value="5" checked', false);
@@ -95,7 +95,7 @@ final class ClassReviewLinkTest extends PortalTestCase
     public function test_a_review_answered_already_is_said_alone_in_the_servers_words(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', self::API_REVIEW.'/submit', 409, A::refusal('alreadyAnswered', 'This review was sent already.'));
+        $this->api->respond('POST', self::API_REVIEW.'/submit', 409, A::refusal('alreadyAnswered', 'This review was sent already.'));
 
         $this->post(self::PAGE, ['etag' => R::TAG, 'questions' => ['overall' => 'scale'], 'answers' => ['overall' => '3']])->assertRedirect(self::PAGE);
 
@@ -106,7 +106,7 @@ final class ClassReviewLinkTest extends PortalTestCase
     public function test_a_link_that_no_longer_stands_leads_to_the_page_that_says_so_with_a_way_to_sign_in(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', self::API_REVIEW, 401, A::refusal('noCredential', 'Sign in first.'));
+        $this->api->respond('GET', self::API_REVIEW, 401, A::refusal('noCredential', 'Sign in first.'));
 
         $this->get(self::PAGE)->assertRedirect('/classReviews/notWorking');
         $this->get('/classReviews/notWorking')->assertOk()->assertSeeText(ShowClassReviewLinkNotWorking::WORDS)
@@ -117,25 +117,25 @@ final class ClassReviewLinkTest extends PortalTestCase
     public function test_the_pictures_card_adds_and_removes_with_the_links_token_and_reads_each_thumbnail_with_it(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', self::API_REVIEW, 200, R::review(['pictures' => [R::picture('linkPicture')]]));
+        $this->api->respond('GET', self::API_REVIEW, 200, R::review(['pictures' => [R::picture('linkPicture')]]));
         $picture = A::id('linkPicture');
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertStringContainsString(e(ClassReviewPictureWords::grant('Sample organization')), $page);
         $this->assertStringContainsString('src="/classReviews/'.R::REVIEW.'/pictures/'.$picture.'"', $page, 'Its reader holds no person\'s credentials, so the thumbnail is read with the link\'s token.');
-        $this->api->answerFile('GET', '/api/v1/classReviewPictures/'.$picture, "\x89PNG\r\n\x1a\n".str_repeat("\0", 16), 'image/png', 'picture.png');
+        $this->api->respondWithFile('GET', '/api/v1/classReviewPictures/'.$picture, "\x89PNG\r\n\x1a\n".str_repeat("\0", 16), 'image/png', 'picture.png');
         $thumbnail = $this->get(self::PAGE.'/pictures/'.$picture)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/classReviewPictures/'.$picture), 'Read with the link\'s token, which the page holds.');
         $this->assertStringStartsWith("\x89PNG", (string) $thumbnail->getContent());
-        $this->api->answer('POST', self::API_REVIEW.'/pictures', 201, R::picture('addedPicture'));
+        $this->api->respond('POST', self::API_REVIEW.'/pictures', 201, R::picture('addedPicture'));
         $this->call('POST', self::PAGE.'/pictures', ['idempotencyKey' => str_repeat('ef', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('class.jpg', "\xFF\xD8\xFFsample")])->assertRedirect(self::PAGE);
-        $this->api->answer('DELETE', self::API_REVIEW.'/pictures/'.$picture, 204, null);
+        $this->api->respond('DELETE', self::API_REVIEW.'/pictures/'.$picture, 204, null);
         $this->call('DELETE', self::PAGE.'/pictures/'.$picture)->assertRedirect(self::PAGE);
 
         $this->assertCount(1, $this->api->callsTo('POST', self::API_REVIEW.'/pictures'));
         $this->assertCount(1, $this->api->callsTo('DELETE', self::API_REVIEW.'/pictures/'.$picture));
-        $this->api->answer('POST', self::API_REVIEW.'/submit', 200, R::answered());
+        $this->api->respond('POST', self::API_REVIEW.'/submit', 200, R::answered());
         $this->post(self::PAGE, ['etag' => R::TAG, 'questions' => ['overall' => 'scale'], 'answers' => ['overall' => '4']])->assertRedirect(self::PAGE);
         $this->get(self::PAGE)->assertOk()->assertDontSee(ClassReviewPictureWords::TITLE);
     }

@@ -29,7 +29,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->signedInToManage();
         $this->scriptPage(['state' => 'published', 'publishedAt' => self::at('now')]);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/publish', 200, self::managed(['state' => 'published']));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/publish', 200, self::managed(['state' => 'published']));
 
         $this->call('POST', self::PAGE.'/publication', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowEvent::PUBLISHED, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
@@ -47,10 +47,10 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->signedInToManage();
         $this->scriptPage(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/cancel', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
 
-        $answer = $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE));
-        $answer->assertRedirect(self::PAGE);
+        $response = $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE));
+        $response->assertRedirect(self::PAGE);
         $html = $this->read(ShowEvent::SAVED);
 
         $head = InPlace::part($html, 'eventHead');
@@ -64,10 +64,10 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->signedInToManage();
         $published = ['state' => 'published', 'publishedAt' => self::at('-1 day')];
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay(), ...$published]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay(), ...$published, 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"'], ['title' => 'Renamed since']));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay(), ...$published]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['payArrangement' => self::pay(), ...$published, 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"'], ['title' => 'Renamed since']));
         $this->scriptPage($published);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/cancel', 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
 
         $before = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventHead');
         $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE))
@@ -92,7 +92,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('data-testid="editEvent"', $html, 'The page has no Edit.');
         $this->assertMatchesRegularExpression('#<a [^>]*href="http://localhost/admin/events/new\?from='.self::EVENT.'"[^>]*data-testid="duplicateEvent"#', $html, 'Duplicate, in More, is a plain link to the new event\'s page.');
         $this->assertDoesNotMatchRegularExpression('#<a [^>]*data-mh-modal[^>]*data-testid="duplicateEvent"#', $html);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
 
         $this->call('PATCH', self::PAGE, [...self::unchangedEdit(self::managed()), 'idempotencyKey' => str_repeat('b', 32), 'repeat' => 'daily', 'recurrence' => ['count' => '2'], 'ends' => 'after'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
@@ -106,7 +106,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->signedInToManage();
         $this->scriptPage([], ['seats' => ['limit' => 10, 'left' => 7, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('first').'/cancel', 200, ['registration' => [
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('first').'/cancel', 200, ['registration' => [
             'id' => A::id('first'),
             'etag' => '"r6a5ea846378ba6d5b05d2ac75466672a"', 'event' => ['id' => self::EVENT, 'etag' => '"r092605de33db1011e92f29bf1f9c0d47"', 'name' => 'Safety class one'], 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => true,
@@ -131,7 +131,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->signedInToManage();
         $this->scriptPage();
-        $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/purchases/'.A::id('held'), 200, self::hold('canceled'));
+        $this->api->respond('DELETE', '/api/v1/events/'.self::EVENT.'/purchases/'.A::id('held'), 200, self::hold('canceled'));
 
         $this->call('POST', self::PAGE.'/holds/'.A::id('held').'/cancellation', [], [], [], InPlace::pressed(ShowEvent::HOLDS, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
@@ -148,7 +148,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->signedInToManage();
         $this->scriptPage([], ['instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'photoUrl' => null]]]);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/instructors', 200, self::managed());
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/instructors', 200, self::managed());
 
         $this->call('DELETE', self::PAGE.'/instructors/'.A::id('avery'), ['etag' => self::EVENT_TAG], [], [], InPlace::pressed(ShowEvent::INSTRUCTORS_AND_PAY, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
@@ -186,9 +186,9 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->assertStringContainsString(self::PAGE.'/registrations/'.A::id('first').'/cancellation?'.$kept.'"', $html, 'Cancel registration keeps it.');
         $this->assertStringContainsString(self::PAGE.'/holds/'.A::id('held').'/cancellation?'.$kept.'"', $html, 'Release keeps it.');
 
-        $this->api->answer('DELETE', '/api/v1/events/'.self::EVENT.'/purchases/'.A::id('held'), 200, self::hold('canceled'));
+        $this->api->respond('DELETE', '/api/v1/events/'.self::EVENT.'/purchases/'.A::id('held'), 200, self::hold('canceled'));
         $this->post(self::PAGE.'/holds/'.A::id('held').'/cancellation?'.$kept)->assertRedirect(self::PAGE.'?'.$kept);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/instructors', 200, self::managed());
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/instructors', 200, self::managed());
         $this->delete(self::PAGE.'/instructors/'.A::id('avery').'?'.$kept, ['etag' => self::EVENT_TAG])->assertRedirect(self::PAGE.'?'.$kept);
     }
 
@@ -197,7 +197,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->signedInToManage();
         $canceled = ['canceledAt' => self::at('now'), 'reason' => 'The instructor is ill.'];
         $this->scriptPage(['state' => 'canceled', 'publishedAt' => self::at('-1 day')], ['cancellation' => $canceled]);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled'], ['cancellation' => $canceled]));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled'], ['cancellation' => $canceled]));
 
         $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'The instructor is ill.'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
@@ -215,7 +215,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->signedInToManage();
         $this->scriptPage(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $kept = str_repeat('e', 32);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/cancel', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
 
         $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => $kept, 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE))->assertRedirect(self::PAGE);
         $html = $this->read(ShowEvent::SAVED);
@@ -230,7 +230,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
     {
         $this->signedInToManage();
         $this->scriptPage(['state' => 'canceled', 'publishedAt' => self::at('-1 day')], ['cancellation' => ['canceledAt' => self::at('-1 minute'), 'reason' => 'Already.']]);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/cancel', 409, self::refused('eventEnded', 'This event is over, so it is not canceled.'));
 
         $this->call('POST', self::PAGE.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('a', 32), 'reason' => 'Ill.'], [], [], InPlace::pressed(ShowEvent::SAVED, self::PAGE))->assertRedirect(self::PAGE);
         $html = $this->read(ShowEvent::SAVED);
@@ -244,7 +244,7 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->signedInToManage();
         $this->scriptPage();
         $kept = str_repeat('f', 32);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('first').'/cancel', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('first').'/cancel', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
 
         $this->call('POST', self::PAGE.'/registrations/'.A::id('first').'/cancellation', ['etag' => self::ROW_TAG, 'reason' => '', 'idempotencyKey' => $kept], [], [], InPlace::pressed(ShowEvent::REGISTRATIONS, self::PAGE))->assertRedirect(self::PAGE);
         $document = HTMLDocument::createFromString($this->read(ShowEvent::REGISTRATIONS), LIBXML_NOERROR);

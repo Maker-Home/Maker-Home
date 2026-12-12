@@ -66,7 +66,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
     public function test_a_report_that_a_pending_charge_succeeded_settles_it_once_through_its_worker(): void
     {
         [$charge, $plugin] = $this->pendingCharge();
-        $this->company->settle($charge->public_id, new \DateTimeImmutable);
+        $this->provider->settle($charge->public_id, new \DateTimeImmutable);
         $report = $this->chargeReport($charge->public_id, 'fake-ch-'.$charge->public_id);
 
         $this->report($plugin, $report, $report);
@@ -87,7 +87,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800]));
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->charge($charge)->state);
 
@@ -102,7 +102,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
 
         $this->assertSame(PaymentsChargeState::Succeeded, $this->charge($charge)->state);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
-        $this->assertSame([$charge->public_id => 1], $this->company->taken, 'Taken once.');
+        $this->assertSame([$charge->public_id => 1], $this->provider->taken, 'Taken once.');
     }
 
     public function test_a_report_that_matches_no_charge_is_kept_once_and_matched_by_a_later_run(): void
@@ -111,7 +111,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800]));
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $dispute = new PaymentReport(PaymentReportType::Dispute, 'fake-dp-early', new \DateTimeImmutable('-1 minute'), chargeProviderReference: 'fake-ch-'.$charge->public_id, amount: new Money(1800, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened);
         $kept = $this->kept();
@@ -280,7 +280,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertSame($kept + 1, $this->kept(), 'It may be the refund under way, so it waits.');
         $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
 
-        $this->company->settleRefund($order->public_id, new \DateTimeImmutable);
+        $this->provider->settleRefund($order->public_id, new \DateTimeImmutable);
         $this->report($plugin, new PaymentReport(PaymentReportType::Refund, 'fake-re-'.$order->public_id, new \DateTimeImmutable, $order->public_id, $paid['charge']->company_reference, PaymentOutcome::Succeeded, amount: new Money(300, self::CURRENCY)));
         $this->work();
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state, 'A report of a refund ordered here hands it to its worker.');

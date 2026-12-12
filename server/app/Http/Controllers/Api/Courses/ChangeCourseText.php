@@ -25,11 +25,11 @@ final readonly class ChangeCourseText
 {
     /**
      * @param  Courses  $courses  Changes the course.
-     * @param  CourseResources  $answers  The answer.
+     * @param  CourseResources  $resources  The answer.
      */
     public function __construct(
         private Courses $courses,
-        private CourseResources $answers,
+        private CourseResources $resources,
     ) {}
 
     /**
@@ -42,6 +42,6 @@ final readonly class ChangeCourseText
     {
         $course = $this->courses->change(CourseForAudience::courseOf($courseId), $request->change());
 
-        return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
+        return $course instanceof Refusal ? $course : $this->resources->course($course, Caller::of($request));
     }
 }

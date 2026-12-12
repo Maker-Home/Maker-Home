@@ -30,7 +30,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_a_line_of_the_people_and_of_the_events_carries_its_groups_page_and_its_place_and_a_course_neither(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/searchGroups', 200, AdminSearchTest::found([
+        $this->api->respond('GET', '/api/v1/searchGroups', 200, AdminSearchTest::found([
             AdminSearchTest::group('people', [AdminSearchTest::line('ada', 'Ada Sample'), AdminSearchTest::line('adam', 'Adam Sample')]),
             AdminSearchTest::group('events', [AdminSearchTest::line('open', 'Ada night')]),
             AdminSearchTest::group('courses', [AdminSearchTest::line('wood', 'Ada basics')]),
@@ -46,7 +46,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_a_line_on_a_groups_second_page_carries_that_page_and_counts_the_page_before(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/searchGroups/people/results', 200, A::list([AdminSearchTest::line('ada', 'Ada Sample'), AdminSearchTest::line('adam', 'Adam Sample')]));
+        $this->api->respond('GET', '/api/v1/searchGroups/people/results', 200, A::list([AdminSearchTest::line('ada', 'Ada Sample'), AdminSearchTest::line('adam', 'Adam Sample')]));
         $from = '/admin/search/people?search=ada&cursor=pageTwo&before%5B0%5D=';
 
         $html = (string) $this->get($from)->assertOk()->getContent();
@@ -59,7 +59,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_a_persons_page_opened_from_a_search_steps_to_the_neighbors_the_server_answers_and_draws_no_place(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::NEIGHBORS, 200, self::neighbors(['id' => self::THIRD, 'etag' => '"rc62850491e201d1bae5fc8980c18eebf"', 'name' => 'Before Sample'], ['id' => self::ME, 'etag' => '"r0567f60752e525b4d654564251238925"', 'name' => 'After Sample']));
+        $this->api->respond('GET', self::NEIGHBORS, 200, self::neighbors(['id' => self::THIRD, 'etag' => '"rc62850491e201d1bae5fc8980c18eebf"', 'name' => 'Before Sample'], ['id' => self::ME, 'etag' => '"r0567f60752e525b4d654564251238925"', 'name' => 'After Sample']));
 
         $html = (string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode(self::FROM).'&at=3')->assertOk()->getContent();
 
@@ -77,7 +77,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_at_either_end_the_missing_step_is_drawn_disabled(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::NEIGHBORS, 200, self::neighbors(null, null));
+        $this->api->respond('GET', self::NEIGHBORS, 200, self::neighbors(null, null));
 
         $steps = self::stepping((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode(self::FROM).'&at=1')->assertOk()->getContent());
 
@@ -88,7 +88,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_a_result_no_longer_among_the_lines_says_so_and_next_keeps_its_place(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::NEIGHBORS, 200, self::neighbors(['id' => self::THIRD, 'etag' => '"rc62850491e201d1bae5fc8980c18eebf"', 'name' => 'Before Sample'], ['id' => self::ME, 'etag' => '"r0567f60752e525b4d654564251238925"', 'name' => 'After Sample'], false));
+        $this->api->respond('GET', self::NEIGHBORS, 200, self::neighbors(['id' => self::THIRD, 'etag' => '"rc62850491e201d1bae5fc8980c18eebf"', 'name' => 'Before Sample'], ['id' => self::ME, 'etag' => '"r0567f60752e525b4d654564251238925"', 'name' => 'After Sample'], false));
 
         $steps = self::stepping((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode(self::FROM).'&at=3')->assertOk()->getContent());
 
@@ -124,7 +124,7 @@ final class SearchSteppingTest extends AdminTestCase
     public function test_a_read_that_fails_draws_back_alone(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::NEIGHBORS, 503, self::refusal('unavailable', 'Search is not working right now. Every list still has its own filter.'));
+        $this->api->respond('GET', self::NEIGHBORS, 503, self::refusal('unavailable', 'Search is not working right now. Every list still has its own filter.'));
 
         self::assertBackAlone((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode(self::FROM).'&at=2')->assertOk()->getContent(), self::FROM);
         $this->assertCount(1, $this->api->callsTo('GET', self::NEIGHBORS));

@@ -70,7 +70,7 @@ final class EveryRecordTest extends ApiTestCase
 
     public function test_a_caller_who_holds_the_permission_only_only_by_good_standing_is_refused_a_list_that_names_no_record(): void
     {
-        $answers = $this->answers(forEveryRecord: false);
+        $answers = $this->getAuthorizer(forEveryRecord: false);
 
         $this->callOperation('GET', '/api/v1/websiteDirectoryListings', headers: ['Authorization' => 'Bearer member'])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -80,7 +80,7 @@ final class EveryRecordTest extends ApiTestCase
 
     public function test_a_caller_who_holds_the_permission_for_every_record_is_answered(): void
     {
-        $this->answers(forEveryRecord: true);
+        $this->getAuthorizer(forEveryRecord: true);
 
         $this->callOperation('GET', '/api/v1/roles', headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
     }
@@ -141,7 +141,7 @@ final class EveryRecordTest extends ApiTestCase
 
     public function test_an_operation_for_own_records_with_a_mine_permission_passes_the_walk_and_is_not_asked_for_every_record(): void
     {
-        $answers = $this->answers(forEveryRecord: false);
+        $answers = $this->getAuthorizer(forEveryRecord: false);
         $routes = [];
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::get('/samplePages', ReadSampleStatus::class)->middleware([
@@ -175,7 +175,7 @@ final class EveryRecordTest extends ApiTestCase
      *
      * @param  bool  $forEveryRecord  What it answers for every record.
      */
-    private function answers(bool $forEveryRecord): EveryRecordAuthorizer
+    private function getAuthorizer(bool $forEveryRecord): EveryRecordAuthorizer
     {
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;

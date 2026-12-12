@@ -219,7 +219,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertArrayNotHasKey('yours', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $key)->assertStatus(200)->json(), 'A key is told nothing of its own.');
 
         $meetings = $this->meetings($event);
-        $this->travelTo($this->app->make(EventInstructors::class)->reachEndsAt($meetings[count($meetings) - 1]->ends_at));
+        $this->travelTo($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($meetings[count($meetings) - 1]->ends_at));
         $this->assertFalse($mayMessage($event, $this->live($teacher)), 'An instructor whose reach over the class has ended.');
         $this->assertTrue($mayMessage($event, $admin()));
 

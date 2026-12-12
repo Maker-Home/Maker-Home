@@ -35,7 +35,7 @@ use App\Services\System\OrganizationLogos;
 use App\Services\System\PluginInterfaces;
 use App\Services\System\Specification;
 use App\Services\System\StoredLog;
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\Api\CursorPager;
 use App\Support\Api\PathRecords;
 use App\Support\Database\DatabaseCopies;
@@ -232,7 +232,7 @@ final class SystemServiceProvider extends ServiceProvider
             CheckKeyNetwork::class,
             RateLimit::using(RateLimitClass::PublicReading),
         ]);
-        Route::get(SecurityContactFile::ADDRESS, SecurityContactFile::class)->middleware([
+        Route::get(SecurityContactFile::URL, SecurityContactFile::class)->middleware([
             IdentifyCaller::class,
             ResolveCallerAddress::class,
             CheckKeyNetwork::class,

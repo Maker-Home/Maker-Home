@@ -84,10 +84,10 @@ final class AddCommand extends Command
     private const int NAME_MAX = 100;
 
     /** The most return addresses a client may have, as registerClient allows. */
-    private const int RETURN_ADDRESSES_MAX = 20;
+    private const int RETURN_URLS_MAX = 20;
 
     /** The longest return address, as registerClient allows. */
-    private const int RETURN_ADDRESS_MAX = 2000;
+    private const int RETURN_URL_MAX = 2000;
 
     /** The lock held from the check of a frontend's name to the commit. */
     private const string LOCK = 'client.add.frontendKey';
@@ -105,14 +105,14 @@ final class AddCommand extends Command
      * @param  IntegrationKeyService  $keys  Makes the frontend's key.
      * @param  ConnectionInterface  $database  The one transaction of the client and its key.
      * @param  PersonRepository  $people  Finds the person named.
-     * @param  RoleGrantReader  $holdings  What that person's roles give.
+     * @param  RoleGrantReader  $grants  What that person's roles give.
      * @param  SuspensionRepository  $suspensions  Whether that person is suspended.
      * @param  KeyGrantRules  $rules  Whether that person may have the frontend's key made.
      * @param  ActorContext  $actors  Who is acting, set for the write.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
      * @param  NamedLock  $locks  Holds the name from its check to the commit.
      */
-    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRepository $people, RoleGrantReader $holdings, SuspensionRepository $suspensions, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine, NamedLock $locks): int
+    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRepository $people, RoleGrantReader $grants, SuspensionRepository $suspensions, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine, NamedLock $locks): int
     {
         $forText = $this->given('for', 'Who is this client registered for? The id of a system admin');
         $forId = $forText === null ? null : PublicId::fromText($forText);
@@ -120,7 +120,7 @@ final class AddCommand extends Command
             return $this->refuse('A client is registered for a system admin: give --for=<person id>.');
         }
         $person = $people->find($forId->value);
-        if ($person === null || ! $holdings->of($person->id)->gives(Permission::SystemClientCreate)) {
+        if ($person === null || ! $grants->of($person->id)->isGranted(Permission::SystemClientCreate)) {
             return $this->refuse('--for names nobody who may register a client: it must be a system admin.');
         }
         if ($suspensions->isSuspended($person)) {
@@ -141,23 +141,23 @@ final class AddCommand extends Command
         if ($name === null || $name === '' || mb_strlen($name) > self::NAME_MAX) {
             return $this->refuse('A client has a name of 1 to '.self::NAME_MAX.' characters: give --name.');
         }
-        $addresses = $this->returnAddresses();
-        if ($addresses === [] || count($addresses) > self::RETURN_ADDRESSES_MAX) {
-            return $this->refuse('A client has 1 to '.self::RETURN_ADDRESSES_MAX.' redirect URIs: give --return-address for each.');
+        $urls = $this->returnUrls();
+        if ($urls === [] || count($urls) > self::RETURN_URLS_MAX) {
+            return $this->refuse('A client has 1 to '.self::RETURN_URLS_MAX.' redirect URIs: give --return-address for each.');
         }
-        foreach ($addresses as $address) {
-            $refused = strlen($address) > self::RETURN_ADDRESS_MAX ? 'A redirect URI is at most '.self::RETURN_ADDRESS_MAX.' characters.' : ReturnAddress::refusal($address);
+        foreach ($urls as $url) {
+            $refused = strlen($url) > self::RETURN_URL_MAX ? 'A redirect URI is at most '.self::RETURN_URL_MAX.' characters.' : ReturnAddress::refusal($url);
             if ($refused !== null) {
-                return $this->refuse("{$address}: {$refused}");
+                return $this->refuse("{$url}: {$refused}");
             }
         }
-        if ($ownPages && ! FrontendOrigin::anyIn($addresses)) {
+        if ($ownPages && ! FrontendOrigin::anyIn($urls)) {
             return $this->refuse('None of the redirect URIs is on a host a frontend can state as its own address, so a key that passes on sign-ins could never be used: give one on a plain host name.');
         }
         if ($withKey) {
-            $addresses = FrontendReturnAddresses::withReauthentications($addresses);
-            if (count($addresses) > self::RETURN_ADDRESSES_MAX) {
-                return $this->refuse('A client has 1 to '.self::RETURN_ADDRESSES_MAX.' redirect URIs, its reauthentications\' among them: give fewer --return-address.');
+            $urls = FrontendReturnAddresses::withReauthentications($urls);
+            if (count($urls) > self::RETURN_URLS_MAX) {
+                return $this->refuse('A client has 1 to '.self::RETURN_URLS_MAX.' redirect URIs, its reauthentications\' among them: give fewer --return-address.');
             }
         }
 
@@ -172,7 +172,7 @@ final class AddCommand extends Command
         }
 
         /** @var ?array{0: RegisteredClientSecret, 1: ?MadeKey, 2: list<IntegrationKey>} $made */
-        $made = $actors->actingAs($commandLine->forPerson($forId), fn (): ?array => $database->transaction(function () use ($withKey, $ownPages, $permissions, $locks, $name, $clients, $keys, $seen, $revoking, $addresses, $forId): ?array {
+        $made = $actors->actingAs($commandLine->forPerson($forId), fn (): ?array => $database->transaction(function () use ($withKey, $ownPages, $permissions, $locks, $name, $clients, $keys, $seen, $revoking, $urls, $forId): ?array {
             $revoked = [];
             if ($withKey) {
                 if (! $locks->acquireForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS) || $this->namedAs($name, $clients, $keys) !== $seen) {
@@ -184,7 +184,7 @@ final class AddCommand extends Command
                 }
             }
 
-            $registered = $clients->register($name, $addresses);
+            $registered = $clients->register($name, $urls);
 
             return [
                 $registered,
@@ -304,20 +304,20 @@ final class AddCommand extends Command
      *
      * @return list<string>
      */
-    private function returnAddresses(): array
+    private function returnUrls(): array
     {
-        $addresses = [];
-        foreach ($this->option('return-address') as $address) {
-            if (is_string($address) && $address !== '') {
-                $addresses[] = $address;
+        $urls = [];
+        foreach ($this->option('return-address') as $url) {
+            if (is_string($url) && $url !== '') {
+                $urls[] = $url;
             }
         }
-        if ($addresses === [] && $this->input->isInteractive()) {
+        if ($urls === [] && $this->input->isInteractive()) {
             $answer = $this->ask('The exact addresses it may send people back to, separated by spaces');
-            $addresses = is_string($answer) ? (preg_split('/\s+/', trim($answer), -1, PREG_SPLIT_NO_EMPTY) ?: []) : [];
+            $urls = is_string($answer) ? (preg_split('/\s+/', trim($answer), -1, PREG_SPLIT_NO_EMPTY) ?: []) : [];
         }
 
-        return $addresses;
+        return $urls;
     }
 
     /**

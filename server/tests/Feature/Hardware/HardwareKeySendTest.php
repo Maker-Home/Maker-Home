@@ -80,7 +80,7 @@ final class HardwareKeySendTest extends HardwareTestCase
             [new OutboundResponse(500), 'refused', 'The reader did not take the key. Switch it off and on, then send again.'],
         ];
         foreach ($answers as [$answer, $reason, $message]) {
-            $this->building->answer(new OutboundResponse(204), $answer);
+            $this->building->respond(new OutboundResponse(204), $answer);
             $replaced = $this->replace($admin['headers'], $keyId, ['sendTo' => self::PIECE])->assertStatus(201)->assertJsonPath('send', ['taken' => false, 'reason' => $reason, 'message' => $message]);
             $key = (string) $replaced->json('key');
             $this->current($key)->assertStatus(200);
@@ -161,7 +161,7 @@ final class HardwareKeySendTest extends HardwareTestCase
             [new OutboundResponse(200), null, 'No reader answered at that address. Check the address and that it is switched on.'],
         ];
         foreach ($answers as [$answer, $status, $message]) {
-            $this->building->answer($answer);
+            $this->building->respond($answer);
             $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => self::PIECE])->assertStatus(400)->assertJsonPath('error.fields.sendTo', $message);
             $this->assertSame('GET', array_last($this->building->calls)['method'] ?? null, 'Nothing is sent after a question the piece did not answer yes.');
         }
@@ -172,7 +172,7 @@ final class HardwareKeySendTest extends HardwareTestCase
 
         // Replacing a key asks the piece first too.
         $keyId = (string) $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => self::PIECE])->assertStatus(201)->json('integrationKey.id');
-        $this->building->answer(new OutboundResponse(403));
+        $this->building->respond(new OutboundResponse(403));
         $this->replace($admin['headers'], $keyId, ['sendTo' => self::PIECE])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'The reader is past its first hour. Restart it, or switch it off and on, then send again.');
         $this->assertSame($keys + 1, (new IntegrationKey)->newQuery()->count(), 'The refused replace made no key.');
         $this->assertSame(1, (new IntegrationKey)->newQuery()->where('public_id', $keyId)->whereNull('revoked_at')->count(), 'And left the working key as it was.');

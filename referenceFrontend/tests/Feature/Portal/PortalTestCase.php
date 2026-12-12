@@ -21,7 +21,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 abstract class PortalTestCase extends AdminScreenTestCase
 {
-    /** The version tag of a person as {@see personAnswer()} gives them, which a form drawn from that record sends back. */
+    /** The version tag of a person as {@see personResponse()} gives them, which a form drawn from that record sends back. */
     protected const string MEMBER_TAG = '"r477a2f1ff840283b724a591f1c027bd8"';
 
     /**
@@ -76,7 +76,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
      * @param  int  $inCredit  What they have in credit.
      * @return array<string, mixed>
      */
-    protected static function balanceAnswer(int $owed = 0, int $overdue = 0, int $inCredit = 0): array
+    protected static function balanceResponse(int $owed = 0, int $overdue = 0, int $inCredit = 0): array
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
@@ -95,7 +95,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
      */
     protected function drawAfresh(): void
     {
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->asANewRequest();
     }
 
@@ -113,12 +113,12 @@ abstract class PortalTestCase extends AdminScreenTestCase
      */
     protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = [], array $token = []): void
     {
-        $record = self::personAnswer($this->personId, ['memberships' => $memberships, ...self::agreementsIncluded([]), ...$fields]);
+        $record = self::personResponse($this->personId, ['memberships' => $memberships, ...self::agreementsIncluded([]), ...$fields]);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, $token + ['onFamilyAccount' => ($record['household'] ?? null) !== null]
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, $token + ['onFamilyAccount' => ($record['household'] ?? null) !== null]
             + A::currentToken($this->personId, $this->sessionId, $permissions, (string) $record['displayName'], is_string($record['signInAddress']) ? $record['signInAddress'] : null));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, $record);
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, $record);
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([]));
         // Billing lists their reimbursement requests; none, unless a test answers otherwise.
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/reimbursementRequests', 200, A::list([]));
@@ -185,7 +185,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    protected static function personAnswer(string $id, array $fields = []): array
+    protected static function personResponse(string $id, array $fields = []): array
     {
         return [
             'id' => $id,
@@ -210,7 +210,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
             'memberships' => [],
-            'balance' => self::balanceAnswer(),
+            'balance' => self::balanceResponse(),
             ...$fields,
         ];
     }
@@ -222,7 +222,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
      * @param  string  $planName  Its plan's name.
      * @return array<string, mixed>
      */
-    protected static function membershipAnswer(string $standing, string $planName = 'Sample plan'): array
+    protected static function membershipResponse(string $standing, string $planName = 'Sample plan'): array
     {
         return [
             'id' => A::id('membership'.$standing),

@@ -52,7 +52,7 @@ final readonly class ChargeRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?PaymentsCharge
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof Charge || ! $this->reads->holdsFor($caller, ReadCharge::class, $named)) {
+        if (! $named instanceof Charge || ! $this->reads->isGrantedFor($caller, ReadCharge::class, $named)) {
             return null;
         }
         $locked = $this->worker->lockToSettleByHand($named, SettleChargeByHandRequest::statesTaken($this->request));

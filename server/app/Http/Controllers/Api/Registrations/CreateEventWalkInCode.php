@@ -28,12 +28,12 @@ final readonly class CreateEventWalkInCode
 {
     /**
      * @param  EventWalkInCodes  $codes  Makes the code.
-     * @param  EventWalkInCodeResources  $answers  The answer.
+     * @param  EventWalkInCodeResources  $resources  The answer.
      * @param  PersonRepository  $people  Who presses.
      */
     public function __construct(
         private EventWalkInCodes $codes,
-        private EventWalkInCodeResources $answers,
+        private EventWalkInCodeResources $resources,
         private PersonRepository $people,
     ) {}
 
@@ -60,6 +60,6 @@ final readonly class CreateEventWalkInCode
             return RecordPermissions::notPermitted($request, Permission::EventsEventWalkInCodeMineCreate);
         }
 
-        return $made instanceof Refusal ? $made : $this->answers->one($made->code, $made->secret);
+        return $made instanceof Refusal ? $made : $this->resources->one($made->code, $made->secret);
     }
 }

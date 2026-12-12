@@ -28,12 +28,12 @@ final readonly class CreateReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Makes the request.
-     * @param  ReimbursementRequestResources  $answers  The answer.
+     * @param  ReimbursementRequestResources  $resources  The answer.
      * @param  SettingsReader  $settings  The organization's currency.
      */
     public function __construct(
         private ReimbursementRequests $requests,
-        private ReimbursementRequestResources $answers,
+        private ReimbursementRequestResources $resources,
         private SettingsReader $settings,
     ) {}
 
@@ -58,6 +58,6 @@ final readonly class CreateReimbursementRequest
         }
         $made = $this->requests->create($personId, $request->eventId(), $amount, $request->description(), $request->way(), $request->receipts());
 
-        return $made instanceof Refusal ? $made : $this->answers->one($made);
+        return $made instanceof Refusal ? $made : $this->resources->one($made);
     }
 }

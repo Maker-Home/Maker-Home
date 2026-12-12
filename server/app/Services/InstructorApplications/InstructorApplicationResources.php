@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\InstructorApplications;
 
 use App\Enums\InstructorApplications\InstructorApplicationStatus;
-use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationAnswer;
+use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationResource;
 use App\Http\Resources\Reference;
 use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
@@ -22,7 +22,7 @@ final readonly class InstructorApplicationResources
      * each.
      *
      * @param  list<InstructorApplication>  $applications  The applications.
-     * @return list<InstructorApplicationAnswer>
+     * @return list<InstructorApplicationResource>
      *
      * @throws \LogicException When an application names a course not on record.
      */
@@ -44,20 +44,20 @@ final readonly class InstructorApplicationResources
      * @param  list<InstructorApplication>  $applications  The applications.
      * @param  array<int, Person>  $people  Their people, by row key.
      * @param  array<int, Course>  $courses  Their courses, by row key.
-     * @return list<InstructorApplicationAnswer>
+     * @return list<InstructorApplicationResource>
      *
      * @throws \LogicException When an application names a course not handed in.
      */
     public function withKnown(array $applications, array $people, array $courses): array
     {
-        return array_map(static function (InstructorApplication $application) use ($people, $courses): InstructorApplicationAnswer {
+        return array_map(static function (InstructorApplication $application) use ($people, $courses): InstructorApplicationResource {
             $person = $people[$application->person_id] ?? null;
             $course = $courses[$application->course_id] ?? null;
             if (! $course instanceof Course) {
                 throw new \LogicException('An instructor application names a course on record.');
             }
 
-            return new InstructorApplicationAnswer(
+            return new InstructorApplicationResource(
                 $application->publicId(),
                 $person instanceof Person ? Reference::of($person) : null,
                 Reference::of($course),

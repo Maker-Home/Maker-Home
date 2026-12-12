@@ -61,9 +61,9 @@ final readonly class RecoveryTargets
             return null;
         }
         $view = $this->reader->view($case);
-        $address = $this->frontend().RecoveryNotices::LINK_PATH.'?'.http_build_query([RecoveryNotices::LINK_QUERY => $secret]);
+        $url = $this->frontend().RecoveryNotices::LINK_PATH.'?'.http_build_query([RecoveryNotices::LINK_QUERY => $secret]);
 
-        return new NotificationTarget(Recipient::person($view->payer), [...$this->values($view, $view->payer), ...$more], ['payLink' => $address]);
+        return new NotificationTarget(Recipient::person($view->payer), [...$this->values($view, $view->payer), ...$more], ['payLink' => $url]);
     }
 
     /**

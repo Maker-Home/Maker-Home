@@ -104,7 +104,7 @@ final readonly class MembershipInvitations
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  MembershipService  $memberships  Holds the membership, and the memberships a person pays for.
-     * @param  MembershipStatusService  $standings  Where those stand.
+     * @param  MembershipStatusService  $statuses  Where those stand.
      * @param  PlanPlaces  $places  The places a plan has left, and the announcement of a person put on it.
      * @param  PlanPeopleReader  $reader  An invitation with what its answer names.
      * @param  MembershipPlans  $plans  The plan a membership is on today.
@@ -132,7 +132,7 @@ final readonly class MembershipInvitations
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MembershipService $memberships,
-        private MembershipStatusService $standings,
+        private MembershipStatusService $statuses,
         private PlanPlaces $places,
         private PlanPeopleReader $reader,
         private MembershipPlans $plans,
@@ -879,8 +879,8 @@ final readonly class MembershipInvitations
             array_map(static fn (MembershipView $view): Membership => $view->membership, $this->memberships->notEndedFor($person)),
             static fn (Membership $membership): bool => $membership->payer_person_id === $person->id,
         ));
-        $standings = $own === [] ? [] : $this->standings->getOwnStatusesAt($own, $this->days->now());
-        $inForce = array_values(array_filter($own, static fn (Membership $membership): bool => in_array($standings[$membership->id] ?? null, [Standing::Pending, Standing::Good, Standing::Grace], true)));
+        $statuses = $own === [] ? [] : $this->statuses->getOwnStatusesAt($own, $this->days->now());
+        $inForce = array_values(array_filter($own, static fn (Membership $membership): bool => in_array($statuses[$membership->id] ?? null, [Standing::Pending, Standing::Good, Standing::Grace], true)));
         if ($inForce === []) {
             return null;
         }

@@ -54,14 +54,14 @@ final readonly class SwitchRecurringItemBiller
     /**
      * @param  RecurringItems  $holdings  Makes the switch.
      * @param  RecurringItemReader  $reader  Where the holding stands.
-     * @param  RecurringItemResources  $answers  The answer.
+     * @param  RecurringItemResources  $resources  The answer.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  ActedByCaller  $actors  Who switches: the caller's person, or an integration key.
      */
     public function __construct(
         private RecurringItems $holdings,
         private RecurringItemReader $reader,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
         private MembershipDays $days,
         private ActedByCaller $actors,
     ) {}
@@ -89,7 +89,7 @@ final readonly class SwitchRecurringItemBiller
                 return new Refusal(RefusalCode::InvalidArgument, self::ENDED, 'A holding that has ended, or whose unit was found empty, is not switched.', ['recurringItem' => self::ENDED]);
             }
             $paidThrough = $request->paidThrough();
-            $counted = $view->facts->paidThrough;
+            $counted = $view->details->paidThrough;
             if ($counted !== null && $paidThrough < $counted) {
                 $words = 'The day it is paid through can\'t be before '.CarbonImmutable::parse($counted)->format(self::DAY_WORDS).', the day it was counted as paid through.';
 
@@ -98,12 +98,12 @@ final readonly class SwitchRecurringItemBiller
             if ($paidThrough > (new Term(new BillingDay($today), $view->term->recurringTerm(), $today))->nextBillingDay()) {
                 return new Refusal(RefusalCode::InvalidArgument, self::AHEAD, 'paidThrough is no later than today and one term of the holding\'s price.', ['paidThrough' => self::AHEAD]);
             }
-            if (MembershipDetails::addDays($paidThrough, $view->facts->graceDays) < $today) {
+            if (MembershipDetails::addDays($paidThrough, $view->details->graceDays) < $today) {
                 return new Refusal(RefusalCode::InvalidArgument, self::BEHIND, 'paidThrough with the item\'s grace before today would leave the holding expired.', ['paidThrough' => self::BEHIND]);
             }
             $this->holdings->switchToHere($recurringItemId, $paidThrough);
         }
 
-        return $this->answers->holding($recurringItemId, $caller);
+        return $this->resources->holding($recurringItemId, $caller);
     }
 }

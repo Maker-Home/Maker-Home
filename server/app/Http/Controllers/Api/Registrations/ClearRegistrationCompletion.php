@@ -27,16 +27,16 @@ final readonly class ClearRegistrationCompletion
 {
     /**
      * @param  Completions  $completions  Clears it.
-     * @param  RegistrationResources  $answers  The roster's row.
+     * @param  RegistrationResources  $resources  The roster's row.
      * @param  CheckIns  $checkIns  The event of the registration.
-     * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
+     * @param  RosterAuthorization  $authorization  Whether the caller manages events, and reads the roster whole.
      * @param  ActedByCaller  $actors  Who clears it: the caller's person, or an integration key.
      */
     public function __construct(
         private Completions $completions,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private CheckIns $checkIns,
-        private RosterAuthorization $reach,
+        private RosterAuthorization $authorization,
         private ActedByCaller $actors,
     ) {}
 
@@ -56,12 +56,12 @@ final readonly class ClearRegistrationCompletion
             return StandardRefusals::noCredential();
         }
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
-        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
+        $withheld = $this->authorization->withheld($request, $event, $eventRegistrationId);
         if ($withheld !== null) {
             return $withheld;
         }
-        $cleared = $this->completions->clear($eventRegistrationId, $by, $this->reach->manages($caller, $event));
+        $cleared = $this->completions->clear($eventRegistrationId, $by, $this->authorization->manages($caller, $event));
 
-        return $cleared instanceof Refusal ? $cleared : $this->answers->registrants($event, [$cleared], $this->reach->whole($caller), $caller)[0];
+        return $cleared instanceof Refusal ? $cleared : $this->resources->registrants($event, [$cleared], $this->authorization->whole($caller), $caller)[0];
     }
 }

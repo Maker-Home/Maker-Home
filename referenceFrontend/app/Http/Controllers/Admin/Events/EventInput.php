@@ -358,7 +358,7 @@ final readonly class EventInput
 
         return new SetEventMeetingsRequest(
             $meetings,
-            new SetEventMeetingsRequestPlace($type, ...$this->placeFacts($type)),
+            new SetEventMeetingsRequestPlace($type, ...$this->getPlaceDetails($type)),
             $reason === '' ? Omitted::Field : $reason,
             $this->doubleBooking(),
             $range ?? Omitted::Field,
@@ -532,13 +532,13 @@ final readonly class EventInput
                 }
             }
         }
-        $fact = match ($this->text('place.type')) {
+        $detail = match ($this->text('place.type')) {
             EventPlaceType::Online->value => 'place.onlineLink',
             EventPlaceType::Elsewhere->value => 'place.words',
             default => null,
         };
 
-        return $this->changed('place.type') || ($fact !== null && $this->changed($fact));
+        return $this->changed('place.type') || ($detail !== null && $this->changed($detail));
     }
 
     /**
@@ -707,7 +707,7 @@ final readonly class EventInput
     {
         $type = $this->choice('place.type', EventPlaceType::class, $faults);
 
-        return $type === null ? null : new CreateEventRequestPlace($type, ...$this->placeFacts($type));
+        return $type === null ? null : new CreateEventRequestPlace($type, ...$this->getPlaceDetails($type));
     }
 
     /**
@@ -717,7 +717,7 @@ final readonly class EventInput
      * @param  EventPlaceType  $type  The type chosen.
      * @return array{onlineLink: string|Omitted, words: string|Omitted}
      */
-    private function placeFacts(EventPlaceType $type): array
+    private function getPlaceDetails(EventPlaceType $type): array
     {
         return [
             'onlineLink' => $type === EventPlaceType::Online ? $this->text('place.onlineLink') : Omitted::Field,

@@ -34,13 +34,13 @@ final class PersonSignatureRequestRacesTest extends PersonSignatureRequestsTestC
         $number = $this->app->make(TestAgreements::class)->currentVersions([$this->agreement])[$this->agreement->id]->number;
         $gate = 'test.gate:personSignatureRequest-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentSignatureRequestSigning::command($request->public_id, $this->agreement->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
             ConcurrentSignatureRequestSigning::command($request->public_id, $this->agreement->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['signatureRequestRefused', 'signed'], $answers);
+        sort($responses);
+        $this->assertSame(['signatureRequestRefused', 'signed'], $responses);
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->count());
     }
 
@@ -51,13 +51,13 @@ final class PersonSignatureRequestRacesTest extends PersonSignatureRequestsTestC
         $gate = 'test.gate:personSignatureRequestEmail-'.bin2hex(random_bytes(4));
         $now = CarbonImmutable::now()->format('U.u');
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentPersonSignatureRequestEmail::command($first->public_id, $admin->public_id, $this->agreement->public_id, 1, $now, $gate),
             ConcurrentPersonSignatureRequestEmail::command($second->public_id, $admin->public_id, $this->agreement->public_id, 1, $now, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['overLimit', 'sent'], $answers);
+        sort($responses);
+        $this->assertSame(['overLimit', 'sent'], $responses);
         $this->assertSame(1, $this->stored(SignatureRequest::class)->whereIn('person_id', [$first->id, $second->id])->count());
     }
 }

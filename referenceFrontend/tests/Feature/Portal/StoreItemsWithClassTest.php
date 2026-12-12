@@ -22,8 +22,8 @@ final class StoreItemsWithClassTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $items = [S::item('blades', 'Spare blades', ['shownInStore' => false]), S::item('glasses', 'Safety glasses')];
-        $this->api->answer('GET', '/api/v1/items', 200, A::list($items));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('saw'), 200, C::event('saw', 'Track saw basics', $starts));
+        $this->api->respond('GET', '/api/v1/items', 200, A::list($items));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('saw'), 200, C::event('saw', 'Track saw basics', $starts));
 
         $page = $this->get('/portal/store?eventId='.A::id('saw'))->assertOk();
 
@@ -31,7 +31,7 @@ final class StoreItemsWithClassTest extends PortalTestCase
         $this->assertSame(A::id('saw'), $this->api->callsTo('GET', '/api/v1/items')[0]['query']['eventId']);
         $this->assertStringNotContainsString('data-testid="recurring"', (string) $page->getContent());
 
-        $this->api->answer('GET', '/api/v1/items', 200, A::list($items));
+        $this->api->respond('GET', '/api/v1/items', 200, A::list($items));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/recurringItems', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/itemWaitlistEntries', 200, A::list([]));
         $whole = $this->get('/portal/store')->assertOk();
@@ -44,8 +44,8 @@ final class StoreItemsWithClassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $items = [S::item('blades', 'Spare blades', ['shownInStore' => false])];
-        $this->api->answer('GET', '/api/v1/items', 200, A::list($items));
-        $this->api->answer('GET', '/api/v1/courses/'.A::id('lathe'), 200, CourseAnswers::course('lathe', ['name' => 'Lathe basics']));
+        $this->api->respond('GET', '/api/v1/items', 200, A::list($items));
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('lathe'), 200, CourseAnswers::course('lathe', ['name' => 'Lathe basics']));
 
         $page = $this->get('/portal/store?courseId='.A::id('lathe'))->assertOk();
 

@@ -51,13 +51,13 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $transport = $this->app->make(PluginRegistry::class)->messageTransport($plugin);
         $this->assertInstanceOf(MessageTransportInterface::class, $transport);
 
-        [$answer, $after] = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): array => DB::transaction(fn (): array => [
+        [$result, $after] = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): array => DB::transaction(fn (): array => [
             $transport->send($this->message()),
             DB::selectOne('SELECT 1 AS still'),
         ]));
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::Unavailable, $result->code);
         $this->assertSame(1, (int) ($after->still ?? 0), 'The caller\'s transaction is still usable.');
         $this->assertSame(['threw'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
@@ -69,9 +69,9 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $transport = $this->app->make(PluginRegistry::class)->messageTransport($plugin);
         $this->assertInstanceOf(MessageTransportInterface::class, $transport);
 
-        $answer = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): SentMessage|Refusal => DB::transaction(fn (): SentMessage|Refusal => $transport->send($this->message())));
+        $result = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): SentMessage|Refusal => DB::transaction(fn (): SentMessage|Refusal => $transport->send($this->message())));
 
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
         $this->assertSame([], DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->pluck('key')->all());
     }
 
@@ -92,7 +92,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $this->assertSame(RefusalCode::Unavailable, $transport->code);
         $this->assertSame("The {$plugin->name()} plugin is off.", $transport->message);
         $this->assertInstanceOf(Refusal::class, $receiver);
-        $this->assertFalse($plugin->hasAddress());
+        $this->assertFalse($plugin->hasUrl());
         $call->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame([], $this->script->processed[$plugin->name()] ?? [], 'The plugin was never asked.');
     }
@@ -183,11 +183,11 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $otherAdmin->beginTransaction();
         $this->assertTrue($this->app->make(NamedLock::class)->acquireForTransaction('plugins.record:'.$plugin->name(), 0, $otherAdmin));
 
-        $answer = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($plugin, PluginState::InUse)));
+        $result = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($plugin, PluginState::InUse)));
         $otherAdmin->rollBack();
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::Unavailable, $result->code);
         $this->assertNull($this->plugin($plugin->name())->recordId);
     }
 
@@ -251,7 +251,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
     private function admin(InstalledPlugin $plugin): array
     {
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         return $as;
     }

@@ -55,8 +55,8 @@ final class SearchEngineBindingTest extends TestCase
 
     public function test_a_host_and_a_key_give_the_guarded_engine_set_up_and_called_at_that_host_and_port_with_that_key(): void
     {
-        $this->http->answer(HttpMethod::Get, '/health', RecordedTypesense::json(200, ['ok' => true]));
-        $this->http->answer(HttpMethod::Get, '/collections/mh_selfTest', RecordedTypesense::json(404, ['message' => 'Not Found']));
+        $this->http->respond(HttpMethod::Get, '/health', RecordedTypesense::json(200, ['ok' => true]));
+        $this->http->respond(HttpMethod::Get, '/collections/mh_selfTest', RecordedTypesense::json(404, ['message' => 'Not Found']));
 
         $engine = $this->bound('engine.test', '9100', self::KEY);
 
@@ -69,13 +69,13 @@ final class SearchEngineBindingTest extends TestCase
 
     public function test_the_bound_engine_shares_one_circuit_breaker_so_a_hundred_searches_of_an_engine_that_hangs_call_it_the_first_few_times(): void
     {
-        $this->http->answer(HttpMethod::Post, '/multi_search', new OwnServiceResponse(null, 'noAnswer'));
+        $this->http->respond(HttpMethod::Post, '/multi_search', new OwnServiceResponse(null, 'noAnswer'));
         $collection = new SearchCollection('binding', [SearchField::searchedText('name')]);
 
         foreach (range(1, 100) as $ignored) {
-            $answer = $this->bound('engine.test', '9100', self::KEY)->search([new SearchQuery($collection, 'lathe', [new SearchWeight('name')], [], 5)]);
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+            $result = $this->bound('engine.test', '9100', self::KEY)->search([new SearchQuery($collection, 'lathe', [new SearchWeight('name')], [], 5)]);
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::Unavailable, $result->code);
         }
 
         $this->assertCount(SearchSettings::DEFAULT_FAILURES_BEFORE_PAUSE, $this->http->calls, 'An engine bound afresh for each search, as each process binds its own, still counts to the one breaker the processes share.');
@@ -86,7 +86,7 @@ final class SearchEngineBindingTest extends TestCase
         $configuration = SearchEngineConfiguration::fromValues('mh-search', null, self::KEY);
 
         $this->assertInstanceOf(SearchEngineConfiguration::class, $configuration);
-        $this->assertSame('http://mh-search:8108', $configuration->address());
+        $this->assertSame('http://mh-search:8108', $configuration->url());
         $this->assertSame('mh-search:8108', $configuration->ownService());
     }
 
@@ -112,9 +112,9 @@ final class SearchEngineBindingTest extends TestCase
             $engine->list($collection, null, 10),
             $engine->count($collection),
             $engine->search([new SearchQuery($collection, 'lathe', [new SearchWeight('name')], [], 5)]),
-        ] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame([RefusalCode::Unavailable, 'Search is not set up yet.', 'This server has no search engine set up.'], [$answer->code, $answer->message, $answer->devMessage]);
+        ] as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame([RefusalCode::Unavailable, 'Search is not set up yet.', 'This server has no search engine set up.'], [$result->code, $result->message, $result->devMessage]);
         }
         $answers = $engine->checkAvailable();
         $this->assertSame(RefusalCode::Unavailable, $answers->code);

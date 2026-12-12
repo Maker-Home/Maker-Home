@@ -503,12 +503,12 @@ final class InstructorFirstCheckTest extends AreasTestCase
      */
     private function scan(string $text, string $key): TestResponse
     {
-        $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
-        if ($answer->json('sessionId') !== '') {
-            $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+        $response = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $text, 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+        if ($response->json('sessionId') !== '') {
+            $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$response->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
         }
 
-        return $answer;
+        return $response;
     }
 
     /**

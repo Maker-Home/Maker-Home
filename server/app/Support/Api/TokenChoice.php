@@ -64,7 +64,7 @@ final readonly class TokenChoice
      */
     public static function refusal(Caller $caller, Permission $permission, bool $changes, bool $hasStudents = false): ?Refusal
     {
-        return self::refusalAsking($caller, $permission, $changes, self::needsRolePowers($permission) && ! ($hasStudents && self::givenToStudents($permission)));
+        return self::refusalAsking($caller, $permission, $changes, self::needsRolePowers($permission) && ! ($hasStudents && self::isGrantedToStudents($permission)));
     }
 
     /**
@@ -83,7 +83,7 @@ final readonly class TokenChoice
     {
         $permission = $declared->permission ?? throw new \LogicException("{$declared->operationId} asks no permission, so no token's choice decides it.");
 
-        return self::refusalAsking($caller, $permission, $declared->method !== 'GET', self::operationNeedsRolePowers($declared) && ! ($hasStudents && self::operationGivenToStudents($declared)));
+        return self::refusalAsking($caller, $permission, $declared->method !== 'GET', self::operationNeedsRolePowers($declared) && ! ($hasStudents && self::isOperationGrantedToStudents($declared)));
     }
 
     /**
@@ -128,7 +128,7 @@ final readonly class TokenChoice
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    public static function givesArea(Caller $caller, Permission $permission): bool
+    public static function isGrantedInArea(Caller $caller, Permission $permission): bool
     {
         return self::refusal($caller, $permission, false) === null;
     }
@@ -142,14 +142,14 @@ final readonly class TokenChoice
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission of the part.
      */
-    public static function givesAreaOf(Caller $caller, Permission $permission): bool
+    public static function isGrantedInAreaOf(Caller $caller, Permission $permission): bool
     {
         return self::areaRefusal($caller, $permission) === null;
     }
 
     /**
      * Why a narrowed token is given nothing of a permission's area, naming the area's reading, or null where
-     * it is given it and for every caller that is not a narrowed token ({@see givesAreaOf()}).
+     * it is given it and for every caller that is not a narrowed token ({@see isGrantedInAreaOf()}).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission of the part.
@@ -245,7 +245,7 @@ final readonly class TokenChoice
      *
      * @param  OperationDeclaration  $declared  The operation.
      */
-    public static function operationGivenToStudents(OperationDeclaration $declared): bool
+    public static function isOperationGrantedToStudents(OperationDeclaration $declared): bool
     {
         return in_array(Relationship::Student->value, [...$declared->builtInFor, ...array_values($declared->builtInForEach)], true);
     }
@@ -256,7 +256,7 @@ final readonly class TokenChoice
      *
      * @param  Permission  $permission  The permission.
      */
-    public static function givenToStudents(Permission $permission): bool
+    public static function isGrantedToStudents(Permission $permission): bool
     {
         return in_array(Relationship::Student, self::builtInRelationshipsOf($permission), true);
     }

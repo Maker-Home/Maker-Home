@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Purchases;
 
 use App\Http\Requests\Purchases\CancelPurchaseRequest;
-use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
+use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Purchases\Purchase;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\Purchases;
@@ -35,10 +35,10 @@ final readonly class CancelPurchase
      *
      * @param  CancelPurchaseRequest  $request  The secret.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `paymentUnderWay`
-     *                                while a charge for it is not settled.
+     * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret; `paymentUnderWay`
+     *                                  while a charge for it is not settled.
      */
-    public function __invoke(CancelPurchaseRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
+    public function __invoke(CancelPurchaseRequest $request, Purchase $purchaseId): PurchaseResource|Refusal
     {
         $proven = $this->callers->proven($request, $purchaseId, $request->secret());
         if ($proven instanceof Refusal) {
@@ -46,6 +46,6 @@ final readonly class CancelPurchase
         }
         $canceled = $this->purchases->cancel($purchaseId);
 
-        return $canceled instanceof Refusal ? $canceled : PurchaseAnswer::of($canceled);
+        return $canceled instanceof Refusal ? $canceled : PurchaseResource::of($canceled);
     }
 }

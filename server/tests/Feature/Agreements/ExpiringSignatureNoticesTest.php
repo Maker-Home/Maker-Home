@@ -129,7 +129,7 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
         $agreement = $this->agreement(holdsMemberships: false, lifetimeDays: self::LIFETIME);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.bin2hex(random_bytes(4)), []));
         $holder = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));
         $outside = $this->people->person();
         $this->sign($agreement, $holder);
         $this->sign($agreement, $outside);
@@ -212,7 +212,7 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
         $person = $this->people->person();
         $this->sign($agreement, $person);
         $this->travelTo($start->addDays(1));
-        $this->book->publish($agreement, 'The second text.', $this->dayOf($start->addDays(25)));
+        $this->repository->publish($agreement, 'The second text.', $this->dayOf($start->addDays(25)));
 
         $this->runAt($start->addDays(20));
 

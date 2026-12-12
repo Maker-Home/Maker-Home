@@ -211,12 +211,12 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
     private function runBoard(array $days, array $headers): TestResponse
     {
         $started = $this->callOperation('POST', '/api/v1/reports/boardSummary/runs', $days, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($started);
+        $this->assertRespondsAsDeclared($started);
         $this->assertSame('waiting', $started->json('state'), 'It is heavy.');
         $runId = (string) $started->json('id');
         $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $headers)->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->assertSame('done', $read->json('state'));
         $this->assertSame([null], array_values(array_unique(array_column((array) $read->json('result.rows'), 'personId'))), 'Its rows name nobody.');
 

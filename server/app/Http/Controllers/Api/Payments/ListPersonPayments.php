@@ -23,11 +23,11 @@ final readonly class ListPersonPayments
 {
     /**
      * @param  AccountPaymentsInclude  $payments  Builds a page, as the include of the account's read does.
-     * @param  PayerVisibility  $sight  Whether the caller may be given the person's money.
+     * @param  PayerVisibility  $visibility  Whether the caller may be given the person's money.
      */
     public function __construct(
         private AccountPaymentsInclude $payments,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
     ) {}
 
     /**
@@ -41,7 +41,7 @@ final readonly class ListPersonPayments
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $shown = $this->sight->forPayersList($request, $personId);
+        $shown = $this->visibility->forPayersList($request, $personId);
         if ($shown !== true) {
             return $shown;
         }

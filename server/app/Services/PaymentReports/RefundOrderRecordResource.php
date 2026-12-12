@@ -51,7 +51,7 @@ final readonly class RefundOrderRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?PaymentReportsRefundOrder
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof RefundOrder || ! $this->reads->holdsFor($caller, ReadRefundOrder::class, $named)) {
+        if (! $named instanceof RefundOrder || ! $this->reads->isGrantedFor($caller, ReadRefundOrder::class, $named)) {
             return null;
         }
         $this->worker->lockToSettle($named);

@@ -41,9 +41,9 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         foreach (self::taskListKeys() as $key) {
             if ($key === self::UNDECLARED) {
-                $this->api->answer('GET', '/api/v1/taskLists/'.$key, 404, self::refusal('notFound', 'There is no such list.'));
+                $this->api->respond('GET', '/api/v1/taskLists/'.$key, 404, self::refusal('notFound', 'There is no such list.'));
             } else {
-                $this->api->answer('GET', '/api/v1/taskLists/'.$key, 200, self::taskList([], 'none', [], $key));
+                $this->api->respond('GET', '/api/v1/taskLists/'.$key, 200, self::taskList([], 'none', [], $key));
             }
         }
 
@@ -65,9 +65,9 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         foreach (self::taskListKeys() as $key) {
             if ('/api/v1/taskLists/'.$key === self::TASK_LIST) {
-                $this->api->answer('GET', self::TASK_LIST, 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
+                $this->api->respond('GET', self::TASK_LIST, 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
             } else {
-                $this->api->answer('GET', '/api/v1/taskLists/'.$key, 200, self::taskList([], 'none', [], $key));
+                $this->api->respond('GET', '/api/v1/taskLists/'.$key, 200, self::taskList([], 'none', [], $key));
             }
         }
 
@@ -80,7 +80,7 @@ final class TaskListSettingsTest extends AdminTestCase
     {
         $this->holding();
         foreach (self::taskListKeys() as $key) {
-            $this->api->answer('GET', '/api/v1/taskLists/'.$key, 403, A::refusal('permissionMissing', 'You may not see the lists.', permission: 'system.taskList.view'));
+            $this->api->respond('GET', '/api/v1/taskLists/'.$key, 403, A::refusal('permissionMissing', 'You may not see the lists.', permission: 'system.taskList.view'));
         }
 
         $page = $this->get('/admin/taskLists')->assertForbidden();
@@ -94,10 +94,10 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         foreach (self::taskListKeys() as $key) {
             if ('/api/v1/taskLists/'.$key !== self::TASK_LIST) {
-                $this->api->answer('GET', '/api/v1/taskLists/'.$key, 200, self::taskList([], 'none', [], $key));
+                $this->api->respond('GET', '/api/v1/taskLists/'.$key, 200, self::taskList([], 'none', [], $key));
             }
         }
-        $this->api->answerWithAValueAdded('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'weeklyDigest', []));
+        $this->api->respondWithAValueAdded('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'weeklyDigest', []));
 
         $page = $this->get('/admin/taskLists')->assertOk();
 
@@ -107,8 +107,8 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_a_task_lists_settings_with_a_posting_the_frontend_does_not_know_show_it_and_carry_it_as_drawn(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
-        $this->api->answerWithAValueAdded('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'weeklyDigest', []));
-        $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::BOARD, 'Board')]));
+        $this->api->respondWithAValueAdded('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'weeklyDigest', []));
+        $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::BOARD, 'Board')]));
 
         $page = $this->get('/admin/taskLists/securityEvents/settings')->assertOk();
 
@@ -122,7 +122,7 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_a_person_who_may_not_manage_task_lists_is_not_offered_them(): void
     {
         $this->holding(PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView);
-        $this->api->answer('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([]));
 
         $this->get('/admin/taskLists/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/taskLists/securityEvents/settings"', false)
             ->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Task lists</span>', false);
@@ -131,9 +131,9 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_a_task_lists_settings_show_its_roles_ticked_and_where_it_posts_and_are_linked_from_the_task_list(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
-        $this->api->answer('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([]));
-        $this->api->answer('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
-        $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
+        $this->api->respond('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([]));
+        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
+        $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
 
         $this->get('/admin/taskLists/securityEvents')->assertSee('href="http://localhost/admin/taskLists/securityEvents/settings"', false);
         $page = $this->get('/admin/taskLists/securityEvents/settings')->assertOk();
@@ -152,7 +152,7 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_saving_sends_the_roles_ticked_and_the_posting_whole_and_says_so(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
-        $this->api->answer('PATCH', self::TASK_LIST, 200, self::taskList([self::HELPERS, self::BOARD], 'eachItem', []));
+        $this->api->respond('PATCH', self::TASK_LIST, 200, self::taskList([self::HELPERS, self::BOARD], 'eachItem', []));
 
         $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG,
             'roleIds' => [self::HELPERS, self::BOARD],
@@ -193,7 +193,7 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_no_role_ticked_is_first_confirmed_naming_the_task_list_and_then_takes_it_from_every_role(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
-        $this->api->answer('PATCH', self::TASK_LIST, 200, self::taskList([], 'none', []));
+        $this->api->respond('PATCH', self::TASK_LIST, 200, self::taskList([], 'none', []));
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
         $confirm = $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])->assertOk();
@@ -220,7 +220,7 @@ final class TaskListSettingsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         $this->api->always('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'none', []));
-        $this->api->answer('PATCH', self::TASK_LIST, 200, self::taskList([], 'none', []));
+        $this->api->respond('PATCH', self::TASK_LIST, 200, self::taskList([], 'none', []));
         $fromModal = [RespondToModal::HEADER => '1'];
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
@@ -241,10 +241,10 @@ final class TaskListSettingsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView);
         foreach (self::taskListKeys() as $key) {
-            $this->api->answer('GET', '/api/v1/taskLists/'.$key, 200, self::taskList([self::BOARD], 'none', [], $key));
+            $this->api->respond('GET', '/api/v1/taskLists/'.$key, 200, self::taskList([self::BOARD], 'none', [], $key));
         }
         $this->api->always('PATCH', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', []));
-        $this->api->answer('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([]));
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
         $sent = ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'drawn' => $drawn];
 
@@ -265,9 +265,9 @@ final class TaskListSettingsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         foreach (self::taskListKeys() as $key) {
-            $this->api->answer('GET', '/api/v1/taskLists/'.$key, 200, self::taskList('/api/v1/taskLists/'.$key === self::TASK_LIST ? [] : [self::BOARD], 'none', [], $key));
+            $this->api->respond('GET', '/api/v1/taskLists/'.$key, 200, self::taskList('/api/v1/taskLists/'.$key === self::TASK_LIST ? [] : [self::BOARD], 'none', [], $key));
         }
-        $this->api->answer('GET', self::TASK_LIST, 200, self::taskList([], 'none', []));
+        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([], 'none', []));
 
         $list = $this->get('/admin/taskLists')->assertOk();
         $settings = $this->get('/admin/taskLists/securityEvents/settings')->assertOk();
@@ -280,8 +280,8 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_only_a_transport_that_carries_chat_to_a_shared_place_is_offered(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
-        $this->api->answer('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'none', []));
-        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([
+        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'none', []));
+        $this->api->respond('GET', '/api/v1/plugins', 200, self::page([
             self::transport(self::PLUGIN, 'Sample chat', ['carriesChat', 'postsToDestinations']),
             self::transport('PluginMailMailMail0001', 'Sample email', []),
             self::transport('PluginDirectDirect0001', 'Sample direct chat', ['carriesChat']),
@@ -296,9 +296,9 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_a_refused_change_comes_back_beside_the_form_in_the_apis_words_with_what_was_typed(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
-        $this->api->answer('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
-        $this->api->answer('GET', self::TASK_LIST, 200, self::taskList([], 'none', []));
-        $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));
+        $this->api->respond('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
+        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([], 'none', []));
+        $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));
 
         $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'places' => [['pluginId' => self::PLUGIN, 'place' => 'general']]])
             ->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings');
@@ -314,8 +314,8 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_a_refused_place_below_an_emptied_row_is_marked_on_the_row_it_was_typed_in(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
-        $this->api->answer('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
-        $this->api->answer('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
+        $this->api->respond('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
+        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
 
         $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'places' => [
             ['pluginId' => '', 'place' => ''],
@@ -334,7 +334,7 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_a_task_list_the_api_will_not_show_is_its_refusal_and_an_unknown_key_is_not_found(): void
     {
         $this->holding();
-        $this->api->answer('GET', self::TASK_LIST, 403, self::refusal('permissionMissing', 'You may not manage task lists.'));
+        $this->api->respond('GET', self::TASK_LIST, 403, self::refusal('permissionMissing', 'You may not manage task lists.'));
 
         $this->get('/admin/taskLists/securityEvents/settings')->assertForbidden()->assertSee('You may not manage task lists.');
         $this->get('/admin/taskLists/noSuchList/settings')->assertNotFound();

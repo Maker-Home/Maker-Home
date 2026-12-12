@@ -32,14 +32,14 @@ final class NewPasswordTest extends SignInPagesTestCase
     public function test_asking_for_a_reset_is_answered_the_same_for_a_known_and_an_unknown_address(): void
     {
         $known = $this->people->withSignIn();
-        $answers = [];
+        $responses = [];
         foreach ([$this->addressOf($known), 'nobody-'.Str::lower(Str::random(10)).'@example.org'] as $address) {
             $this->cookie = null;
-            $answer = $this->browse('POST', '/signIn/reset', ['address' => $address]);
-            $answers[] = [$answer->getStatusCode(), $this->pathOf($answer)];
+            $response = $this->browse('POST', '/signIn/reset', ['address' => $address]);
+            $responses[] = [$response->getStatusCode(), $this->pathOf($response)];
         }
 
-        $this->assertSame($answers[0], $answers[1]);
+        $this->assertSame($responses[0], $responses[1]);
         $this->assertSame(2, $this->waitingJobs());
         $this->workQueue();
         $this->assertCount(1, $this->notifier->sent);
@@ -95,7 +95,7 @@ final class NewPasswordTest extends SignInPagesTestCase
         $this->settings->set(SignInPagesSettings::SET_UP_LINK_SECONDS, 7200);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
         $this->assertSame(7200, (int) round($issued->link->created_at->diffInSeconds($issued->link->expires_at)));
-        $this->browse('GET', self::linkPath($issued->address));
+        $this->browse('GET', self::linkPath($issued->url));
 
         $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 
@@ -104,7 +104,7 @@ final class NewPasswordTest extends SignInPagesTestCase
         $this->travel(7201)->seconds();
         $later = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
         $this->travel(7201)->seconds();
-        $this->assertNull($this->app->make(SignInLinks::class)->opened(self::secretOf($later->address)), 'A set-up link runs out at its setting.');
+        $this->assertNull($this->app->make(SignInLinks::class)->opened(self::secretOf($later->url)), 'A set-up link runs out at its setting.');
     }
 
     public function test_a_set_up_link_opened_by_a_browser_a_client_sent_to_sign_in_goes_back_to_the_client_once_the_password_is_set(): void
@@ -122,7 +122,7 @@ final class NewPasswordTest extends SignInPagesTestCase
         ]);
         $this->assertSame('/signIn', $this->pathOf($this->browse('GET', $authorize)));
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
-        $this->follow($this->browse('GET', self::linkPath($issued->address)))->assertStatus(200);
+        $this->follow($this->browse('GET', self::linkPath($issued->url)))->assertStatus(200);
 
         $set = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 
@@ -133,7 +133,7 @@ final class NewPasswordTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
-        $this->follow($this->browse('GET', self::linkPath($issued->address)))->assertStatus(200);
+        $this->follow($this->browse('GET', self::linkPath($issued->url)))->assertStatus(200);
 
         $set = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 
@@ -146,7 +146,7 @@ final class NewPasswordTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $this->app->make(ClassTaught::class)->by($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
-        $this->follow($this->browse('GET', self::linkPath($issued->address)))->assertStatus(200);
+        $this->follow($this->browse('GET', self::linkPath($issued->url)))->assertStatus(200);
 
         $set = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 

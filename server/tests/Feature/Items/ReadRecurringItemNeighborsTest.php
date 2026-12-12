@@ -83,7 +83,7 @@ final class ReadRecurringItemNeighborsTest extends RecurringItemsTestCase
         $neighbors = '/api/v1/recurringItems/'.$held[0].'/neighbors?itemId='.$item->public_id;
         [$viewer] = $this->signedIn(self::EVERY_HOLDER);
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], self::EVERY_HOLDER);
+        $this->grantPermissionsTo($lapsed['person'], self::EVERY_HOLDER);
         $atTheRecord = [
             'an admin who holds the list and not every holder\'s account' => $this->signedIn([Permission::MembersRecurringItemView, Permission::MembersPersonView])[1],
         ];

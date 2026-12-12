@@ -49,7 +49,7 @@ final readonly class ShowInvoice
     public const string CHARGE = 'invoiceActs invoiceHead invoiceFacts invoiceGlance invoiceGlanceSummary invoiceGlanceCorrections';
 
     /** The parts a line's Adjust redraws once it is saved: every part, the lines' first. */
-    public const string FACTS = 'invoiceFacts invoiceHead invoiceActs invoiceGlance invoiceGlanceSummary invoiceGlanceCorrections';
+    public const string DETAILS = 'invoiceFacts invoiceHead invoiceActs invoiceGlance invoiceGlanceSummary invoiceGlanceCorrections';
 
     /** What Back says where the page leads back to the list. */
     public const string BACK_TO = 'Invoices';

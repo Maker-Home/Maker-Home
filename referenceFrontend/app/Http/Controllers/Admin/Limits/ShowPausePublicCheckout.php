@@ -28,14 +28,14 @@ final readonly class ShowPausePublicCheckout
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  AdminFeedback  $feedback  The refusal of the form's last sending.
-     * @param  AdminResponses  $answers  The page when the API refuses the read.
+     * @param  AdminResponses  $responses  The page when the API refuses the read.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private Factory $views,
         private AdminFeedback $feedback,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
     ) {}
 
     /**
@@ -48,7 +48,7 @@ final readonly class ShowPausePublicCheckout
         $this->access->token();
         $state = $this->pool->readCheckoutState()->answer();
         if ($state instanceof Refusal) {
-            return $this->answers->refusedPage($state, 'readCheckoutState', 'Pause checkout');
+            return $this->responses->refusedPage($state, 'readCheckoutState', 'Pause checkout');
         }
 
         return new Response($this->views->make('admin.limits.pause', [

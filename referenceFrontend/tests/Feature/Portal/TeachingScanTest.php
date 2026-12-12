@@ -98,20 +98,20 @@ final class TeachingScanTest extends PortalTestCase
     public function test_no_other_page_carries_the_script_or_the_decoders_address(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonight(true)]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([$this->tonight(true)]));
 
-        foreach (['/portal', '/portal/classes'] as $address) {
-            $html = (string) $this->get($address)->assertOk()->getContent();
-            $this->assertStringContainsString('<script src="/assets/', $html, $address.' draws its scripts.');
-            $this->assertStringNotContainsString('scan.js', $html, $address);
-            $this->assertStringNotContainsString('jsQR.js', $html, $address);
+        foreach (['/portal', '/portal/classes'] as $url) {
+            $html = (string) $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('<script src="/assets/', $html, $url.' draws its scripts.');
+            $this->assertStringNotContainsString('scan.js', $html, $url);
+            $this->assertStringNotContainsString('jsQR.js', $html, $url);
         }
     }
 
     public function test_a_scan_calls_check_in_with_the_code_and_the_meeting_and_a_key_made_for_it_and_comes_back_to_the_roster(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', $this->checkIns(), 201, self::checkInAnswer());
+        $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse());
 
         $this->post(self::card().'/scan', ['credential' => self::CODE, 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(303)->assertRedirect(self::card());
 
@@ -125,10 +125,10 @@ final class TeachingScanTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptRoster(true);
-        $already = self::checkInAnswer(['checkedInAt' => $this->now->setTime(11, 42)->format(C::MOMENT)]);
+        $already = self::checkInResponse(['checkedInAt' => $this->now->setTime(11, 42)->format(C::MOMENT)]);
         $answers = [
-            [201, self::checkInAnswer(), 'accepted', 'Accepted', 'Amy Arrived is checked in.'],
-            [201, self::checkInAnswer(['etag' => '"r679982e9cef254aa2826d37104b5417a"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]), 'warning', 'Warning', 'Amy Arrived has arrived. They can\'t be checked in until they sign Liability agreement.'],
+            [201, self::checkInResponse(), 'accepted', 'Accepted', 'Amy Arrived is checked in.'],
+            [201, self::checkInResponse(['etag' => '"r679982e9cef254aa2826d37104b5417a"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]), 'warning', 'Warning', 'Amy Arrived has arrived. They can\'t be checked in until they sign Liability agreement.'],
             [409, ['error' => A::refusal('alreadyCheckedIn', 'This person is checked in already.')['error'] + ['checkIn' => $already]], 'warning', 'Warning', 'Amy Arrived was already checked in at 11:42 AM.'],
             [409, A::refusal('alreadyCheckedIn', 'This person is checked in already.'), 'warning', 'Warning', 'This person is checked in already.'],
             [422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]], 'refused', 'Not accepted', 'This person is not registered for this class. A seat is free.', true],
@@ -137,7 +137,7 @@ final class TeachingScanTest extends PortalTestCase
             [500, A::refusal('unexpected', 'The member system failed. Try again in a minute.'), 'warning', 'Warning', 'This may have gone through. Check the roster.'],
         ];
         foreach ($answers as [$status, $answer]) {
-            $this->api->answer('POST', $this->checkIns(), $status, $answer);
+            $this->api->respond('POST', $this->checkIns(), $status, $answer);
         }
         $offer = '<span class="d-block mt-2"><button type="submit" class="btn mh-btn--soft" form="walkInNewCode" data-mh-tour-target="addWalkIn" data-testid="scanWalkIn">Add a walk-in</button></span>';
         foreach ($answers as $answer) {
@@ -156,7 +156,7 @@ final class TeachingScanTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptRoster(true);
-        $this->api->answer('POST', $this->checkIns(), 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]]);
+        $this->api->respond('POST', $this->checkIns(), 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]]);
 
         $this->call('POST', self::card().'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowTeachingCard::SCAN, self::card()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
@@ -173,8 +173,8 @@ final class TeachingScanTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptRoster(true);
-        $this->api->answer('POST', $this->checkIns(), 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
+        $this->api->respond('POST', $this->checkIns(), 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $sent = $this->post(self::card().'/scan', ['credential' => self::CODE])->assertRedirect(self::card());
 
@@ -191,16 +191,16 @@ final class TeachingScanTest extends PortalTestCase
         $this->scriptRoster(true);
         $this->api->fallback('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
         $outcomes = [
-            [201, self::checkInAnswer()],
-            [201, self::checkInAnswer(['etag' => '"r679982e9cef254aa2826d37104b5417a"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])],
-            [409, ['error' => A::refusal('alreadyCheckedIn', 'This person is checked in already.')['error'] + ['checkIn' => self::checkInAnswer()]]],
+            [201, self::checkInResponse()],
+            [201, self::checkInResponse(['etag' => '"r679982e9cef254aa2826d37104b5417a"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])],
+            [409, ['error' => A::refusal('alreadyCheckedIn', 'This person is checked in already.')['error'] + ['checkIn' => self::checkInResponse()]]],
             [422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class.')['error'] + ['seatFree' => false]]],
             [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]],
             [500, A::refusal('unexpected', 'The member system failed.')],
             [403, A::refusal('secondFactorNeeded', 'Give your second factor again.')],
         ];
         foreach ($outcomes as [$status, $answer]) {
-            $this->api->answer('POST', $this->checkIns(), $status, $answer);
+            $this->api->respond('POST', $this->checkIns(), $status, $answer);
         }
         foreach (array_keys($outcomes) as $outcome) {
             $sent = $this->post(self::card().'/scan', ['credential' => self::CODE]);
@@ -253,9 +253,9 @@ final class TeachingScanTest extends PortalTestCase
     private function signInTeaching(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
@@ -281,13 +281,13 @@ final class TeachingScanTest extends PortalTestCase
     private function scriptRoster(bool $mayTake): void
     {
         $id = A::id(self::CLASS_WORD);
-        $this->api->answer('GET', '/api/v1/events/'.$id, 200, $this->tonight($mayTake));
-        $this->api->answer('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
+        $this->api->respond('GET', '/api/v1/events/'.$id, 200, $this->tonight($mayTake));
+        $this->api->respond('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'),
             'etag' => '"r539e0eed3b0dc2ae0a61e82f3c9cf078"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rd4f1225665b262314df3f0c00415d75a"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
             'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ]]));
-        $this->api->answer('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
     }
 
     /**
@@ -296,7 +296,7 @@ final class TeachingScanTest extends PortalTestCase
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    private static function checkInAnswer(array $fields = []): array
+    private static function checkInResponse(array $fields = []): array
     {
         $at = CarbonImmutable::now('UTC')->setTime(11, 2)->format(C::MOMENT);
 

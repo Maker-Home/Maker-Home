@@ -91,7 +91,7 @@ final class ConcurrentCompletion
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $checkouts->complete($checkout, is_array($given) ? $given : []);
-        fwrite(STDOUT, $answer instanceof CheckoutView ? $answer->state->value : $answer->code->value);
+        $result = $checkouts->complete($checkout, is_array($given) ? $given : []);
+        fwrite(STDOUT, $result instanceof CheckoutView ? $result->state->value : $result->code->value);
     }
 }

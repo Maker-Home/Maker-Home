@@ -19,8 +19,8 @@ final class BlockAddressTest extends RateLimitsTestCase
     public function test_a_block_is_made_audited_and_answered_as_declared_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
         $network = $this->ownNetwork24();
         $address = $network.'.77';
         $endsAt = now()->addDay()->startOfSecond();
@@ -54,8 +54,8 @@ final class BlockAddressTest extends RateLimitsTestCase
     public function test_a_block_of_the_callers_own_address_is_refused_until_it_is_confirmed(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
         $address = $this->ownAddress();
         $network = $this->ownNetwork24();
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
@@ -80,8 +80,8 @@ final class BlockAddressTest extends RateLimitsTestCase
     public function test_a_range_that_is_not_one_and_an_end_already_past_are_refused_and_nothing_is_made(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
         $before = DB::table('blocked_addresses')->count();
 
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => '203.0.113.0/33', 'reason' => 'No.'], $as)
@@ -99,8 +99,8 @@ final class BlockAddressTest extends RateLimitsTestCase
     public function test_an_end_is_taken_as_the_answer_writes_it_with_z_and_with_milliseconds(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
         $first = $this->callOperation('POST', '/api/v1/blockedAddresses', [
             'range' => $this->ownAddress(), 'reason' => 'Echoed.', 'endsAt' => now()->addDay()->startOfSecond()->format('Y-m-d\TH:i:sP'),
         ], $as)->assertStatus(201);

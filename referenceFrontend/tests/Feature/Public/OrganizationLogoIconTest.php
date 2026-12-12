@@ -74,11 +74,11 @@ final class OrganizationLogoIconTest extends TestCase
     {
         foreach (['wide', 'tall'] as $logo) {
             foreach ([['192', 192], ['512', 512], ['512-maskable', 512], ['180', 180]] as [$size, $side]) {
-                $answer = $this->icon($logo, $size)->assertOk();
+                $response = $this->icon($logo, $size)->assertOk();
 
-                $answer->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
-                $this->assertSame([$side, $side, IMAGETYPE_PNG], array_slice((array) getimagesizefromstring((string) $answer->getContent()), 0, 3), $logo.' '.$size);
-                $this->assertSame([], $answer->headers->getCookies(), 'The answer starts no session and sets no cookie.');
+                $response->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+                $this->assertSame([$side, $side, IMAGETYPE_PNG], array_slice((array) getimagesizefromstring((string) $response->getContent()), 0, 3), $logo.' '.$size);
+                $this->assertSame([], $response->headers->getCookies(), 'The answer starts no session and sets no cookie.');
             }
         }
         Http::assertNotSent(static fn (SentRequest $sent): bool => $sent->hasHeader('Authorization'));

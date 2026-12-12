@@ -17,9 +17,9 @@ use App\Support\Memberships\PersonStatus;
 final readonly class MembersInGoodStanding implements PeopleSetOfStatus
 {
     /**
-     * @param  PeopleStatusReader  $standing  Where people stand.
+     * @param  PeopleStatusReader  $status  Where people stand.
      */
-    public function __construct(private PeopleStatusReader $standing) {}
+    public function __construct(private PeopleStatusReader $status) {}
 
     /**
      * The set of members in good standing.
@@ -40,7 +40,7 @@ final readonly class MembersInGoodStanding implements PeopleSetOfStatus
     #[\Override]
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
-        return $this->standing->at($person, $at)->standing === Standing::Good;
+        return $this->status->at($person, $at)->standing === Standing::Good;
     }
 
     /**
@@ -52,20 +52,20 @@ final readonly class MembersInGoodStanding implements PeopleSetOfStatus
     #[\Override]
     public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
     {
-        return $this->standing->at($person, $at);
+        return $this->status->at($person, $at);
     }
 
     /**
      * The one choice, null, where the person stands so that their standing is good.
      *
-     * @param  PersonStatus  $standing  Where the person stands.
+     * @param  PersonStatus  $status  Where the person stands.
      * @param  list<?string>  $recordIds  The ids asked: the set names no record.
      * @return list<?string>
      */
     #[\Override]
-    public function listRecordsForStatus(PersonStatus $standing, array $recordIds): array
+    public function listRecordsForStatus(PersonStatus $status, array $recordIds): array
     {
-        return $standing->standing === Standing::Good ? [null] : [];
+        return $status->standing === Standing::Good ? [null] : [];
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class MembersInGoodStanding implements PeopleSetOfStatus
     #[\Override]
     public function listPeople(?string $recordId): array
     {
-        return $this->standing->everyoneNow(static fn (?Standing $standing): bool => $standing === Standing::Good);
+        return $this->status->everyoneNow(static fn (?Standing $status): bool => $status === Standing::Good);
     }
 
     /**

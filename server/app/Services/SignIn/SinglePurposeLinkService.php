@@ -119,7 +119,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
                 'type' => $type,
                 'subject' => $recordId,
                 'person_id' => $subject->person?->id,
-                'address' => $subject->person === null ? $subject->address : null,
+                'address' => $subject->person === null ? $subject->url : null,
                 'fingerprint' => self::fingerprint($secret),
                 'expires_at' => $this->now()->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime($type))),
             ]);
@@ -393,7 +393,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinkReposi
     private function goesTo(LinkSubject $subject, SinglePurposeLink $link, ?Person $person): bool
     {
         if ($person === null) {
-            return $subject->person === null && $subject->address === $link->address;
+            return $subject->person === null && $subject->url === $link->address;
         }
         if ($subject->person === null) {
             return false;

@@ -245,12 +245,12 @@ final class StandardsChecker
             $contents[$relative] = (string) file_get_contents($this->root.'/'.$relative);
             $hashes[$relative] = StandardsCache::hash($contents[$relative]);
         }
-        $facts = [];
+        $details = [];
         foreach ($contents as $relative => $code) {
             $relative = (string) $relative;
-            $facts[] = $cache->php($relative, $hashes[$relative], $hashes) ?? $this->factsKept($cache, $relative, $code, $hashes);
+            $details[] = $cache->php($relative, $hashes[$relative], $hashes) ?? $this->readAndKeepDetails($cache, $relative, $code, $hashes);
         }
-        $findings = [...$this->acrossFiles($facts), ...self::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()))];
+        $findings = [...$this->acrossFiles($details), ...self::verbFindings(array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()))];
         foreach ($this->textFiles() as $relative) {
             $text = $contents[$relative] ?? (string) file_get_contents($this->root.'/'.$relative);
             $hash = $hashes[$relative] ?? StandardsCache::hash($text);
@@ -275,13 +275,13 @@ final class StandardsChecker
      * @param  array<string, string>  $hashes  The hash of each PHP file read this run, by its path.
      * @return Facts
      */
-    private function factsKept(StandardsCache $cache, string $relative, string $code, array $hashes): array
+    private function readAndKeepDetails(StandardsCache $cache, string $relative, string $code, array $hashes): array
     {
         $asked = new ClassesAsked;
-        $facts = $this->getDetails($relative, $code, $asked);
-        $cache->keepPhp($relative, $hashes[$relative], $hashes, $facts, $asked->take($this->root));
+        $details = $this->getDetails($relative, $code, $asked);
+        $cache->keepPhp($relative, $hashes[$relative], $hashes, $details, $asked->take($this->root));
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -340,29 +340,29 @@ final class StandardsChecker
      */
     public function checkSources(array $sources): array
     {
-        $facts = [];
+        $details = [];
         $asked = new ClassesAsked;
         foreach ($sources as $relative => $code) {
-            $facts[] = $this->getDetails((string) $relative, $code, $asked);
+            $details[] = $this->getDetails((string) $relative, $code, $asked);
         }
 
-        return $this->acrossFiles($facts);
+        return $this->acrossFiles($details);
     }
 
     /**
      * Every file's own findings, in the order given, then those of the rules across files: the trait rule and
      * the clock rule, over every file's facts.
      *
-     * @param  list<Facts>  $facts  What each file holds.
+     * @param  list<Facts>  $details  What each file holds.
      * @return list<Finding>
      */
-    private function acrossFiles(array $facts): array
+    private function acrossFiles(array $details): array
     {
         $findings = [];
         $traits = [];
         $traitUsers = [];
         $clocks = [];
-        foreach ($facts as $file) {
+        foreach ($details as $file) {
             array_push($findings, ...$file['findings']);
             $clocks = [...$clocks, ...$file['clocks']];
             $traits = [...$traits, ...$file['traits']];
@@ -422,7 +422,7 @@ final class StandardsChecker
             'findings' => $findings,
             'traits' => $visitor->traits(),
             'traitUsers' => $visitor->traitUsers(),
-            'clocks' => str_starts_with($relative, 'server/tests/') ? self::clockFacts($statements, $relative) : [],
+            'clocks' => str_starts_with($relative, 'server/tests/') ? self::getClockDetails($statements, $relative) : [],
         ];
     }
 
@@ -1113,16 +1113,16 @@ final class StandardsChecker
      * @param  string  $relative  Its path from the repository's root.
      * @return array<string, array{file: string, parent: ?string, overrides: bool, callsBack: bool, stopsInSetUp: bool}>
      */
-    private static function clockFacts(array $statements, string $relative): array
+    private static function getClockDetails(array $statements, string $relative): array
     {
-        $facts = [];
+        $details = [];
         $finder = new NodeFinder;
         foreach ($finder->findInstanceOf($statements, Node\Stmt\Class_::class) as $class) {
             if ($class->namespacedName === null) {
                 continue;
             }
             $setUp = $class->getMethod('setUp');
-            $facts[$class->namespacedName->toString()] = [
+            $details[$class->namespacedName->toString()] = [
                 'file' => $relative,
                 'parent' => $class->extends?->toString(),
                 'overrides' => $class->getMethod('travelBack') !== null,
@@ -1131,7 +1131,7 @@ final class StandardsChecker
             ];
         }
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -1172,8 +1172,8 @@ final class StandardsChecker
     private static function stoppedClocks(array $classes): array
     {
         $findings = [];
-        foreach ($classes as $name => $facts) {
-            if (! $facts['callsBack']) {
+        foreach ($classes as $name => $details) {
+            if (! $details['callsBack']) {
                 continue;
             }
             $overridden = false;
@@ -1182,7 +1182,7 @@ final class StandardsChecker
                     $overridden = true;
                 }
                 if ($classes[$class]['stopsInSetUp'] && ! $overridden) {
-                    $findings[] = new Finding($facts['file'], substr((string) strrchr('\\'.$name, '\\'), 1), 'stoppedClock', 'it calls travelBack(), and '.substr((string) strrchr('\\'.$class, '\\'), 1).' stops the clock in its setUp() after parent::setUp(); stop it before parent::setUp(), or override travelBack() there to return to its moment');
+                    $findings[] = new Finding($details['file'], substr((string) strrchr('\\'.$name, '\\'), 1), 'stoppedClock', 'it calls travelBack(), and '.substr((string) strrchr('\\'.$class, '\\'), 1).' stops the clock in its setUp() after parent::setUp(); stop it before parent::setUp(), or override travelBack() there to return to its moment');
 
                     break;
                 }

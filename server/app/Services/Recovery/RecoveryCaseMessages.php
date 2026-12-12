@@ -34,12 +34,12 @@ final readonly class RecoveryCaseMessages
     private const string CASE_ID = "((parameters::jsonb) ->> 'caseId')";
 
     /**
-     * @param  MessageResources  $answers  The answers of a page's messages.
+     * @param  MessageResources  $resources  The answers of a page's messages.
      * @param  CursorPager  $pager  Pages a case's messages.
      */
     public function __construct(
         private CursorPager $pager,
-        private MessageResources $answers,
+        private MessageResources $resources,
     ) {}
 
     /**
@@ -61,7 +61,7 @@ final readonly class RecoveryCaseMessages
             return $messages;
         }
 
-        return $messages->withItems($this->answers->rows($messages->items, $caller));
+        return $messages->withItems($this->resources->rows($messages->items, $caller));
     }
 
     /**

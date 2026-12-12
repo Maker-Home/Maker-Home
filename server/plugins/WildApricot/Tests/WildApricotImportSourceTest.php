@@ -208,10 +208,10 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $api = new AccountApi($this->account->http, $this->clock, new RecordedPause($this->clock));
         $this->assertIsInt($api->account(RecordedAccount::KEY));
         $get = function (string $path): array {
-            $answer = $this->account->http->withToken('recorded-token-'.$this->account->tokensIssued)->get('https://api.wildapricot.org/v2.3/accounts/'.RecordedAccount::ACCOUNT_ID.$path)->json();
-            $this->assertIsArray($answer);
+            $result = $this->account->http->withToken('recorded-token-'.$this->account->tokensIssued)->get('https://api.wildapricot.org/v2.3/accounts/'.RecordedAccount::ACCOUNT_ID.$path)->json();
+            $this->assertIsArray($result);
 
-            return $answer;
+            return $result;
         };
 
         $this->assertCount(100, $get('/payments?idsOnly=true')['PaymentIdentifiers'], 'The list of payment ids is a hundred at a time.');
@@ -801,10 +801,10 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             $records = [];
             $cursor = null;
             do {
-                $before = count(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
+                $before = count(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_URL));
                 $page = $source->fetch(new ImportRequest($type, $cursor, onlyPeople: $people));
                 $this->assertInstanceOf(ImportPage::class, $page);
-                $after = count(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
+                $after = count(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_URL));
                 $this->assertLessThanOrEqual(WildApricotImportSource::CALLS_PER_PAGE, $after - $before, 'Besides a token, a page makes at most twenty calls.');
                 $records = [...$records, ...$page->records];
                 $cursor = $page->nextCursor;
@@ -833,7 +833,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->readAll($source, ImportType::Invoices, outline: true);
         $this->readAll($source, ImportType::Payments, outline: true);
 
-        $calls = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
+        $calls = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_URL));
         // Each type of contacts: the fields, the count, the ids, ten pages of 25; each outline: the time zone, two counts, three pages of 100.
         $this->assertSame(25, WildApricotImportSource::PAGE_SIZE);
         $this->assertCount(2 * (3 + 10) + 2 * (3 + 3), $calls);
@@ -1040,7 +1040,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         };
         $store = new MemoryPluginStore;
         $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP], $store);
-        $this->assertSame('25 to begin with, since none have been read yet', $this->factOf($source, 'Contacts read at a time'));
+        $this->assertSame('25 to begin with, since none have been read yet', $this->getDetail($source, 'Contacts read at a time'));
 
         $calls = 0;
         $cursor = null;
@@ -1057,7 +1057,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
 
         $this->assertSame(array_map(strval(...), [...range(101, 100 + self::CONTACTS), ...range(1001, 1040)]), $read, 'Every contact is read, once, in the order of their ids.');
         $this->assertSame([25, 12, 6, 6, 6, 6, 6, 6, 6, 3], array_map($this->askedFor(...), $this->contactPages()), 'The page of 25 and then of 12 ran out of time; the rest went on at 6.');
-        $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->factOf($source, 'Contacts read at a time'));
+        $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->getDetail($source, 'Contacts read at a time'));
     }
 
     /**
@@ -1096,7 +1096,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             array_map($this->askedFor(...), $this->contactPages()),
             'Down to one while the account was slow, then doubled after each three quick pages, up to 25.',
         );
-        $this->assertSame('25 in the last read; reduced to 1 earlier in the read because the account responded slowly', $this->factOf($source, 'Contacts read at a time'));
+        $this->assertSame('25 in the last read; reduced to 1 earlier in the read because the account responded slowly', $this->getDetail($source, 'Contacts read at a time'));
     }
 
     /**
@@ -1360,8 +1360,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
                 return true;
             }
         }
-        foreach ($answers as $answer) {
-            if ($answer instanceof Refusal && (str_contains($answer->message, $text) || str_contains($answer->devMessage, $text) || str_contains(json_encode($answer->fields, JSON_THROW_ON_ERROR), $text))) {
+        foreach ($answers as $result) {
+            if ($result instanceof Refusal && (str_contains($result->message, $text) || str_contains($result->devMessage, $text) || str_contains(json_encode($result->fields, JSON_THROW_ON_ERROR), $text))) {
                 return true;
             }
         }
@@ -1419,12 +1419,12 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      * The one record read with a source's id.
      *
      * @param  list<ImportedRecord>  $records  The records read.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function recordOf(array $records, string $outsideId): ImportedRecord
+    private function recordOf(array $records, string $externalId): ImportedRecord
     {
-        $found = array_values(array_filter($records, static fn (ImportedRecord $record): bool => $record->externalId === $outsideId));
-        $this->assertCount(1, $found, "Record {$outsideId} is read once.");
+        $found = array_values(array_filter($records, static fn (ImportedRecord $record): bool => $record->externalId === $externalId));
+        $this->assertCount(1, $found, "Record {$externalId} is read once.");
 
         return $found[0];
     }
@@ -1489,7 +1489,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      * @param  WildApricotImportSource  $source  The source.
      * @param  string  $label  The line's label.
      */
-    private function factOf(WildApricotImportSource $source, string $label): string
+    private function getDetail(WildApricotImportSource $source, string $label): string
     {
         $found = array_values(array_filter($source->details(), static fn (PluginFact $fact): bool => $fact->label === $label));
         $this->assertCount(1, $found);

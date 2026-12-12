@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\EventChangeRequests;
 
 use App\Contracts\People\PersonRepository;
-use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
+use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestResource;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Services\EventChangeRequests\EventChangeRequestResources;
 use App\Services\EventChangeRequests\EventChangeRequests;
@@ -26,13 +26,13 @@ final readonly class WithdrawEventChangeRequest
     /**
      * @param  EventChangeRequests  $requests  Withdraws it.
      * @param  PersonRepository  $people  Who withdraws it.
-     * @param  EventChangeRequestResources  $answers  The answer.
+     * @param  EventChangeRequestResources  $resources  The answer.
      * @param  RecordPermissions  $records  Refuses a request another person asked as one that does not exist.
      */
     public function __construct(
         private EventChangeRequests $requests,
         private PersonRepository $people,
-        private EventChangeRequestResources $answers,
+        private EventChangeRequestResources $resources,
         private RecordPermissions $records,
     ) {}
 
@@ -41,12 +41,12 @@ final readonly class WithdrawEventChangeRequest
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  EventChangeRequest  $eventChangeRequestId  The request the path names.
-     * @return EventChangeRequestAnswer|Refusal The request, withdrawn; a refusal with code `noCredential` for a caller who is neither a person signed in nor a key on record;
-     *                                          `permissionMissing`
-     *                                          for a request another person asked, as for an id of none;
-     *                                          `changeRequestDecided` for one no longer waiting.
+     * @return EventChangeRequestResource|Refusal The request, withdrawn; a refusal with code `noCredential` for a caller who is neither a person signed in nor a key on record;
+     *                                            `permissionMissing`
+     *                                            for a request another person asked, as for an id of none;
+     *                                            `changeRequestDecided` for one no longer waiting.
      */
-    public function __invoke(Request $request, EventChangeRequest $eventChangeRequestId): EventChangeRequestAnswer|Refusal
+    public function __invoke(Request $request, EventChangeRequest $eventChangeRequestId): EventChangeRequestResource|Refusal
     {
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = $signedIn === null ? null : $this->people->find($signedIn->value);
@@ -58,6 +58,6 @@ final readonly class WithdrawEventChangeRequest
         }
         $withdrawn = $this->requests->withdraw($eventChangeRequestId, $by);
 
-        return $withdrawn instanceof Refusal ? $withdrawn : $this->answers->of([$withdrawn])[0];
+        return $withdrawn instanceof Refusal ? $withdrawn : $this->resources->of([$withdrawn])[0];
     }
 }

@@ -36,13 +36,13 @@ final class NothingSecretKeptTest extends PortalTestCase
     {
         $this->signInAsMember();
         $reauthenticationId = A::id('theReauthentication');
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $reauthenticationId, 'etag' => '"rbb75d9112a97731101ac126338490a00"', 'action' => 'Change your profile.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => $reauthenticationId, 'etag' => '"rbb75d9112a97731101ac126338490a00"', 'action' => 'Change your profile.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
         $form = Request::create('/portal/profile', 'PATCH', ['preferredName' => 'Sam']);
         $form->setLaravelSession($this->app->make('session.store'));
         app(Reauthentications::class)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'updatePerson', ['personId' => $this->personId], $form);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$reauthenticationId.'/links', 202);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$reauthenticationId.'/links', 202);
         $this->post('/confirm/linkRequest', [RequestReauthenticationLink::REAUTHENTICATION_FIELD => $reauthenticationId])->assertOk();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => $reauthenticationId, 'action' => 'Change your profile.', 'records' => []]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => $reauthenticationId, 'action' => 'Change your profile.', 'records' => []]);
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened')->assertOk();
@@ -53,7 +53,7 @@ final class NothingSecretKeptTest extends PortalTestCase
     public function test_a_link_refused_leaves_its_secret_nowhere(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'));
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened')->assertStatus(422);
@@ -65,7 +65,7 @@ final class NothingSecretKeptTest extends PortalTestCase
     {
         config(['app.debug' => true]);
         $this->signInAsMember();
-        $this->api->answerOutsideTheContract('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['unexpected' => true]);
+        $this->api->respondOutsideTheContract('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['unexpected' => true]);
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened');
@@ -85,9 +85,9 @@ final class NothingSecretKeptTest extends PortalTestCase
      */
     private function assertNowhere(TestResponse ...$answers): void
     {
-        foreach ($answers as $answer) {
-            $this->assertStringNotContainsString(self::SECRET, (string) $answer->getContent());
-            $this->assertStringNotContainsString(self::SECRET, (string) $answer->headers->get('Location'));
+        foreach ($answers as $response) {
+            $this->assertStringNotContainsString(self::SECRET, (string) $response->getContent());
+            $this->assertStringNotContainsString(self::SECRET, (string) $response->headers->get('Location'));
         }
         foreach ($this->log->entries() as $entry) {
             $this->assertStringNotContainsString(self::SECRET, $entry['message']);

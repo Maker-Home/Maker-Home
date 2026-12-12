@@ -41,8 +41,8 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $role = $this->role();
         $absent = $this->people->person();
         $present = $this->people->person();
-        $this->give($absent, $role);
-        $this->give($present, $role);
+        $this->grantRoleTo($absent, $role);
+        $this->grantRoleTo($present, $role);
         $absentAccount = $this->tieChat($absent, $chat);
         $presentAccount = $this->tieChat($present, $chat);
         $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $presentAccount]);
@@ -64,7 +64,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $role = $this->role();
         $person = $this->people->person();
-        $grant = $this->give($person, $role);
+        $grant = $this->grantRoleTo($person, $role);
         $account = $this->tieChat($person, $chat);
         $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
         $channel = $this->synced($chat, $place, $role);
@@ -76,7 +76,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
 
         $this->end($grant);
         $this->syncOnce($channel);
-        $this->give($person, $role);
+        $this->grantRoleTo($person, $role);
         $this->syncOnce($channel);
         $this->assertContains($account, $this->membersOf($place), 'Qualifying again puts them back.');
         $this->assertSame(0, $this->kept->removals, 'Nobody absent is removed.');
@@ -88,7 +88,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $role = $this->role();
         $person = $this->knownPerson();
-        $grant = $this->give($person, $role);
+        $grant = $this->grantRoleTo($person, $role);
         $account = $this->tieChat($person, $chat);
         $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
         $channel = $this->synced($chat, $place, $role);
@@ -139,7 +139,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $kept = $this->people->person(name: 'Sample Kept In');
         $keptAccount = $this->tieChat($kept, $chat);
         $out = $this->people->person(name: 'Sample Kept Out');
-        $this->give($out, $role);
+        $this->grantRoleTo($out, $role);
         $outAccount = $this->tieChat($out, $chat);
         $this->fake->notAllowed = [$keptAccount, $outAccount];
         $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $keptAccount]);
@@ -195,7 +195,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $role = $this->role();
         $person = $this->people->person();
-        $this->give($person, $role);
+        $this->grantRoleTo($person, $role);
         $account = $this->tieChat($person, $chat);
         $place = $this->place();
         $channel = $this->synced($chat, $place, $role);

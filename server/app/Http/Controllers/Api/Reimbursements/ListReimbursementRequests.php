@@ -20,11 +20,11 @@ final readonly class ListReimbursementRequests
 {
     /**
      * @param  ReimbursementRequestReader  $reader  The requests.
-     * @param  ReimbursementRequestResources  $answers  The answer for each.
+     * @param  ReimbursementRequestResources  $resources  The answer for each.
      */
     public function __construct(
         private ReimbursementRequestReader $reader,
-        private ReimbursementRequestResources $answers,
+        private ReimbursementRequestResources $resources,
     ) {}
 
     /**
@@ -40,6 +40,6 @@ final readonly class ListReimbursementRequests
             return $page;
         }
 
-        return new ReimbursementRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ReimbursementRequestList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ReadMessage
 {
     /**
-     * @param  MessageResources  $answers  The answer.
+     * @param  MessageResources  $resources  The answer.
      */
-    public function __construct(private MessageResources $answers) {}
+    public function __construct(private MessageResources $resources) {}
 
     /**
      * The message.
@@ -32,6 +32,6 @@ final readonly class ReadMessage
      */
     public function __invoke(Request $request, Message $messageId): MessageRecord
     {
-        return $this->answers->one($messageId, Caller::of($request));
+        return $this->resources->one($messageId, Caller::of($request));
     }
 }

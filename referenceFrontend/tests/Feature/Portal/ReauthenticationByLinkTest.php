@@ -55,10 +55,10 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
         $this->get($page)->assertOk()->assertSee('Email me a link');
 
         $this->scriptReauthentication(['emailedLink'], ['passwordInUse' => false]);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 202);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 202);
         $this->post($linkPress, ['reauthenticationId' => $this->reauthenticationId])->assertRedirect('http://localhost'.$page);
 
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => $this->reauthenticationId, 'action' => 'Change your sign-in.', 'records' => []]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => $this->reauthenticationId, 'action' => 'Change your sign-in.', 'records' => []]);
         $this->get('/confirm/link?secret='.self::SECRET)->assertStatus(303)->assertRedirect(route('confirmLink.opened'));
         $opened = $this->get('/confirm/linkOpened');
         $opened->assertOk()->assertSee('data-testid="reauthentication-action"', false)->assertSee('Change your sign-in.');
@@ -66,7 +66,7 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
         $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([^"]+)"/', (string) $opened->getContent(), $found));
         $state = $found[1] ?? '';
 
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/linkPresses', 200, ['reauthenticationId' => $this->reauthenticationId]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/linkPresses', 200, ['reauthenticationId' => $this->reauthenticationId]);
         $this->post('/confirm', [Reauthentications::STATE_FIELD => $state, 'way' => 'emailedLink'])->assertStatus(303)->assertRedirect($page);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications/linkPresses'));
 
@@ -74,7 +74,7 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
         $this->scriptReauthentication(['emailedLink'], ['passwordInUse' => false]);
         $this->get($page)->assertOk();
 
-        $this->api->answer($method, '/api/v1/people/'.$this->personId.$change, $status);
+        $this->api->respond($method, '/api/v1/people/'.$this->personId.$change, $status);
         $this->post($page, ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['emailedLink'], ...$fields])->assertRedirect('http://localhost/portal/security/signIn');
 
         $sent = $this->api->callsTo($method, '/api/v1/people/'.$this->personId.$change);
@@ -87,7 +87,7 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptReauthentication(['emailedLink'], ['passwordInUse' => false]);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 202);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 202);
 
         $this->post('/portal/security/password/link', ['reauthenticationId' => $this->reauthenticationId, 'password' => self::NEW_PASSWORD]);
 

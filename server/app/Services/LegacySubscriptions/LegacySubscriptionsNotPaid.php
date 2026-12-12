@@ -146,13 +146,13 @@ final readonly class LegacySubscriptionsNotPaid
      */
     public function expectedOn(LegacySubscription $subscription): ?string
     {
-        $facts = $this->subscriptions->getDetails($subscription);
-        if ($facts->lastPaymentOn === null) {
+        $details = $this->subscriptions->getDetails($subscription);
+        if ($details->lastPaymentOn === null) {
             return null;
         }
-        $months = $facts->intervalMonths ?? $this->planMonths($subscription);
+        $months = $details->intervalMonths ?? $this->planMonths($subscription);
 
-        return $months === null ? null : self::addMonths($facts->lastPaymentOn, $months);
+        return $months === null ? null : self::addMonths($details->lastPaymentOn, $months);
     }
 
     /**

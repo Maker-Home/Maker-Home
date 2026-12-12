@@ -55,18 +55,18 @@ final readonly class NewPasswordPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $facts = $this->flows->openedFacts($request, ...LinkType::SETS_PASSWORD);
-        if (! $facts instanceof LinkDetails) {
+        $details = $this->flows->getOpenedDetails($request, ...LinkType::SETS_PASSWORD);
+        if (! $details instanceof LinkDetails) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
-        if ($facts->stepFirst !== null) {
-            return $this->onTo($facts->stepFirst);
+        if ($details->stepFirst !== null) {
+            return $this->onTo($details->stepFirst);
         }
 
         return $this->page('signIn.newPassword', [
-            'setUp' => $facts->type === LinkType::SetUp,
-            'minPasswordLength' => $facts->minPasswordLength,
-            'suggestedPasswordLength' => $facts->suggestedPasswordLength,
+            'setUp' => $details->type === LinkType::SetUp,
+            'minPasswordLength' => $details->minPasswordLength,
+            'suggestedPasswordLength' => $details->suggestedPasswordLength,
         ]);
     }
 

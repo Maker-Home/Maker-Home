@@ -28,15 +28,15 @@ final readonly class ListPersonViolations
 {
     /**
      * @param  Violations  $violations  The violations.
-     * @param  ViolationAuthorization  $reach  What a limited caller reaches.
+     * @param  ViolationAuthorization  $authorization  What a limited caller reaches.
      * @param  Authorizer  $permissions  Whether the caller reaches the person as their own or a guardian.
-     * @param  ViolationResources  $answers  Each row.
+     * @param  ViolationResources  $resources  Each row.
      */
     public function __construct(
         private Violations $violations,
-        private ViolationAuthorization $reach,
+        private ViolationAuthorization $authorization,
         private Authorizer $permissions,
-        private ViolationResources $answers,
+        private ViolationResources $resources,
     ) {}
 
     /**
@@ -50,7 +50,7 @@ final readonly class ListPersonViolations
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
         $caller = Caller::of($request);
-        $areaKeys = $this->reach->areaKeys($caller, Permission::MembersViolationView);
+        $areaKeys = $this->authorization->areaKeys($caller, Permission::MembersViolationView);
         $toldOnly = false;
         if ($areaKeys !== null && $this->permissions->checkRecord($caller, Permission::MembersViolationMineView, $personId) === true) {
             [$areaKeys, $toldOnly] = [null, true];
@@ -63,6 +63,6 @@ final readonly class ListPersonViolations
             return $page;
         }
 
-        return $page->withItems($this->answers->of($page->items));
+        return $page->withItems($this->resources->of($page->items));
     }
 }

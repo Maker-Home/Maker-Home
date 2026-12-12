@@ -82,8 +82,8 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     public function test_extend_grace_is_drawn_for_a_membership_case_opening_a_modal_that_redraws_the_head_and_not_for_another_type(): void
     {
         $this->signInHolding(self::WORKS);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['type' => 'itemTerm', 'graceEndsOn' => null]));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['type' => 'itemTerm', 'graceEndsOn' => null]));
 
         $membership = (string) $this->get('/admin/recoveryCases/'.A::id('case'))->getContent();
         $item = $this->get('/admin/recoveryCases/'.A::id('case'));
@@ -95,7 +95,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     public function test_extend_grace_and_remove_extension_are_drawn_disabled_for_a_person_who_may_not_work_cases(): void
     {
         $this->signInHolding(['money.recoveryCase.view']);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceExtension' => self::extension()]));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceExtension' => self::extension()]));
 
         $page = $this->get('/admin/recoveryCases/'.A::id('case'));
 
@@ -106,7 +106,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     public function test_extend_grace_is_drawn_disabled_in_the_apis_words_where_the_case_gives_no_last_day_of_grace(): void
     {
         $this->signInHolding(self::WORKS);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceEndsOn' => null]));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceEndsOn' => null]));
 
         $page = $this->get('/admin/recoveryCases/'.A::id('case'));
 
@@ -121,7 +121,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     public function test_the_form_is_filled_from_the_extension_that_stands(): void
     {
         $this->signInHolding(self::WORKS);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceExtension' => self::extension()]));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceExtension' => self::extension()]));
 
         $form = $this->get('/admin/recoveryCases/'.A::id('case').'/graceExtension');
 
@@ -133,9 +133,9 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     public function test_a_submit_sends_the_day_and_the_reason_and_comes_back_to_the_case_whose_page_shows_the_extension(): void
     {
         $this->signInHolding(self::WORKS);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
-        $this->api->answer('PUT', self::extensionPath(), 200, self::membership());
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceEndsOn' => '2030-02-20', 'graceExtension' => self::extension()]));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
+        $this->api->respond('PUT', self::extensionPath(), 200, self::membership());
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceEndsOn' => '2030-02-20', 'graceExtension' => self::extension()]));
 
         $this->put('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"', 'until' => '2030-02-20', 'reason' => ' Lost their job '])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
@@ -150,7 +150,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::WORKS);
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
-        $this->api->answer('PUT', self::extensionPath(), 400, A::refusal('invalidArgument', 'Nothing changed', ['until' => 'Choose a day no more than 90 days from today, on or before 2030-04-14.']));
+        $this->api->respond('PUT', self::extensionPath(), 400, A::refusal('invalidArgument', 'Nothing changed', ['until' => 'Choose a day no more than 90 days from today, on or before 2030-04-14.']));
 
         $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"', 'until' => '2030-09-01', 'reason' => 'Lost their job']),
             'http://localhost/admin/recoveryCases/'.A::id('case').'/graceExtension', 'Choose a day no more than 90 days from today, on or before 2030-04-14.', 'extendGrace-until');
@@ -160,7 +160,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::WORKS);
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceExtension' => self::extension()]));
-        $this->api->answer('DELETE', self::extensionPath(), 200, B::membership());
+        $this->api->respond('DELETE', self::extensionPath(), 200, B::membership());
 
         $page = (string) $this->get('/admin/recoveryCases/'.A::id('case'))->getContent();
         $this->assertStringContainsString('action="http://localhost/admin/recoveryCases/'.A::id('case').'/graceExtension" data-mh-target="'.ShowRecoveryCase::HEAD.'"', $page);
@@ -174,7 +174,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     public function test_the_grace_ends_row_shows_the_day_without_an_extension(): void
     {
         $this->signInHolding(self::WORKS);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
 
         $page = $this->get('/admin/recoveryCases/'.A::id('case'));
 
@@ -185,7 +185,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::WORKS);
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceExtension' => self::extension()]));
-        $this->api->answer('DELETE', self::extensionPath(), 409, A::refusal('noGraceExtension', 'This membership has no extension of its grace to remove.'));
+        $this->api->respond('DELETE', self::extensionPath(), 409, A::refusal('noGraceExtension', 'This membership has no extension of its grace to remove.'));
 
         $this->delete('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $html = (string) $this->get('/admin/recoveryCases/'.A::id('case'))->getContent();

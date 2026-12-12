@@ -42,8 +42,8 @@ final class PreferencesTest extends PortalTestCase
     {
         $this->readAppData();
         $this->signInAsMember();
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['devBar' => 'off']));
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['devBar' => 'on']));
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['devBar' => 'off']));
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['devBar' => 'on']));
 
         $this->from('http://localhost/portal/lists?page=2')->post('/devBar', ['devBar' => 'off'])->assertRedirect('/portal/lists?page=2')->assertCookie(DevBarChoice::COOKIE, 'off');
         $this->from('http://localhost/preferences')->post('/devBar', ['devBar' => 'on'])->assertRedirect('/preferences')->assertCookie(DevBarChoice::COOKIE, 'on');
@@ -81,7 +81,7 @@ final class PreferencesTest extends PortalTestCase
      * @param  array<string, mixed>  $data  What it holds.
      * @return array<string, mixed>
      */
-    private function appDataAnswer(array $data): array
+    private function appDataResponse(array $data): array
     {
         $clientId = $this->app->make(FrontendWiring::class)->clientId();
 

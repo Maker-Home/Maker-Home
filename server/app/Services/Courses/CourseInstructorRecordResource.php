@@ -51,7 +51,7 @@ final readonly class CourseInstructorRecordResource implements PathRecordResourc
     {
         $named = $path->records[CourseRecordResource::PARAMETER] ?? null;
         $person = $path->records['personId'] ?? null;
-        if ((! $named instanceof Course && ! $named instanceof CourseForAudience) || ! $person instanceof Person || ! $this->reads->holdsFor($caller, ListCourseInstructors::class, $named)) {
+        if ((! $named instanceof Course && ! $named instanceof CourseForAudience) || ! $person instanceof Person || ! $this->reads->isGrantedFor($caller, ListCourseInstructors::class, $named)) {
             return null;
         }
         $locked = Course::query()->whereKey(CourseForAudience::courseOf($named)->id)->lockForUpdate()->first();

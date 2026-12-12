@@ -27,13 +27,13 @@ final readonly class ApproveRegistrationBlock
 {
     /**
      * @param  RegistrationBlockDecisions  $decisions  Approves it.
-     * @param  RegistrationBlockResources  $answers  The answer.
+     * @param  RegistrationBlockResources  $resources  The answer.
      * @param  DecidingAdmin  $admin  Who approves it.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private RegistrationBlockDecisions $decisions,
-        private RegistrationBlockResources $answers,
+        private RegistrationBlockResources $resources,
         private DecidingAdmin $admin,
         private KeyColumns $keyColumns,
     ) {}
@@ -57,6 +57,6 @@ final readonly class ApproveRegistrationBlock
         }
         $approved = $this->decisions->approve($registrationBlockId, $by);
 
-        return $approved instanceof Refusal ? $approved : $this->answers->of([$approved])[0];
+        return $approved instanceof Refusal ? $approved : $this->resources->of([$approved])[0];
     }
 }

@@ -56,7 +56,7 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
             ->assertJsonPath('error.message', 'What this was for has ended, so it is not paid now. To come back, start a new term.');
 
         $this->assertSame(0, $this->stored(Checkout::class)->where('person_id', $holder->id)->count());
-        $this->assertSame([], $this->company->taken);
+        $this->assertSame([], $this->provider->taken);
     }
 
     public function test_an_unpaid_term_of_a_canceled_membership_has_ended_and_ends_for_good_once_the_membership_has(): void

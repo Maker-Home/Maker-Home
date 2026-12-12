@@ -46,36 +46,36 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
     public function test_a_global_admin_holds_every_permission_a_role_can_give_through_a_role_that_lists_no_other(): void
     {
         $admin = $this->person();
-        $this->give($admin, $this->role([Permission::SystemGlobalAdmin]));
+        $this->grantRoleTo($admin, $this->role([Permission::SystemGlobalAdmin]));
         $caller = $this->callerOf($admin);
-        $answers = $this->app->make(Authorizer::class);
+        $authorizer = $this->app->make(Authorizer::class);
         $other = $this->person();
 
-        foreach (GivenPermissions::givenByAnyRole() as $permission) {
+        foreach (GivenPermissions::listGrantableToRoles() as $permission) {
             // A permission given only within a limit gives nothing held everywhere, the global admin's included.
-            if ($permission->givenOnlyWithinLimit()) {
-                $this->assertInstanceOf(Refusal::class, $answers->checkAllRecords($caller, $permission), $permission->value);
+            if ($permission->isGrantedOnlyWithinLimit()) {
+                $this->assertInstanceOf(Refusal::class, $authorizer->checkAllRecords($caller, $permission), $permission->value);
 
                 continue;
             }
-            $this->assertTrue($answers->checkOperation($caller, $permission), $permission->value);
-            $this->assertTrue($answers->checkAllRecords($caller, $permission), $permission->value);
+            $this->assertTrue($authorizer->checkOperation($caller, $permission), $permission->value);
+            $this->assertTrue($authorizer->checkAllRecords($caller, $permission), $permission->value);
         }
         foreach (Area::cases() as $area) {
             foreach (self::everyPermissionOf([$area]) as $permission) {
-                if (! $permission->givenOnlyWithinLimit()) {
-                    $this->assertTrue($answers->checkRecord($caller, $permission, $other), "{$area->value}: {$permission->value}");
+                if (! $permission->isGrantedOnlyWithinLimit()) {
+                    $this->assertTrue($authorizer->checkRecord($caller, $permission, $other), "{$area->value}: {$permission->value}");
 
                     break;
                 }
             }
         }
         foreach ([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::ReportsReportRunExportPersonalData, Permission::SystemPluginSettingEdit] as $permission) {
-            $this->assertTrue($answers->checkRecord($caller, $permission, $other), $permission->value);
+            $this->assertTrue($authorizer->checkRecord($caller, $permission, $other), $permission->value);
         }
-        $this->assertTrue($answers->checkOperation($caller, Permission::MembersPlanCreate));
-        $this->assertTrue($answers->checkOperation($caller, Permission::MoneyInvoiceCreate));
-        $this->assertRefused('permissionMissing', $answers->checkAllRecords($caller, Permission::ReportsSavedViewMineView), 'A permission no role gives is reached through its relationship alone.');
+        $this->assertTrue($authorizer->checkOperation($caller, Permission::MembersPlanCreate));
+        $this->assertTrue($authorizer->checkOperation($caller, Permission::MoneyInvoiceCreate));
+        $this->assertRefused('permissionMissing', $authorizer->checkAllRecords($caller, Permission::ReportsSavedViewMineView), 'A permission no role gives is reached through its relationship alone.');
     }
 
     #[Group('slow')]
@@ -83,9 +83,9 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
     {
         $admin = $this->person();
         $role = $this->role([Permission::SystemGlobalAdmin]);
-        $this->give($admin, $role);
+        $this->grantRoleTo($admin, $role);
         // A permission given only within a limit gives nothing held everywhere, so no role held everywhere names it.
-        $every = array_values(array_filter(GivenPermissions::givenByAnyRole(), static fn (Permission $permission): bool => ! $permission->givenOnlyWithinLimit()));
+        $every = array_values(array_filter(GivenPermissions::listGrantableToRoles(), static fn (Permission $permission): bool => ! $permission->isGrantedOnlyWithinLimit()));
 
         $held = $this->app->make(StatusPermissions::class)->listGrantedWithoutRecords($this->callerOf($admin));
         $this->assertSame([], array_values(array_udiff($every, $held, static fn (Permission $a, Permission $b): int => strcmp($a->value, $b->value))), 'What the signed-in person holds, which the frontend reads, is every permission.');
@@ -106,7 +106,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
 
         $holdings = $this->app->make(RoleGrantReader::class);
         foreach ([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete] as $permission) {
-            $mine = array_values(array_filter($holdings->holders($permission), static fn (PermissionHolderGrants $holding): bool => $holding->person->id === $admin->id));
+            $mine = array_values(array_filter($holdings->listHolders($permission), static fn (PermissionHolderGrants $holderGrants): bool => $holderGrants->person->id === $admin->id));
             $this->assertCount(1, $mine, $permission->value);
             $this->assertSame([$role->id], array_map(static fn (Role $given): int => $given->id, $mine[0]->roles), $permission->value);
             $this->assertSame([], $mine[0]->limitedTo, $permission->value);
@@ -119,28 +119,28 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $this->swap(RolePowers::class, $powers);
         $this->app->forgetInstance(Authorizer::class);
         $this->app->forgetInstance(PermissionFunction::class);
-        $answers = $this->app->make(Authorizer::class);
+        $authorizer = $this->app->make(Authorizer::class);
         $admin = $this->person();
-        $this->give($admin, $this->role([Permission::SystemGlobalAdmin]));
+        $this->grantRoleTo($admin, $this->role([Permission::SystemGlobalAdmin]));
 
         $powers->live = false;
         $caller = $this->callerOf($admin);
-        $this->assertRefused('secondFactorNeeded', $answers->checkOperation($caller, Permission::MembersPlanCreate));
-        $this->assertRefused('secondFactorNeeded', $answers->checkOperation($caller, Permission::SystemGlobalAdmin));
-        $this->assertRefused('secondFactorNeeded', $answers->checkAllRecords($caller, Permission::MembersPersonSuspend));
+        $this->assertRefused('secondFactorNeeded', $authorizer->checkOperation($caller, Permission::MembersPlanCreate));
+        $this->assertRefused('secondFactorNeeded', $authorizer->checkOperation($caller, Permission::SystemGlobalAdmin));
+        $this->assertRefused('secondFactorNeeded', $authorizer->checkAllRecords($caller, Permission::MembersPersonSuspend));
 
         $powers->live = true;
         $this->app->make(GrantsMemo::class)->forget();
         $personal = $this->personalTokenCallerOf($admin);
-        $this->assertTrue($answers->checkOperation($personal, Permission::MembersPlanCreate), 'A personal token holds what its person holds while the role\'s powers count.');
-        $this->assertTrue($answers->checkOperation($personal, Permission::SystemGlobalAdmin));
+        $this->assertTrue($authorizer->checkOperation($personal, Permission::MembersPlanCreate), 'A personal token holds what its person holds while the role\'s powers count.');
+        $this->assertTrue($authorizer->checkOperation($personal, Permission::SystemGlobalAdmin));
     }
 
     public function test_a_global_admin_is_still_asked_to_reauthenticate_and_gives_no_role_to_themselves(): void
     {
         $admin = $this->person();
         $role = $this->role([Permission::SystemGlobalAdmin]);
-        $this->give($admin, $role);
+        $this->grantRoleTo($admin, $role);
         $as = $this->signedIn($admin);
         $other = $this->role([Permission::EventsEventView]);
 
@@ -152,7 +152,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/givenRoles', ['roleId' => $other->public_id], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->assertFalse($this->stored(RoleGrant::class)->where('person_id', $admin->id)->where('role_id', $other->id)->exists());
-        $raised = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($admin, $this->role(self::everyPermissionOf([Area::Money])), null, ActedBy::person($admin)));
+        $raised = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->grantRole($admin, $this->role(self::everyPermissionOf([Area::Money])), null, ActedBy::person($admin)));
         $this->assertInstanceOf(Refusal::class, $raised);
         $this->assertSame('ownRoles', $raised->code->value);
     }
@@ -160,7 +160,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
     public function test_a_role_with_the_global_admin_permission_is_refused_any_other_and_a_rename_goes_through(): void
     {
         $role = $this->role([Permission::SystemGlobalAdmin]);
-        $this->give($this->person(), $role);
+        $this->grantRoleTo($this->person(), $role);
         $as = $this->signedIn($this->admin());
         $path = '/api/v1/roles/'.$role->public_id;
         $more = [Permission::SystemGlobalAdmin->value, Permission::MoneyInvoiceCreate->value];
@@ -180,7 +180,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
     public function test_a_key_made_by_a_global_admin_may_be_given_any_permission_a_role_gives_and_no_mine_permission(): void
     {
         $admin = $this->person();
-        $this->give($admin, $this->role([Permission::SystemGlobalAdmin]));
+        $this->grantRoleTo($admin, $this->role([Permission::SystemGlobalAdmin]));
         $rules = $this->app->make(KeyGrantRules::class);
 
         $this->assertSame(IntegrationKeyType::General, $rules->typeForNamedMaker($admin, [Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
@@ -193,12 +193,12 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
      * Assert an answer is a refusal of a code.
      *
      * @param  string  $code  The code.
-     * @param  true|Refusal  $answer  The answer.
+     * @param  true|Refusal  $result  The answer.
      * @param  string  $message  What a failure says.
      */
-    private function assertRefused(string $code, true|Refusal $answer, string $message = ''): void
+    private function assertRefused(string $code, true|Refusal $result, string $message = ''): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer, $message);
-        $this->assertSame($code, $answer->code->value, $message);
+        $this->assertInstanceOf(Refusal::class, $result, $message);
+        $this->assertSame($code, $result->code->value, $message);
     }
 }

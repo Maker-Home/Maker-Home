@@ -69,7 +69,7 @@ final class StorePageTest extends AdminScreenTestCase
     public function test_the_items_page_is_its_form_under_the_head_with_its_sections_and_no_edit(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin', ['description' => 'A tote on the rack.']));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin', ['description' => 'A tote on the rack.']));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
@@ -93,11 +93,11 @@ final class StorePageTest extends AdminScreenTestCase
     public function test_an_item_opened_from_the_store_steps_through_it_and_every_link_of_it_keeps_the_address(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/neighbors', 200, self::neighbors('fob', 'Key fob', 'pass', 'Day pass'));
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/units', 200, ['nextCursor' => 'unitsNext'] + A::list([S::unit('unit', 'tote')]));
-        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/recurringItems', 200, ['nextCursor' => 'holdersNext'] + A::list([S::holding('holding', 'member', 'Sample Member')]));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote').'/neighbors', 200, self::neighbors('fob', 'Key fob', 'pass', 'Day pass'));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote').'/units', 200, ['nextCursor' => 'unitsNext'] + A::list([S::unit('unit', 'tote')]));
+        $this->api->respond('GET', '/api/v1/recurringItems', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/recurringItems', 200, ['nextCursor' => 'holdersNext'] + A::list([S::holding('holding', 'member', 'Sample Member')]));
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store');
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
@@ -131,8 +131,8 @@ final class StorePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $unitId = A::id('unit');
-        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null]);
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/units/'.$unitId.'/neighbors', 200, self::neighbors('twelve', '12', 'fifteen', '15'));
+        $this->api->respond('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null]);
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote').'/units/'.$unitId.'/neighbors', 200, self::neighbors('twelve', '12', 'fifteen', '15'));
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote'));
 
         $html = (string) $this->get('/admin/store/units/'.$unitId.'?'.$kept)->assertOk()->getContent();
@@ -150,16 +150,16 @@ final class StorePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $id = A::id('holding');
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => true, 'renewal' => null]]));
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id.'/neighbors', 200, self::neighbors('first', 'First Holder', 'last', 'Last Holder'));
-        $address = '/admin/store/'.A::id('tote').'?state=active';
-        $kept = ListAddress::FIELD.'='.rawurlencode($address);
+        $this->api->respond('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => true, 'renewal' => null]]));
+        $this->api->respond('GET', '/api/v1/recurringItems/'.$id.'/neighbors', 200, self::neighbors('first', 'First Holder', 'last', 'Last Holder'));
+        $url = '/admin/store/'.A::id('tote').'?state=active';
+        $kept = ListAddress::FIELD.'='.rawurlencode($url);
 
         $html = (string) $this->get('/admin/store/recurring/'.$id.'?'.$kept)->assertOk()->getContent();
 
         $head = InPlace::part($html, ShowRecurringItem::HEAD);
         $this->assertStringContainsString('<h1 class="page-title">Storage bin: Sample Member</h1>', $head);
-        $this->assertStringContainsString('href="'.e($address).'" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.e($url).'" title="Back to the list" data-testid="back"', $head);
         $this->assertStringContainsString('href="'.url('/admin/store/recurring/'.A::id('last')).'?'.$kept.'" rel="next"', $head);
         $this->assertSame(['itemId' => A::id('tote'), 'state' => 'active'], $this->api->callsTo('GET', '/api/v1/recurringItems/'.$id.'/neighbors')[0]['query'], 'The neighbors are read under the list\'s filters.');
         $this->assertStringContainsString('data-testid="endRecurring"', $head, 'End stands where Save would.');
@@ -171,7 +171,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $id = A::id('holding');
         $person = url('/admin/people/'.A::id('member'));
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member'));
+        $this->api->respond('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member'));
 
         $this->get('/admin/store/recurring/'.$id, ['Referer' => $person])->assertRedirect(url('/admin/store/recurring/'.$id).'?from='.rawurlencode('/admin/people/'.A::id('member')));
         $html = (string) $this->get('/admin/store/recurring/'.$id.'?from='.rawurlencode('/admin/people/'.A::id('member')))->assertOk()->getContent();
@@ -184,14 +184,14 @@ final class StorePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $id = A::id('holding');
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member'));
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id.'/neighbors', 403, A::refusal('permissionMissing', 'You don\'t have permission to do that.'));
-        $address = '/admin/store/'.A::id('tote').'?state=active';
+        $this->api->respond('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member'));
+        $this->api->respond('GET', '/api/v1/recurringItems/'.$id.'/neighbors', 403, A::refusal('permissionMissing', 'You don\'t have permission to do that.'));
+        $url = '/admin/store/'.A::id('tote').'?state=active';
 
-        $html = (string) $this->get('/admin/store/recurring/'.$id.'?'.ListAddress::FIELD.'='.rawurlencode($address))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/store/recurring/'.$id.'?'.ListAddress::FIELD.'='.rawurlencode($url))->assertOk()->getContent();
 
         $head = InPlace::part($html, ShowRecurringItem::HEAD);
-        $this->assertStringContainsString('href="'.e($address).'" title="Back to Storage bin" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.e($url).'" title="Back to Storage bin" data-testid="back"', $head);
         $this->assertStringNotContainsString('rel="prev"', $head, 'No neighbors are drawn.');
         $this->assertStringNotContainsString('rel="next"', $head);
     }
@@ -202,8 +202,8 @@ final class StorePageTest extends AdminScreenTestCase
         $id = A::id('holding');
         $unitId = A::id('unit');
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote').'?state=active');
-        $this->api->answer('POST', '/api/v1/recurringItems/'.$id.'/end', 200, S::holding('holding', 'member', 'Sample Member', ['endingAskedAt' => A::MOMENT]));
-        $this->api->answer('POST', '/api/v1/itemUnits/'.$unitId.'/confirmEmpty', 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null]);
+        $this->api->respond('POST', '/api/v1/recurringItems/'.$id.'/end', 200, S::holding('holding', 'member', 'Sample Member', ['endingAskedAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/itemUnits/'.$unitId.'/confirmEmpty', 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null]);
 
         $this->put('/admin/store/recurring/'.$id.'/ending?'.$kept, ['etag' => self::TAG])->assertRedirect('/admin/store/recurring/'.$id.'?'.$kept);
         $this->post('/admin/store/units/'.$unitId.'/releases?'.$kept, ['fromHolding' => $id, 'idempotencyKey' => str_repeat('ab', 16), 'etag' => self::TAG])
@@ -215,7 +215,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $unitId = A::id('unit');
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote'));
-        $this->api->answer('PATCH', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['location' => 'Rack C']), 'holding' => null]);
+        $this->api->respond('PATCH', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['location' => 'Rack C']), 'holding' => null]);
 
         $this->patch('/admin/store/units/'.$unitId.'?'.$kept, ['number' => '14', 'location' => 'Rack C', 'drawnNumber' => '14', 'drawnLocation' => 'Rack B', 'etag' => self::TAG])
             ->assertRedirect('/admin/store/units/'.$unitId.'?'.$kept);
@@ -228,9 +228,9 @@ final class StorePageTest extends AdminScreenTestCase
         $retired = ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]), 'holding' => null];
         $item = '/admin/store/'.A::id('tote').'?'.ListAddress::FIELD.'='.rawurlencode('/admin/store');
         $person = '/admin/people/'.A::id('member');
-        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
-        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
-        $this->api->answer('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
+        $this->api->respond('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
+        $this->api->respond('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
+        $this->api->respond('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
 
         $this->delete('/admin/store/units/'.$unitId.'?'.ListAddress::FIELD.'='.rawurlencode($item), ['etag' => self::TAG])->assertRedirect($item);
         $this->delete('/admin/store/units/'.$unitId.'?'.ListAddress::FIELD.'='.rawurlencode($person), ['etag' => self::TAG])
@@ -252,9 +252,9 @@ final class StorePageTest extends AdminScreenTestCase
     public function test_a_name_changed_sends_change_item_alone_with_every_field_as_the_old_form_did_and_the_pages_tag(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
-        $this->api->answer('PATCH', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Big bin'));
+        $this->api->respond('PATCH', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Big bin'));
 
         $this->patch(self::page(), ['name' => 'Big bin'] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Item saved');
 
@@ -268,9 +268,9 @@ final class StorePageTest extends AdminScreenTestCase
     public function test_a_price_added_and_one_removed_are_sent_whole(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
-        $this->api->answer('PATCH', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('PATCH', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $prices = is_array($fields['prices'] ?? null) ? $fields['prices'] : [];
         unset($prices[1]);
         $prices[2] = ['term' => 'monthly', 'amount' => '7.50'];
@@ -286,14 +286,14 @@ final class StorePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $id = A::id('tote');
         $opened = self::page().'?from='.rawurlencode('/admin/people/'.A::id('member'));
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin'));
         $fields = self::fieldsOf((string) $this->get($opened)->assertOk()->getContent());
-        $this->api->answer('PATCH', '/api/v1/items/'.$id, 200, ['etag' => self::TAG_TWO] + S::item('tote', 'Big bin'));
+        $this->api->respond('PATCH', '/api/v1/items/'.$id, 200, ['etag' => self::TAG_TWO] + S::item('tote', 'Big bin'));
 
-        $this->api->answer('PUT', '/api/v1/items/'.$id.'/taxClass', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('PUT', '/api/v1/items/'.$id.'/taxClass', 200, ['etag' => self::TAG_ONE] + S::item('tote', 'Storage bin', ['taxClassKey' => 'supplies']));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond('PUT', '/api/v1/items/'.$id.'/taxClass', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('PUT', '/api/v1/items/'.$id.'/taxClass', 200, ['etag' => self::TAG_ONE] + S::item('tote', 'Storage bin', ['taxClassKey' => 'supplies']));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from($opened)->patch($opened, ['name' => 'Big bin', 'taxClassKey' => 'supplies', 'advisedBy' => 'Our accountant'] + $fields)->assertRedirect($opened);
 
@@ -317,11 +317,11 @@ final class StorePageTest extends AdminScreenTestCase
         $id = A::id('tote');
         $words = 'Give a shorter name.';
         $classed = ['etag' => self::TAG_ONE] + S::item('tote', 'Storage bin', ['taxClassKey' => 'supplies']);
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, $classed);
+        $this->api->respond('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('GET', '/api/v1/items/'.$id, 200, $classed);
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
-        $this->api->answer('PUT', '/api/v1/items/'.$id.'/taxClass', 200, $classed);
-        $this->api->answer('PATCH', '/api/v1/items/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
+        $this->api->respond('PUT', '/api/v1/items/'.$id.'/taxClass', 200, $classed);
+        $this->api->respond('PATCH', '/api/v1/items/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
 
         $this->patch(self::page(), ['name' => 'A name far too long', 'taxClassKey' => 'supplies'] + $fields)->assertRedirect(self::page());
 
@@ -336,7 +336,7 @@ final class StorePageTest extends AdminScreenTestCase
     public function test_without_the_permission_to_change_items_every_field_and_save_are_disabled_and_nothing_is_sent(): void
     {
         $this->signInHolding(['members.itemUnit.view', 'money.taxTable.view']);
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
@@ -356,13 +356,13 @@ final class StorePageTest extends AdminScreenTestCase
     public function test_without_the_permission_to_set_the_tax_class_it_is_drawn_disabled_and_never_sent(): void
     {
         $this->signInHolding(['members.item.create', 'members.item.edit', 'money.taxTable.view']);
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
         $this->assertTrue(self::element($html, 'select[name="taxClassKey"]')->hasAttribute('disabled'));
         $this->assertStringContainsString(NoPermission::WORDS, (string) self::element($html, '[data-testid="taxClassField"]')->textContent);
-        $this->api->answer('PATCH', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Big bin'));
+        $this->api->respond('PATCH', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Big bin'));
         $this->patch(self::page(), ['name' => 'Big bin'] + self::fieldsOf($html))->assertRedirect(self::page());
         $this->assertSame(['PATCH /api/v1/items/'.A::id('tote')], $this->changes());
     }
@@ -381,7 +381,7 @@ final class StorePageTest extends AdminScreenTestCase
     public function test_units_the_items_read_does_not_offer_say_the_admin_may_not_see_them(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/units', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.itemUnit.view'));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote').'/units', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.itemUnit.view'));
 
         $units = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), 'itemUnits');
 
@@ -393,7 +393,7 @@ final class StorePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $unitId = A::id('unit');
-        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]), 'holding' => null]);
+        $this->api->respond('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]), 'holding' => null]);
 
         $html = (string) $this->get('/admin/store/units/'.$unitId)->assertOk()->getContent();
 
@@ -407,7 +407,7 @@ final class StorePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.itemUnit.view']);
         $unitId = A::id('unit');
-        $this->api->answer('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null]);
+        $this->api->respond('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null]);
 
         $viewer = (string) $this->get('/admin/store/units/'.$unitId)->assertOk()->getContent();
         InPlace::assertDisabledIn(InPlace::part($viewer, ShowUnit::HEAD), 'save');
@@ -421,8 +421,8 @@ final class StorePageTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/store/new')->assertOk()->getContent();
         $key = (string) self::element($html, 'input[name="idempotencyKey"]')->getAttribute('value');
         $form = ['idempotencyKey' => $key, 'name' => 'Storage bin', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14'];
-        $this->api->answer('POST', '/api/v1/items', 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
-        $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage bin'));
+        $this->api->respond('POST', '/api/v1/items', 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
+        $this->api->respond('POST', '/api/v1/items', 201, S::item('tote', 'Storage bin'));
 
         $this->post('/admin/store', $form)->assertRedirect('/admin/store/new');
         $again = (string) $this->get('/admin/store/new')->assertOk()->assertSee('The member system is not answering. Try again in a minute.')->getContent();

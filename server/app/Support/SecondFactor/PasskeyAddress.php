@@ -32,11 +32,11 @@ final readonly class PasskeyAddress
 
     /**
      * @param  \Closure(): Request  $request  The request in hand, asked at each call.
-     * @param  \Closure(): string  $serverAddress  The server's own address, asked at each call.
+     * @param  \Closure(): string  $serverUrl  The server's own address, asked at each call.
      */
     public function __construct(
         private \Closure $request,
-        private \Closure $serverAddress,
+        private \Closure $serverUrl,
     ) {}
 
     /**
@@ -64,7 +64,7 @@ final readonly class PasskeyAddress
      */
     public function serverOrigin(): string
     {
-        return FrontendOrigin::ofAddress(($this->serverAddress)())?->text() ?? throw new \LogicException('The server\'s address is an origin.');
+        return FrontendOrigin::ofUrl(($this->serverUrl)())?->text() ?? throw new \LogicException('The server\'s address is an origin.');
     }
 
     /**

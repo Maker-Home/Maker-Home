@@ -44,13 +44,13 @@ final readonly class InvoiceSearchSource implements SearchSource
 
     /**
      * @param  LedgerReader  $reader  Reads the invoices as their list does.
-     * @param  PayerVisibility  $sight  Whether the caller sees each payer.
+     * @param  PayerVisibility  $visibility  Whether the caller sees each payer.
      * @param  Authorizer  $permissions  Whether the caller may list invoices.
      * @param  MembershipDays  $days  The day an invoice was raised, in the organization's time zone.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
         private Authorizer $permissions,
         private MembershipDays $days,
     ) {}
@@ -178,7 +178,7 @@ final readonly class InvoiceSearchSource implements SearchSource
             return [];
         }
         $summaries = $this->reader->invoiceSummaries(array_map(static fn (SearchHit $hit): string => $hit->id, $hits));
-        $shown = $this->sight->showsEach($caller, array_values(array_map(static fn (InvoiceSummary $summary): Person => $summary->payer, $summaries)));
+        $shown = $this->visibility->showsEach($caller, array_values(array_map(static fn (InvoiceSummary $summary): Person => $summary->payer, $summaries)));
         $lines = [];
         foreach ($hits as $hit) {
             $summary = $summaries[$hit->id] ?? null;
@@ -203,6 +203,6 @@ final readonly class InvoiceSearchSource implements SearchSource
     private function mayList(Caller $caller): bool
     {
         return $this->permissions->checkAllRecords($caller, Permission::MoneyInvoiceView) === true
-            && $this->sight->forEveryone($caller) === true;
+            && $this->visibility->forEveryone($caller) === true;
     }
 }

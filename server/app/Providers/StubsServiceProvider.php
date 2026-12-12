@@ -28,18 +28,18 @@ use App\Support\Stubs\WaitingStubs;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The seams that later parts fulfil, each bound to its default so that the application is whole without
+ * The contracts that later parts fulfil, each bound to its stub so that the application is whole without
  * them, and the registries that parts add to at boot.
  *
- * Each default is bound with `singletonIf()`, and the part that fulfils a seam binds its own class with
+ * Each default is bound with `singletonIf()`, and the part that fulfils a contract binds its own class with
  * `singleton()` in its own service provider's `register()`. Service providers are registered in name order,
  * and either order gives the fulfilling class: `singleton()` replaces a default bound before it, and
  * `singletonIf()` leaves a class bound before it alone. Nothing is bound in `boot()`, and no part that
- * only asks a seam binds it. The registries are singletons, so each part's entry, added in its own
+ * only asks a contract binds it. The registries are singletons, so each part's entry, added in its own
  * `boot()`, is there for every caller.
  *
  * Every default carries the mark {@see StubBinding}, and a default that guards refuses: so `mh stubs
- * waiting` names a seam whose part never bound its own, and nothing is let through meanwhile. Each
+ * waiting` names a contract whose part never bound its own, and nothing is let through meanwhile. Each
  * default the container makes is noted in {@see StubBindingsMade}, so one a wrapper holds is named too.
  * The defaults of the reports a plugin's call carries are bound by the integrations part, and carry the
  * mark as these do.
@@ -47,7 +47,7 @@ use Illuminate\Support\ServiceProvider;
 final class StubsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind each seam's default and the registries.
+     * Bind each contract's stub and the registries.
      */
     #[\Override]
     public function register(): void
@@ -63,7 +63,7 @@ final class StubsServiceProvider extends ServiceProvider
         $this->app->singleton(RenewalHolds::class);
         $this->app->singleton(SinglePurposeLinkTypes::class);
         $this->app->singleton(StubBindingsMade::class);
-        // Whatever a default is made for, the seam it answers or a class that wraps it, it is noted.
+        // Whatever a default is made for, the contract it answers or a class that wraps it, it is noted.
         $this->app->afterResolving(StubBinding::class, function (StubBinding $default): void {
             $this->app->make(StubBindingsMade::class)->note($default);
         });

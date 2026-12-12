@@ -50,7 +50,7 @@ final class FakeAccessRulePluginTest extends AccessRuleConformance
     #[\Override]
     protected function makeItWrite(): void
     {
-        $this->script->answerAccess($this->pluginName(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
+        $this->script->respondToAccess($this->pluginName(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
             $store->put('lastPerson', $request->personId);
 
             return AccessRuleVerdict::allow();

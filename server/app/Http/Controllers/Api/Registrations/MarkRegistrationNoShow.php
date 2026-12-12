@@ -27,14 +27,14 @@ final readonly class MarkRegistrationNoShow
 {
     /**
      * @param  CheckIns  $checkIns  Marks it.
-     * @param  RegistrationResources  $answers  The roster's row.
-     * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
+     * @param  RegistrationResources  $resources  The roster's row.
+     * @param  RosterAuthorization  $authorization  Whether the caller manages events, and reads the roster whole.
      * @param  ResponseWriter  $writer  Writes the check-in a refusal carries.
      */
     public function __construct(
         private CheckIns $checkIns,
-        private RegistrationResources $answers,
-        private RosterAuthorization $reach,
+        private RegistrationResources $resources,
+        private RosterAuthorization $authorization,
         private ResponseWriter $writer,
     ) {}
 
@@ -51,17 +51,17 @@ final readonly class MarkRegistrationNoShow
     {
         $caller = Caller::of($request);
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
-        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
+        $withheld = $this->authorization->withheld($request, $event, $eventRegistrationId);
         if ($withheld !== null) {
             return $withheld;
         }
-        $done = $this->checkIns->markNoShow($eventRegistrationId, $meetingId, $this->reach->manages($caller, $event));
+        $done = $this->checkIns->markNoShow($eventRegistrationId, $meetingId, $this->authorization->manages($caller, $event));
         if ($done instanceof Refusal) {
             $found = $done->code === RefusalCode::AlreadyCheckedIn ? $this->checkIns->at($eventRegistrationId, $meetingId) : null;
 
-            return $found === null ? $done : new Refusal($done->code, $done->message, $done->devMessage, checkIn: $this->writer->fields($this->answers->checkIns($event, [$found])[0], $caller));
+            return $found === null ? $done : new Refusal($done->code, $done->message, $done->devMessage, checkIn: $this->writer->fields($this->resources->checkIns($event, [$found])[0], $caller));
         }
 
-        return $this->answers->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->reach->whole($caller), $caller)[0];
+        return $this->resources->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->authorization->whole($caller), $caller)[0];
     }
 }

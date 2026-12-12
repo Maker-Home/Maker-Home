@@ -6,7 +6,7 @@ namespace App\Services\Agreements;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Agreements\ListPersonAgreements;
-use App\Http\Resources\Agreements\AgreementSignature as SignatureAnswer;
+use App\Http\Resources\Agreements\AgreementSignature as SignatureResource;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
@@ -42,11 +42,11 @@ final readonly class SignatureRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?SignatureAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?SignatureResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
         $person = $named instanceof AgreementSignature ? Person::query()->find($named->person_id) : null;
-        if (! $named instanceof AgreementSignature || ! $person instanceof Person || ! $this->reads->holdsFor($caller, ListPersonAgreements::class, $person)) {
+        if (! $named instanceof AgreementSignature || ! $person instanceof Person || ! $this->reads->isGrantedFor($caller, ListPersonAgreements::class, $person)) {
             return null;
         }
         $locked = AgreementSignature::query()->whereKey($named->id)->lockForUpdate()->first();

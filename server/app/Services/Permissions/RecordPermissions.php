@@ -57,7 +57,7 @@ final readonly class RecordPermissions
      * @param  OperationDeclarations  $operations  Reads the permission the operation declares.
      * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
      * @param  PathPersonIds  $persons  Whose a record is, and who teaches it.
-     * @param  RecordAuthorization  $reach  Through which relationship a record is reached, for an operation built in for a pair, and what the caller holds for every record.
+     * @param  RecordAuthorization  $authorization  Through which relationship a record is reached, for an operation built in for a pair, and what the caller holds for every record.
      * @param  PathRecords  $resolvers  The resolver of each parameter, which resolves an id of the body as it would the path's.
      * @param  PersonReads  $people  Whether the caller may address a person: the one check of a person a call names.
      */
@@ -66,7 +66,7 @@ final readonly class RecordPermissions
         private OperationDeclarations $operations,
         private RefusedPermissions $refusals,
         private PathPersonIds $persons,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private PathRecords $resolvers,
         private PersonReads $people,
     ) {}
@@ -106,13 +106,13 @@ final readonly class RecordPermissions
      * @param  Request  $request  The call, past the step that resolved its path.
      * @param  Person  $person  The person.
      */
-    public function reachesInputPerson(Request $request, Person $person): bool
+    public function isAuthorizedForInputPerson(Request $request, Person $person): bool
     {
         $caller = Caller::of($request);
         $route = $request->route();
         $permission = $route instanceof Route ? $this->operations->read($route)->permission : null;
 
-        return $this->people->reaches($caller, $person) || ($permission !== null && $this->persons->isInstructorOf($caller, $permission, $person));
+        return $this->people->isAuthorized($caller, $person) || ($permission !== null && $this->persons->isInstructorOf($caller, $permission, $person));
     }
 
     /**
@@ -146,12 +146,12 @@ final readonly class RecordPermissions
     private function judged(OperationDeclaration $declared, Caller $caller, string $parameter, object $record): ?Refusal
     {
         // A person named beside an operation whose own code asks each record is asked only for their name.
-        $answer = $declared->asksEachRecord && $record instanceof Person ? true : $this->answerFor($declared, $caller, $parameter, $record);
+        $result = $declared->asksEachRecord && $record instanceof Person ? true : $this->checkRecordParameter($declared, $caller, $parameter, $record);
         if ($declared->namesPathPerson) {
-            $answer = $this->asAboutPerson($declared, $caller, $record, $answer);
+            $result = $this->asAboutPerson($declared, $caller, $record, $result);
         }
 
-        return $answer === true ? null : $answer;
+        return $result === true ? null : $result;
     }
 
     /**
@@ -204,7 +204,7 @@ final readonly class RecordPermissions
      * first not held for every record ({@see RecordAuthorization::checkAllRecordsUnstamped()}), the second factor
      * counting as not held: the key the operation asks (the mine key where it is built in alone, which no caller
      * holds for every record), then the key that shows each class of the given classes for every person, in their
-     * order ({@see VisibilityClass::seenWith()}). Where the caller holds them all, the key the operation asks,
+     * order ({@see VisibilityClass::getVisibilityPermission()}). Where the caller holds them all, the key the operation asks,
      * which no refusal of its own then names, since the caller is not refused at the records.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations, which declare a permission.
@@ -218,7 +218,7 @@ final readonly class RecordPermissions
     public function refusalKey(OperationDeclaration $declared, Caller $caller, array $classes, bool $person = false): Permission
     {
         $permission = $declared->permission ?? throw new \LogicException("The operation {$declared->operationId} asks no permission of the catalogue, so nothing refuses at its records.");
-        $first = self::firstNotHeld($declared->permissions(), $classes, fn (Permission $key): true|Refusal => $this->reach->checkAllRecordsUnstamped($caller, $key), $person);
+        $first = self::findFirstNotGranted($declared->permissions(), $classes, fn (Permission $key): true|Refusal => $this->authorization->checkAllRecordsUnstamped($caller, $key), $person);
 
         return $first === null ? $permission : $first[0];
     }
@@ -237,7 +237,7 @@ final readonly class RecordPermissions
     {
         ResponseWithheld::mark($request);
 
-        return StandardRefusals::recordRefused($asked instanceof VisibilityClass ? $asked->seenWith() : $asked);
+        return StandardRefusals::recordRefused($asked instanceof VisibilityClass ? $asked->getVisibilityPermission() : $asked);
     }
 
     /**
@@ -286,11 +286,11 @@ final readonly class RecordPermissions
      *
      * @param  list<Permission>  $keys  The keys asked, the every-record key first.
      * @param  list<VisibilityClass>  $classes  The classes of a person needed.
-     * @param  Closure(Permission): (true|Refusal)  $heldForEveryRecord  Whether the caller holds a key for every record, stamping nothing.
+     * @param  Closure(Permission): (true|Refusal)  $grantedForEveryRecord  Whether the caller holds a key for every record, stamping nothing.
      */
-    public static function refusedAtRecords(array $keys, array $classes, Closure $heldForEveryRecord): ?Refusal
+    public static function refusedAtRecords(array $keys, array $classes, Closure $grantedForEveryRecord): ?Refusal
     {
-        $first = self::firstNotHeld($keys, $classes, $heldForEveryRecord);
+        $first = self::findFirstNotGranted($keys, $classes, $grantedForEveryRecord);
         if ($first === null) {
             return null;
         }
@@ -304,15 +304,15 @@ final readonly class RecordPermissions
      *
      * @param  list<Permission>  $keys  The keys asked.
      * @param  list<VisibilityClass>  $classes  The classes of a person needed.
-     * @param  Closure(Permission): (true|Refusal)  $heldForEveryRecord  Whether the caller holds a key for every record.
+     * @param  Closure(Permission): (true|Refusal)  $grantedForEveryRecord  Whether the caller holds a key for every record.
      * @param  bool  $person  Whether the key that reads every person ({@see PersonReads::KEYS}) is asked after the classes.
      * @return ?array{0: Permission, 1: Refusal}
      */
-    private static function firstNotHeld(array $keys, array $classes, Closure $heldForEveryRecord, bool $person = false): ?array
+    private static function findFirstNotGranted(array $keys, array $classes, Closure $grantedForEveryRecord, bool $person = false): ?array
     {
         $asked = array_slice($keys, 0, 1);
-        foreach ([...$asked, ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $classes), ...($person ? [PersonReads::KEYS[0]] : [])] as $key) {
-            $held = $heldForEveryRecord($key);
+        foreach ([...$asked, ...array_map(static fn (VisibilityClass $class): Permission => $class->getVisibilityPermission(), $classes), ...($person ? [PersonReads::KEYS[0]] : [])] as $key) {
+            $held = $grantedForEveryRecord($key);
             if ($held !== true) {
                 return [$key, $held];
             }
@@ -332,7 +332,7 @@ final readonly class RecordPermissions
      */
     private function refusedAt(OperationDeclaration $declared, Caller $caller, array $classes, bool $person = false): ?Refusal
     {
-        $first = self::firstNotHeld($declared->permissions(), $classes, fn (Permission $key): true|Refusal => $this->reach->checkAllRecordsUnstamped($caller, $key), $person);
+        $first = self::findFirstNotGranted($declared->permissions(), $classes, fn (Permission $key): true|Refusal => $this->authorization->checkAllRecordsUnstamped($caller, $key), $person);
         if ($first === null) {
             return null;
         }
@@ -351,19 +351,19 @@ final readonly class RecordPermissions
      * @param  string  $parameter  The parameter that named the record.
      * @param  object  $record  The record.
      */
-    private function answerFor(OperationDeclaration $declared, Caller $caller, string $parameter, object $record): true|Refusal
+    private function checkRecordParameter(OperationDeclaration $declared, Caller $caller, string $parameter, object $record): true|Refusal
     {
-        $answer = $this->permissions->checkRecord($caller, $declared->permissions(), $record);
+        $result = $this->permissions->checkRecord($caller, $declared->permissions(), $record);
         $named = Relationship::tryFrom($declared->builtInForEach[$parameter] ?? '');
-        if ($answer !== true || $named === null) {
-            return $answer;
+        if ($result !== true || $named === null) {
+            return $result;
         }
         $mine = $declared->builtInAlone ? $declared->permission : $declared->minePermission();
-        if ($mine === null || (! $declared->builtInAlone && $declared->permission !== null && $this->reach->checkRecordUnstamped($caller, $declared->permission, $record) === true)) {
-            return $answer;
+        if ($mine === null || (! $declared->builtInAlone && $declared->permission !== null && $this->authorization->checkRecordUnstamped($caller, $declared->permission, $record) === true)) {
+            return $result;
         }
-        if (in_array($named, $this->reach->listGrantingRelationships($caller, $mine, $record), true)) {
-            return $answer;
+        if (in_array($named, $this->authorization->listGrantingRelationships($caller, $mine, $record), true)) {
+            return $result;
         }
 
         return $this->refusedAt($declared, $caller, []) ?? StandardRefusals::recordRefused($this->refusalKey($declared, $caller, []));
@@ -380,26 +380,26 @@ final readonly class RecordPermissions
      * @param  OperationDeclaration  $declared  The operation's declarations.
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
-     * @param  true|Refusal  $answer  The permission function's answer for the record.
+     * @param  true|Refusal  $result  The permission function's answer for the record.
      */
-    private function asAboutPerson(OperationDeclaration $declared, Caller $caller, object $record, true|Refusal $answer): true|Refusal
+    private function asAboutPerson(OperationDeclaration $declared, Caller $caller, object $record, true|Refusal $result): true|Refusal
     {
-        if ($answer !== true || ($declared->pathPersonClasses === [] && ! $record instanceof Person)) {
-            return $answer;
+        if ($result !== true || ($declared->pathPersonClasses === [] && ! $record instanceof Person)) {
+            return $result;
         }
         // A class's roster names each person on it to its instructors (EVT-11), whom no role need show.
         if ($declared->permission !== null && $this->persons->isInstructorOf($caller, $declared->permission, $record)) {
-            return $answer;
+            return $result;
         }
-        if ($record instanceof Person && ! $this->people->reaches($caller, $record)) {
+        if ($record instanceof Person && ! $this->people->isAuthorized($caller, $record)) {
             return $this->refusedAt($declared, $caller, $declared->pathPersonClasses, true) ?? StandardRefusals::recordRefused($this->refusalKey($declared, $caller, $declared->pathPersonClasses, true));
         }
         if ($declared->pathPersonClasses === []) {
-            return $answer;
+            return $result;
         }
         $person = $this->persons->getPersonId($record);
         if ($person === null) {
-            return $answer;
+            return $result;
         }
         // The person a record is billed to sees it as their own, whether or not they are related to its person.
         $payer = $this->persons->getPayerId($record);
@@ -411,6 +411,6 @@ final readonly class RecordPermissions
             }
         }
 
-        return $answer;
+        return $result;
     }
 }

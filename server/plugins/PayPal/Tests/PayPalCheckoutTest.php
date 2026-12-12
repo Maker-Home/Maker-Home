@@ -346,9 +346,9 @@ final class PayPalCheckoutTest extends TestCase
             'it names none' => $plugin->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, $completion->idempotencyKey, $request->amount, false, $request->description, $completion->entry)),
         ];
 
-        foreach ($answers as $case => $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, $case);
-            $this->assertSame(RefusalCode::InvalidArgument, $answer->code, $case);
+        foreach ($answers as $case => $result) {
+            $this->assertInstanceOf(Refusal::class, $result, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $result->code, $case);
         }
         $this->assertSame([0, 0], [$this->harness->paypal->timesTaken($request->referenceId), $this->harness->paypal->timesTaken($other->referenceId)]);
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders/'.$start->providerReference.'/capture'), 'PayPal is not asked to capture.');
@@ -373,9 +373,9 @@ final class PayPalCheckoutTest extends TestCase
             'begun again otherwise' => $plugin->createCheckout(new PaymentCheckoutRequest($request->referenceId, $request->idempotencyKey, $request->amount, true, $request->description, self::RETURN, self::CANCEL, self::STATE)),
         ];
 
-        foreach ($answers as $case => $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, $case);
-            $this->assertSame(RefusalCode::InvalidArgument, $answer->code, $case);
+        foreach ($answers as $case => $result) {
+            $this->assertInstanceOf(Refusal::class, $result, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $result->code, $case);
         }
         $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
     }
@@ -524,7 +524,7 @@ final class PayPalCheckoutTest extends TestCase
         $start = $plugin->createCheckout($request);
         $this->assertInstanceOf(PaymentCheckout::class, $start);
         $this->harness->paypal->approve((string) $start->providerReference);
-        $this->harness->paypal->answerNext('POST', '#/capture$#', 409, $conflict);
+        $this->harness->paypal->respondNext('POST', '#/capture$#', 409, $conflict);
         $faults = [];
         try {
             $plugin->completeCheckout($this->completion($request, $start, []));
@@ -533,7 +533,7 @@ final class PayPalCheckoutTest extends TestCase
         }
         $paid = $plugin->completeCheckout($this->completion($request, $start, []));
         $this->assertInstanceOf(PaymentCheckoutResult::class, $paid);
-        $this->harness->paypal->answerNext('POST', '#/refund$#', 409, $conflict);
+        $this->harness->paypal->respondNext('POST', '#/refund$#', 409, $conflict);
         try {
             $plugin->refund(new PaymentRefundRequest('ref-conflict-0001', 'key-ref-conflict-0001', $request->referenceId, (string) $paid->charge?->providerReference, new Money(1000, 'USD'), new Money(2500, 'USD')));
         } catch (PluginFailure $failure) {
@@ -557,22 +557,22 @@ final class PayPalCheckoutTest extends TestCase
         $this->harness->paypal->approve((string) $start->providerReference);
         $orders = '#^/v2/checkout/orders/[A-Z0-9]+$#';
 
-        $this->harness->paypal->answerNext('GET', $orders, 404, $page, 'text/html');
+        $this->harness->paypal->respondNext('GET', $orders, 404, $page, 'text/html');
         $read = $plugin->getCharge($request->referenceId);
-        $this->harness->paypal->answerNext('GET', $orders, 404, $page, 'text/html');
+        $this->harness->paypal->respondNext('GET', $orders, 404, $page, 'text/html');
         $begunAgain = $plugin->createCheckout($request);
-        $this->harness->paypal->answerNext('GET', $orders, 404, $page, 'text/html');
+        $this->harness->paypal->respondNext('GET', $orders, 404, $page, 'text/html');
         $completed = $plugin->completeCheckout($this->completion($request, $start, []));
-        $this->harness->paypal->answerNext('DELETE', '#^/v3/vault/payment-tokens/#', 404, $page, 'text/html');
+        $this->harness->paypal->respondNext('DELETE', '#^/v3/vault/payment-tokens/#', 404, $page, 'text/html');
         $removed = null;
         try {
             $removed = $plugin->deletePaymentMethod('vanyaccount00000002');
         } catch (PluginFailure) {
         }
 
-        foreach (['a read of the charge' => $read, 'a checkout begun again' => $begunAgain, 'a completion' => $completed] as $case => $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, $case);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code, $case);
+        foreach (['a read of the charge' => $read, 'a checkout begun again' => $begunAgain, 'a completion' => $completed] as $case => $result) {
+            $this->assertInstanceOf(Refusal::class, $result, $case);
+            $this->assertSame(RefusalCode::Unavailable, $result->code, $case);
         }
         $this->assertNull($removed, 'A removal answered by a page that is not PayPal\'s is never answered as done.');
         $this->assertCount(2, $this->harness->paypal->orders(), 'No second checkout was begun under the reference.');
@@ -783,7 +783,7 @@ final class PayPalCheckoutTest extends TestCase
         $first = $plugin->refund($refund);
         $this->assertInstanceOf(PaymentRefund::class, $first);
         $limited = (string) json_encode(['name' => 'RATE_LIMIT_REACHED', 'message' => 'Too many requests. Blocked due to rate limiting.']);
-        $this->harness->paypal->answerNext('GET', '#^/v2/checkout/orders/[A-Z0-9]+$#', 429, $limited);
+        $this->harness->paypal->respondNext('GET', '#^/v2/checkout/orders/[A-Z0-9]+$#', 429, $limited);
 
         $repeat = $plugin->refund(new PaymentRefundRequest('ref-order-unread-0001', 'key-ref-order-unread-other', $request->referenceId, $capture, new Money(1000, 'USD'), new Money(2500, 'USD')));
 
@@ -856,15 +856,15 @@ final class PayPalCheckoutTest extends TestCase
         $orderId = (string) $start->providerReference;
         $this->harness->paypal->approve($orderId);
         $order = static fn (array $amount): string => (string) json_encode(['id' => $orderId, 'status' => 'COMPLETED', 'purchase_units' => [['custom_id' => 'chk-unread-amount-0001', 'payments' => ['captures' => [array_filter(['id' => 'CAPTUREUNREAD0001', 'status' => 'COMPLETED', 'amount' => $amount, 'custom_id' => 'chk-unread-amount-0001'])]]]]]);
-        $this->harness->paypal->answerNext('POST', '#/capture$#', 201, $order(['currency_code' => 'USD', 'value' => '25.0O']));
+        $this->harness->paypal->respondNext('POST', '#/capture$#', 201, $order(['currency_code' => 'USD', 'value' => '25.0O']));
         try {
             $plugin->completeCheckout($this->completion($request, $start, ['state' => self::STATE]));
             $this->fail('A capture whose amount does not read is never answered as what was asked.');
         } catch (PluginNonsense) {
         }
-        $this->harness->paypal->answerNext('POST', '#/capture$#', 201, $order([]));
+        $this->harness->paypal->respondNext('POST', '#/capture$#', 201, $order([]));
         $named = $plugin->completeCheckout($this->completion($request, $start, ['state' => self::STATE]));
-        $this->harness->paypal->answerNext('POST', '#/refund$#', 201, (string) json_encode(['id' => 'REFUNDUNREAD00001', 'status' => 'COMPLETED', 'amount' => ['currency_code' => 'USD', 'value' => 'ten']]));
+        $this->harness->paypal->respondNext('POST', '#/refund$#', 201, (string) json_encode(['id' => 'REFUNDUNREAD00001', 'status' => 'COMPLETED', 'amount' => ['currency_code' => 'USD', 'value' => 'ten']]));
 
         $this->assertInstanceOf(PaymentCheckoutResult::class, $named);
         $this->assertSame(2500, $named->charge?->amount->amount, 'Only a capture that names no amount is taken at the amount asked.');
@@ -917,11 +917,11 @@ final class PayPalCheckoutTest extends TestCase
      */
     public function test_settings_that_are_not_complete_refuse_with_the_setting_named_and_call_nobody(): void
     {
-        $answer = $this->harness->plugin(['clientSecret' => null])->createCheckout($this->checkout('chk-unset-settings-0001'));
+        $result = $this->harness->plugin(['clientSecret' => null])->createCheckout($this->checkout('chk-unset-settings-0001'));
         $test = $this->harness->plugin(['clientId' => 'short'])->selfTest();
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame([RefusalCode::Unavailable, ['clientId']], [$answer->code, array_keys($answer->fields)]);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame([RefusalCode::Unavailable, ['clientId']], [$result->code, array_keys($result->fields)]);
         $this->assertFalse($test->passed);
         $this->assertSame([], $this->harness->paypal->requests());
     }

@@ -316,14 +316,14 @@ final class CertificationRequiredTest extends WaitlistTestCase
     /**
      * A published class of a course made to require some certifications, starting ten days from now.
      *
-     * @param  CourseDetails  $facts  The course.
+     * @param  CourseDetails  $details  The course.
      * @param  list<Certification>  $required  What it requires.
      * @param  bool  $members  Whether it is for members.
      * @param  ?int  $seats  Its seats, where the course's are changed.
      */
-    private function requiring(CourseDetails $facts, array $required, bool $members = false, ?int $seats = null): Event
+    private function requiring(CourseDetails $details, array $required, bool $members = false, ?int $seats = null): Event
     {
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         if ($seats !== null) {
             DB::transaction(static function () use ($course, $seats): void {
@@ -334,8 +334,8 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->app->make(CourseCertifications::class)->setRequired($course, $required);
 
         return $members
-            ? $this->events->membersClass($this->ground->area(), $this->category, $facts, $this->at(10))
-            : $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10));
+            ? $this->events->membersClass($this->ground->area(), $this->category, $details, $this->at(10))
+            : $this->events->twoPriceClass($this->ground->area(), $this->category, $details, $this->at(10));
     }
 
     /**

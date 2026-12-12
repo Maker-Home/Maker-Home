@@ -33,7 +33,7 @@ final class NothingSecretKeptTest extends AgainTestCase
         ];
 
         $this->assertNotSame([], $this->log->entries(), 'The calls were logged, and the log is searched.');
-        $this->assertNowhere([$wrong, $right, $wrongRecovery, $browser['secret']], array_map(static fn (TestResponse $answer): string => (string) $answer->getContent(), $answers));
+        $this->assertNowhere([$wrong, $right, $wrongRecovery, $browser['secret']], array_map(static fn (TestResponse $response): string => (string) $response->getContent(), $answers));
     }
 
     public function test_a_used_recovery_code_is_kept_nowhere(): void
@@ -62,8 +62,8 @@ final class NothingSecretKeptTest extends AgainTestCase
         $failedLoudly = $this->give($browser, ['way' => 'authenticatorCode', 'answer' => $code]);
         $failedRecovery = $this->give($browser, ['way' => 'recoveryCode', 'answer' => $recovery]);
 
-        foreach ([$failed, $failedLoudly, $failedRecovery] as $answer) {
-            $answer->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
+        foreach ([$failed, $failedLoudly, $failedRecovery] as $response) {
+            $response->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
         }
         $reported = array_filter($this->log->entries(), static fn (array $entry): bool => ($entry['context']['exception'] ?? null) instanceof \RuntimeException);
         $this->assertCount(3, $reported, 'Each failure is reported with its exception, which is searched.');

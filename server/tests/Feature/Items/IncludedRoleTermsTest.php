@@ -223,7 +223,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
      */
     private function dueOn(RecurringItem $holding): string
     {
-        return (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
+        return (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->nextDueOn();
     }
 
     /**

@@ -243,7 +243,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
         $plugin = $this->fakePlugin();
         $payer = $this->people->person(name: 'Awaiting Payer');
         $method = $this->fakeMethod();
-        $this->company->methodRefundsEnd[$method->token] = 'neverWorks';
+        $this->provider->methodRefundsEnd[$method->token] = 'neverWorks';
         $this->payments->savedMethod($payer, $plugin, $method);
         $invoice = $this->ledgerRows->invoice($payer, [1800], type: InvoiceLineType::ClassSeat, forId: 'SampleSeat'.substr($this->unknownId()->value, 0, 12));
         $handler = $this->seats ??= $this->handlerOf(InvoiceLineType::ClassSeat);

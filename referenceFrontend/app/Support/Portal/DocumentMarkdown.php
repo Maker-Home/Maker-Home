@@ -162,21 +162,21 @@ final class DocumentMarkdown
      */
     private static function link(Link $link, array $fileIds): array
     {
-        $address = $link->getUrl();
+        $url = $link->getUrl();
         $children = self::children($link, $fileIds);
-        $fileId = self::fileId($address, $fileIds);
+        $fileId = self::fileId($url, $fileIds);
         if ($fileId !== null) {
             return [new DocumentNode(DocumentNodeType::File, $children, title: $link->getTitle(), fileId: $fileId)];
         }
-        if (preg_match(self::LINKABLE, $address) === 1) {
-            return [new DocumentNode(DocumentNodeType::Link, $children, address: $address, title: $link->getTitle())];
+        if (preg_match(self::LINKABLE, $url) === 1) {
+            return [new DocumentNode(DocumentNodeType::Link, $children, url: $url, title: $link->getTitle())];
         }
         $shown = self::plain($link);
-        if ($shown === $address || 'mailto:'.$shown === $address) {
+        if ($shown === $url || 'mailto:'.$shown === $url) {
             return [self::text('<'.$shown.'>')];
         }
 
-        return self::joined([self::text('['), ...$children, self::text(']('.self::destination($address, $link->getTitle()).')')]);
+        return self::joined([self::text('['), ...$children, self::text(']('.self::destination($url, $link->getTitle()).')')]);
     }
 
     /**
@@ -220,12 +220,12 @@ final class DocumentMarkdown
      * The id of a file of the document an address names, `file:<id>`, its scheme in any case; null where
      * it names none of the document's own.
      *
-     * @param  string  $address  The address, as the parser gives it back.
+     * @param  string  $url  The address, as the parser gives it back.
      * @param  list<string>  $fileIds  The ids of the document's own files.
      */
-    private static function fileId(string $address, array $fileIds): ?string
+    private static function fileId(string $url, array $fileIds): ?string
     {
-        if (preg_match(self::FILE, $address, $match) !== 1) {
+        if (preg_match(self::FILE, $url, $match) !== 1) {
             return null;
         }
 
@@ -257,12 +257,12 @@ final class DocumentMarkdown
     /**
      * The address and title of a link or a picture drawn as text, as they are written between the brackets.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  ?string  $title  The title, where one was given.
      */
-    private static function destination(string $address, ?string $title): string
+    private static function destination(string $url, ?string $title): string
     {
-        return $title === null || $title === '' ? $address : $address.' "'.$title.'"';
+        return $title === null || $title === '' ? $url : $url.' "'.$title.'"';
     }
 
     /**

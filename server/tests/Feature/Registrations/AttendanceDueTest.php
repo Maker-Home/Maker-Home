@@ -89,7 +89,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->assertSame('https://members.example.org/portal/teaching/'.$class->public_id, $targets[0]->parameters['link']);
         $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($late)), 'An event nobody teaches tells nobody.');
         $meetings = $this->meetings($class);
-        $this->travelTo(CarbonImmutable::instance($this->app->make(EventInstructors::class)->reachEndsAt($meetings[count($meetings) - 1]->ends_at)));
+        $this->travelTo(CarbonImmutable::instance($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($meetings[count($meetings) - 1]->ends_at)));
         $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($class)), 'Its instructors, who reach the class no more, are told no more.');
     }
 

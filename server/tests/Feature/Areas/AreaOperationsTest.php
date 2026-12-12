@@ -25,14 +25,14 @@ final class AreaOperationsTest extends AreasTestCase
         $admin = $this->manager();
         $building = $this->area($admin['headers']);
         $made = $this->callOperation('POST', '/api/v1/areas', ['name' => 'Wood shop', 'parentId' => $building], $admin['headers'])->assertStatus(201);
-        $this->assertAnswersAsDeclared($made);
+        $this->assertRespondsAsDeclared($made);
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $shopId = (string) $made->json('id');
         $this->assertSame([$building, null, null, true], [$made->json('parent.id'), $made->json('address'), $made->json('addressInheritedFrom'), $made->json('inService')]);
         $other = $this->area($admin['headers']);
 
         $read = $this->callOperation('GET', '/api/v1/areas/'.$shopId, headers: $admin['headers'])->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->assertSame([], $read->json('hardware'), 'An area\'s read carries the hardware located there, none yet.');
         $this->assertSame([$shopId], $this->ids($this->callOperation('GET', '/api/v1/areas?parentId='.$building, headers: $admin['headers'])), 'The areas directly inside one.');
         $this->assertSame([], $this->ids($this->callOperation('GET', '/api/v1/areas?parentId='.$this->ids->next()->value, headers: $admin['headers'])));
@@ -87,7 +87,7 @@ final class AreaOperationsTest extends AreasTestCase
             $in = $make($areaId);
 
             $refused = $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId, headers: $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'stillInUse');
-            $this->assertAnswersAsDeclared($refused);
+            $this->assertRespondsAsDeclared($refused);
             $this->callOperationFromRead('DELETE', $in, headers: $admin['headers'])->assertStatus(200);
             $this->assertNotNull($this->callOperationFromRead('DELETE', '/api/v1/areas/'.$areaId, headers: $admin['headers'])->assertStatus(200)->json('retiredAt'), $case);
         }
@@ -98,7 +98,7 @@ final class AreaOperationsTest extends AreasTestCase
         $admin = $this->manager();
         [$building, $shop, $room] = $this->chain($admin['headers'], 3);
         $made = $this->callOperation('POST', '/api/v1/tools', ['name' => AccessBenchFixture::LASER, 'areaId' => $room], $admin['headers'])->assertStatus(201);
-        $this->assertAnswersAsDeclared($made);
+        $this->assertRespondsAsDeclared($made);
         $toolId = (string) $made->json('id');
         $this->assertSame([$room, true, null, null], [$made->json('area.id'), $made->json('inService'), $made->json('outOfServiceReason'), $made->json('outOfServiceInheritedFrom')]);
         $this->assertArrayNotHasKey('shop', (array) $made->json());
@@ -106,7 +106,7 @@ final class AreaOperationsTest extends AreasTestCase
         $elsewhere = $this->tool($admin['headers'], $this->area($admin['headers']));
 
         $read = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers'])->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->assertSame([], $read->json('hardware'));
         $this->assertSame([$toolId], $this->ids($this->callOperation('GET', '/api/v1/tools?areaId='.$room, headers: $admin['headers'])));
         $inBuilding = $this->ids($this->callOperation('GET', '/api/v1/tools?areaId='.$building, headers: $admin['headers']));

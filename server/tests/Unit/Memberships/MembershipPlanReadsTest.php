@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
  * on, read from `memberships.plan_id`, is read by `MembershipPlans` alone, which adds the changes of plan in
  * effect. Any other read of that column under the server's code would answer a membership's first plan as
  * its plan now. The memberships part's writer still writes the column when it opens a membership, and the
- * billing seam's default, which answers only while nothing binds the seam, reads it as it was written.
+ * billing contract's stub, which answers only while nothing binds the contract, reads it as it was written.
  */
 final class MembershipPlanReadsTest extends TestCase
 {

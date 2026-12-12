@@ -33,7 +33,7 @@ final class TabletCallsTest extends TestCase
     private const string CLASS_WORD = 'woodClass';
 
     /** @var array<string, array{int, mixed}> The answer of each call, by its method and the end of its path. */
-    private array $answers = [];
+    private array $responses = [];
 
     #[\Override]
     protected function setUp(): void
@@ -42,17 +42,17 @@ final class TabletCallsTest extends TestCase
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(17, 50));
         $class = '/events/'.A::id(self::CLASS_WORD);
         $request = A::id('request');
-        $this->answers = [
+        $this->responses = [
             'GET /integrationKeys/current' => [200, CheckInTabletTest::current(CheckInTabletTest::pointedAt())],
             'GET /organization' => [200, A::organization('UTC')],
             'GET /tokens/current' => [200, A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Admin')],
             'GET '.$class.'/registrationSearch' => [200, ['items' => [['etag' => '"rc18580bf79d31f874a7d7f00464a3b3d"', 'registrationId' => A::id('amy'), 'name' => 'Amy Arrived']]]],
-            'POST '.$class.'/checkIns' => [201, CheckInTabletTest::checkInAnswer(['etag' => '"r5c34b41316db831d1e7c7a235f2b1219"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])],
+            'POST '.$class.'/checkIns' => [201, CheckInTabletTest::checkInResponse(['etag' => '"r5c34b41316db831d1e7c7a235f2b1219"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])],
             'POST /eventCheckIns/'.A::id('amyC').'/signatureRequests' => [201, CheckInTabletTest::madeRequest()],
             'GET /signatureRequests/'.$request => [200, self::signatureRequest('open')],
             'POST /signatureRequests/'.$request.'/agreementSignatures' => [200, self::signatureRequest('signed')],
         ];
-        Http::fake(fn (SentRequest $sent): PromiseInterface => $this->answered($sent));
+        Http::fake(fn (SentRequest $sent): PromiseInterface => $this->respond($sent));
         $this->withSession([
             HardwareKeys::SESSION => CheckInTabletTest::kept(),
             SessionSignInStore::GRANT => (new TokenGrant(self::ADMIN_TOKEN, 'renewalValue', time() + 600))->toArray(),
@@ -72,18 +72,18 @@ final class TabletCallsTest extends TestCase
         $this->post('/hardware/sign/'.A::id('request').'/signature', self::press())->assertRedirect($screen);
 
         $this->assertNull(session(TabletSigning::SESSION), 'The document was signed through.');
-        $this->assertEveryCallIsTheTablets(array_keys($this->answers), ['GET /tokens/current']);
+        $this->assertEveryCallIsTheTablets(array_keys($this->responses), ['GET /tokens/current']);
     }
 
     public function test_every_call_of_sign_an_agreement_carries_the_hardwares_key_and_the_frontends_key_and_no_persons_token(): void
     {
-        $this->answers['POST /hardware/current/signatureRequests'] = [201, TabletSignScreenTest::made()];
-        $this->answers['GET /integrationKeys/current'] = [200, TabletSignScreenTest::current(null)];
+        $this->responses['POST /hardware/current/signatureRequests'] = [201, TabletSignScreenTest::made()];
+        $this->responses['GET /integrationKeys/current'] = [200, TabletSignScreenTest::current(null)];
         $agreements = '/hardware/tablet/'.A::id(self::CLASS_WORD).'/agreements';
 
         $this->get('/hardware/tablet')->assertOk();
         $this->post('/hardware/tablet/scan', ['credential' => 'MHB1.aBadgesCodeAsScanned'])->assertRedirect('/hardware/sign/'.A::id('request'));
-        $this->answers['GET /integrationKeys/current'] = [200, TabletSignScreenTest::current(CheckInTabletTest::pointedAt())];
+        $this->responses['GET /integrationKeys/current'] = [200, TabletSignScreenTest::current(CheckInTabletTest::pointedAt())];
         $this->get($agreements)->assertOk();
         $this->post($agreements.'/scan', ['credential' => 'MHB1.aBadgesCodeAsScanned'])->assertRedirect('/hardware/sign/'.A::id('request'));
 
@@ -156,10 +156,10 @@ final class TabletCallsTest extends TestCase
      *
      * @param  SentRequest  $sent  The call.
      */
-    private function answered(SentRequest $sent): PromiseInterface
+    private function respond(SentRequest $sent): PromiseInterface
     {
         $path = (string) parse_url($sent->url(), PHP_URL_PATH);
-        foreach ($this->answers as $call => [$status, $body]) {
+        foreach ($this->responses as $call => [$status, $body]) {
             [$method, $end] = explode(' ', $call, 2);
             if ($sent->method() === $method && str_ends_with($path, $end)) {
                 return Http::response($body, $status);

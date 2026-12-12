@@ -31,9 +31,9 @@ final readonly class RegistrationSearch
     private const string FOLDED = "regexp_replace(regexp_replace(normalize(lower(%s), NFD), '[\\u0300-\\u036f]', '', 'g'), '[\\s\\-]+', ' ', 'g')";
 
     /**
-     * @param  RosterAuthorization  $reach  Whose people the caller is given.
+     * @param  RosterAuthorization  $authorization  Whose people the caller is given.
      */
-    public function __construct(private RosterAuthorization $reach) {}
+    public function __construct(private RosterAuthorization $authorization) {}
 
     /**
      * What was typed as it is matched: each run of spaces and hyphens one space, and none at either end.
@@ -67,7 +67,7 @@ final readonly class RegistrationSearch
             ->orderBy('people.display_name')
             ->orderBy('event_registrations.id')
             ->get(['event_registrations.*', 'people.display_name as person_display_name']);
-        $given = array_slice($this->reach->shown($caller, $event, array_values($found->all())), 0, self::MOST);
+        $given = array_slice($this->authorization->shown($caller, $event, array_values($found->all())), 0, self::MOST);
 
         return array_map(static fn (Registration $registration): RegistrationMatch => new RegistrationMatch(
             $registration->publicId(),

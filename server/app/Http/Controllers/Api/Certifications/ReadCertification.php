@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
 final readonly class ReadCertification
 {
     /**
-     * @param  CertificationResources  $answers  The answer.
+     * @param  CertificationResources  $resources  The answer.
      */
-    public function __construct(private CertificationResources $answers) {}
+    public function __construct(private CertificationResources $resources) {}
 
     /**
      * The certification.
@@ -31,6 +31,6 @@ final readonly class ReadCertification
      */
     public function __invoke(Request $request, CertificationRecord $certificationId): Certification
     {
-        return $this->answers->certification($certificationId, Caller::of($request), true);
+        return $this->resources->certification($certificationId, Caller::of($request), true);
     }
 }

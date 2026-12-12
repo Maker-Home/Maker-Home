@@ -62,8 +62,8 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
             $this->plugin,
             'webhookReceiver.verify',
             $this->held('webhookReceiver.verify', fn (): WebhookVerification|Refusal => $this->inner->verify($call)),
-            static fn (mixed $answer): bool => $answer instanceof WebhookVerification && ($verifiesWithSender || $answer->status !== WebhookVerificationStatus::VerifyWithSender) && ($respondsWithBody || $answer->response === null)
-                && (! $payments || self::holdsNoCard($answer)),
+            static fn (mixed $response): bool => $response instanceof WebhookVerification && ($verifiesWithSender || $response->status !== WebhookVerificationStatus::VerifyWithSender) && ($respondsWithBody || $response->response === null)
+                && (! $payments || self::holdsNoCard($response)),
         );
     }
 
@@ -86,7 +86,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
     public function redact(IncomingWebhook $call, bool $verified = true): string|Refusal
     {
         $payments = $this->words !== null;
-        $keeps = fn (mixed $answer): bool => is_string($answer) && (! $payments || ! KeptCallCardCheck::holds($answer, $call, $this->inner));
+        $keeps = fn (mixed $response): bool => is_string($response) && (! $payments || ! KeptCallCardCheck::holds($response, $call, $this->inner));
         $kept = $this->held('webhookReceiver.redact', fn (): string|Refusal => $this->inner->redact($call));
 
         return $this->guard->call(
@@ -116,9 +116,9 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
             $this->plugin,
             'webhookReceiver.verifyWithSender',
             $this->held('webhookReceiver.verifyWithSender', fn (): WebhookVerification|Refusal => $this->inner->verifyWithSender($call)),
-            static fn (mixed $answer): bool => $answer instanceof WebhookVerification && $answer->status !== WebhookVerificationStatus::VerifyWithSender && $answer->response === null
-                && ($answer->status !== WebhookVerificationStatus::Verified || $answer->eventId !== null)
-                && (! $payments || self::holdsNoCard($answer)),
+            static fn (mixed $response): bool => $response instanceof WebhookVerification && $response->status !== WebhookVerificationStatus::VerifyWithSender && $response->response === null
+                && ($response->status !== WebhookVerificationStatus::Verified || $response->eventId !== null)
+                && (! $payments || self::holdsNoCard($response)),
         );
     }
 
@@ -130,7 +130,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
     #[\Override]
     public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
-        return $this->guard->call($this->plugin, 'webhookReceiver.handle', $this->held('webhookReceiver.handle', fn (): WebhookResult|Refusal => $this->inner->handle($call)), fn (mixed $answer): bool => $answer instanceof WebhookResult && PaymentReportHandOver::fits($this->plugin, $answer));
+        return $this->guard->call($this->plugin, 'webhookReceiver.handle', $this->held('webhookReceiver.handle', fn (): WebhookResult|Refusal => $this->inner->handle($call)), fn (mixed $response): bool => $response instanceof WebhookResult && PaymentReportHandOver::fits($this->plugin, $response));
     }
 
     /**
@@ -159,14 +159,14 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
     {
         return static function () use ($kept, $keeps): mixed {
             try {
-                $answer = $kept();
+                $response = $kept();
             } catch (QueryException|\PDOException $thrown) {
                 throw $thrown;
             } catch (\Throwable) {
                 return self::notKept();
             }
 
-            return is_string($answer) && ! $keeps($answer) ? self::notKept() : $answer;
+            return is_string($response) && ! $keeps($response) ? self::notKept() : $response;
         };
     }
 

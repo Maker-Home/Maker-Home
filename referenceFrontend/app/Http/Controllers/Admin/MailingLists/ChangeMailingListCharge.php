@@ -28,12 +28,12 @@ final readonly class ChangeMailingListCharge
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  Back to the list's page.
+     * @param  AdminResponses  $responses  Back to the list's page.
      * @param  UrlGenerator  $urls  The list's page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -71,13 +71,13 @@ final readonly class ChangeMailingListCharge
         $backTo = $this->urls->route('admin.mailingLists.show', ['mailingListId' => $mailingListId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('changeMailingList', $request, $backTo);
+            return $this->responses->untagged('changeMailingList', $request, $backTo);
         }
         $changed = $this->api->changeMailingList($mailingListId, $change, $etag);
         if ($changed instanceof Refusal) {
-            return $this->answers->actionRefused($changed, 'changeMailingList', ['mailingListId' => $mailingListId], $request, $backTo);
+            return $this->responses->actionRefused($changed, 'changeMailingList', ['mailingListId' => $mailingListId], $request, $backTo);
         }
 
-        return $this->answers->shown($backTo, ShowMailingList::PARTS);
+        return $this->responses->shown($backTo, ShowMailingList::PARTS);
     }
 }

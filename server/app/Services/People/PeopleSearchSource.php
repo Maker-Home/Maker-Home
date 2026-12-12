@@ -55,8 +55,8 @@ final readonly class PeopleSearchSource implements SearchSource
 
     /**
      * @param  Authorizer  $permissions  Who may list people and see what of them.
-     * @param  PersonListVisibility  $sight  Whether a caller searches contact details.
-     * @param  MembershipStatuses  $standings  Where each person stands now.
+     * @param  PersonListVisibility  $visibility  Whether a caller searches contact details.
+     * @param  MembershipStatuses  $statuses  Where each person stands now.
      * @param  SuspensionRepository  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
@@ -64,8 +64,8 @@ final readonly class PeopleSearchSource implements SearchSource
      */
     public function __construct(
         private Authorizer $permissions,
-        private PersonListVisibility $sight,
-        private MembershipStatuses $standings,
+        private PersonListVisibility $visibility,
+        private MembershipStatuses $statuses,
         private SuspensionRepository $suspensions,
         private ClockInterface $clock,
         private MembershipPlans $plans,
@@ -210,7 +210,7 @@ final readonly class PeopleSearchSource implements SearchSource
             return null;
         }
         $weights = [new SearchWeight('displayName', 2)];
-        if ($this->sight->searchesProfile($caller)) {
+        if ($this->visibility->searchesProfile($caller)) {
             $weights[] = new SearchWeight('legalName', 2);
             $weights[] = new SearchWeight('email');
             $weights[] = new SearchWeight('phone');
@@ -239,8 +239,8 @@ final readonly class PeopleSearchSource implements SearchSource
         foreach ($this->standingPeople(array_map(static fn (SearchHit $hit): string => $hit->id, $hits)) as $person) {
             $people[$person->public_id] = $person;
         }
-        $legal = $this->sight->searchesProfile($caller);
-        $details = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->seenWith()) === true ? $this->details(array_values($people)) : [];
+        $legal = $this->visibility->searchesProfile($caller);
+        $details = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->getVisibilityPermission()) === true ? $this->details(array_values($people)) : [];
         $lines = [];
         foreach ($hits as $hit) {
             $person = $people[$hit->id] ?? null;
@@ -294,27 +294,27 @@ final readonly class PeopleSearchSource implements SearchSource
         if ($people === []) {
             return [];
         }
-        $standings = $this->standings->getPersonStatusesNow($people);
+        $statuses = $this->statuses->getPersonStatusesNow($people);
         $memberships = [];
-        foreach ($standings as $standing) {
-            if ($standing->membership !== null) {
-                $memberships[$standing->membership->id] = $standing->membership;
+        foreach ($statuses as $status) {
+            if ($status->membership !== null) {
+                $memberships[$status->membership->id] = $status->membership;
             }
         }
         $plans = array_map(static fn (Plan $plan): string => $plan->name, $this->plans->plansNow(array_values($memberships)));
         $suspended = array_flip($this->suspensions->listSuspendedAt(array_map(static fn (Person $person): int => $person->id, $people), $this->clock->now()));
         $details = [];
         foreach ($people as $person) {
-            $standing = $standings[$person->id] ?? null;
-            $membershipKey = $standing?->membership?->id;
+            $status = $statuses[$person->id] ?? null;
+            $membershipKey = $status?->membership?->id;
             $parts = [];
             if ($membershipKey !== null && is_string($plans[$membershipKey] ?? null)) {
                 $parts[] = $plans[$membershipKey];
             }
-            if ($standing?->standing !== null && $standing->standing !== Standing::Suspended) {
-                $parts[] = self::standingWords($standing->standing);
+            if ($status?->standing !== null && $status->standing !== Standing::Suspended) {
+                $parts[] = self::statusWords($status->standing);
             }
-            if (isset($suspended[$person->id]) || $standing?->standing === Standing::Suspended) {
+            if (isset($suspended[$person->id]) || $status?->standing === Standing::Suspended) {
                 $parts[] = 'Suspended';
             }
             $details[$person->id] = $parts === [] ? 'No membership' : implode(' · ', $parts);
@@ -326,11 +326,11 @@ final readonly class PeopleSearchSource implements SearchSource
     /**
      * A standing in a person's words.
      *
-     * @param  Standing  $standing  The standing, other than suspended.
+     * @param  Standing  $status  The standing, other than suspended.
      */
-    private static function standingWords(Standing $standing): string
+    private static function statusWords(Standing $status): string
     {
-        return match ($standing) {
+        return match ($status) {
             Standing::Pending => 'Not started yet',
             Standing::Good => 'In good standing',
             Standing::Grace => 'Payment overdue',

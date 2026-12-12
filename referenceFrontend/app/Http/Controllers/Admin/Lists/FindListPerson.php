@@ -103,7 +103,7 @@ final readonly class FindListPerson
         }
 
         return new Response($this->views->make('admin.lists.findPerson', [
-            'from' => $list->address,
+            'from' => $list->url,
             'field' => $field,
             'back' => $this->forms->back($list),
             'words' => $words->text,

@@ -42,14 +42,14 @@ final class PayoutReadingTest extends IntegrationsTestCase
     /** The secret the fake's calls are signed with. */
     private const string SECRET = 'payout-call-secret';
 
-    private FakePaymentGateway $company;
+    private FakePaymentGateway $provider;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentGateway;
-        $this->swap(FakePaymentGateway::class, $this->company);
+        $this->provider = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->provider);
     }
 
     public function test_the_job_is_schedulable_and_scheduled_daily(): void
@@ -66,7 +66,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->settlements = [
+        $this->provider->settlements = [
             $this->settlement('po-first', $installed->modify('+1 day'), 10_000, 320, ['ch-a', 'ch-b', 'ch-a'], returned: 1_000, adjustments: -50),
             $this->settlement('po-second', $installed->modify('+9 days'), 2_500, 103, ['ch-c']),
             $this->settlement('po-third', $installed->modify('+16 days'), 4_000, 146, ['ch-d']),
@@ -96,7 +96,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->settlements = [new PaymentSettlement('po-items', $installed->modify('+1 day'), new Money(3_000, 'USD'), new Money(90, 'USD'), new Money(2_410, 'USD'), [], new Money(500, 'USD'), null, [
+        $this->provider->settlements = [new PaymentSettlement('po-items', $installed->modify('+1 day'), new Money(3_000, 'USD'), new Money(90, 'USD'), new Money(2_410, 'USD'), [], new Money(500, 'USD'), null, [
             new PaymentSettlementItem(PaymentSettlementItemType::Payment, 'ch-items', new Money(3_000, 'USD'), new Money(90, 'USD')),
             new PaymentSettlementItem(PaymentSettlementItemType::Refund, 're-items', new Money(-500, 'USD'), new Money(0, 'USD')),
         ])];
@@ -119,14 +119,14 @@ final class PayoutReadingTest extends IntegrationsTestCase
         for ($index = 0; $index < PayoutReading::PAGE_LIMIT + 3; $index++) {
             $settlements[] = $this->settlement('po-paged-'.$index, $installed->modify('+1 day +'.$index.' seconds'), 1_000, 59, []);
         }
-        $this->company->settlements = $settlements;
+        $this->provider->settlements = $settlements;
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
-        $this->company->answersWrong['listSettlements'] = 'unavailableAfterFirstPage';
+        $this->provider->answersWrong['listSettlements'] = 'unavailableAfterFirstPage';
         $this->runJob();
         $payouts = $this->app->make(Payouts::class);
         $this->assertSame(PayoutReading::PAGE_LIMIT, $payouts->countOf($this->key($plugin)), 'The first page is written.');
         $this->assertNull($this->app->make(ReadInMarks::class)->readUntil($this->key($plugin), ReadInType::Payouts), 'A period not read whole moves no mark.');
-        unset($this->company->answersWrong['listSettlements']);
+        unset($this->provider->answersWrong['listSettlements']);
 
         $this->runJob();
 
@@ -138,15 +138,15 @@ final class PayoutReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->settlements = [$this->settlement('po-before', $installed->modify('+1 day'), 1_000, 59, ['ch-before'])];
+        $this->provider->settlements = [$this->settlement('po-before', $installed->modify('+1 day'), 1_000, 59, ['ch-before'])];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         $this->runJob();
         $marks = $this->app->make(ReadInMarks::class);
         $markedAt = $marks->readUntil($this->key($plugin), ReadInType::Payouts);
         $this->assertSame($this->now()->getTimestamp(), $markedAt?->getTimestamp());
 
-        $this->company->settlements[] = $this->settlement('po-on-its-way', $installed->modify('+3 days'), 2_000, 88, ['ch-later']);
-        $this->company->answersWrong['listSettlements'] = 'unavailable';
+        $this->provider->settlements[] = $this->settlement('po-on-its-way', $installed->modify('+3 days'), 2_000, 88, ['ch-later']);
+        $this->provider->answersWrong['listSettlements'] = 'unavailable';
         Carbon::setTestNow(Carbon::instance($installed->modify('+5 days')));
         $this->runJob();
 
@@ -154,7 +154,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $this->assertSame(1, $payouts->countOf($this->key($plugin)));
         $this->assertSame($markedAt->getTimestamp(), $marks->readUntil($this->key($plugin), ReadInType::Payouts)?->getTimestamp(), 'A refused page leaves the mark.');
 
-        unset($this->company->answersWrong['listSettlements']);
+        unset($this->provider->answersWrong['listSettlements']);
         $this->runJob();
 
         $this->assertSame(2, $payouts->countOf($this->key($plugin)), 'The next run reads the period again.');
@@ -166,7 +166,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $failing = $this->payments();
         $working = $this->payments();
         $installed = $this->now();
-        $this->company->settlements = [$this->settlement('po-shared', $installed->modify('+1 day'), 1_000, 59, ['ch-shared'])];
+        $this->provider->settlements = [$this->settlement('po-shared', $installed->modify('+1 day'), 1_000, 59, ['ch-shared'])];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         $payouts = $this->app->make(Payouts::class);
         $marks = $this->app->make(ReadInMarks::class);
@@ -186,7 +186,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->settlements = [$this->settlement('po-claimed', $installed->modify('+1 day'), 1_000, 59, [])];
+        $this->provider->settlements = [$this->settlement('po-claimed', $installed->modify('+1 day'), 1_000, 59, [])];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         config(['database.connections.anotherRun' => config('database.connections.'.config('database.default'))]);
         $another = DB::connection('anotherRun');
@@ -209,7 +209,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $silent = $this->payments(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $off = $this->payments(state: PluginState::Off);
         $installed = $this->now();
-        $this->company->settlements = [$this->settlement('po-unasked', $installed->modify('+1 day'), 1_000, 59, [])];
+        $this->provider->settlements = [$this->settlement('po-unasked', $installed->modify('+1 day'), 1_000, 59, [])];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
 
         $this->runJob();

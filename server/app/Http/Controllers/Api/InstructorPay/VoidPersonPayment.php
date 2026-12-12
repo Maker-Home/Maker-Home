@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\InstructorPay;
 
 use App\Http\Requests\InstructorPay\VoidPersonPaymentRequest;
-use App\Http\Resources\InstructorPay\PersonPayment as Answer;
+use App\Http\Resources\InstructorPay\PersonPayment as PersonPaymentResource;
 use App\Models\InstructorPay\PersonPayment;
 use App\Services\InstructorPay\PersonPaymentResources;
 use App\Services\InstructorPay\PersonPayments;
@@ -25,12 +25,12 @@ final readonly class VoidPersonPayment
 {
     /**
      * @param  PersonPayments  $payments  Voids it.
-     * @param  PersonPaymentResources  $answers  The answer.
+     * @param  PersonPaymentResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who voids it: the caller's person, or an integration key.
      */
     public function __construct(
         private PersonPayments $payments,
-        private PersonPaymentResources $answers,
+        private PersonPaymentResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -39,9 +39,9 @@ final readonly class VoidPersonPayment
      *
      * @param  VoidPersonPaymentRequest  $request  Why.
      * @param  PersonPayment  $personPaymentId  The payment the path names.
-     * @return Answer|Refusal The payment with its void, or a refusal: `paymentVoided` for one voided already.
+     * @return PersonPaymentResource|Refusal The payment with its void, or a refusal: `paymentVoided` for one voided already.
      */
-    public function __invoke(VoidPersonPaymentRequest $request, PersonPayment $personPaymentId): Answer|Refusal
+    public function __invoke(VoidPersonPaymentRequest $request, PersonPayment $personPaymentId): PersonPaymentResource|Refusal
     {
         $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
@@ -49,6 +49,6 @@ final readonly class VoidPersonPayment
         }
         $void = $this->payments->void($personPaymentId, $request->reason(), $by);
 
-        return $void instanceof Refusal ? $void : $this->answers->one($personPaymentId);
+        return $void instanceof Refusal ? $void : $this->resources->one($personPaymentId);
     }
 }

@@ -71,7 +71,7 @@ final readonly class ShowChildRegistrations
     /**
      * @param  RegistrationsReader  $reader  The child's registrations.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalResponses  $answers  The page when the child is not theirs.
+     * @param  PortalResponses  $responses  The page when the child is not theirs.
      * @param  RefusalsForPeople  $refusals  A refusal of the list, as the page shows it.
      * @param  Session  $session  What the last press left.
      * @param  ClockInterface  $clock  Now, against each start and each last day to appeal.
@@ -85,7 +85,7 @@ final readonly class ShowChildRegistrations
     public function __construct(
         private RegistrationsReader $reader,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private Session $session,
         private ClockInterface $clock,
@@ -107,7 +107,7 @@ final readonly class ShowChildRegistrations
     {
         $child = $this->child($personId);
         if ($child === null) {
-            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
+            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
         }
         $registrations = $this->lists->named(RegistrationsList::CHILD, RegistrationsList::OPERATION);
         $query = $this->bars->shownOnly($registrations, ListReader::read($registrations, $request->query->all(), [RegistrationsList::CHILD_FIELD => $personId]));
@@ -117,7 +117,7 @@ final readonly class ShowChildRegistrations
         }
         $list = $this->reader->of($personId, $query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query));
         if ($list instanceof Refusal && in_array($list->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true)) {
-            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
+            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
         }
 
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());

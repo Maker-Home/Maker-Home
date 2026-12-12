@@ -30,23 +30,23 @@ final class RecurringItemDetailsTest extends TestCase
 
     public function test_a_holding_is_active_while_paid_then_in_grace_then_expired(): void
     {
-        $facts = new RecurringItemDetails(false, false, false, $this->day(0), 14);
+        $details = new RecurringItemDetails(false, false, false, $this->day(0), 14);
 
-        $this->assertSame(RecurringItemState::Active, $facts->stateOn($this->day(0)));
-        $this->assertSame(RecurringItemState::Grace, $facts->stateOn($this->day(1)));
-        $this->assertSame(RecurringItemState::Grace, $facts->stateOn($this->day(14)));
-        $this->assertSame(RecurringItemState::Expired, $facts->stateOn($this->day(15)));
-        $this->assertSame($this->day(1), $facts->nextDueOn());
+        $this->assertSame(RecurringItemState::Active, $details->stateOn($this->day(0)));
+        $this->assertSame(RecurringItemState::Grace, $details->stateOn($this->day(1)));
+        $this->assertSame(RecurringItemState::Grace, $details->stateOn($this->day(14)));
+        $this->assertSame(RecurringItemState::Expired, $details->stateOn($this->day(15)));
+        $this->assertSame($this->day(1), $details->nextDueOn());
     }
 
     public function test_a_holding_is_renewable_in_grace_or_expired_with_no_line_open_and_never_once_ended(): void
     {
-        $facts = new RecurringItemDetails(false, false, false, $this->day(0), 14);
+        $details = new RecurringItemDetails(false, false, false, $this->day(0), 14);
 
-        $this->assertFalse($facts->renewableOn($this->day(0), false), 'Not while it is active.');
-        $this->assertTrue($facts->renewableOn($this->day(1), false));
-        $this->assertTrue($facts->renewableOn($this->day(15), false));
-        $this->assertFalse($facts->renewableOn($this->day(1), true), 'Not while a line is open.');
+        $this->assertFalse($details->renewableOn($this->day(0), false), 'Not while it is active.');
+        $this->assertTrue($details->renewableOn($this->day(1), false));
+        $this->assertTrue($details->renewableOn($this->day(15), false));
+        $this->assertFalse($details->renewableOn($this->day(1), true), 'Not while a line is open.');
         foreach ([new RecurringItemDetails(true, false, false, $this->day(0), 14), new RecurringItemDetails(false, true, false, $this->day(0), 14), new RecurringItemDetails(false, false, true, $this->day(0), 14)] as $ended) {
             $this->assertFalse($ended->renewableOn($this->day(15), false), 'Not once undone, asked to end or its unit found empty.');
         }
@@ -55,9 +55,9 @@ final class RecurringItemDetailsTest extends TestCase
 
     public function test_a_holding_with_no_grace_expires_the_day_after_its_last_paid_day(): void
     {
-        $facts = new RecurringItemDetails(false, false, false, $this->day(0), 0);
+        $details = new RecurringItemDetails(false, false, false, $this->day(0), 0);
 
-        $this->assertSame(RecurringItemState::Expired, $facts->stateOn($this->day(1)));
+        $this->assertSame(RecurringItemState::Expired, $details->stateOn($this->day(1)));
     }
 
     public function test_a_holding_not_yet_paid_is_active_unless_asked_to_end(): void
@@ -69,18 +69,18 @@ final class RecurringItemDetailsTest extends TestCase
 
     public function test_a_holding_asked_to_end_runs_to_the_end_of_what_is_paid_and_renews_no_more(): void
     {
-        $facts = new RecurringItemDetails(false, true, false, $this->day(0), 14);
+        $details = new RecurringItemDetails(false, true, false, $this->day(0), 14);
 
-        $this->assertSame(RecurringItemState::Active, $facts->stateOn($this->day(0)));
-        $this->assertSame(RecurringItemState::Ended, $facts->stateOn($this->day(1)));
-        $this->assertNull($facts->nextDueOn());
+        $this->assertSame(RecurringItemState::Active, $details->stateOn($this->day(0)));
+        $this->assertSame(RecurringItemState::Ended, $details->stateOn($this->day(1)));
+        $this->assertNull($details->nextDueOn());
     }
 
     public function test_a_take_undone_or_a_unit_found_empty_has_ended_whatever_was_paid(): void
     {
-        foreach ([new RecurringItemDetails(true, false, false, $this->day(0), 14), new RecurringItemDetails(false, false, true, $this->day(0), 14)] as $facts) {
-            $this->assertSame(RecurringItemState::Ended, $facts->stateOn($this->day(-29)));
-            $this->assertNull($facts->nextDueOn());
+        foreach ([new RecurringItemDetails(true, false, false, $this->day(0), 14), new RecurringItemDetails(false, false, true, $this->day(0), 14)] as $details) {
+            $this->assertSame(RecurringItemState::Ended, $details->stateOn($this->day(-29)));
+            $this->assertNull($details->nextDueOn());
         }
     }
 

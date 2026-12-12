@@ -316,7 +316,7 @@ final class SquareSandboxTest extends TestCase
         $this->assertNotSame(['', '', ''], [$order, $customer, $payment]);
         $this->assertNotNull($refund);
 
-        $read = $this->waitFor(fn (): ?ExternalPayment => $this->outsidePayment($payment, $from));
+        $read = $this->waitFor(fn (): ?ExternalPayment => $this->findExternalPayment($payment, $from));
         $orders = $square->orders->batchGet(new BatchGetOrdersRequest(['locationId' => $location, 'orderIds' => [$order]]))->getOrders() ?? [];
         $square->customers->delete(new DeleteCustomersRequest(['customerId' => $customer]));
 
@@ -393,7 +393,7 @@ final class SquareSandboxTest extends TestCase
         $recorded = [(string) $sale->charge->providerReference => $sale->charge, (string) $renewal->providerReference => $renewal];
 
         $listed = $this->waitFor(function () use ($recorded, $from): ?array {
-            $own = array_filter($this->outsidePayments($from), static fn (ExternalPayment $payment): bool => isset($recorded[$payment->providerReference]));
+            $own = array_filter($this->listExternalPayments($from), static fn (ExternalPayment $payment): bool => isset($recorded[$payment->providerReference]));
 
             return count($own) === count($recorded) ? array_values($own) : null;
         });
@@ -485,7 +485,7 @@ final class SquareSandboxTest extends TestCase
      * @param  \DateTimeImmutable  $from  The moment.
      * @return list<ExternalPayment>
      */
-    private function outsidePayments(\DateTimeImmutable $from): array
+    private function listExternalPayments(\DateTimeImmutable $from): array
     {
         $until = $this->now()->modify('+1 minute');
         $payments = [];
@@ -506,9 +506,9 @@ final class SquareSandboxTest extends TestCase
      * @param  string  $id  Square's id for the payment.
      * @param  \DateTimeImmutable  $from  The moment.
      */
-    private function outsidePayment(string $id, \DateTimeImmutable $from): ?ExternalPayment
+    private function findExternalPayment(string $id, \DateTimeImmutable $from): ?ExternalPayment
     {
-        foreach ($this->outsidePayments($from) as $payment) {
+        foreach ($this->listExternalPayments($from) as $payment) {
             if ($payment->providerReference === $id) {
                 return $payment;
             }

@@ -217,7 +217,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         // A key holds the one without the other.
         $without = $this->keyWith([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
         $told = $this->callOperation('POST', '/api/v1/reports/incomeByType/runs', $period, $without)->assertStatus(202);
-        $this->assertAnswersAsDeclared($told);
+        $this->assertRespondsAsDeclared($told);
         $this->assertSame(['Fee'], $this->accountsOf((array) $told->json('result.rows')));
         $this->assertSame([], array_values(array_filter((array) $told->json('result.totals'), static fn (array $total): bool => in_array($total['column'], ['received', 'refunded', 'net'], true))), 'A total over a row the reader is not given is withheld.');
 
@@ -240,7 +240,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MoneyAccountingExportView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
         $without = $this->callOperation('POST', '/api/v1/reports/accountingExport/runs', $period, $this->keyWith($held))->assertStatus(202);
-        $this->assertAnswersAsDeclared($without);
+        $this->assertRespondsAsDeclared($without);
         $this->assertSame([true, 2], [$without->json('result.truncated'), $without->json('result.rowCount')]);
         $this->assertSame(['Fee', 'Fee'], $this->accountsOf((array) $without->json('result.rows')));
         $this->assertSame([], array_values(array_filter((array) $without->json('result.totals'), static fn (array $total): bool => $total['column'] === 'amount')), 'The total of the whole period holds the register\'s sale past the cut.');

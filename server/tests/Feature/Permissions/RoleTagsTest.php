@@ -115,7 +115,7 @@ final class RoleTagsTest extends KeyActsTestCase
             'changeGivenRole' => [
                 'record' => function (): string {
                     $person = $this->people->person();
-                    $grant = $this->app->make(RoleGrantService::class)->give($person, $this->role(), null, ActedBy::system());
+                    $grant = $this->app->make(RoleGrantService::class)->grantRole($person, $this->role(), null, ActedBy::system());
                     $this->assertInstanceOf(RoleGrant::class, $grant);
                     $read = '/api/v1/people/'.$person->public_id;
                     $this->given[$read] = $read.'/givenRoles/'.$grant->public_id;

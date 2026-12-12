@@ -43,7 +43,7 @@ final readonly class ShowSecurity
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose sessions these are.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      * @param  TokenChoices  $choices  What a token can do, offered and in words.
@@ -51,7 +51,7 @@ final readonly class ShowSecurity
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private Factory $views,
         private TokenChoices $choices,
@@ -66,26 +66,26 @@ final readonly class ShowSecurity
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $askedSessions = $this->pool->listSignInSessions($token->person->id, FormInput::query($request, 'cursor'), returnTotalSize: true);
         $askedPhones = $this->pool->listBadgeEnrollments($token->person->id, FormInput::query($request, 'phonesCursor'), returnTotalSize: true);
         $askedTokens = $this->pool->listPersonalTokens($token->person->id, FormInput::query($request, 'tokensCursor'), returnTotalSize: true);
         $sessions = $askedSessions->answer();
         if ($sessions instanceof Refusal) {
-            return $this->answers->refusedPage($sessions, 'listSignInSessions', self::TITLE);
+            return $this->responses->refusedPage($sessions, 'listSignInSessions', self::TITLE);
         }
         $phones = $askedPhones->answer();
         if ($phones instanceof Refusal) {
-            return $this->answers->refusedPage($phones, 'listBadgeEnrollments', self::TITLE);
+            return $this->responses->refusedPage($phones, 'listBadgeEnrollments', self::TITLE);
         }
         $tokens = $askedTokens->answer();
         if ($tokens instanceof Refusal) {
-            return $this->answers->refusedPage($tokens, 'listPersonalTokens', self::TITLE);
+            return $this->responses->refusedPage($tokens, 'listPersonalTokens', self::TITLE);
         }
         $choices = $this->choices->of($token->person->id);
         if ($choices instanceof Refusal) {
-            return $this->answers->refusedPage($choices, 'listPersonalTokenScopes', self::TITLE);
+            return $this->responses->refusedPage($choices, 'listPersonalTokenScopes', self::TITLE);
         }
 
         return new Response($this->views->make('portal.security.show', [

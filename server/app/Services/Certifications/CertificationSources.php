@@ -35,8 +35,8 @@ use Psr\Log\LoggerInterface;
  * doors read ({@see CertificationStatuses::countingCondition()}), of a certification not deleted, so an
  * expired, lapsed or revoked holding gives nothing from the next call on, and a renewal gives again.
  *
- * What a certification gives is worked out here once ({@see givingsOf()}), from the permissions it holds
- * ({@see GivenPermissions::givenBy()}) within its limit ({@see PermissionGrant::within()}):
+ * What a certification gives is worked out here once ({@see readGrantsByCertification()}), from the permissions it holds
+ * ({@see GivenPermissions::listGrantedBy()}) within its limit ({@see PermissionGrant::within()}):
  * everywhere; the area it belongs to, while that area is not retired; or each course not retired
  * whose instructor certification it is. The limit is derived and never stored (P6). One whose record is
  * gone gives nothing and is logged, and so is a stored limit the code no longer knows: it fails closed. A
@@ -63,13 +63,13 @@ final class CertificationSources implements CertificationGrantSources
     private bool $missing = false;
 
     /**
-     * @param  CertificationStatuses  $standings  The condition of a holding that counts.
+     * @param  CertificationStatuses  $statuses  The condition of a holding that counts.
      * @param  MembershipDays  $days  The organization's today.
      * @param  ConnectionResolverInterface  $connections  The savepoint a read inside a transaction runs under. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where a limit or a permission that gives nothing is reported.
      */
     public function __construct(
-        private readonly CertificationStatuses $standings,
+        private readonly CertificationStatuses $statuses,
         private readonly MembershipDays $days,
         private readonly ConnectionResolverInterface $connections,
         private readonly LoggerInterface $log,
@@ -107,13 +107,13 @@ final class CertificationSources implements CertificationGrantSources
             return [];
         }
         $certifications = $this->read(static fn (): array => Certification::query()->whereIn('id', array_values(array_unique($holdings)))->get()->keyBy('id')->all()) ?? [];
-        $givings = $this->givingsOf(array_values($certifications));
+        $permissionGrants = $this->readGrantsByCertification(array_values($certifications));
         ksort($holdings);
         $sources = [];
         foreach ($holdings as $holdingKey => $certificationKey) {
             $certification = $certifications[$certificationKey] ?? null;
             if ($certification instanceof Certification) {
-                $sources[] = new CertificationSource($personKey, $holdingKey, $certification, $givings[$certificationKey] ?? []);
+                $sources[] = new CertificationSource($personKey, $holdingKey, $certification, $permissionGrants[$certificationKey] ?? []);
             }
         }
 
@@ -152,28 +152,28 @@ final class CertificationSources implements CertificationGrantSources
         if ($this->missing) {
             return [];
         }
-        $carrying = $this->read(fn (): array => $this->mayGive(Certification::query()->whereNull('retired_at'), $permission)->orderBy('id')->get()->all());
+        $carrying = $this->read(fn (): array => $this->whereMayGrant(Certification::query()->whereNull('retired_at'), $permission)->orderBy('id')->get()->all());
         if ($carrying === null || $carrying === []) {
             return [];
         }
-        $givings = $this->givingsOf(array_values($carrying));
-        $giving = [];
+        $permissionGrants = $this->readGrantsByCertification(array_values($carrying));
+        $permissionGrant = [];
         foreach ($carrying as $certification) {
-            $of = array_values(array_filter($givings[$certification->id] ?? [], static fn (PermissionGrant $given): bool => $given->permission === $permission));
+            $of = array_values(array_filter($permissionGrants[$certification->id] ?? [], static fn (PermissionGrant $given): bool => $given->permission === $permission));
             if ($of !== []) {
-                $giving[$certification->id] = [$certification, $of];
+                $permissionGrant[$certification->id] = [$certification, $of];
             }
         }
-        if ($giving === []) {
+        if ($permissionGrant === []) {
             return [];
         }
         $rows = $this->read(fn (): array => $this->counting()
-            ->whereIn('certification_holdings.certification_id', array_keys($giving))
+            ->whereIn('certification_holdings.certification_id', array_keys($permissionGrant))
             ->orderBy('certification_holdings.person_id')->orderBy('certification_holdings.certification_id')->orderBy('certification_holdings.id')
             ->get(['certification_holdings.id', 'certification_holdings.person_id', 'certification_holdings.certification_id'])->all()) ?? [];
         $sources = [];
         foreach ($rows as $row) {
-            [$certification, $of] = $giving[(int) $row->certification_id];
+            [$certification, $of] = $permissionGrant[(int) $row->certification_id];
             $sources[] = new CertificationSource((int) $row->person_id, (int) $row->id, $certification, $of);
         }
 
@@ -193,7 +193,7 @@ final class CertificationSources implements CertificationGrantSources
             return [];
         }
 
-        return $this->givingsOf([$certification])[$certification->id] ?? [];
+        return $this->readGrantsByCertification([$certification])[$certification->id] ?? [];
     }
 
     /**
@@ -230,12 +230,12 @@ final class CertificationSources implements CertificationGrantSources
      * @param  ?PermissionsWithin  $within  Where they would reach; null for everywhere.
      * @return list<PermissionGrant>
      */
-    public function givingsIf(Certification $certification, array $held, ?PermissionsWithin $within): array
+    public function listGrantsIf(Certification $certification, array $held, ?PermissionsWithin $within): array
     {
         if ($certification->retired_at !== null || $this->missing) {
             return [];
         }
-        $carried = GivenPermissions::givenBy(array_values(array_filter($held, static fn (Permission $permission): bool => $permission !== Permission::SystemGlobalAdmin)));
+        $carried = GivenPermissions::listGrantedBy(array_values(array_filter($held, static fn (Permission $permission): bool => $permission !== Permission::SystemGlobalAdmin)));
         if ($carried === []) {
             return [];
         }
@@ -265,7 +265,7 @@ final class CertificationSources implements CertificationGrantSources
         foreach ($holdings as $holding) {
             $start = $starts[$holding->id] ?? null;
             if ($start !== null) {
-                $counting[$holding->id] = new CountingHolding($holding, $this->standings->standing($holding->certification, $start, $holding->revoked_at !== null, $today)->validUntil);
+                $counting[$holding->id] = new CountingHolding($holding, $this->statuses->getStatus($holding->certification, $start, $holding->revoked_at !== null, $today)->validUntil);
             }
         }
 
@@ -286,13 +286,13 @@ final class CertificationSources implements CertificationGrantSources
         if ($this->missing) {
             return [];
         }
-        [$condition, $bindings] = $this->standings->countingCondition($this->days->today());
+        [$condition, $bindings] = $this->statuses->countingCondition($this->days->today());
         $holdings = $this->read(fn (): array => CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('certification_holdings.person_id', $personKey)
             ->whereNull('certifications.retired_at')
             ->whereRaw("NOT {$condition}", $bindings)
-            ->whereIn('certification_holdings.certification_id', $this->mayGive(Certification::query(), $permission)->select('id'))
+            ->whereIn('certification_holdings.certification_id', $this->whereMayGrant(Certification::query(), $permission)->select('id'))
             ->orderBy('certification_holdings.id')
             ->select('certification_holdings.*')
             ->get()->all()) ?? [];
@@ -304,18 +304,18 @@ final class CertificationSources implements CertificationGrantSources
         foreach ($holdings as $holding) {
             $certifications[$holding->certification_id] = $holding->certification;
         }
-        $givings = $this->givingsOf(array_values($certifications));
+        $permissionGrants = $this->readGrantsByCertification(array_values($certifications));
         $starts = $this->lastStarts($holdings);
         $today = $this->days->today();
         $stopped = [];
         foreach ($holdings as $holding) {
-            $of = array_values(array_filter($givings[$holding->certification_id] ?? [], static fn (PermissionGrant $given): bool => $given->permission === $permission));
+            $of = array_values(array_filter($permissionGrants[$holding->certification_id] ?? [], static fn (PermissionGrant $given): bool => $given->permission === $permission));
             $start = $starts[$holding->id] ?? null;
             if ($of === [] || $start === null) {
                 continue;
             }
             $revoked = $holding->revoked_at !== null;
-            $until = $this->standings->standing($holding->certification, $start, $revoked, $today)->validUntil;
+            $until = $this->statuses->getStatus($holding->certification, $start, $revoked, $today)->validUntil;
             $at = $revoked ? $holding->revoked_at : ($until === null ? null : $this->days->startOf(self::dayAfter($until)));
             if ($at !== null) {
                 $stopped[] = [$at->getTimestamp(), $holding->id, new StoppedSource($holding, $revoked, $of)];
@@ -333,7 +333,7 @@ final class CertificationSources implements CertificationGrantSources
      * @param  list<Certification>  $certifications  The certifications, as read.
      * @return array<int, list<PermissionGrant>> By the certification's row key.
      */
-    public function givingsOfEach(array $certifications): array
+    public function listGrantsByCertification(array $certifications): array
     {
         $inUse = array_values(array_filter($certifications, static fn (Certification $certification): bool => $certification->retired_at === null));
         if ($inUse === [] || $this->missing) {
@@ -346,7 +346,7 @@ final class CertificationSources implements CertificationGrantSources
             return [];
         }
 
-        return $this->givingsOf($inUse);
+        return $this->readGrantsByCertification($inUse);
     }
 
     /**
@@ -388,7 +388,7 @@ final class CertificationSources implements CertificationGrantSources
     #[\Override]
     public function getCountingHoldingCondition(string $personColumn, string $certificationColumn, ?string $day = null): Builder
     {
-        [$condition, $bindings] = $this->standings->countingCondition($day ?? $this->days->today());
+        [$condition, $bindings] = $this->statuses->countingCondition($day ?? $this->days->today());
 
         return CertificationHolding::query()->toBase()
             ->selectRaw('1')
@@ -408,7 +408,7 @@ final class CertificationSources implements CertificationGrantSources
      * @return array<int, array<int, RequiredStatus>>
      */
     #[\Override]
-    public function getNeededStandings(array $personKeys, array $certificationKeys): array
+    public function getNeededStatuses(array $personKeys, array $certificationKeys): array
     {
         if ($personKeys === [] || $certificationKeys === []) {
             return [];
@@ -419,20 +419,20 @@ final class CertificationSources implements CertificationGrantSources
             ->orderBy('id')->get()->all();
         $starts = $this->lastStarts($holdings);
         $today = $this->days->today();
-        $standings = [];
+        $statuses = [];
         foreach ($holdings as $holding) {
             $start = $starts[$holding->id] ?? null;
             if ($start === null) {
                 continue;
             }
-            $known = $standings[$holding->person_id][$holding->certification_id] ?? null;
+            $known = $statuses[$holding->person_id][$holding->certification_id] ?? null;
             if ($known !== null && $known->counts) {
                 continue;
             }
-            $standings[$holding->person_id][$holding->certification_id] = $this->neededStanding($holding, $start, $today);
+            $statuses[$holding->person_id][$holding->certification_id] = $this->getNeededStatus($holding, $start, $today);
         }
 
-        return $standings;
+        return $statuses;
     }
 
     /**
@@ -442,20 +442,20 @@ final class CertificationSources implements CertificationGrantSources
      * @param  string  $start  The first day of its last grant's period, `Y-m-d`.
      * @param  string  $today  The organization's today, `Y-m-d`.
      */
-    private function neededStanding(CertificationHolding $holding, string $start, string $today): RequiredStatus
+    private function getNeededStatus(CertificationHolding $holding, string $start, string $today): RequiredStatus
     {
         if ($holding->certification->retired_at !== null) {
             return new RequiredStatus(false, null, null, null);
         }
         $revoked = $holding->revoked_at !== null;
-        $standing = $this->standings->standing($holding->certification, $start, $revoked, $today);
-        $after = $standing->validUntil === null ? null : self::dayAfter($standing->validUntil);
+        $status = $this->statuses->getStatus($holding->certification, $start, $revoked, $today);
+        $after = $status->validUntil === null ? null : self::dayAfter($status->validUntil);
 
-        return match ($standing->state) {
-            CertificationState::Current => new RequiredStatus(true, null, null, $standing->state),
-            CertificationState::DueForRenewal => new RequiredStatus(true, null, $after, $standing->state),
-            CertificationState::Revoked => new RequiredStatus(false, $holding->revoked_at === null ? null : $this->days->dayOf($holding->revoked_at), null, $standing->state),
-            CertificationState::Expired, CertificationState::Lapsed => new RequiredStatus(false, $after, null, $standing->state),
+        return match ($status->state) {
+            CertificationState::Current => new RequiredStatus(true, null, null, $status->state),
+            CertificationState::DueForRenewal => new RequiredStatus(true, null, $after, $status->state),
+            CertificationState::Revoked => new RequiredStatus(false, $holding->revoked_at === null ? null : $this->days->dayOf($holding->revoked_at), null, $status->state),
+            CertificationState::Expired, CertificationState::Lapsed => new RequiredStatus(false, $after, null, $status->state),
         };
     }
 
@@ -481,7 +481,7 @@ final class CertificationSources implements CertificationGrantSources
      * @param  list<Certification>  $certifications  The certifications, as read.
      * @return array<int, list<PermissionGrant>> By the certification's row key.
      */
-    private function givingsOf(array $certifications): array
+    private function readGrantsByCertification(array $certifications): array
     {
         if ($certifications === []) {
             return [];
@@ -498,13 +498,13 @@ final class CertificationSources implements CertificationGrantSources
             $held[$row->certification_id][] = $permission;
         }
         $limits = $this->limitsOf($certifications);
-        $givings = [];
+        $permissionGrants = [];
         foreach ($certifications as $certification) {
-            $carried = GivenPermissions::givenBy($held[$certification->id] ?? []);
-            $givings[$certification->id] = $carried === [] ? [] : PermissionGrant::within($carried, array_key_exists($certification->id, $limits) ? $limits[$certification->id] : []);
+            $carried = GivenPermissions::listGrantedBy($held[$certification->id] ?? []);
+            $permissionGrants[$certification->id] = $carried === [] ? [] : PermissionGrant::within($carried, array_key_exists($certification->id, $limits) ? $limits[$certification->id] : []);
         }
 
-        return $givings;
+        return $permissionGrants;
     }
 
     /**
@@ -542,13 +542,13 @@ final class CertificationSources implements CertificationGrantSources
     /**
      * Keep a query of certifications to those that may give one permission: those that hold it, or the global
      * admin permission, which a certification never gives and so spares nothing. Whether each gives it, and under
-     * which limits, is {@see givingsOf()}'s; this only spares reading the others.
+     * which limits, is {@see readGrantsByCertification()}'s; this only spares reading the others.
      *
      * @param  EloquentBuilder<Certification>  $query  The query.
      * @param  Permission  $permission  The permission.
      * @return EloquentBuilder<Certification>
      */
-    private function mayGive(EloquentBuilder $query, Permission $permission): EloquentBuilder
+    private function whereMayGrant(EloquentBuilder $query, Permission $permission): EloquentBuilder
     {
         return $query->whereExists(static fn (Builder $held): Builder => $held->selectRaw('1')->from('certification_permissions')
             ->whereColumn('certification_permissions.certification_id', 'certifications.id')->where('certification_permissions.permission', $permission->value));
@@ -608,7 +608,7 @@ final class CertificationSources implements CertificationGrantSources
      */
     private function counting(): Builder
     {
-        [$condition, $bindings] = $this->standings->countingCondition($this->days->today());
+        [$condition, $bindings] = $this->statuses->countingCondition($this->days->today());
 
         return CertificationHolding::query()->toBase()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')

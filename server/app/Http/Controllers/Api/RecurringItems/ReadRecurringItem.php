@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 final readonly class ReadRecurringItem
 {
     /**
-     * @param  RecurringItemResources  $answers  The answer.
+     * @param  RecurringItemResources  $resources  The answer.
      */
-    public function __construct(private RecurringItemResources $answers) {}
+    public function __construct(private RecurringItemResources $resources) {}
 
     /**
      * The holding.
@@ -30,6 +30,6 @@ final readonly class ReadRecurringItem
      */
     public function __invoke(Request $request, RecurringItemRecord $recurringItemId): RecurringItem
     {
-        return $this->answers->holding($recurringItemId, Caller::of($request));
+        return $this->resources->holding($recurringItemId, Caller::of($request));
     }
 }

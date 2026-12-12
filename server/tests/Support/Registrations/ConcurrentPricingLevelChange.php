@@ -87,13 +87,13 @@ final class ConcurrentPricingLevelChange
         }
         $locks->releaseForSession($gate);
         $person = $shown === null ? null : (new Person)->newQuery()->whereKey($registration->person_id)->firstOrFail();
-        $answer = $person === null
+        $result = $person === null
             ? $changes->change($registration, $levelId, ActedBy::system(), true, null, '192.0.2.20')
             : $changes->change($registration, $levelId, ActedBy::person($person), false, $person, '192.0.2.20', new Money((int) $shown, $currency));
         fwrite(STDOUT, match (true) {
-            $answer instanceof Refusal => $answer->code->value,
-            $answer->purchase !== null => 'purchase',
-            $answer->charge !== null => 'charged',
+            $result instanceof Refusal => $result->code->value,
+            $result->purchase !== null => 'purchase',
+            $result->charge !== null => 'charged',
             default => 'changed',
         });
     }

@@ -26,11 +26,11 @@ final class AccessCardRacesTest extends AccessCardsTestCase
         $second = $this->people->person();
         $number = $this->newNumber();
 
-        $answers = $this->runTogether([['assign', [$first->public_id, $number, '']], ['assign', [$second->public_id, $number, '']]]);
+        $responses = $this->runTogether([['assign', [$first->public_id, $number, '']], ['assign', [$second->public_id, $number, '']]]);
 
-        $this->assertContains('accessCardTaken', $answers);
-        $made = array_values(array_filter($answers, static fn (string $answer): bool => $answer !== 'accessCardTaken'));
-        $this->assertCount(1, $made, implode(', ', $answers));
+        $this->assertContains('accessCardTaken', $responses);
+        $made = array_values(array_filter($responses, static fn (string $answer): bool => $answer !== 'accessCardTaken'));
+        $this->assertCount(1, $made, implode(', ', $responses));
         $this->assertSame(1, $this->stored(AccessCard::class)->whereIn('person_id', [$first->id, $second->id])->count());
         $this->assertSame(1, $this->stored(AccessCard::class)->where('public_id', $made[0])->whereNull('unassigned_at')->count());
     }
@@ -79,7 +79,7 @@ final class AccessCardRacesTest extends AccessCardsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -87,9 +87,9 @@ final class AccessCardRacesTest extends AccessCardsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

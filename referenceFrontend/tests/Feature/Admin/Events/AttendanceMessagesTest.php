@@ -29,7 +29,7 @@ final class AttendanceMessagesTest extends EventsScreenTestCase
      */
     private function scriptThread(): void
     {
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('registration'), 200, ['etag' => '"r160b83287ce2c4827abacc58991409ab"', ...C::registrationRead(), 'mayMessage' => true, 'mayMessageUntil' => null, 'messageCount' => 0,
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id('registration'), 200, ['etag' => '"r160b83287ce2c4827abacc58991409ab"', ...C::registrationRead(), 'mayMessage' => true, 'mayMessageUntil' => null, 'messageCount' => 0,
             'included' => ['messages' => A::list([[
                 'id' => A::id('message'), 'etag' => '"r6f1ed002ab5595859014ebf0951522d9"', 'eventRegistrationId' => A::id('registration'), 'writtenBy' => A::personSummary('member', 'Sample Member'),
                 'writtenByIntegrationKey' => null, 'writtenAs' => 'student', 'arrivedBy' => 'reply', 'text' => 'Is parking free?', 'attachmentsDropped' => 0, 'createdAt' => A::MOMENT,

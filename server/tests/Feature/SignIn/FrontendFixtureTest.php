@@ -54,14 +54,14 @@ final class FrontendFixtureTest extends SignInTestCase
     {
         $given = FrontendCredentials::fresh();
         [$clientId, $secret, $key] = [$given->clientId, $given->clientSecret, $given->frontendKey];
-        $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
 
-        $made = $this->app->make(FrontendFixture::class)->registered($clientId, $secret, $key, $returnAddress);
+        $made = $this->app->make(FrontendFixture::class)->registered($clientId, $secret, $key, $returnUrl);
 
         $this->assertSame($clientId, $made['client']->public_id);
-        $this->assertSame(FrontendReturnAddresses::withReauthentications([$returnAddress]), $made['client']->redirect_uris);
+        $this->assertSame(FrontendReturnAddresses::withReauthentications([$returnUrl]), $made['client']->redirect_uris);
         $this->assertTrue($made['client']->secretMatches($secret), 'The secret given is the one kept as a fingerprint.');
-        $client = ['client' => $made['client'], 'secret' => $secret, 'returnAddress' => $returnAddress];
+        $client = ['client' => $made['client'], 'secret' => $secret, 'returnAddress' => $returnUrl];
         $tokens = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: [
             'Authorization' => 'Bearer '.$tokens['access_token'],
@@ -71,11 +71,11 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_another_client_returns_to_its_one_address_holds_no_key_and_exchanges_a_code_with_its_secret(): void
     {
-        $returnAddress = 'https://another-'.bin2hex(random_bytes(4)).'.localhost:8191/signedIn';
+        $returnUrl = 'https://another-'.bin2hex(random_bytes(4)).'.localhost:8191/signedIn';
 
-        $made = $this->app->make(FrontendFixture::class)->otherClient($returnAddress);
+        $made = $this->app->make(FrontendFixture::class)->otherClient($returnUrl);
 
-        $this->assertSame([$returnAddress], $made['client']->redirect_uris);
+        $this->assertSame([$returnUrl], $made['client']->redirect_uris);
         $this->assertSame([], $this->app->make(IntegrationKeyService::class)->liveKeysServing($made['client']->public_id), 'No key names the client.');
         $tokens = $this->callers->exchange($made, $this->callers->authorize($this->callers->signedIn()['session'], $made));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$tokens['access_token']])
@@ -88,7 +88,7 @@ final class FrontendFixtureTest extends SignInTestCase
 
         $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return');
 
-        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $made['integrationKey']->givenPermissions());
+        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $made['integrationKey']->listGrantedPermissions());
         $this->assertSame([IntegrationKeyType::Frontend, $given->clientId], [$made['integrationKey']->type(), $made['integrationKey']->client_id]);
     }
 
@@ -98,10 +98,10 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertNotInstanceOf(Refusal::class, $made);
 
         $key = $made['integrationKey'];
-        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->givenPermissions());
+        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->listGrantedPermissions());
         $this->assertSame(FrontendFixture::DEVELOPMENT_CLIENT_ID, $key->client_id);
         $this->assertSame($this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id, $key->made_by_person);
-        $this->assertFalse($this->app->make(IntegrationKeyService::class)->standingOf($key)->outlivesMaker);
+        $this->assertFalse($this->app->make(IntegrationKeyService::class)->getStatus($key)->outlivesMaker);
         $this->assertSame($key->public_id, $this->app->make(IntegrationKeyService::class)->liveKeyOf(FrontendFixture::DEVELOPMENT_KEY)?->public_id);
     }
 
@@ -143,7 +143,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertSame([$first['client']->public_id, $first['integrationKey']->public_id], [$second['client']->public_id, $second['integrationKey']->public_id]);
         $this->assertSame([$clients, $keys], [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()]);
         $this->assertSame(FrontendFixture::DEVELOPMENT_CLIENT_ID, $first['client']->public_id);
-        $this->assertSame([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS, 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $first['client']->redirect_uris);
+        $this->assertSame([FrontendFixture::DEVELOPMENT_RETURN_URL, 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $first['client']->redirect_uris);
     }
 
     public function test_the_development_frontend_returns_to_its_name_alone_when_no_address_is_configured(): void
@@ -156,7 +156,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertNotInstanceOf(Refusal::class, $made);
 
         $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $made['client']->redirect_uris);
-        $this->assertSame(FrontendFixture::DEVELOPMENT_RETURN_ADDRESS, DevelopmentSite::frontendReturnAddress(DevelopmentSite::FRONTEND_HOST));
+        $this->assertSame(FrontendFixture::DEVELOPMENT_RETURN_URL, DevelopmentSite::frontendReturnUrl(DevelopmentSite::FRONTEND_HOST));
     }
 
     public function test_the_development_frontend_also_returns_to_the_address_the_site_is_reached_by(): void
@@ -176,7 +176,7 @@ final class FrontendFixtureTest extends SignInTestCase
             $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
         } finally {
             // The development client is one for the whole run, so it is given back its own two addresses.
-            $this->app->make(ClientService::class)->change($made['client'], null, FrontendReturnAddresses::withReauthentications([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS]));
+            $this->app->make(ClientService::class)->change($made['client'], null, FrontendReturnAddresses::withReauthentications([FrontendFixture::DEVELOPMENT_RETURN_URL]));
         }
 
         $both = [
@@ -207,7 +207,7 @@ final class FrontendFixtureTest extends SignInTestCase
             $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
         } finally {
             // The development client is one for the whole run, so it is given back its own addresses.
-            $this->app->make(ClientService::class)->change($made['client'], null, FrontendReturnAddresses::withReauthentications([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS]));
+            $this->app->make(ClientService::class)->change($made['client'], null, FrontendReturnAddresses::withReauthentications([FrontendFixture::DEVELOPMENT_RETURN_URL]));
         }
 
         $all = [
@@ -247,35 +247,35 @@ final class FrontendFixtureTest extends SignInTestCase
     public function test_a_frontend_registered_with_only_its_sign_in_return_is_given_its_reauthentications_return_when_registered_again(): void
     {
         $given = FrontendCredentials::fresh();
-        $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
         $id = PublicId::fromText($given->clientId);
         $this->assertInstanceOf(PublicId::class, $id);
         $clients = $this->app->make(ClientService::class);
-        $kept = $clients->registerKnown($id, $given->clientSecret, 'Reference frontend', [$returnAddress])->client;
+        $kept = $clients->registerKnown($id, $given->clientSecret, 'Reference frontend', [$returnUrl])->client;
         $changes = DB::table('audit_entries')->where('record_type', 'client')->where('record_public_id', $given->clientId)->where('action', 'updated');
 
-        $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress);
-        $again = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress);
+        $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnUrl);
+        $again = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnUrl);
 
-        $reauthenticationReturn = str_replace('/signIn/return', '/reauthentication/return', $returnAddress);
+        $reauthenticationReturn = str_replace('/signIn/return', '/reauthentication/return', $returnUrl);
         $this->assertSame($kept->id, $made['client']->id, 'The client is the one registered before.');
-        $this->assertSame([$returnAddress, $reauthenticationReturn, FrontendReturnAddresses::checkoutReturn($returnAddress), FrontendReturnAddresses::checkoutCancel($returnAddress)], $clients->find($given->clientId)?->redirect_uris);
+        $this->assertSame([$returnUrl, $reauthenticationReturn, FrontendReturnAddresses::checkoutReturn($returnUrl), FrontendReturnAddresses::checkoutCancel($returnUrl)], $clients->find($given->clientId)?->redirect_uris);
         $this->assertSame(1, $changes->count(), 'The change is written on the audit path, once.');
-        $this->assertSame([$returnAddress, $reauthenticationReturn, FrontendReturnAddresses::checkoutReturn($returnAddress), FrontendReturnAddresses::checkoutCancel($returnAddress)], $again['client']->redirect_uris);
+        $this->assertSame([$returnUrl, $reauthenticationReturn, FrontendReturnAddresses::checkoutReturn($returnUrl), FrontendReturnAddresses::checkoutCancel($returnUrl)], $again['client']->redirect_uris);
     }
 
     public function test_the_reauthentications_return_is_registered_on_the_host_its_sign_in_returns_to(): void
     {
-        $this->assertSame('https://frontend.localhost:8191/reauthentication/return', FrontendFixture::reauthenticationReturnAddress(FrontendFixture::DEVELOPMENT_RETURN_ADDRESS));
-        $this->assertSame('https://frontend.localhost/reauthentication/return', FrontendFixture::reauthenticationReturnAddress('https://frontend.localhost/signIn/return'));
+        $this->assertSame('https://frontend.localhost:8191/reauthentication/return', FrontendFixture::reauthenticationReturnUrl(FrontendFixture::DEVELOPMENT_RETURN_URL));
+        $this->assertSame('https://frontend.localhost/reauthentication/return', FrontendFixture::reauthenticationReturnUrl('https://frontend.localhost/signIn/return'));
     }
 
     public function test_a_frontend_client_kept_under_a_slow_hash_is_given_the_secret_named_and_signs_a_person_in_again(): void
     {
         $given = FrontendCredentials::fresh();
-        $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
         $fixture = $this->app->make(FrontendFixture::class);
-        $made = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress)['client'];
+        $made = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnUrl)['client'];
         $slow = Hash::make($given->clientSecret);
         DB::transaction(static function () use ($made, $slow): void {
             $made->setRawAttributes([...$made->getAttributes(), 'secret' => $slow]);
@@ -283,11 +283,11 @@ final class FrontendFixtureTest extends SignInTestCase
         });
         $this->assertFalse($made->secretMatches($given->clientSecret), 'A value kept under the slow hash matches no secret.');
 
-        $again = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress)['client'];
+        $again = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnUrl)['client'];
 
         $this->assertSame($made->public_id, $again->public_id);
         $this->assertTrue($again->secretMatches($given->clientSecret));
-        $client = ['client' => $again, 'secret' => $given->clientSecret, 'returnAddress' => $returnAddress];
+        $client = ['client' => $again, 'secret' => $given->clientSecret, 'returnAddress' => $returnUrl];
         $this->assertNotSame('', $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'], 'The secret named exchanges a code again.');
     }
 
@@ -299,7 +299,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertStringContainsString('MH_CLIENT_SECRET: '.FrontendFixture::DEVELOPMENT_CLIENT_SECRET."\n", $compose);
         $this->assertStringContainsString('MH_FRONTEND_KEY: '.FrontendFixture::DEVELOPMENT_KEY."\n", $compose);
         $this->assertStringNotContainsString('MH_SIGN_IN_URL', $compose, 'The frontend signs people in on its own pages, and never sends a browser to the server.');
-        $this->assertStringStartsWith('https://frontend.localhost:8191/', FrontendFixture::DEVELOPMENT_RETURN_ADDRESS);
+        $this->assertStringStartsWith('https://frontend.localhost:8191/', FrontendFixture::DEVELOPMENT_RETURN_URL);
         $this->assertStringContainsString('MH_SERVER_URL: https://server.localhost:8192'."\n", $compose);
 
         $atAddress = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1']);
@@ -411,6 +411,6 @@ final class FrontendFixtureTest extends SignInTestCase
     {
         $made = $fixture->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
-        $this->app->make(ClientService::class)->change($made['client'], null, FrontendReturnAddresses::withReauthentications([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS]));
+        $this->app->make(ClientService::class)->change($made['client'], null, FrontendReturnAddresses::withReauthentications([FrontendFixture::DEVELOPMENT_RETURN_URL]));
     }
 }

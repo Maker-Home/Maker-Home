@@ -94,8 +94,8 @@ final readonly class CarriedPermissionGrants
         if ($renewal) {
             return null;
         }
-        $givings = $this->sources->listGrants($certification);
-        if ($givings === []) {
+        $grants = $this->sources->listGrants($certification);
+        if ($grants === []) {
             return new Refusal(
                 RefusalCode::PermissionNotHeld,
                 "You can't grant {$certification->name} now: the permissions it carries don't reach anything at the moment. A system admin changes what it carries first.",
@@ -103,10 +103,10 @@ final readonly class CarriedPermissionGrants
             );
         }
         $covered = $by->key === null
-            ? $actor !== null && $this->coveredByRoles($givings, $this->roles->listGrantedByRoles($actor->id))
-            : $this->coveredForKey($givings, $this->keys->listGranted($by->key->publicId()));
+            ? $actor !== null && $this->coveredByRoles($grants, $this->roles->listGrantedByRoles($actor->id))
+            : $this->coveredForKey($grants, $this->keys->listGranted($by->key->publicId()));
 
-        return $covered ? null : self::notHeld($certification);
+        return $covered ? null : self::refuseNotGranted($certification);
     }
 
     /**
@@ -131,7 +131,7 @@ final readonly class CarriedPermissionGrants
      * @param  Permission  $permission  The permission.
      * @param  list<Permission>  $held  What the key holds now.
      */
-    public static function keyHolds(Permission $permission, array $held): bool
+    public static function isKeyGranted(Permission $permission, array $held): bool
     {
         return in_array($permission, $held, true) || (in_array(Permission::SystemGlobalAdmin, $held, true) && ! IntegrationKeyType::ownToAFixedShape($permission));
     }
@@ -139,15 +139,15 @@ final readonly class CarriedPermissionGrants
     /**
      * Whether some roles' givings cover each of a certification's givings.
      *
-     * @param  list<PermissionGrant>  $givings  What the certification gives.
+     * @param  list<PermissionGrant>  $grants  What the certification gives.
      * @param  list<PermissionGrant>  $byRole  What the actor's roles give.
      */
-    private function coveredByRoles(array $givings, array $byRole): bool
+    private function coveredByRoles(array $grants, array $byRole): bool
     {
         /** @var array<string, list<string>> $chains Each area's chain of public ids, itself first, by its public id. */
         $chains = [];
-        foreach ($givings as $giving) {
-            if (! $this->covers($giving, $byRole, $chains)) {
+        foreach ($grants as $grant) {
+            if (! $this->covers($grant, $byRole, $chains)) {
                 return false;
             }
         }
@@ -159,15 +159,15 @@ final readonly class CarriedPermissionGrants
      * Whether one of a certification's givings is covered by the actor's roles: one held everywhere; or,
      * for a giving under a limit, one held under the same limit or, for an area, under an area above it.
      *
-     * @param  PermissionGrant  $giving  The certification's giving.
+     * @param  PermissionGrant  $grant  The certification's giving.
      * @param  list<PermissionGrant>  $byRole  What the actor's roles give.
      * @param  array<string, list<string>>  $chains  The chains of areas read already, added to.
      */
-    private function covers(PermissionGrant $giving, array $byRole, array &$chains): bool
+    private function covers(PermissionGrant $grant, array $byRole, array &$chains): bool
     {
         $limits = [];
         foreach ($byRole as $held) {
-            if ($held->permission !== $giving->permission) {
+            if ($held->permission !== $grant->permission) {
                 continue;
             }
             if ($held->limit === null) {
@@ -175,7 +175,7 @@ final readonly class CarriedPermissionGrants
             }
             $limits[] = $held->limit;
         }
-        $limit = $giving->limit;
+        $limit = $grant->limit;
         if ($limit === null || $limits === []) {
             return false;
         }
@@ -199,13 +199,13 @@ final readonly class CarriedPermissionGrants
      * Whether a key covers each of a certification's givings: it holds the permission now, given to it or
      * through the global admin permission. Its maker is not read.
      *
-     * @param  list<PermissionGrant>  $givings  What the certification gives.
+     * @param  list<PermissionGrant>  $grants  What the certification gives.
      * @param  list<Permission>  $held  What the key holds now.
      */
-    private function coveredForKey(array $givings, array $held): bool
+    private function coveredForKey(array $grants, array $held): bool
     {
-        foreach ($givings as $giving) {
-            if (! self::keyHolds($giving->permission, $held)) {
+        foreach ($grants as $grant) {
+            if (! self::isKeyGranted($grant->permission, $held)) {
                 return false;
             }
         }
@@ -231,7 +231,7 @@ final readonly class CarriedPermissionGrants
      *
      * @param  Certification  $certification  The certification.
      */
-    private static function notHeld(Certification $certification): Refusal
+    private static function refuseNotGranted(Certification $certification): Refusal
     {
         return new Refusal(
             RefusalCode::PermissionNotHeld,

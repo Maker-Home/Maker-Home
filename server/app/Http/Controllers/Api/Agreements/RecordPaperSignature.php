@@ -40,14 +40,14 @@ use App\Support\Refusal;
 final readonly class RecordPaperSignature
 {
     /**
-     * @param  AgreementDocuments  $book  The agreements and their versions.
+     * @param  AgreementDocuments  $repository  The agreements and their versions.
      * @param  AgreementSignatures  $signatures  Records the signature.
      * @param  PersonReads  $names  Whether the caller may address a person the body names.
      * @param  MembershipDays  $days  The moment of the day on the paper.
      * @param  Minors  $minors  Whether the person is under 18 now, as every agreement's rule reads it.
      */
     public function __construct(
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private AgreementSignatures $signatures,
         private PersonReads $names,
         private MembershipDays $days,
@@ -70,18 +70,18 @@ final readonly class RecordPaperSignature
      */
     public function __invoke(RecordPaperSignatureRequest $request, Person $personId): PaperSignatures|Refusal
     {
-        $agreement = $this->book->named(InputRecords::of($request), 'documentId');
+        $agreement = $this->repository->named(InputRecords::of($request), 'documentId');
         if ($agreement === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }
-        $version = $this->book->findVersion($agreement, $request->versionNumber());
+        $version = $this->repository->findVersion($agreement, $request->versionNumber());
         if ($version === null) {
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
         $guardian = null;
         if ($request->guardianPersonId() !== null) {
             $guardian = InputRecords::of($request)->one('guardianPersonId', Person::class);
-            if ($guardian === null || ! $this->names->reaches(Caller::of($request), $guardian)) {
+            if ($guardian === null || ! $this->names->isAuthorized(Caller::of($request), $guardian)) {
                 return ResolveInputIds::unknown('guardianPersonId');
             }
         }

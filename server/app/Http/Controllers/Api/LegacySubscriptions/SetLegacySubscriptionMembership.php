@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\LegacySubscriptions;
 
 use App\Http\Requests\LegacySubscriptions\SetLegacySubscriptionMembershipRequest;
-use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
+use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
 use App\Services\LegacySubscriptions\LegacySubscriptionResources;
@@ -23,11 +23,11 @@ final readonly class SetLegacySubscriptionMembership
 {
     /**
      * @param  LegacySubscriptionChanges  $changes  Links it.
-     * @param  LegacySubscriptionResources  $answers  It as it stands.
+     * @param  LegacySubscriptionResources  $resources  It as it stands.
      */
     public function __construct(
         private LegacySubscriptionChanges $changes,
-        private LegacySubscriptionResources $answers,
+        private LegacySubscriptionResources $resources,
     ) {}
 
     /**
@@ -35,14 +35,14 @@ final readonly class SetLegacySubscriptionMembership
      *
      * @param  SetLegacySubscriptionMembershipRequest  $request  The membership.
      * @param  LegacySubscription  $legacySubscriptionId  The subscription the path named.
-     * @return LegacySubscriptionAnswer|Refusal A refusal with code `unknownReference` for a membership that
-     *                                          is not one there is; `membershipEnded` for one that has
-     *                                          ended; `unavailable` while a report of it is being taken.
+     * @return LegacySubscriptionResource|Refusal A refusal with code `unknownReference` for a membership that
+     *                                            is not one there is; `membershipEnded` for one that has
+     *                                            ended; `unavailable` while a report of it is being taken.
      */
-    public function __invoke(SetLegacySubscriptionMembershipRequest $request, LegacySubscription $legacySubscriptionId): LegacySubscriptionAnswer|Refusal
+    public function __invoke(SetLegacySubscriptionMembershipRequest $request, LegacySubscription $legacySubscriptionId): LegacySubscriptionResource|Refusal
     {
         $linked = $this->changes->setMembership($legacySubscriptionId, $request->membershipId(), Caller::of($request));
 
-        return $linked instanceof Refusal ? $linked : $this->answers->of($linked);
+        return $linked instanceof Refusal ? $linked : $this->resources->of($linked);
     }
 }

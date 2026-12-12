@@ -74,11 +74,11 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $this->assertSame([PaymentPresentationType::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
         $this->assertFileExists($folder.'/checkout.js');
         $this->assertNull(PluginFolders::unfit($manifest), 'Its class, its versions and its services fit what the registry hands a plugin.');
-        $this->assertTrue(PluginFolders::reachesOutside($manifest), 'It reaches Square, so it is never switched on on a developer\'s machine.');
+        $this->assertTrue(PluginFolders::hasExternalServices($manifest), 'It reaches Square, so it is never switched on on a developer\'s machine.');
         $this->assertSame(['accessToken', 'signatureKey'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->secret))));
         $this->assertSame(['accessToken', 'applicationId', 'locationId'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->needed))), 'Its credentials are needed before it is put in use; the API version is the SDK\'s.');
         $this->assertFileExists($folder.'/README.md', 'Its install notes are in its folder.');
-        $this->assertNotContains(PaymentReports::class, $manifest->services, 'A plugin answers its reports and is handed no report seam.');
+        $this->assertNotContains(PaymentReports::class, $manifest->services, 'A plugin answers its reports and is handed no report contract.');
     }
 
     /**
@@ -302,9 +302,9 @@ final class SquarePluginTest extends PaymentInterfaceConformance
         $again = $plugin->chargePaymentMethod($request);
         $read = $plugin->getCharge($request->referenceId);
 
-        foreach ([$charge, $again, $read] as $answer) {
-            $this->assertInstanceOf(PaymentCharge::class, $answer);
-            $this->assertSame([$request->referenceId, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$answer->referenceId, $answer->outcome, $answer->failureReason, $answer->providerReference]);
+        foreach ([$charge, $again, $read] as $result) {
+            $this->assertInstanceOf(PaymentCharge::class, $result);
+            $this->assertSame([$request->referenceId, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$result->referenceId, $result->outcome, $result->failureReason, $result->providerReference]);
         }
         $this->assertSame(['GET'], array_values(array_unique(array_map(static fn (Request $sent): string => $sent->method(), $this->harness->square->requests()))), 'Square is asked to charge nothing, and the read asks Square before it answers the failure it remembers.');
     }
@@ -1189,7 +1189,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
      * @param  string  $call  The call: completeCheckout, chargePaymentMethod or refund.
      */
     #[\Override]
-    protected function losesNextAnswer(string $call): bool
+    protected function losesNextResponse(string $call): bool
     {
         $this->harness->square->losesNext[] = $call === 'refund' ? 'POST refunds' : 'POST payments';
 

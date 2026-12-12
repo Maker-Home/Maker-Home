@@ -30,8 +30,8 @@ final class BuiltInHoldersTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView);
         $this->answerOtherSections(self::ME);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
-        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
+        $this->api->respond('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
+        $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $own = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), 'personHead');
         $other = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personHead');
 
@@ -39,7 +39,7 @@ final class BuiltInHoldersTest extends AdminTestCase
         $this->assertMatchesRegularExpression('/<button type="button"[^>]*disabled[^>]*data-testid="save"/', $other);
 
         $guardian = ['id' => self::ME, 'etag' => '"r1"', 'name' => 'Sample Guardian', 'email' => null, 'phone' => null];
-        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['guardians' => [$guardian]]));
+        $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['guardians' => [$guardian]]));
         $child = InPlace::part((string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent(), 'personHead');
 
         $this->assertStringContainsString('data-mh-record-save="" data-testid="save">Save</button>', $child, 'A guardian saves their child\'s details.');
@@ -105,8 +105,8 @@ final class BuiltInHoldersTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemTaskListView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['householdId' => self::HOUSEHOLD, 'household' => self::household()]));
-        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME, ['householdId' => self::HOUSEHOLD, 'household' => self::household(), ...$age]));
+        $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['householdId' => self::HOUSEHOLD, 'household' => self::household()]));
+        $this->api->respond('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME, ['householdId' => self::HOUSEHOLD, 'household' => self::household(), ...$age]));
 
         return (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
     }

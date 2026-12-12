@@ -77,12 +77,12 @@ final readonly class SignAgreement
         );
         $gone = $signed instanceof Refusal ? $this->gone->refusal($signed, 'signAgreement') : null;
         if ($gone !== null) {
-            return $this->outcome->refusedShown($request, $gone, null, $back->address($this->urls), []);
+            return $this->outcome->refusedShown($request, $gone, null, $back->url($this->urls), []);
         }
         if ($signed instanceof Refusal) {
             return $this->outcome->refused($request, $signed, 'signAgreement', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $back->address($this->urls), self::DONE);
+        return $this->outcome->done($request, $back->url($this->urls), self::DONE);
     }
 }

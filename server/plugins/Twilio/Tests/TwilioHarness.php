@@ -27,7 +27,7 @@ use Tests\Support\MemoryLogger;
 final class TwilioHarness
 {
     /** The plugin's own address for Twilio's calls, as it is given to Twilio, with the fragment for retries. */
-    public const string CALL_ADDRESS = 'https://server.example.org:8443/api/v1/incomingWebhooks/twilioPluginId#rc=3&rp=5xx,ct,rt';
+    public const string CALL_URL = 'https://server.example.org:8443/api/v1/incomingWebhooks/twilioPluginId#rc=3&rp=5xx,ct,rt';
 
     /** The account's primary token, which signs calls; a test looks for it where it must not be. */
     public const string AUTH_TOKEN = 'aUtHtOkEnOfTheAccount0123456789ab';
@@ -78,7 +78,7 @@ final class TwilioHarness
             'apiKeySid' => RecordedTwilio::KEY_SID,
             'apiKeySecret' => RecordedTwilio::KEY_SECRET,
             'messagingServiceSid' => RecordedTwilio::SERVICE,
-            'callAddress' => self::CALL_ADDRESS,
+            'callAddress' => self::CALL_URL,
             'signingSecret' => self::AUTH_TOKEN,
             'validitySeconds' => 3600,
         ];
@@ -177,10 +177,10 @@ final class TwilioHarness
         foreach ($fields as $name => $value) {
             $pairs[] = [$name, $value];
         }
-        $address = explode('#', self::CALL_ADDRESS)[0];
+        $url = explode('#', self::CALL_URL)[0];
 
         return new IncomingWebhook(http_build_query($fields), 'application/x-www-form-urlencoded', [
-            'x-twilio-signature' => CallSignature::of($address, $pairs, $secret ?? self::AUTH_TOKEN, $algorithm),
+            'x-twilio-signature' => CallSignature::of($url, $pairs, $secret ?? self::AUTH_TOKEN, $algorithm),
             'user-agent' => 'TwilioProxy/1.1',
             ...$headers,
         ], $at);

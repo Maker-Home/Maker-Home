@@ -47,7 +47,7 @@ final class RolePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ADMIN);
         $this->script(self::role(needs: ['laser' => 'Laser engraver']), others: [A::role('board', 'Board member', ['events.event.publish'])], holders: [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]);
-        $this->api->answer('GET', '/api/v1/roles/'.self::id().'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/roles/'.self::id().'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => ['id' => A::id('board'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Board member'], 'next' => null, 'place' => 2, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
@@ -127,7 +127,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
         $page = self::page().'?from=%2Fadmin%2Froles';
-        $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house', ['members.person.view']));
+        $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house', ['members.person.view']));
 
         $this->from($page)->patch($page, self::form(['name' => 'Front of house', 'permissions' => ['members.person.view'], 'reviewed' => '1']))
             ->assertRedirect('http://localhost'.$page)->assertSessionHas(AdminFeedback::DONE, 'Role saved');
@@ -166,8 +166,8 @@ final class RolePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
-        $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         // The review is drawn at the page's own address, so that is the Referer its Save is sent with.
         $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.event.publish'], 'reviewed' => '1']))->assertRedirect(self::page());
@@ -198,7 +198,7 @@ final class RolePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
-        $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
+        $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
 
         $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.event.publish'], 'reviewed' => '1']))->assertRedirect(self::page());
 
@@ -215,7 +215,7 @@ final class RolePageTest extends AdminScreenTestCase
         ];
 
         foreach ($refusals as [$status, $code, $words, $fields]) {
-            $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), $status, A::refusal($code, $words, $fields));
+            $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), $status, A::refusal($code, $words, $fields));
         }
 
         foreach ($refusals as $at => [, , $words]) {
@@ -245,9 +245,9 @@ final class RolePageTest extends AdminScreenTestCase
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
         $this->api->fallback('GET', '/api/v1/roles/'.self::id().'/neighbors', 200, ['etag' => '"r5e3a163a961535d1bce369dbf44b351d"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
-        $this->api->answer('DELETE', '/api/v1/roles/'.self::id(), 409, A::refusal('roleStillHeld', 'Someone still holds this role. End each holding first.'));
-        $this->api->answer('DELETE', '/api/v1/roles/'.self::id(), 204, null);
-        $this->api->answer('DELETE', '/api/v1/roles/'.self::id(), 204, null);
+        $this->api->respond('DELETE', '/api/v1/roles/'.self::id(), 409, A::refusal('roleStillHeld', 'Someone still holds this role. End each holding first.'));
+        $this->api->respond('DELETE', '/api/v1/roles/'.self::id(), 204, null);
+        $this->api->respond('DELETE', '/api/v1/roles/'.self::id(), 204, null);
 
         $head = InPlace::part((string) $this->get(self::page().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo')->assertOk()->getContent(), ShowRole::HEAD);
         $this->assertStringContainsString('action="http://localhost/admin/roles/'.self::id().'?from=%2Fadmin%2Froles%3Fcursor%3Dtwo"', $head);
@@ -260,7 +260,7 @@ final class RolePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
-        $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 409, A::refusal('lastSystemAdmin', 'This would leave nobody who can give roles. Make someone else a system admin first.'));
+        $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), 409, A::refusal('lastSystemAdmin', 'This would leave nobody who can give roles. Make someone else a system admin first.'));
         // A form with every box unticked sends no permissions at all.
         $unticked = array_diff_key(self::form(), ['permissions' => true]);
 
@@ -303,7 +303,7 @@ final class RolePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee')], 'morePeople'));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee')], 'morePeople'));
         $page = self::page().'?from=%2Fadmin%2Froles%3Fcursor%3DlastPage';
 
         $review = $this->from($page)->patch($page, self::form(['name' => 'Front of house']))->assertOk();
@@ -320,8 +320,8 @@ final class RolePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ADMIN);
         $this->script(self::role(needs: ['laser' => 'Laser engraver']));
-        $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house'));
-        $this->api->answer('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house'));
+        $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house'));
+        $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), 200, A::role('front', 'Front of house'));
 
         $drawn = self::drawnForm((string) $this->get(self::page())->assertOk()->getContent());
         $drawn['name'] = 'Front of house';

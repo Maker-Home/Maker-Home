@@ -27,7 +27,7 @@ final class AccessSecretsTest extends AccessTestCase
         $unknown = $this->newCode();
         $tooLong = $this->newCode().str_repeat('z', 512);
 
-        $answers = [
+        $responses = [
             $this->check($held, $reader)->assertStatus(200)->assertJsonPath('allowed', true)->getContent(),
             $this->check($unknown, $reader)->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown')->getContent(),
             $this->check($tooLong, $reader)->assertStatus(400)->getContent(),
@@ -44,8 +44,8 @@ final class AccessSecretsTest extends AccessTestCase
         foreach ([$held, $unknown, $tooLong] as $text) {
             $secret = substr($text, 4);
             $this->assertStringNotContainsString($secret, $logged, 'No log line holds it.');
-            foreach ($answers as $answer) {
-                $this->assertStringNotContainsString($secret, (string) $answer, 'No answer repeats it.');
+            foreach ($responses as $response) {
+                $this->assertStringNotContainsString($secret, (string) $response, 'No answer repeats it.');
             }
             foreach ($tables as $table) {
                 $this->assertFalse(TableText::anyHolds([$table], $secret), "Nothing in {$table} holds it.");
@@ -63,24 +63,24 @@ final class AccessSecretsTest extends AccessTestCase
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/location', ['type' => 'tool', 'id' => $tool], $admin['headers'])->assertStatus(200);
         $person = $this->states->inGoodStanding();
         $codes = [];
-        $answers = [];
+        $responses = [];
         foreach ([true, true, true, false] as $held) {
             $codes[] = $code = $held ? $this->codeOf($person) : $this->newCode();
-            $answers[] = $this->check($code, $reader['headers'])->assertStatus(200);
+            $responses[] = $this->check($code, $reader['headers'])->assertStatus(200);
             $this->travel(1)->minutes();
         }
-        $this->assertSame([true, false, true, false], array_map(static fn (TestResponse $answer): mixed => $answer->json('allowed'), $answers), 'Opened, scanned off, opened again, and a code nobody holds.');
-        $sessionId = (string) $answers[2]->json('sessionId');
-        $answers[] = $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$sessionId.'/end', ['reason' => 'done'], $reader['headers'])->assertStatus(204);
-        $answers[] = $this->callOperation('GET', '/api/v1/toolSessions?toolId='.$tool, headers: $admin['headers'])->assertStatus(200)->assertJsonCount(2, 'items');
+        $this->assertSame([true, false, true, false], array_map(static fn (TestResponse $response): mixed => $response->json('allowed'), $responses), 'Opened, scanned off, opened again, and a code nobody holds.');
+        $sessionId = (string) $responses[2]->json('sessionId');
+        $responses[] = $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$sessionId.'/end', ['reason' => 'done'], $reader['headers'])->assertStatus(204);
+        $responses[] = $this->callOperation('GET', '/api/v1/toolSessions?toolId='.$tool, headers: $admin['headers'])->assertStatus(200)->assertJsonCount(2, 'items');
 
         $this->assertTrue($this->log->has('info', 'Tool session opened'));
         $logged = json_encode($this->log->entries(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         foreach ($codes as $code) {
             $secret = substr($code, 4);
             $this->assertStringNotContainsString($secret, $logged, 'No log line holds it.');
-            foreach ($answers as $answer) {
-                $this->assertStringNotContainsString($secret, (string) $answer->getContent(), 'No answer repeats it.');
+            foreach ($responses as $response) {
+                $this->assertStringNotContainsString($secret, (string) $response->getContent(), 'No answer repeats it.');
             }
             $this->assertFalse(TableText::anyHolds(['tool_sessions', 'access_records', 'audit_entries'], $secret), 'No session holds it.');
             $this->assertFalse(TableText::anyHolds(['tool_sessions'], hash('sha256', $code)), 'Nor a fingerprint of it.');

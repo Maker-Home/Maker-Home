@@ -60,9 +60,9 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->swap(LoggerInterface::class, $log);
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->grant($admin);
-        $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
 
-        [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => [$returnAddress], '--frontend-key' => true]);
+        [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => [$returnUrl], '--frontend-key' => true]);
 
         $this->assertSame(0, $exit, $output);
         $this->printed('Client id', $output);
@@ -70,7 +70,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $text = $this->printed('Frontend key', $output);
         $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf($text);
         $this->assertInstanceOf(IntegrationKey::class, $key);
-        $this->assertSame([Permission::SystemCallerAddressState], $key->givenPermissions());
+        $this->assertSame([Permission::SystemCallerAddressState], $key->listGrantedPermissions());
         $this->assertSame($admin->public_id, $key->made_by_person);
         $entry = DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $key->public_id)->where('action', 'created')->first();
         $this->assertNotNull($entry);
@@ -100,10 +100,10 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->assertSame(0, $exit, $output);
         $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf($this->printed('Frontend key', $output));
         $this->assertInstanceOf(IntegrationKey::class, $key);
-        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->givenPermissions());
+        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->listGrantedPermissions());
         $this->assertSame($this->printed('Client id', $output), $key->client_id);
         $this->assertStringContainsString('The key passes on sign-ins: the frontend that holds it signs people in on its own pages, for this client alone.', $output);
-        $this->assertFalse($this->app->make(IntegrationKeyService::class)->standingOf($key)->outlivesMaker, 'Its maker holds the mark by the starting role.');
+        $this->assertFalse($this->app->make(IntegrationKeyService::class)->getStatus($key)->outlivesMaker, 'Its maker holds the mark by the starting role.');
     }
 
     public function test_own_sign_in_pages_alone_or_for_a_person_whose_roles_do_not_give_the_mark_makes_nothing(): void

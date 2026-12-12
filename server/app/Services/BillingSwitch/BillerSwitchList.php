@@ -20,7 +20,7 @@ use App\Http\Resources\BillingSwitch\BillerSwitchFirstTerm;
 use App\Http\Resources\BillingSwitch\BillerSwitchRefusal;
 use App\Http\Resources\BillingSwitch\BillerSwitchSourcePayment;
 use App\Http\Resources\BillingSwitch\MembershipSummary;
-use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Http\Resources\Reference;
 use App\Models\Imports\ImportLink;
 use App\Models\Ledger\Payment;
@@ -72,7 +72,7 @@ final readonly class BillerSwitchList
      * @param  MembershipDueItems  $dueItems  Who pays for a membership.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
      * @param  BillingDays  $billingDays  The billing day a switch of each would write.
-     * @param  MembershipStatuses  $standings  Each membership's own standing now, which the billing run bills by.
+     * @param  MembershipStatuses  $statuses  Each membership's own standing now, which the billing run bills by.
      */
     public function __construct(
         private BillerSwitchReadiness $readiness,
@@ -84,7 +84,7 @@ final readonly class BillerSwitchList
         private MembershipDueItems $dueItems,
         private MembershipPlans $plans,
         private BillingDays $billingDays,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
     ) {}
 
     /**
@@ -132,11 +132,11 @@ final readonly class BillerSwitchList
      */
     public function rows(array $memberships, Caller $caller): array
     {
-        $facts = $this->readiness->facts($memberships);
+        $details = $this->readiness->getDetails($memberships);
         $holders = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))))->get()->keyBy('id')->all();
         $visible = [];
         $kept = [];
-        foreach ($facts as $one) {
+        foreach ($details as $one) {
             $holder = $holders[$one->membership->person_id] ?? null;
             if ($holder === null
                 || ! self::holds($visible[$one->payer->id] ??= $this->permissions->visibleClasses($caller, $one->payer->publicId()), [VisibilityClass::Money])) {
@@ -151,21 +151,21 @@ final readonly class BillerSwitchList
         $firstTerms = $this->firstTerms(array_values(array_filter(array_map(static fn (array $one): SwitchDetails => $one[0], $kept), static fn (SwitchDetails $one): bool => $one->membership->billed_by !== MembershipBiller::Here)));
 
         return array_map(function (array $one) use ($plans, $firstCharges, $payments, $firstTerms): BillerSwitch {
-            [$facts, $holder] = $one;
-            $membership = $facts->membership;
+            [$details, $holder] = $one;
+            $membership = $details->membership;
             $billedHere = $membership->billed_by === MembershipBiller::Here;
-            $reasons = $billedHere ? [] : array_map(static fn (Refusal $refusal): BillerSwitchRefusal => new BillerSwitchRefusal($refusal->code, $refusal->message), $this->readiness->refusals($facts, null));
+            $reasons = $billedHere ? [] : array_map(static fn (Refusal $refusal): BillerSwitchRefusal => new BillerSwitchRefusal($refusal->code, $refusal->message), $this->readiness->refusals($details, null));
             $plan = $plans[$membership->id] ?? throw new \LogicException('A membership\'s plan is always on file.');
 
             return new BillerSwitch(
                 new MembershipSummary($membership->publicId(), Reference::of($holder), Reference::of($plan)),
-                Reference::of($facts->payer),
+                Reference::of($details->payer),
                 $membership->billed_by,
-                $facts->paidThrough,
-                $facts->source->lastBroughtAt,
-                $facts->source->renewal,
-                $facts->renewsByInvoice,
-                $facts->savedMethod,
+                $details->paidThrough,
+                $details->source->lastBroughtAt,
+                $details->source->renewal,
+                $details->renewsByInvoice,
+                $details->savedMethod,
                 ! $billedHere && $reasons === [],
                 $reasons,
                 $billedHere ? $membership->biller_since : null,
@@ -269,7 +269,7 @@ final readonly class BillerSwitchList
         }
         $memberships = array_map(static fn (SwitchDetails $one): Membership => $one->membership, $elsewhere);
         $billingDays = $this->billingDays->takeOverDays($memberships);
-        $standings = $this->standings->getOwnStatusesAt($memberships, $this->days->now());
+        $statuses = $this->statuses->getOwnStatusesAt($memberships, $this->days->now());
         $today = $this->days->today();
         $answers = [];
         foreach ($elsewhere as $one) {
@@ -279,7 +279,7 @@ final readonly class BillerSwitchList
             }
             $dueOn = MembershipDueItems::nextTermStartsOn($one->paidThrough);
             // The run that bills it is today's where the day has passed, and otherwise the one on that day.
-            $paidBy = self::paidByOf($one, $standings[$one->membership->id], $dueOn, max($today, $dueOn));
+            $paidBy = self::paidByOf($one, $statuses[$one->membership->id], $dueOn, max($today, $dueOn));
             $answers[$one->membership->id] = new BillerSwitchFirstTerm(
                 $dueOn,
                 $dueOn <= $today && in_array($paidBy, [BillerSwitchPaidBy::Invoice, BillerSwitchPaidBy::SavedMethod, BillerSwitchPaidBy::NoSavedMethod], true),
@@ -295,24 +295,24 @@ final readonly class BillerSwitchList
     /**
      * How the first term here of a membership the source bills would be paid, in the order the billing
      * schedule decides it ({@see BillingSchedule}): not at all where it would not be renewed, or where its
-     * own standing leaves it out of the run, having lapsed ({@see MembershipDueItems::billsInStanding()});
+     * own standing leaves it out of the run, having lapsed ({@see MembershipDueItems::isBilledInStatus()});
      * by its subscription at a payment company where that holds its renewal; by invoice where it renews by
      * invoice; by the payer's saved method where one can be charged now; and otherwise invoiced with
      * nothing to charge (PAY-8).
      *
-     * @param  SwitchDetails  $facts  What a switch of it is decided from.
-     * @param  Standing  $standing  Its own standing now.
+     * @param  SwitchDetails  $details  What a switch of it is decided from.
+     * @param  Standing  $status  Its own standing now.
      * @param  string  $dueOn  The first day of its first term here, `Y-m-d`.
      * @param  string  $onDay  The day of the run that would bill it, `Y-m-d`.
      */
-    private static function paidByOf(SwitchDetails $facts, Standing $standing, string $dueOn, string $onDay): BillerSwitchPaidBy
+    private static function paidByOf(SwitchDetails $details, Standing $status, string $dueOn, string $onDay): BillerSwitchPaidBy
     {
         return match (true) {
-            ! MembershipDueItems::renewsAfter($facts->membership, $facts->paidThrough) => BillerSwitchPaidBy::NotRenewed,
-            ! MembershipDueItems::billsInStanding($standing, $dueOn, $onDay) => BillerSwitchPaidBy::Lapsed,
-            $facts->legacyHeld => BillerSwitchPaidBy::Subscription,
-            $facts->renewsByInvoice => BillerSwitchPaidBy::Invoice,
-            $facts->savedMethod => BillerSwitchPaidBy::SavedMethod,
+            ! MembershipDueItems::renewsAfter($details->membership, $details->paidThrough) => BillerSwitchPaidBy::NotRenewed,
+            ! MembershipDueItems::isBilledInStatus($status, $dueOn, $onDay) => BillerSwitchPaidBy::Lapsed,
+            $details->legacyHeld => BillerSwitchPaidBy::Subscription,
+            $details->renewsByInvoice => BillerSwitchPaidBy::Invoice,
+            $details->savedMethod => BillerSwitchPaidBy::SavedMethod,
             default => BillerSwitchPaidBy::NoSavedMethod,
         };
     }
@@ -343,7 +343,7 @@ final readonly class BillerSwitchList
         foreach ($here as $one) {
             foreach ($byPayer[$one->payer->id] ?? [] as $payment) {
                 if ($payment->received_on >= $one->membership->biller_since) {
-                    $answers[$one->membership->id][] = new BillerSwitchSourcePayment($payment->publicId(), $payment->received_on, MoneyAnswer::of(new Money($payment->amount, $payment->currency)));
+                    $answers[$one->membership->id][] = new BillerSwitchSourcePayment($payment->publicId(), $payment->received_on, MoneyResource::of(new Money($payment->amount, $payment->currency)));
                 }
             }
         }

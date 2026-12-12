@@ -26,7 +26,7 @@ final readonly class OnboardingPermissions
      *
      * @param  CurrentPerson  $caller  Who is signed in, and what the API says they may do.
      */
-    public static function anyHeld(CurrentPerson $caller): bool
+    public static function canCallAny(CurrentPerson $caller): bool
     {
         foreach (self::STEPS as $operation) {
             if ($caller->mayCall($operation)) {

@@ -62,7 +62,7 @@ use Illuminate\Http\Response;
  * now, so a system admin's role that keeps working says it too, and where one is due for renewal the day
  * it stops (App\Support\Admin\Roles\GivenRoleNeeds). In both lists a holding says what it is limited to
  * (PRM-5), named from the areas, courses or mailing lists the page reads, each once and only where a holding
- * on the page is limited to one of its type ({@see RoleLimitChoices::forHoldings()}).
+ * on the page is limited to one of its type ({@see RoleLimitChoices::readForGrants()}).
  */
 final readonly class ListGivenRoles
 {
@@ -101,7 +101,7 @@ final readonly class ListGivenRoles
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  CurrentPerson  $person  What the signed-in person may do, which offers the shell card.
      * @param  RefusalsForPeople  $refusals  A refusal in one card, as the card shows it.
      * @param  RoleLimitChoices  $limits  The records the holdings are limited to, by which each is named.
@@ -112,7 +112,7 @@ final readonly class ListGivenRoles
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private RoleLimitChoices $limits,
@@ -148,7 +148,7 @@ final readonly class ListGivenRoles
             $holdings = UnreadableResponse::of($failure);
         }
         if ($holdings instanceof Refusal) {
-            return $this->answers->refusedPage($holdings, 'listGivenRoles', 'Who has which role');
+            return $this->responses->refusedPage($holdings, 'listGivenRoles', 'Who has which role');
         }
 
         // Once the holdings are given, every card's read, together.
@@ -166,7 +166,7 @@ final readonly class ListGivenRoles
             'bar' => $bar,
             'filtered' => $query->withoutPage() !== [],
             'stopped' => $stopped,
-            'limits' => $this->limits->forHoldings([...$holdings->items, ...($stopped instanceof GivenRoleList ? $stopped->items : [])]),
+            'limits' => $this->limits->readForGrants([...$holdings->items, ...($stopped instanceof GivenRoleList ? $stopped->items : [])]),
             'shell' => $shell,
             'outlivingKeys' => $askedOutlivingKeys === null ? null : $this->keys($askedOutlivingKeys),
             'mayChangeShell' => $this->person->mayCall('changeSetting'),
@@ -225,7 +225,7 @@ final readonly class ListGivenRoles
         }
         $noLonger = [];
         foreach (array_slice(ShellAccess::apart($holders, ShellAccess::listedIds($listed->value)), 0, self::MOST_ASKED) as $personId) {
-            if ($this->holdsNoLonger($personId)) {
+            if ($this->isNoLongerGranted($personId)) {
                 $noLonger[] = $personId;
             }
         }
@@ -240,7 +240,7 @@ final readonly class ListGivenRoles
      *
      * @param  string  $personId  The person, as the shell list names them.
      */
-    private function holdsNoLonger(string $personId): bool
+    private function isNoLongerGranted(string $personId): bool
     {
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {

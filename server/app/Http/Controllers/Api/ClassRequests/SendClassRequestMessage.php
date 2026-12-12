@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\ClassRequests;
 use App\Enums\Catalogue\Permission;
 use App\Enums\ClassRequests\ClassRequestMessageWrittenAs;
 use App\Http\Requests\ClassRequests\SendClassRequestMessageRequest;
-use App\Http\Resources\ClassRequests\ClassRequestMessage as MessageAnswer;
+use App\Http\Resources\ClassRequests\ClassRequestMessage as MessageResource;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\ClassRequests\ClassRequestMessage;
 use App\Services\ClassRequests\ClassRequestAuthorization;
@@ -31,15 +31,15 @@ final readonly class SendClassRequestMessage
 {
     /**
      * @param  ClassRequestMessages  $messages  Writes it.
-     * @param  ClassRequestMessageResources  $answers  The answer.
+     * @param  ClassRequestMessageResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who writes it: the caller's person, or an integration key.
-     * @param  ClassRequestAuthorization  $reach  Whether the caller manages every request or those of some areas.
+     * @param  ClassRequestAuthorization  $authorization  Whether the caller manages every request or those of some areas.
      */
     public function __construct(
         private ClassRequestMessages $messages,
-        private ClassRequestMessageResources $answers,
+        private ClassRequestMessageResources $resources,
         private ActedByCaller $actors,
-        private ClassRequestAuthorization $reach,
+        private ClassRequestAuthorization $authorization,
     ) {}
 
     /**
@@ -47,11 +47,11 @@ final readonly class SendClassRequestMessage
      *
      * @param  SendClassRequestMessageRequest  $request  What to say.
      * @param  ClassRequest  $classRequestId  The suggestion the path names.
-     * @return MessageAnswer|Refusal The message written. A refusal: `noCredential` for a caller who is neither a
-     *                               person on file nor a key; `messagingClosed` for a request that names no
-     *                               area, or one that ended.
+     * @return MessageResource|Refusal The message written. A refusal: `noCredential` for a caller who is neither a
+     *                                 person on file nor a key; `messagingClosed` for a request that names no
+     *                                 area, or one that ended.
      */
-    public function __invoke(SendClassRequestMessageRequest $request, ClassRequest $classRequestId): MessageAnswer|Refusal
+    public function __invoke(SendClassRequestMessageRequest $request, ClassRequest $classRequestId): MessageResource|Refusal
     {
         $caller = Caller::of($request);
         $by = $this->actors->of($caller);
@@ -60,11 +60,11 @@ final readonly class SendClassRequestMessage
         }
         $as = match (true) {
             $by->person !== null && $by->person->id === $classRequestId->person_id => ClassRequestMessageWrittenAs::Member,
-            $by->isKey(), $this->reach->areaKeys($caller, Permission::EventsClassRequestEdit) === null => ClassRequestMessageWrittenAs::Admin,
+            $by->isKey(), $this->authorization->areaKeys($caller, Permission::EventsClassRequestEdit) === null => ClassRequestMessageWrittenAs::Admin,
             default => ClassRequestMessageWrittenAs::Steward,
         };
         $written = $this->messages->write($classRequestId, $by, $as, $request->text());
 
-        return $written instanceof ClassRequestMessage ? $this->answers->of($classRequestId, [$written], $caller)[0] : $written;
+        return $written instanceof ClassRequestMessage ? $this->resources->of($classRequestId, [$written], $caller)[0] : $written;
     }
 }

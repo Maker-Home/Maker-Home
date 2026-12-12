@@ -100,8 +100,8 @@ final readonly class TeachingOffersTaskList implements TaskListReader
         foreach ($offers as $offer) {
             $person = $people->get($offer->person_id);
             $class = $offer->event_id === null ? null : ($classes[$offer->event_id] ?? null);
-            $facts = new TeachingOfferDetails((string) ($courses[$offer->course_id] ?? ''), $class[0] ?? null, $class[1] ?? null, $offer->event_id === null ? count($offer->startList()) : null);
-            $items[] = new TaskDetails(TaskRecordType::TeachingOffer, $offer->publicId(), $person instanceof Person ? $person : null, $offer->created_at->toDateTimeImmutable(), teachingOffer: $facts);
+            $details = new TeachingOfferDetails((string) ($courses[$offer->course_id] ?? ''), $class[0] ?? null, $class[1] ?? null, $offer->event_id === null ? count($offer->startList()) : null);
+            $items[] = new TaskDetails(TaskRecordType::TeachingOffer, $offer->publicId(), $person instanceof Person ? $person : null, $offer->created_at->toDateTimeImmutable(), teachingOffer: $details);
         }
 
         return $items;

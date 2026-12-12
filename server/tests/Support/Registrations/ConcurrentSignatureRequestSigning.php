@@ -82,10 +82,10 @@ final class ConcurrentSignatureRequestSigning
         }
         $locks->releaseForSession($gate);
         $part = $signer === '' ? null : AgreementSigner::from($signer);
-        $answer = $requests->sign($request, $placeAgreementId, $versionNumber, 'Sample Signer', $part);
-        if (! $answer instanceof Refusal && $part !== null) {
+        $result = $requests->sign($request, $placeAgreementId, $versionNumber, 'Sample Signer', $part);
+        if (! $result instanceof Refusal && $part !== null) {
             $app->make(CheckIns::class)->followSignature((new Person)->newQuery()->whereKey($request->person_id)->firstOrFail());
         }
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'signed');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'signed');
     }
 }

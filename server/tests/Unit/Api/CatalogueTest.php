@@ -84,20 +84,20 @@ final class CatalogueTest extends TestCase
     {
         $this->assertSame(self::AREAS, $this->catalogue('areas'));
         $this->assertSame(array_keys(self::RELATIONSHIPS), array_keys($this->catalogue('relationships')));
-        $this->assertFacts(self::RELATIONSHIPS, $this->catalogue('relationships'), static fn (array $entry): array => [
+        $this->assertDetails(self::RELATIONSHIPS, $this->catalogue('relationships'), static fn (array $entry): array => [
             'onlyUnder18' => $entry['onlyUnder18'] ?? false,
         ]);
     }
 
     public function test_each_visibility_class_is_seen_by_whom_its_table_says(): void
     {
-        $this->assertFacts(VisibilityClasses::ROWS, $this->catalogue('visibilityClasses'), static fn (array $entry): array => $entry['seenBy']);
+        $this->assertDetails(VisibilityClasses::ROWS, $this->catalogue('visibilityClasses'), static fn (array $entry): array => $entry['seenBy']);
     }
 
     public function test_reauthentication_is_the_types_written_here_and_each_scope_carries_what_its_table_says(): void
     {
         $this->assertSame(self::REAUTHENTICATION, array_keys($this->catalogue('reauthentication')));
-        $this->assertFacts(Scopes::ROWS, $this->catalogue('scopes'), static fn (array $entry): array => [
+        $this->assertDetails(Scopes::ROWS, $this->catalogue('scopes'), static fn (array $entry): array => [
             'carriesRoles' => $entry['carriesRoles'],
             'canReauthenticate' => $entry['canReauthenticate'],
             'reachesOthers' => $entry['reachesOthers'] ?? null,
@@ -109,26 +109,26 @@ final class CatalogueTest extends TestCase
 
     public function test_each_refusal_code_has_the_status_its_table_gives(): void
     {
-        $this->assertFacts(RefusalCodes::ROWS, $this->catalogue('refusalCodes'), static fn (array $entry): mixed => $entry['status']);
+        $this->assertDetails(RefusalCodes::ROWS, $this->catalogue('refusalCodes'), static fn (array $entry): mixed => $entry['status']);
     }
 
     public function test_each_rate_limit_class_counts_by_what_its_table_says(): void
     {
-        $this->assertFacts(RateLimitClasses::ROWS, $this->catalogue('rateLimitClasses'), static fn (array $entry): mixed => $entry['countedBy']);
+        $this->assertDetails(RateLimitClasses::ROWS, $this->catalogue('rateLimitClasses'), static fn (array $entry): mixed => $entry['countedBy']);
     }
 
     public function test_each_task_list_starts_with_the_role_and_tells_what_its_table_gives_and_each_hook_is_in_its_tables_area(): void
     {
-        $this->assertFacts(Tasks::ROWS, $this->catalogue('taskLists'), static fn (array $entry): array => [
+        $this->assertDetails(Tasks::ROWS, $this->catalogue('taskLists'), static fn (array $entry): array => [
             'startingRole' => $entry['startingRole'],
             'tells' => $entry['tells'] ?? null,
         ]);
-        $this->assertFacts(Hooks::ROWS, $this->catalogue('hooks'), static fn (array $entry): mixed => $entry['area']);
+        $this->assertDetails(Hooks::ROWS, $this->catalogue('hooks'), static fn (array $entry): mixed => $entry['area']);
     }
 
     public function test_each_hardware_type_states_what_its_table_gives_and_each_layout_needs_its_tables_permissions(): void
     {
-        $this->assertFacts(HardwareTypes::ROWS, $this->catalogue('hardwareTypes'), static fn (array $entry): array => [
+        $this->assertDetails(HardwareTypes::ROWS, $this->catalogue('hardwareTypes'), static fn (array $entry): array => [
             'permissions' => $entry['permissions'],
             'locationTypes' => $entry['locationTypes'],
             'layouts' => $entry['layouts'],
@@ -140,7 +140,7 @@ final class CatalogueTest extends TestCase
             'keyDelivery' => $entry['keyDelivery'],
             'settings' => array_column($entry['settings'], 'name'),
         ]);
-        $this->assertFacts(HardwareLayouts::ROWS, $this->catalogue('hardwareLayouts'), static fn (array $entry): mixed => $entry['permissions']);
+        $this->assertDetails(HardwareLayouts::ROWS, $this->catalogue('hardwareLayouts'), static fn (array $entry): mixed => $entry['permissions']);
         foreach ($this->catalogue('hardwareLayouts') as $layout => $entry) {
             $this->assertNotSame('', $entry['meaning'] ?? '', "The layout {$layout} says what it shows.");
         }
@@ -166,9 +166,9 @@ final class CatalogueTest extends TestCase
      *
      * @param  array<string, mixed>  $table  The table: each value to its facts, or to its one fact.
      * @param  array<mixed>  $catalogue  The catalogue as the contract writes it.
-     * @param  \Closure(array<string, mixed>): mixed  $facts  The facts of one of the catalogue's entries, shaped as the table's row.
+     * @param  \Closure(array<string, mixed>): mixed  $details  The facts of one of the catalogue's entries, shaped as the table's row.
      */
-    private function assertFacts(array $table, array $catalogue, \Closure $facts): void
+    private function assertDetails(array $table, array $catalogue, \Closure $details): void
     {
         $this->assertSame([], array_values(array_diff(array_keys($catalogue), array_keys($table))), 'Values in the catalogue with no row in the table.');
         $this->assertSame([], array_values(array_diff(array_keys($table), array_keys($catalogue))), 'Rows in the table with no value in the catalogue.');
@@ -176,10 +176,10 @@ final class CatalogueTest extends TestCase
             $entry = $catalogue[$value];
             $this->assertIsArray($entry);
             /** @var array<string, mixed> $entry */
-            $actual = $facts($entry);
+            $actual = $details($entry);
             if (is_array($expected) && is_array($actual) && ! array_is_list($expected)) {
-                foreach ($expected as $fact => $wanted) {
-                    $this->assertSame($wanted, $actual[$fact] ?? null, "{$value}: {$fact}");
+                foreach ($expected as $detail => $wanted) {
+                    $this->assertSame($wanted, $actual[$detail] ?? null, "{$value}: {$detail}");
                 }
                 $this->assertSame(array_keys($expected), array_keys($actual), "{$value}: the facts");
             } else {

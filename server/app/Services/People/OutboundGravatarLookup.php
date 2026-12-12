@@ -18,7 +18,7 @@ use App\Support\Refusal;
 final readonly class OutboundGravatarLookup implements GravatarLookup
 {
     /** The address asked, before the hash. */
-    public const string ADDRESS = 'https://gravatar.com/avatar/';
+    public const string URL = 'https://gravatar.com/avatar/';
 
     /** What follows the hash: the size, no default picture, and the rating suitable for every site. */
     public const string QUERY = '?s=512&d=404&r=g';
@@ -36,17 +36,17 @@ final readonly class OutboundGravatarLookup implements GravatarLookup
     #[\Override]
     public function getPicture(string $addressHash): string|Refusal|null
     {
-        $answer = $this->http->get(self::ADDRESS.$addressHash.self::QUERY);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->http->get(self::URL.$addressHash.self::QUERY);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer->failure === null && $answer->status === 404) {
+        if ($response->failure === null && $response->status === 404) {
             return null;
         }
-        if ($answer->succeeded() && $answer->status === 200 && $answer->body !== null) {
-            return $answer->body;
+        if ($response->succeeded() && $response->status === 200 && $response->body !== null) {
+            return $response->body;
         }
 
-        return new Refusal(RefusalCode::Unavailable, 'Pictures can\'t be looked up from Gravatar now. Please try again later.', 'Gravatar answered '.($answer->status ?? $answer->failure ?? 'nothing').'.');
+        return new Refusal(RefusalCode::Unavailable, 'Pictures can\'t be looked up from Gravatar now. Please try again later.', 'Gravatar answered '.($response->status ?? $response->failure ?? 'nothing').'.');
     }
 }

@@ -18,7 +18,7 @@ final class TestPluginTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $before = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: $as);
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['signingSecret' => 'tested-secret']], $as)->assertStatus(200);
@@ -36,7 +36,7 @@ final class TestPluginTest extends IntegrationsTestCase
         $plugin = $this->plugin($name);
         $this->script->misbehave($name, 'selfTest', 'throw');
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $key = ['Idempotency-Key' => 'test-plugin-'.$this->ids->next()->value];
 
         $first = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: [...$as, ...$key]);
@@ -54,7 +54,7 @@ final class TestPluginTest extends IntegrationsTestCase
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         [, $other] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: $other)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', ['deep' => true], $as)

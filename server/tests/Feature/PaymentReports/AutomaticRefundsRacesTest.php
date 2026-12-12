@@ -51,12 +51,12 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
     {
         ['charge' => $charge, 'token' => $token] = $this->voidedWhileOut();
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             ['carryOutTaken', [$charge->public_id, $token]],
             ['settleByHand', [$charge->public_id, 'fake-ch-by-hand', $this->ledgerRows->day(0)]],
         ]);
 
-        $this->assertContains($answers, [['taken 0', RefusalCode::ChargeNotStuck->value], ['taken 0', PaymentsChargeState::Succeeded->value]], 'One of them settled it, and the other found it settled; the company took it once.');
+        $this->assertContains($responses, [['taken 0', RefusalCode::ChargeNotStuck->value], ['taken 0', PaymentsChargeState::Succeeded->value]], 'One of them settled it, and the other found it settled; the company took it once.');
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $order = $this->stored(RefundOrder::class)->where('payment_id', $payment->id)->sole();
@@ -156,9 +156,9 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
         $token = $this->app->make(PaymentMethods::class)->tokenOf($this->savedFake($payer, $plugin));
         $this->travel(-(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 120))->seconds();
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
-        $this->company->actsWithoutAnswering = [];
+        $this->provider->actsWithoutAnswering = [];
         $this->travelBack();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $gate = 'test.gate:automaticRefunds-'.bin2hex(random_bytes(4));
@@ -252,9 +252,9 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
         $invoice = $this->ledgerRows->invoice($payer, [1300]);
         [$line] = $this->linesOf($invoice);
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
-        $this->company->actsWithoutAnswering = [];
+        $this->provider->actsWithoutAnswering = [];
         $this->travelBack();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $void = DB::transaction(fn (): mixed => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 1300, 'Ended.', ActedBy::person($this->people->person())));
@@ -272,8 +272,8 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
     private function orderedAtOnce(): array
     {
         ['charge' => $charge] = $this->voidedWhileOut();
-        $companyId = (string) $this->company->charges[$charge->public_id]->providerReference;
-        $settled = DB::transaction(fn (): Charge|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($charge, $companyId, $this->ledgerRows->day(0))));
+        $providerReference = (string) $this->provider->charges[$charge->public_id]->providerReference;
+        $settled = DB::transaction(fn (): Charge|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($charge, $providerReference, $this->ledgerRows->day(0))));
         $this->assertInstanceOf(Charge::class, $settled);
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $order = $this->stored(RefundOrder::class)->where('payment_id', $payment->id)->sole();
@@ -346,7 +346,7 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -354,9 +354,9 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

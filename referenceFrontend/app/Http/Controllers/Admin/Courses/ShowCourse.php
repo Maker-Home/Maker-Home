@@ -63,7 +63,7 @@ use Illuminate\Http\Response;
  * completed it ({@see CourseDirectorySyncCard}). A notice stays where the course was just created and its
  * picture refused ({@see CoursePictureInput::notSaved()}), and another where a tax class of its lines was
  * refused ({@see CourseTaxClasses::notSaved()}).
- * It opens only for a person whose role reads every course ({@see AdminResponses::unlessRoleGives()}).
+ * It opens only for a person whose role reads every course ({@see AdminResponses::unlessRoleGrants()}).
  */
 final readonly class ShowCourse
 {
@@ -125,7 +125,7 @@ final readonly class ShowCourse
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('readCourseNeighbors', 'Course');
+        $unopened = $this->pages->unlessRoleGrants('readCourseNeighbors', 'Course');
         if ($unopened !== null) {
             return $unopened;
         }

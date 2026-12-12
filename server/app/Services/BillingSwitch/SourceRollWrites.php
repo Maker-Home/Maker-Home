@@ -183,7 +183,7 @@ final readonly class SourceRollWrites
         // Two links to the source are two records there for one person here: which is theirs is a person's to settle.
         $write = count($references) > 1 ? 'The person is linked to more than one record at the source, and none is chosen.' : $this->writeOf($source, $entry, $references[0] ?? null);
         if (is_string($write)) {
-            $this->keep($pluginId, $entry, $entry->facts->wanted, null, SourceRollWriteOutcome::Left, $write);
+            $this->keep($pluginId, $entry, $entry->details->wanted, null, SourceRollWriteOutcome::Left, $write);
             $this->log->info('A write of the source\'s roll was left for a person', ['plugin' => $source->name(), 'personId' => $entry->person->public_id, 'membershipId' => $entry->membership->public_id]);
             $tally['skipped']++;
 
@@ -196,23 +196,23 @@ final readonly class SourceRollWrites
             return true;
         }
         $write = $write->byLink() ? $write : $this->foundFirst($source, $writer, $entry, $write);
-        $answer = $write instanceof Refusal ? $write : $writer->writeMembership($write, $entry->person->public_id);
-        if ($answer instanceof Refusal) {
-            $stops = $answer->code === RefusalCode::Unavailable || $answer->code === RefusalCode::RealSystemInDevelopment;
-            $this->log->warning($stops ? 'The source\'s roll was not written this hour' : 'A write of the source\'s roll was refused', ['plugin' => $source->name(), 'personId' => $entry->person->public_id, 'code' => $answer->code->value]);
+        $result = $write instanceof Refusal ? $write : $writer->writeMembership($write, $entry->person->public_id);
+        if ($result instanceof Refusal) {
+            $stops = $result->code === RefusalCode::Unavailable || $result->code === RefusalCode::RealSystemInDevelopment;
+            $this->log->warning($stops ? 'The source\'s roll was not written this hour' : 'A write of the source\'s roll was refused', ['plugin' => $source->name(), 'personId' => $entry->person->public_id, 'code' => $result->code->value]);
             if ($stops) {
                 return false;
             }
-            $this->keep($pluginId, $entry, $entry->facts->wanted, $write instanceof RollWrite ? $write->paidThrough : null, SourceRollWriteOutcome::Refused, $answer->message);
+            $this->keep($pluginId, $entry, $entry->details->wanted, $write instanceof RollWrite ? $write->paidThrough : null, SourceRollWriteOutcome::Refused, $result->message);
             $tally['refused']++;
 
             return true;
         }
-        $tally[$answer->changed ? 'written' : 'unchanged']++;
+        $tally[$result->changed ? 'written' : 'unchanged']++;
         $this->keep($pluginId, $entry, $write->wanted, $write->paidThrough, SourceRollWriteOutcome::Written, null);
-        $this->log->info('The source\'s roll was written', ['plugin' => $source->name(), 'personId' => $entry->person->public_id, 'membershipId' => $entry->membership->public_id, 'wanted' => $write->wanted->value, 'changed' => $answer->changed]);
+        $this->log->info('The source\'s roll was written', ['plugin' => $source->name(), 'personId' => $entry->person->public_id, 'membershipId' => $entry->membership->public_id, 'wanted' => $write->wanted->value, 'changed' => $result->changed]);
         if ($references === []) {
-            $this->linkPerson($source, $entry->person, $answer);
+            $this->linkPerson($source, $entry->person, $result);
         }
         $refreshed = $this->engine->runNow($source, false, $entry->person, null);
         if ($refreshed instanceof Refusal) {
@@ -315,9 +315,9 @@ final readonly class SourceRollWrites
             return 'The person has no name on record to find them by at the source.';
         }
 
-        return match ($entry->facts->wanted) {
+        return match ($entry->details->wanted) {
             SourceRollWanted::NotInForce => RollWrite::notInForce($reference, $email, $firstName, $lastName),
-            SourceRollWanted::InForce => $entry->facts->paidThroughHere === null ? 'Nothing is paid here yet, so no last day paid is written.' : RollWrite::inForce($reference, $email, $entry->facts->paidThroughHere, $firstName, $lastName),
+            SourceRollWanted::InForce => $entry->details->paidThroughHere === null ? 'Nothing is paid here yet, so no last day paid is written.' : RollWrite::inForce($reference, $email, $entry->details->paidThroughHere, $firstName, $lastName),
             SourceRollWanted::Added => $this->added($source, $entry, $email),
         };
     }

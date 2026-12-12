@@ -37,7 +37,7 @@ interface MembershipRepository
     /**
      * Open a membership with no paid span yet, so pending until one is recorded.
      *
-     * @param  NewMembership  $facts  Who holds it, the plan, who pays, the household and who bills it.
+     * @param  NewMembership  $details  Who holds it, the plan, who pays, the household and who bills it.
      * @return Membership|Refusal A refusal with code `stillDependedOn` when a household is given on a plan
      *                            for one person, or the household is larger than the plan covers, or
      *                            the holder is not in it; `inChargeElsewhere` when a membership the
@@ -45,7 +45,7 @@ interface MembershipRepository
      *
      * @throws RecordGone When a person named was merged into another.
      */
-    public function create(NewMembership $facts): Membership|Refusal;
+    public function create(NewMembership $details): Membership|Refusal;
 
     /**
      * Assign a sponsored membership (MEM-11, D309): without charge, opened and given one span from today,

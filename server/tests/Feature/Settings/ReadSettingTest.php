@@ -20,7 +20,7 @@ final class ReadSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 7);
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
 
         $default = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 8], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
@@ -35,7 +35,7 @@ final class ReadSettingTest extends SystemTestCase
     {
         [$adminId, $as] = $this->person([Permission::SystemSettingView]);
         foreach ([ImportSettings::PLAN_MAP, ImportSettings::CHAT_TRANSPORT] as $name) {
-            $this->permissions->reachSetting($adminId, $name);
+            $this->permissions->authorizeSetting($adminId, $name);
             // Kept by key, so never removed whole: a map another test of the run stored is left to it.
             $stored = DB::table('settings')->where('name', $name)->exists();
 
@@ -56,7 +56,7 @@ final class ReadSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, 'not-a-real-default', true);
         [$adminId, $as] = $this->person([Permission::SystemSettingView]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
 
         $response = $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as);
 

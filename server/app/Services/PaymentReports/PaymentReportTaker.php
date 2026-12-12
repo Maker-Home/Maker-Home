@@ -236,7 +236,7 @@ final readonly class PaymentReportTaker implements PaymentReports
         if ($report->outcome !== PaymentOutcome::Succeeded) {
             return true;
         }
-        $this->madeAtCompany($plugin, $report, $payment);
+        $this->recordMadeAtProvider($plugin, $report, $payment);
 
         return true;
     }
@@ -251,7 +251,7 @@ final readonly class PaymentReportTaker implements PaymentReports
      * @param  PaymentReport  $report  The report, of a refund that succeeded.
      * @param  Payment  $payment  The payment it gives back of.
      */
-    private function madeAtCompany(InstalledPlugin $plugin, PaymentReport $report, Payment $payment): void
+    private function recordMadeAtProvider(InstalledPlugin $plugin, PaymentReport $report, Payment $payment): void
     {
         $context = ['pluginId' => $plugin->id->value, 'paymentId' => $payment->public_id];
         if ($report->amount === null || $report->amount->amount <= 0 || $report->amount->currency !== $payment->currency) {
@@ -293,7 +293,7 @@ final readonly class PaymentReportTaker implements PaymentReports
      */
     private function method(InstalledPlugin $plugin, PaymentReport $report): bool
     {
-        $method = $this->methods->changedAtCompany($plugin, $report->providerReference, $report->method);
+        $method = $this->methods->findChangedAtProvider($plugin, $report->providerReference, $report->method);
         if ($method === null) {
             $this->log->info('A report of a saved method matches none kept here, and is let go', ['pluginId' => $plugin->id->value, 'type' => $report->type->value]);
         }

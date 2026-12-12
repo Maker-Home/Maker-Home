@@ -34,14 +34,14 @@ final readonly class DeclareClosure
 {
     /**
      * @param  ClosureRepository  $closures  Declares it.
-     * @param  ClosureResources  $answers  The answer.
+     * @param  ClosureResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who declares it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
      * @param  Authorizer  $permissions  Whether the caller may post the announcement, and may still send its broadcast, asked of it locked.
      */
     public function __construct(
         private ClosureRepository $closures,
-        private ClosureResources $answers,
+        private ClosureResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private Authorizer $permissions,
@@ -85,6 +85,6 @@ final readonly class DeclareClosure
             return $allowed instanceof Refusal ? $allowed : null;
         });
 
-        return $declared instanceof Refusal ? $declared : $this->answers->of([$declared])[0];
+        return $declared instanceof Refusal ? $declared : $this->resources->of([$declared])[0];
     }
 }

@@ -27,7 +27,7 @@ use App\Support\SecondFactor\FactorSetUp;
 final readonly class AuthenticatorSetUpOutcome
 {
     /**
-     * @param  Authenticator|Refusal  $answer  The app stored, or why it was not.
+     * @param  Authenticator|Refusal  $result  The app stored, or why it was not.
      * @param  ?FactorSetUp  $setUp  The set-up with the new recovery codes, for the press that stored it; null otherwise.
      * @param  string  $next  Where the server's page sends the browser; for a set-up the person is to give
      *                        their second factor first, the change the step is asked before.
@@ -39,7 +39,7 @@ final readonly class AuthenticatorSetUpOutcome
      * @param  int  $waitSeconds  The seconds a wait after too many wrong answers still runs; 0 for none.
      */
     private function __construct(
-        public Authenticator|Refusal $answer,
+        public Authenticator|Refusal $result,
         public ?FactorSetUp $setUp,
         public string $next,
         public bool $back,

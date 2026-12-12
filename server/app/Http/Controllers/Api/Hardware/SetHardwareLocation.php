@@ -25,12 +25,12 @@ final readonly class SetHardwareLocation
     /**
      * @param  HardwareService  $hardware  Moves the piece.
      * @param  HardwarePlaces  $places  The place it goes to.
-     * @param  HardwareResources  $answers  The piece's answer.
+     * @param  HardwareResources  $resources  The piece's answer.
      */
     public function __construct(
         private HardwareService $hardware,
         private HardwarePlaces $places,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
     ) {}
 
     /**
@@ -51,6 +51,6 @@ final readonly class SetHardwareLocation
         }
         $moved = $this->hardware->setLocation($hardwareId, $target);
 
-        return $moved instanceof Refusal ? $moved : $this->answers->one($moved, $caller);
+        return $moved instanceof Refusal ? $moved : $this->resources->one($moved, $caller);
     }
 }

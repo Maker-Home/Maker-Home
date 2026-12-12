@@ -101,7 +101,7 @@ final readonly class ShowRegistrationPass
             'where' => $event === null ? [] : $this->where($event),
             'moved' => $event?->move !== null && $ended === null,
             'ended' => $ended,
-            'encoder' => $this->shell->addressOf(PortalShell::ENCODER),
+            'encoder' => $this->shell->urlOf(PortalShell::ENCODER),
             'organizationName' => $this->organization->name(),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
@@ -132,9 +132,9 @@ final readonly class ShowRegistrationPass
      */
     private function where(CalendarEvent $event): array
     {
-        foreach (EventPanel::of($event, $this->organization->zone())->facts as $fact) {
-            if ($fact['label'] === 'Location') {
-                return is_array($fact['value']) ? $fact['value'] : [$fact['value']];
+        foreach (EventPanel::of($event, $this->organization->zone())->details as $detail) {
+            if ($detail['label'] === 'Location') {
+                return is_array($detail['value']) ? $detail['value'] : [$detail['value']];
             }
         }
 

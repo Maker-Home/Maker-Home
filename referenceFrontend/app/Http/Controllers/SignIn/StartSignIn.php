@@ -51,13 +51,13 @@ final readonly class StartSignIn
             $this->signIn->keepReturnTo($returnTo);
         }
 
-        $linkAddress = $request->old('address');
+        $linkUrl = $request->old('address');
 
         return new Response($this->views->make('signIn.form', [
             'address' => '',
             'refusal' => null,
             'linkRefusal' => FormFaults::fromSession($request->session())->refusalFor(AskForLink::SIGN_IN_FORM),
-            'linkAddress' => is_string($linkAddress) ? $linkAddress : '',
+            'linkAddress' => is_string($linkUrl) ? $linkUrl : '',
         ])->render());
     }
 }

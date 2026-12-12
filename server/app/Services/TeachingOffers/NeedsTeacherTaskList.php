@@ -33,9 +33,9 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        $items = array_map(self::courseFact(...), $this->needs->courses());
+        $items = array_map(self::getCourseDetails(...), $this->needs->courses());
         foreach ($this->needs->classes()->select('events.*')->orderBy('first_meetings.first_start')->orderBy('events.id')->get()->all() as $event) {
-            $items[] = self::classFact($event);
+            $items[] = self::getClassDetails($event);
         }
 
         return $items;
@@ -60,11 +60,11 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
     {
         $course = $this->needs->courses($recordId->value);
         if ($course !== []) {
-            return self::courseFact($course[0]);
+            return self::getCourseDetails($course[0]);
         }
         $event = $this->needs->classes()->select('events.*')->where('events.public_id', $recordId->value)->first();
 
-        return $event instanceof Event ? self::classFact($event) : null;
+        return $event instanceof Event ? self::getClassDetails($event) : null;
     }
 
     /**
@@ -72,7 +72,7 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
      *
      * @param  array{course: Course, since: \DateTimeImmutable}  $needing  The course and since when.
      */
-    private static function courseFact(array $needing): TaskDetails
+    private static function getCourseDetails(array $needing): TaskDetails
     {
         return new TaskDetails(TaskRecordType::Course, $needing['course']->publicId(), null, $needing['since']);
     }
@@ -82,7 +82,7 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
      *
      * @param  Event  $event  The class.
      */
-    private static function classFact(Event $event): TaskDetails
+    private static function getClassDetails(Event $event): TaskDetails
     {
         return new TaskDetails(TaskRecordType::Event, $event->publicId(), null, ($event->published_at ?? $event->created_at)->toDateTimeImmutable());
     }

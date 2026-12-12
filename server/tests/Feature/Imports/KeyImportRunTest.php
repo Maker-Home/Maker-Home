@@ -76,7 +76,7 @@ final class KeyImportRunTest extends ImportsTestCase
         $nova = $this->linked($source);
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
         $headers = $this->asKey($made, Permission::MembersImportRefreshCreate);
-        $this->permissions->reach($made->key->publicId(), $nova->public_id);
+        $this->permissions->authorize($made->key->publicId(), $nova->public_id);
 
         $started = $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $headers)->assertStatus(202)->assertJsonPath('personId', $nova->public_id);
 
@@ -115,7 +115,7 @@ final class KeyImportRunTest extends ImportsTestCase
     {
         $keyId = $made->key->publicId();
         $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, null, null, [], $keyId, IntegrationKeyType::General));
-        $this->permissions->hold($keyId, ...$permissions);
+        $this->permissions->grant($keyId, ...$permissions);
 
         return ['Authorization' => 'Bearer key-'.$keyId->value];
     }

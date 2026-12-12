@@ -58,18 +58,18 @@ final readonly class CancelEventRegistration
 {
     /**
      * @param  Registrations  $registrations  Cancels it.
-     * @param  RegistrationResources  $answers  The answer.
+     * @param  RegistrationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who cancels: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records a cancel writes keep the key yet.
-     * @param  RecordAuthorization  $reach  Whether the caller cancels as its person or guardian, or as an admin.
+     * @param  RecordAuthorization  $authorization  Whether the caller cancels as its person or guardian, or as an admin.
      * @param  Authorizer  $permissions  Which registrations linked to it the caller could cancel directly.
      */
     public function __construct(
         private Registrations $registrations,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private Authorizer $permissions,
     ) {}
 
@@ -98,7 +98,7 @@ final readonly class CancelEventRegistration
             return $pending;
         }
         // A key reaches no registration as its person or guardian, so it cancels as an admin.
-        $through = $by->isKey() ? [] : $this->reach->listGrantingRelationships($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $eventRegistrationId);
+        $through = $by->isKey() ? [] : $this->authorization->listGrantingRelationships($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $eventRegistrationId);
         $asAdmin = $through === [];
         $reason = $request->reason() ?? match (true) {
             $asAdmin => 'Canceled by an admin.',
@@ -111,6 +111,6 @@ final readonly class CancelEventRegistration
         $mayCancel = fn (Registration $linked): bool => $this->permissions->checkRecord($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $linked) === true;
         $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason, $request->cancelLinked(), $byLink, $mayCancel);
 
-        return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled, $byLink);
+        return $canceled instanceof Refusal ? $canceled : $this->resources->canceled($canceled, $byLink);
     }
 }

@@ -27,7 +27,7 @@ final readonly class HeldPaymentsTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return array_values(array_map(self::factOf(...), $this->held()->orderBy('id')->get()->all()));
+        return array_values(array_map(self::getTaskDetails(...), $this->held()->orderBy('id')->get()->all()));
     }
 
     /**
@@ -49,7 +49,7 @@ final readonly class HeldPaymentsTaskList implements TaskListReader
     {
         $held = $this->held()->where('public_id', $recordId->value)->first();
 
-        return $held === null ? null : self::factOf($held);
+        return $held === null ? null : self::getTaskDetails($held);
     }
 
     /**
@@ -67,7 +67,7 @@ final readonly class HeldPaymentsTaskList implements TaskListReader
      *
      * @param  HeldPayment  $held  The held payment.
      */
-    private static function factOf(HeldPayment $held): TaskDetails
+    private static function getTaskDetails(HeldPayment $held): TaskDetails
     {
         return new TaskDetails(TaskRecordType::HeldPayment, $held->publicId(), null, $held->received_at);
     }

@@ -85,7 +85,7 @@ final class GraceExtensionBillingTest extends BillingTestCase
         $retries = $this->charges($payer, PaymentsChargeOrigin::RecoveryRetry);
         $this->assertCount(2, $retries, 'Retried on day 3 and day 7 alone.');
         $this->assertSame([MembershipTermDays::after($due, 3), MembershipTermDays::after($due, 7)], array_map(static fn (Charge $charge): string => $charge->created_at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d'), $retries));
-        $this->assertSame(Standing::Grace, $this->ownStanding($membership), 'Past the plan\'s grace, still in grace.');
+        $this->assertSame(Standing::Grace, $this->getOwnStatus($membership), 'Past the plan\'s grace, still in grace.');
         $this->assertNotSame(RecoveryCaseStanding::Ended, $this->app->make(RecoveryReader::class)->standing($case), 'The case does not end while the grace is extended.');
         $line = $this->stored(InvoiceLine::class)->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id)->orderByDesc('id')->firstOrFail();
         $this->assertFalse($this->app->make(EndedTerms::class)->hasEnded($line), 'Its term can still be paid.');
@@ -94,7 +94,7 @@ final class GraceExtensionBillingTest extends BillingTestCase
         $this->runHour();
         $this->runRetries();
 
-        $this->assertSame(Standing::Lapsed, $this->ownStanding($membership));
+        $this->assertSame(Standing::Lapsed, $this->getOwnStatus($membership));
         $this->assertSame(RecoveryCaseStanding::Ended, $this->app->make(RecoveryReader::class)->standing($case));
         $this->assertCount(1, $this->charges($payer, PaymentsChargeOrigin::Renewal));
         $this->assertCount(2, $this->charges($payer, PaymentsChargeOrigin::RecoveryRetry));
@@ -133,7 +133,7 @@ final class GraceExtensionBillingTest extends BillingTestCase
                 $this->runHour();
                 $this->runRetries();
             }
-            $this->assertSame(Standing::Lapsed, $this->ownStanding($membership));
+            $this->assertSame(Standing::Lapsed, $this->getOwnStatus($membership));
             $this->assertSame($caseBefore, $this->app->make(RecoveryReader::class)->standing($case), 'The case stands as it did.');
             $this->assertCount($retries, $this->charges($payer, PaymentsChargeOrigin::RecoveryRetry), 'Nothing more is retried.');
             $this->assertSame(0, $this->stored(GraceExtension::class)->where('membership_id', $membership->id)->count());
@@ -146,7 +146,7 @@ final class GraceExtensionBillingTest extends BillingTestCase
      *
      * @param  Membership  $membership  The membership.
      */
-    private function ownStanding(Membership $membership): Standing
+    private function getOwnStatus(Membership $membership): Standing
     {
         return $this->app->make(MembershipStatuses::class)->getOwnStatusesAt([$membership], $this->app->make(MembershipDays::class)->now())[$membership->id];
     }

@@ -100,9 +100,9 @@ final readonly class LimitSignInPage
                 ? $this->overSource($source)
                 : $this->linkLimits->byOwnSession($request, $session, $this->signInAddresses->findForPerson($session->signedInPerson())?->value, $source);
         } else {
-            $address = $targetField !== '' ? $request->input($targetField) : null;
-            $counted = is_string($address) && trim($address) !== ''
-                ? $this->linkLimits->byTarget($request, $address, $source)
+            $url = $targetField !== '' ? $request->input($targetField) : null;
+            $counted = is_string($url) && trim($url) !== ''
+                ? $this->linkLimits->byTarget($request, $url, $source)
                 : $this->overSource($source);
         }
 
@@ -110,12 +110,12 @@ final readonly class LimitSignInPage
             return $counted;
         }
         FailedResponse::watch($request);
-        $answer = $next($request);
-        if (FailedResponse::isMarked($request) || self::fails($answer)) {
+        $response = $next($request);
+        if (FailedResponse::isMarked($request) || self::fails($response)) {
             $this->limiter->countFailure(RateLimitClass::SignIn, $request);
         }
 
-        return $answer;
+        return $response;
     }
 
     /**
@@ -124,15 +124,15 @@ final readonly class LimitSignInPage
      * ({@see RespondAsPage}), so a page not found, or a form the framework refused, fails as the API's
      * refusal of that status does.
      *
-     * @param  Response  $answer  The page's answer.
+     * @param  Response  $response  The page's answer.
      */
-    private static function fails(Response $answer): bool
+    private static function fails(Response $response): bool
     {
-        if ($answer instanceof RefusalResponse) {
-            return $answer->refusal->type()->isFailure();
+        if ($response instanceof RefusalResponse) {
+            return $response->refusal->type()->isFailure();
         }
         foreach (RefusalType::cases() as $type) {
-            if ($type->isFailure() && RefusalResponse::statusOf($type) === $answer->getStatusCode()) {
+            if ($type->isFailure() && RefusalResponse::statusOf($type) === $response->getStatusCode()) {
                 return true;
             }
         }

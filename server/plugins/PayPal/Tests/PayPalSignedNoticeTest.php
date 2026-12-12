@@ -121,7 +121,7 @@ final class PayPalSignedNoticeTest extends TestCase
         }
         $fetched = $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/');
         $this->assertCount(1, $fetched);
-        $this->assertSame(PayPalHarness::CERTIFICATE_ADDRESS, $fetched[0]->url());
+        $this->assertSame(PayPalHarness::CERTIFICATE_URL, $fetched[0]->url());
     }
 
     /**
@@ -233,9 +233,9 @@ final class PayPalSignedNoticeTest extends TestCase
             $this->assertSame(WebhookVerificationStatus::Refused, $refused->status, "{$case}: counted as any forged call is.");
         }
 
-        foreach ([$notNow, $notNowAgain] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, 'The environment in the settings may be out of date, so PayPal is to send it again (R102).');
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        foreach ([$notNow, $notNowAgain] as $result) {
+            $this->assertInstanceOf(Refusal::class, $result, 'The environment in the settings may be out of date, so PayPal is to send it again (R102).');
+            $this->assertSame(RefusalCode::Unavailable, $result->code);
         }
         $errors = array_values(array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors, 'One error says so, at most once in a while, and no other host raises one.');
@@ -255,9 +255,9 @@ final class PayPalSignedNoticeTest extends TestCase
             $answers[] = $plugin->verify(PayPalHarness::signed($event, $this->now, $this->now, ['paypal-cert-url' => 'https://api.sandbox.paypal.com/v1/notifications/certs/'.$certificate]));
         }
 
-        foreach ($answers as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        foreach ($answers as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::Unavailable, $result->code);
         }
         $this->assertCount(1, $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/'), 'A claim for the plugin bounds the calls out, and an id that gave nothing is remembered.');
         $this->harness->clock->advance(61);

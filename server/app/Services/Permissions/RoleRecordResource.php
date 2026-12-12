@@ -6,7 +6,7 @@ namespace App\Services\Permissions;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Roles\ReadRole;
-use App\Http\Resources\Roles\Role as RoleAnswer;
+use App\Http\Resources\Roles\Role as RoleResource;
 use App\Models\Permissions\Role;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
@@ -25,13 +25,13 @@ final readonly class RoleRecordResource implements PathRecordResource
 
     /**
      * @param  RoleService  $roles  The lock every change of a role takes.
-     * @param  RoleGrantReader  $holdings  The roles in use, and the permissions each carries apart.
+     * @param  RoleGrantReader  $grants  The roles in use, and the permissions each carries apart.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      * @param  RoleNeeds  $needs  The certifications each needs.
      */
     public function __construct(
         private RoleService $roles,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private ReadPermission $reads,
         private RoleNeeds $needs,
     ) {}
@@ -44,15 +44,15 @@ final readonly class RoleRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RoleAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RoleResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof Role || ! $this->reads->holdsFor($caller, ReadRole::class, $named)) {
+        if (! $named instanceof Role || ! $this->reads->isGrantedFor($caller, ReadRole::class, $named)) {
             return null;
         }
         $this->roles->lock();
-        $role = $this->holdings->inUse()->whereKey($named->id)->first();
+        $role = $this->grants->inUse()->whereKey($named->id)->first();
 
-        return $role === null ? null : RoleAnswer::of($role, $this->holdings->heldOf([$role])[$role->id] ?? [], $this->needs->of([$role])[$role->id] ?? []);
+        return $role === null ? null : RoleResource::of($role, $this->grants->listPermissionsByRole([$role])[$role->id] ?? [], $this->needs->of([$role])[$role->id] ?? []);
     }
 }

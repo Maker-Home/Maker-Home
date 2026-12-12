@@ -22,7 +22,7 @@ use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Events\EventInstructors;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Tasks\Facts\GuardianMissing;
+use App\Services\Tasks\Details\GuardianMissing;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\MadeKey;
@@ -70,9 +70,9 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
         $this->registrations->byAdmin($event, $family['adult'], $this->people->person());
         $this->registrations->byAdmin($event, $family['child'], $this->people->person());
         $this->teach($event, $instructor);
-        [, $allButTheEdit] = $this->signedIn(array_values(array_filter(self::everyPermissionARoleCanBeGiven(), static fn (Permission $permission): bool => $permission !== Permission::MembersDateOfBirthEdit)));
+        [, $allButTheEdit] = $this->signedIn(array_values(array_filter(self::everyPermissionARoleCanBeGranted(), static fn (Permission $permission): bool => $permission !== Permission::MembersDateOfBirthEdit)));
         $maker = $this->noAge();
-        $this->give($maker, self::everyPermissionARoleCanBeGiven());
+        $this->grantPermissionsTo($maker, self::everyPermissionARoleCanBeGranted());
 
         $tries = [
             'a guardian for their child' => [$family['child'], $this->headersOf($family['guardian']), 403],
@@ -158,8 +158,8 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
         $this->send($family['child'], $day, $this->headersOf($family['child']))->assertStatus(200);
 
         foreach (['guardian' => $family['child'], 'payer' => $family['child'], 'otherAdult' => $family['child']] as $who => $read) {
-            $answer = $this->callOperation('GET', '/api/v1/people/'.$read->public_id, headers: $this->headersOf($family[$who]))->assertStatus(200);
-            $answer->assertJsonMissingPath('dateOfBirth')->assertJsonMissingPath('under18');
+            $response = $this->callOperation('GET', '/api/v1/people/'.$read->public_id, headers: $this->headersOf($family[$who]))->assertStatus(200);
+            $response->assertJsonMissingPath('dateOfBirth')->assertJsonMissingPath('under18');
         }
         $this->callOperation('GET', '/api/v1/people/'.$family['child']->public_id, headers: $this->headersOf($this->people->person()))->assertStatus(403);
         [, $viewer] = $this->signedIn([Permission::MembersPersonView]);
@@ -371,7 +371,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
      */
     private function keyOf(Person $maker): array
     {
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), self::everyPermissionARoleCanBeGiven(), null, null, $maker->publicId()));
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), self::everyPermissionARoleCanBeGranted(), null, null, $maker->publicId()));
 
         return ['MH-Integration-Key' => $made->text->text()];
     }

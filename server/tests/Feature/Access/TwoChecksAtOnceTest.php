@@ -33,10 +33,10 @@ final class TwoChecksAtOnceTest extends AccessTestCase
         $cards->assign($person, $code);
         $before = $this->lastRecord();
 
-        $answers = $this->together(['code' => $code, 'key' => $key, 'address' => $this->address], 2);
+        $responses = $this->together(['code' => $code, 'key' => $key, 'address' => $this->address], 2);
 
         $expected = '200 {"allowed":true,"reason":"","line1":"Sample Member One","line2":"Payment overdue","sessionId":"","seconds":0,"missingAgreements":[]}';
-        $this->assertSame([$expected, $expected], $answers);
+        $this->assertSame([$expected, $expected], $responses);
         $records = $this->recordsAfter($before);
         $this->assertCount(2, $records);
         $this->assertSame([$person->id, $person->id], [$records[0]->person_id, $records[1]->person_id]);
@@ -74,7 +74,7 @@ final class TwoChecksAtOnceTest extends AccessTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A sender did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($senders as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -82,9 +82,9 @@ final class TwoChecksAtOnceTest extends AccessTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A sender failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

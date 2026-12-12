@@ -41,7 +41,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
             ['type' => 'identityCheck', 'document' => null, 'from' => null],
             self::agreementRow('rules', 'House rules', 'main', 'Main building'),
         ]);
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('shop', 1, ['title' => 'Shop rules'])]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('shop', 1, ['title' => 'Shop rules'])]));
 
         $page = $this->get('/admin/areas/'.$id);
 
@@ -109,7 +109,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $area = $this->answerArea([self::agreementRow('shop', 'Shop rules'), ['type' => 'identityCheck', 'document' => null, 'from' => null]], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('shop', 1, ['title' => 'Shop rules'])]));
-        $this->api->answer('PATCH', '/api/v1/areas/'.$id, 200, $area);
+        $this->api->respond('PATCH', '/api/v1/areas/'.$id, 200, $area);
         $fields = PlaceEditScreensTest::fieldsOf((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent());
 
         $this->patch('/admin/areas/'.$id, $fields)->assertSessionHas('admin.done', 'Nothing changed');
@@ -127,7 +127,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $this->answerArea([], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
-        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', [
+        $this->api->respond('PUT', '/api/v1/areas/'.$id.'/requirements', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', [
             'requirements.1.documentId' => 'Each agreement is named once.',
         ]));
         $fields = PlaceEditScreensTest::fieldsOf((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent());
@@ -151,7 +151,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         $fields = PlaceEditScreensTest::fieldsOf((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent());
         $this->api->fallback('GET', '/api/v1/areas/'.$id, 200, ['etag' => self::NEWER] + $area);
-        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
+        $this->api->respond('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
 
         $this->patch('/admin/areas/'.$id, [...$fields, 'requirements' => [0 => ['type' => 'identityCheck', 'documentId' => '']]])->assertRedirect('/admin/areas/'.$id);
 
@@ -164,7 +164,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $this->answerArea([], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
-        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('PUT', '/api/v1/areas/'.$id.'/requirements', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
         $fields = PlaceEditScreensTest::fieldsOf((string) $this->get('/admin/areas/'.$id)->assertOk()->getContent());
 
         $this->patch('/admin/areas/'.$id, [...$fields, 'requirements' => [0 => ['type' => 'agreement', 'documentId' => A::id('lift')]]])->assertRedirect('/admin/areas/'.$id);
@@ -197,7 +197,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $area = $this->answerArea([self::agreementRow('shop', 'Shop rules')], fallback: true);
         $this->api->fallback('GET', '/api/v1/documents', 403, A::refusal('addressNotAllowed', 'You can\'t see documents from this address.'));
-        $this->api->answer('PATCH', '/api/v1/areas/'.$id, 200, $area);
+        $this->api->respond('PATCH', '/api/v1/areas/'.$id, 200, $area);
 
         $page = $this->get('/admin/areas/'.$id)->assertOk();
 
@@ -212,7 +212,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $id = A::id('saw');
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'certifications' => [], 'requirements' => [
+        $this->api->respond('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'certifications' => [], 'requirements' => [
             self::agreementRow('shop', 'Shop rules', 'wood', 'Wood shop'),
             ['type' => 'identityCheck', 'document' => null, 'from' => self::areaSummary('main', 'Main building')],
         ]] + PlaceScreensTest::tool('saw', 'Track saw', self::areaSummary('wood', 'Wood shop')));
@@ -227,7 +227,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="areaRequirementFromAbove"'));
 
         $none = A::id('lathe');
-        $this->api->answer('GET', '/api/v1/tools/'.$none, 200, ['hardware' => [], 'certifications' => [], 'requirements' => []] + PlaceScreensTest::tool('lathe', 'Lathe'));
+        $this->api->respond('GET', '/api/v1/tools/'.$none, 200, ['hardware' => [], 'certifications' => [], 'requirements' => []] + PlaceScreensTest::tool('lathe', 'Lathe'));
         $this->get('/admin/tools/'.$none)->assertOk()->assertSee('<p class="mb-2" data-testid="areaRequirementsNone">None</p>', false);
     }
 
@@ -246,7 +246,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         if ($fallback) {
             $this->api->fallback('GET', '/api/v1/areas/'.A::id('wood'), 200, $area);
         } else {
-            $this->api->answer('GET', '/api/v1/areas/'.A::id('wood'), 200, $area);
+            $this->api->respond('GET', '/api/v1/areas/'.A::id('wood'), 200, $area);
         }
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main')]));
 

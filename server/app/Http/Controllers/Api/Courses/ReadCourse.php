@@ -32,14 +32,14 @@ use App\Support\Refusal;
 final readonly class ReadCourse
 {
     /**
-     * @param  CourseResources  $answers  The answer.
+     * @param  CourseResources  $resources  The answer.
      * @param  IncludeReader  $includes  Gives the includes named.
-     * @param  CourseListVisibility  $sight  Whether the caller reads the course.
+     * @param  CourseListVisibility  $visibility  Whether the caller reads the course.
      */
     public function __construct(
-        private CourseResources $answers,
+        private CourseResources $resources,
         private IncludeReader $includes,
-        private CourseListVisibility $sight,
+        private CourseListVisibility $visibility,
     ) {}
 
     /**
@@ -54,7 +54,7 @@ final readonly class ReadCourse
     public function __invoke(ReadCourseRequest $request, CourseRecord|CourseForAudience $courseId): Course|Refusal
     {
         $caller = Caller::of($request);
-        $reads = $this->sight->readsCourse($caller, $courseId);
+        $reads = $this->visibility->readsCourse($caller, $courseId);
         if ($reads instanceof Refusal) {
             if ($reads->code === RefusalCode::NotFound) {
                 ResponseWithheld::mark($request);
@@ -63,7 +63,7 @@ final readonly class ReadCourse
             return $reads;
         }
         $record = CourseForAudience::courseOf($courseId);
-        $course = $this->answers->course($record, $caller);
+        $course = $this->resources->course($record, $caller);
 
         return $request->sentInclude() ? $course->withIncluded($this->includes->read($caller, $record, $record->publicId(), $request->includes())) : $course;
     }

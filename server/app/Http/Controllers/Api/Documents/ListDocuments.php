@@ -27,12 +27,12 @@ use App\Support\Refusal;
 final readonly class ListDocuments
 {
     /**
-     * @param  DocumentRepository  $book  The documents.
-     * @param  DocumentResources  $answers  The answer for each.
+     * @param  DocumentRepository  $repository  The documents.
+     * @param  DocumentResources  $resources  The answer for each.
      */
     public function __construct(
-        private DocumentRepository $book,
-        private DocumentResources $answers,
+        private DocumentRepository $repository,
+        private DocumentResources $resources,
     ) {}
 
     /**
@@ -44,11 +44,11 @@ final readonly class ListDocuments
     public function __invoke(ListDocumentsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $list = $this->book->readable($caller, $request->page(), $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId(), $request->retired());
+        $list = $this->repository->readable($caller, $request->page(), $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId(), $request->retired());
         if ($list instanceof Refusal) {
             return $list;
         }
 
-        return $list->withItems($this->answers->rows($caller, $list->items));
+        return $list->withItems($this->resources->rows($caller, $list->items));
     }
 }

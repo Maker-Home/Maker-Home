@@ -53,13 +53,13 @@ final class WriteRunAgainRacesTest extends ApiTestCase
         $keys = ['run-again-a-'.$label, 'run-again-b-'.$label];
         $locks = ['test.runAgain:a-'.$label, 'test.runAgain:b-'.$label];
 
-        $answers = $this->together([
+        $responses = $this->together([
             ['thing' => (string) $first->getAttribute('public_id'), 'second' => (int) $second->getKey(), 'name' => 'first-'.$label, 'key' => $keys[0], 'mine' => $locks[0], 'partner' => $locks[1], 'nested' => $nested],
             ['thing' => (string) $second->getAttribute('public_id'), 'second' => (int) $first->getKey(), 'name' => 'second-'.$label, 'key' => $keys[1], 'mine' => $locks[1], 'partner' => $locks[0], 'nested' => $nested],
         ]);
 
-        $this->assertSame(['200', '200'], array_map(static fn (array $answer): string => $answer[0], $answers), implode(' | ', array_map(static fn (array $answer): string => implode(' ', $answer), $answers)));
-        $runs = array_map(static fn (array $answer): string => $answer[1], $answers);
+        $this->assertSame(['200', '200'], array_map(static fn (array $answer): string => $answer[0], $responses), implode(' | ', array_map(static fn (array $answer): string => implode(' ', $answer), $responses)));
+        $runs = array_map(static fn (array $answer): string => $answer[1], $responses);
         sort($runs);
         $this->assertSame(['1', '2'], $runs, 'One of the two was run again.');
         $this->assertSame(['first-'.$label, 'second-'.$label], [Things::find((int) $first->getKey())->getAttribute('name'), Things::find((int) $second->getKey())->getAttribute('name')]);
@@ -96,7 +96,7 @@ final class WriteRunAgainRacesTest extends ApiTestCase
         );
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
-        $answers = [];
+        $responses = [];
         try {
             foreach ($calls as $call) {
                 $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentRenameCall::command([...$call, 'gate' => $gate]))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
@@ -116,7 +116,7 @@ final class WriteRunAgainRacesTest extends ApiTestCase
                 $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
                 $this->assertSame('', $errors);
                 $parts = explode(' ', $answer, 3);
-                $answers[] = [$parts[0], $parts[1] ?? '', $parts[2] ?? ''];
+                $responses[] = [$parts[0], $parts[1] ?? '', $parts[2] ?? ''];
             }
         } finally {
             $gatekeeper->exec('SELECT pg_advisory_unlock_all()');
@@ -129,6 +129,6 @@ final class WriteRunAgainRacesTest extends ApiTestCase
             }
         }
 
-        return $answers;
+        return $responses;
     }
 }

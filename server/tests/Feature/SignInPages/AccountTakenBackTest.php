@@ -71,14 +71,14 @@ final class AccountTakenBackTest extends SignInPagesTestCase
         $this->givePassword($person);
         $this->signInWithPassword($this->addressOf($person));
         $typed = [];
-        $answers = [];
+        $responses = [];
         foreach (range(1, 3) as $ask) {
             $typed[] = $address = 'typed-'.$ask.'-'.Str::lower(Str::random(8)).'@example.org';
-            $answers[] = $this->pathOf($this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $address]));
+            $responses[] = $this->pathOf($this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $address]));
         }
         $this->workQueue();
 
-        $this->assertCount(1, array_unique($answers), 'Every ask is answered the same.');
+        $this->assertCount(1, array_unique($responses), 'Every ask is answered the same.');
         $this->assertSame([1, 1, 0], array_map(fn (string $address): int => count($this->notifier->to(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $address)), $typed));
     }
 
@@ -93,22 +93,22 @@ final class AccountTakenBackTest extends SignInPagesTestCase
         $this->browse('POST', '/signIn/signOut');
         $own = $this->cookie;
         DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($address, NotWorkingReason::Complained, null));
-        $answers = [];
+        $responses = [];
         foreach (range(1, 3) as $source) {
             $this->cookie = null;
             $this->browserAddress = self::randomAddress('2001:db8:72', (string) $source);
-            $answers[] = $this->browse('POST', '/signIn/link', ['address' => $address])->getStatusCode();
+            $responses[] = $this->browse('POST', '/signIn/link', ['address' => $address])->getStatusCode();
         }
         $this->workQueue();
         $fromStrangers = count($this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address));
         $this->cookie = $own;
         $this->browserAddress = self::randomAddress('2001:db8:73', '1');
         foreach (range(1, 2) as $asked) {
-            $answers[] = $this->browse('POST', '/signIn/link', ['address' => $address])->getStatusCode();
+            $responses[] = $this->browse('POST', '/signIn/link', ['address' => $address])->getStatusCode();
         }
         $this->workQueue();
 
-        $this->assertSame([303, 303, 303, 303, 303], $answers, 'The page answers the same.');
+        $this->assertSame([303, 303, 303, 303, 303], $responses, 'The page answers the same.');
         $this->assertSame(1, $fromStrangers, 'Strangers bring it one link a day.');
         $this->assertCount(3, $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address), 'Its own browser is sent every one it asks.');
         $this->travel(1)->days();

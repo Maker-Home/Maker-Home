@@ -197,8 +197,8 @@ final class ClassFollowsCourseTest extends EventsTestCase
         $this->assertCount(count($made), [...$free, ...$notFree], 'Every event is listed once.');
         $read = [];
         foreach ($made as $event) {
-            $answer = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
-            $amount = static fn (string $path): ?int => $answer->json($path) === null ? null : (int) $answer->json($path.'.amount');
+            $response = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
+            $amount = static fn (string $path): ?int => $response->json($path) === null ? null : (int) $response->json($path.'.amount');
             $read[$event->public_id] = $amount('pricingLevels.0.memberPrice') === 0 && in_array($amount('pricingLevels.0.nonmemberPrice'), [null, 0], true) && in_array($amount('pricingLevels.0.materialsFee'), [null, 0], true);
         }
         $this->assertEqualsCanonicalizing(array_keys(array_filter($read)), $free);

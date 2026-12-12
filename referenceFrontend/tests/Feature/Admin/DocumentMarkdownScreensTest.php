@@ -37,7 +37,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     public function test_an_agreements_page_draws_its_text_in_markdown_through_the_one_component(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
 
         $page = $this->get('/admin/documents/'.A::id('page'));
 
@@ -48,11 +48,11 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     public function test_a_version_page_draws_a_text_in_markdown_through_the_one_component(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('page'), 'number' => 2,
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('page'), 'number' => 2,
             'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null, 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT,
             'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900]]]);
 
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 503, ['error' => ['code' => 'unavailable', 'message' => 'Later.', 'devMessage' => 'Down.', 'fields' => (object) []]]);
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 503, ['error' => ['code' => 'unavailable', 'message' => 'Later.', 'devMessage' => 'Down.', 'fields' => (object) []]]);
         $page = $this->get('/admin/documents/'.A::id('page').'/versions/2');
 
         self::assertAdminPage($page);
@@ -63,7 +63,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
         $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => self::body(), 'etag' => self::TAG, 'preview' => '1'])->assertRedirect('/admin/documents/'.A::id('page'));
         $page = $this->get('/admin/documents/'.A::id('page'));
@@ -79,7 +79,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['bodyFormat' => 'marks']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['bodyFormat' => 'marks']));
 
         $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "**Bold** and *this*\nin one paragraph\n", 'etag' => self::TAG, 'preview' => '1'])->assertRedirect('/admin/documents/'.A::id('page'));
         $page = $this->get('/admin/documents/'.A::id('page'));
@@ -91,9 +91,9 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     /** Answer the three lists Who can read it is chosen from, which the document's page draws. */
     private function answerChoices(): void
     {
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([]));
     }
 
     /**

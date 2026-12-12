@@ -81,8 +81,8 @@ final class DoublePressTest extends FrontendReauthenticationTestCase
      */
     private function stillSignedIn(array $browser): void
     {
-        $answer = $this->dialog($browser, '/frontendReauthentications', ['operationId' => 'makePersonalToken', 'pathParameters' => (object) ['personId' => $browser['person']->public_id]]);
-        $answer->assertStatus(200);
-        $this->assertIsString($answer->json('id'));
+        $response = $this->dialog($browser, '/frontendReauthentications', ['operationId' => 'makePersonalToken', 'pathParameters' => (object) ['personId' => $browser['person']->public_id]]);
+        $response->assertStatus(200);
+        $this->assertIsString($response->json('id'));
     }
 }

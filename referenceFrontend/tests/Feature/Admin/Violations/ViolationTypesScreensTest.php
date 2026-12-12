@@ -33,9 +33,9 @@ final class ViolationTypesScreensTest extends AdminTestCase
     public function test_the_page_draws_the_thresholds_and_the_types_each_leading_to_its_page_and_a_retired_one_greyed(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', self::TYPES, 200, A::list([V::type('safety', 'Safety violation', ['points' => 2, 'usualConsequence' => 'A written warning']), V::type('mess', 'Left a mess', ['retiredAt' => self::at('-2 days'), 'personIsTold' => false])]));
-        $this->api->answer('GET', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 2));
-        $this->api->answer('GET', self::END, 200, V::setting('violationEndAtPoints', 3));
+        $this->api->respond('GET', self::TYPES, 200, A::list([V::type('safety', 'Safety violation', ['points' => 2, 'usualConsequence' => 'A written warning']), V::type('mess', 'Left a mess', ['retiredAt' => self::at('-2 days'), 'personIsTold' => false])]));
+        $this->api->respond('GET', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 2));
+        $this->api->respond('GET', self::END, 200, V::setting('violationEndAtPoints', 3));
 
         $page = $this->get('/admin/violationTypes')->assertOk();
         $html = (string) $page->getContent();
@@ -58,7 +58,7 @@ final class ViolationTypesScreensTest extends AdminTestCase
     public function test_a_person_who_may_only_see_the_types_finds_new_edit_and_delete_disabled_and_no_threshold_read(): void
     {
         $this->holding(PermissionKey::MembersViolationTypeView);
-        $this->api->answer('GET', self::TYPES, 200, A::list([V::type('safety', 'Safety violation')]));
+        $this->api->respond('GET', self::TYPES, 200, A::list([V::type('safety', 'Safety violation')]));
 
         $page = $this->get('/admin/violationTypes')->assertOk();
 
@@ -82,7 +82,7 @@ final class ViolationTypesScreensTest extends AdminTestCase
     public function test_a_new_type_is_sent_with_its_six_fields_and_its_key_and_leads_to_its_page(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', self::TYPES, 201, V::type('safety', 'Safety violation'));
+        $this->api->respond('POST', self::TYPES, 201, V::type('safety', 'Safety violation'));
 
         $this->post('/admin/violationTypes', [
             'name' => ' Safety violation ', 'description' => '', 'points' => '2', 'countsForDays' => '180', 'usualConsequence' => 'A written warning', 'idempotencyKey' => str_repeat('k', 32),
@@ -97,14 +97,14 @@ final class ViolationTypesScreensTest extends AdminTestCase
     {
         $this->holding(...self::EVERY);
         $type = V::type('safety', 'Safety violation', ['usualConsequence' => 'A written warning']);
-        $this->api->answer('GET', self::TYPES.'/'.A::id('safety'), 200, $type);
+        $this->api->respond('GET', self::TYPES.'/'.A::id('safety'), 200, $type);
 
         $page = (string) $this->get('/admin/violationTypes/'.A::id('safety'))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="violationTypeForm"', InPlace::part($page, 'violationTypeDetails'));
         $this->assertMatchesRegularExpression('#name="name"[^>]*value="Safety violation"#', $page);
 
-        $this->api->answer('GET', self::TYPES.'/'.A::id('safety'), 200, $type);
-        $this->api->answer('PATCH', self::TYPES.'/'.A::id('safety'), 200, ['etag' => '"r1bac33410073fdc8d77b03ba254ea721"', ...$type, 'points' => 2]);
+        $this->api->respond('GET', self::TYPES.'/'.A::id('safety'), 200, $type);
+        $this->api->respond('PATCH', self::TYPES.'/'.A::id('safety'), 200, ['etag' => '"r1bac33410073fdc8d77b03ba254ea721"', ...$type, 'points' => 2]);
         $this->patch('/admin/violationTypes/'.A::id('safety'), [
             'name' => 'Safety violation', 'description' => '', 'points' => '2', 'countsForDays' => '365', 'personIsTold' => '1', 'usualConsequence' => 'A written warning', 'etag' => V::TYPE_TAG,
         ])->assertRedirect('http://localhost/admin/violationTypes/'.A::id('safety'))->assertSessionHas('admin.done', 'Violation type saved');
@@ -117,8 +117,8 @@ final class ViolationTypesScreensTest extends AdminTestCase
     public function test_thresholds_raised_past_the_ending_one_send_the_ending_one_first_and_redraw_the_card(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('PUT', self::END, 200, V::setting('violationEndAtPoints', 9));
-        $this->api->answer('PUT', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 7));
+        $this->api->respond('PUT', self::END, 200, V::setting('violationEndAtPoints', 9));
+        $this->api->respond('PUT', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 7));
 
         $this->post('/admin/violationTypes/thresholds', [
             'suspendAtPoints' => '7', 'endAtPoints' => '9', 'drawnSuspendAtPoints' => '2', 'drawnEndAtPoints' => '3',

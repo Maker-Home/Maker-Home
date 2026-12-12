@@ -95,9 +95,9 @@ trait GuessesCountedOnce
         $events = $this->badCredentialsOf($address);
         $before = $written === null ? 0 : $written();
         for ($guess = 1; $guess <= self::GUESSES; $guess++) {
-            $answer = $wrong();
-            $this->assertSame($refused, [$answer->getStatusCode(), $answer->json('error.code')], "Wrong guess {$guess} is answered by its own refusal.");
-            $this->assertFalse(StoredValueSearch::holds((string) $answer->getContent(), $sent), 'A refusal holds nothing of what was sent.');
+            $response = $wrong();
+            $this->assertSame($refused, [$response->getStatusCode(), $response->json('error.code')], "Wrong guess {$guess} is answered by its own refusal.");
+            $this->assertFalse(StoredValueSearch::holds((string) $response->getContent(), $sent), 'A refusal holds nothing of what was sent.');
         }
         $this->assertSame($events + self::GUESSES, $this->badCredentialsOf($address), 'Each wrong guess is one bad-credential event against the caller\'s address.');
 
@@ -132,8 +132,8 @@ trait GuessesCountedOnce
         foreach ([...array_map(static fn (string $code): array => [$code, 1], $guesses), [$takesNothing, 0]] as [$code, $written]) {
             $this->travel(1)->minutes();
             $events = $this->badCredentialsOf($address);
-            $answer = $withCode($code);
-            $this->assertSame([422, 'codeRefused'], [$answer->getStatusCode(), $answer->json('error.code')], 'Every refused code is one answer.');
+            $response = $withCode($code);
+            $this->assertSame([422, 'codeRefused'], [$response->getStatusCode(), $response->json('error.code')], 'Every refused code is one answer.');
             $this->assertSame($events + $written, $this->badCredentialsOf($address), $written === 1 ? 'A guess is written as one bad-credential event.' : 'A real code that takes nothing off is no guess, and is not written as one.');
         }
     }

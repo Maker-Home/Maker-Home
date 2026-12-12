@@ -96,7 +96,7 @@ final readonly class ImportedLegacySubscriptions
      */
     private function place(int $pluginId, ImportedPerson $imported, array $reporting, bool $heldTwice, ImportTally $tally): void
     {
-        $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->outsideId);
+        $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->externalId);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
             // The person's own record is listed as not placed already.
@@ -119,7 +119,7 @@ final readonly class ImportedLegacySubscriptions
         $payerEmail = $imported->subscriptionPayerEmail;
         if ($payerEmail !== null && filter_var($payerEmail, FILTER_VALIDATE_EMAIL) === false) {
             $payerEmail = null;
-            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->outsideId, 'Its legacy subscription\'s payer email address is not an email address, so it is not kept.', $person->id);
+            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->externalId, 'Its legacy subscription\'s payer email address is not an email address, so it is not kept.', $person->id);
         }
         $reference = (string) $imported->subscriptionReference;
         try {
@@ -166,7 +166,7 @@ final readonly class ImportedLegacySubscriptions
     private function notPlaced(ImportedPerson $imported, Person $person, string $why, ImportTally $tally): void
     {
         $tally->legacySubscription(false);
-        $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->outsideId, $why, false, $person->id);
+        $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->externalId, $why, false, $person->id);
     }
 
     /**

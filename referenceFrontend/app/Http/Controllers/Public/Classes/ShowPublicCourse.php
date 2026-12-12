@@ -119,7 +119,7 @@ final readonly class ShowPublicCourse
             'who' => ClassRequestWords::whoCanCome($course->whoCanCome),
             'picture' => $course->picture,
             'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
-            'facts' => self::facts($course),
+            'facts' => self::getDetails($course),
             'price' => $prices['price'],
             'otherPrice' => $prices['otherPrice'],
             'classes' => $lines,
@@ -158,7 +158,7 @@ final readonly class ShowPublicCourse
      * @param  Course  $course  The course, answered whole.
      * @return list<array{label: string, value: string|list<string>}>
      */
-    private static function facts(Course $course): array
+    private static function getDetails(Course $course): array
     {
         $levels = $course->pricingLevels ?? [];
         $who = ClassRequestWords::whoCanCome($course->whoCanCome);

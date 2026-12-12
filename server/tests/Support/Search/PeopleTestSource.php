@@ -41,14 +41,14 @@ final class PeopleTestSource implements SearchSource
     /**
      * @param  PersonRepository  $people  Finds a person who stands.
      * @param  Authorizer  $permissions  The permission function.
-     * @param  PersonListVisibility  $sight  Whether a caller searches email addresses.
+     * @param  PersonListVisibility  $visibility  Whether a caller searches email addresses.
      * @param  SuspensionService  $suspensions  Whether a person is suspended.
      * @param  bool  $withPhone  Whether its collection declares a field for a phone number too, as a new version's fields would.
      */
     public function __construct(
         private readonly PersonRepository $people,
         private readonly Authorizer $permissions,
-        private readonly PersonListVisibility $sight,
+        private readonly PersonListVisibility $visibility,
         private readonly SuspensionService $suspensions,
         public bool $withPhone = false,
     ) {}
@@ -184,7 +184,7 @@ final class PeopleTestSource implements SearchSource
             return null;
         }
         $weights = [new SearchWeight('name', 2)];
-        if ($this->sight->searchesProfile($caller)) {
+        if ($this->visibility->searchesProfile($caller)) {
             $weights[] = new SearchWeight('email');
         }
 

@@ -185,8 +185,8 @@ final class ConcurrentPluginHold
     private static function disable(Application $app, ConnectionInterface $connection, InstalledPlugin $plugin): void
     {
         $administration = $app->make(PluginAdministration::class);
-        $answer = $connection->transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, PluginState::Off));
-        self::say($answer instanceof Refusal ? $answer->code->value."\n".$answer->message : 'changed');
+        $result = $connection->transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, PluginState::Off));
+        self::say($result instanceof Refusal ? $result->code->value."\n".$result->message : 'changed');
     }
 
     /**
@@ -200,10 +200,10 @@ final class ConcurrentPluginHold
     private static function disableHeld(Application $app, ConnectionInterface $connection, InstalledPlugin $plugin, int $watch): void
     {
         $connection->beginTransaction();
-        $answer = $app->make(PluginAdministration::class)->changeState($plugin, PluginState::Off);
-        if ($answer instanceof Refusal) {
+        $result = $app->make(PluginAdministration::class)->changeState($plugin, PluginState::Off);
+        if ($result instanceof Refusal) {
             $connection->rollBack();
-            self::say($answer->code->value);
+            self::say($result->code->value);
 
             return;
         }

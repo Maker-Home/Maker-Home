@@ -85,7 +85,7 @@ final class ConcurrentRegistrationCancel
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $registrations->cancel($registration, ActedBy::person($person), false, 'Canceled twice at once.');
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'canceled');
+        $result = $registrations->cancel($registration, ActedBy::person($person), false, 'Canceled twice at once.');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'canceled');
     }
 }

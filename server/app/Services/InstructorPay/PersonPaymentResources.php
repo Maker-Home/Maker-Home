@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Http\Resources\InstructorPay\PersonEarning as EarningAnswer;
-use App\Http\Resources\InstructorPay\PersonPayment as Answer;
+use App\Http\Resources\InstructorPay\PersonEarning as EarningResource;
+use App\Http\Resources\InstructorPay\PersonPayment as PersonPaymentResource;
 use App\Http\Resources\InstructorPay\PersonPaymentDue;
-use App\Http\Resources\InstructorPay\PersonPaymentVoid as VoidAnswer;
+use App\Http\Resources\InstructorPay\PersonPaymentVoid as VoidResource;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Models\InstructorPay\PersonEarning;
@@ -28,12 +28,12 @@ final readonly class PersonPaymentResources
 {
     /**
      * @param  PersonEarningReader  $earnings  The lines owed.
-     * @param  PersonEarningResources  $earningAnswers  The answer of each line.
+     * @param  PersonEarningResources  $earningResources  The answer of each line.
      * @param  IntegrationKeyService  $keys  The public id of a key that recorded or voided a payment.
      */
     public function __construct(
         private PersonEarningReader $earnings,
-        private PersonEarningResources $earningAnswers,
+        private PersonEarningResources $earningResources,
         private IntegrationKeyService $keys,
     ) {}
 
@@ -42,7 +42,7 @@ final readonly class PersonPaymentResources
      *
      * @param  PersonPayment  $payment  The payment.
      */
-    public function one(PersonPayment $payment): Answer
+    public function one(PersonPayment $payment): PersonPaymentResource
     {
         return $this->of([$payment])[0];
     }
@@ -51,7 +51,7 @@ final readonly class PersonPaymentResources
      * The answers for some payments, in the order given.
      *
      * @param  list<PersonPayment>  $payments  The payments.
-     * @return list<Answer>
+     * @return list<PersonPaymentResource>
      *
      * @throws \LogicException When a payment has no line or names a person not on record, which the writer never leaves.
      */
@@ -67,13 +67,13 @@ final readonly class PersonPaymentResources
             $voids[$void->person_payment_id] = $void;
         }
         $earnings = array_values(PersonEarning::query()->whereKey(array_values(array_unique(array_map(static fn (PersonPaymentLine $line): int => $line->person_earning_id, $lines))))->orderBy('id')->get()->all());
-        $earningAnswers = [];
-        foreach ($this->earningAnswers->of($earnings) as $index => $answer) {
-            $earningAnswers[$earnings[$index]->id] = ['line' => $earnings[$index], 'answer' => $answer];
+        $earningResources = [];
+        foreach ($this->earningResources->of($earnings) as $index => $answer) {
+            $earningResources[$earnings[$index]->id] = ['line' => $earnings[$index], 'answer' => $answer];
         }
         $byPayment = [];
         foreach ($lines as $line) {
-            $byPayment[$line->person_payment_id][] = $earningAnswers[$line->person_earning_id];
+            $byPayment[$line->person_payment_id][] = $earningResources[$line->person_earning_id];
         }
         $personKeys = [];
         $keyKeys = [];
@@ -92,14 +92,14 @@ final readonly class PersonPaymentResources
         }
         $keyIds = $this->keys->referencesOf($keyKeys);
 
-        return array_map(static function (PersonPayment $payment) use ($byPayment, $voids, $people, $keyIds): Answer {
+        return array_map(static function (PersonPayment $payment) use ($byPayment, $voids, $people, $keyIds): PersonPaymentResource {
             $covered = $byPayment[$payment->id] ?? throw new \LogicException('A person payment always covers a line.');
             $instructor = $people[$payment->person_id] ?? throw new \LogicException('An instructor paid is never removed.');
             $recordedBy = $payment->recorded_by_person_id === null ? null : ($people[$payment->recorded_by_person_id] ?? null);
             $void = $voids[$payment->id] ?? null;
             $voidedBy = $void?->voided_by_person_id === null ? null : ($people[$void->voided_by_person_id] ?? null);
 
-            return new Answer(
+            return new PersonPaymentResource(
                 $payment->publicId(),
                 Reference::of($instructor),
                 $payment->method,
@@ -107,11 +107,11 @@ final readonly class PersonPaymentResources
                 $payment->paid_on,
                 $payment->note,
                 Money::of(self::totalOf(array_map(static fn (array $one): PersonEarning => $one['line'], $covered))),
-                array_map(static fn (array $one): EarningAnswer => $one['answer'], $covered),
+                array_map(static fn (array $one): EarningResource => $one['answer'], $covered),
                 $payment->created_at,
                 $recordedBy === null ? null : Reference::of($recordedBy),
                 $payment->recorded_by_integration_key_id === null ? null : ($keyIds[$payment->recorded_by_integration_key_id] ?? null),
-                $void === null ? null : new VoidAnswer(
+                $void === null ? null : new VoidResource(
                     $void->reason,
                     $void->created_at,
                     $voidedBy === null ? null : Reference::of($voidedBy),
@@ -135,10 +135,10 @@ final readonly class PersonPaymentResources
         if ($lines === []) {
             return [];
         }
-        $answers = $this->earningAnswers->of($lines);
+        $resources = $this->earningResources->of($lines);
         $groups = [];
         foreach ($lines as $index => $line) {
-            $groups[$line->person_id.':'.$line->currency][] = ['line' => $line, 'answer' => $answers[$index]];
+            $groups[$line->person_id.':'.$line->currency][] = ['line' => $line, 'answer' => $resources[$index]];
         }
         $people = [];
         foreach (Person::query()->whereKey(array_values(array_unique(array_map(static fn (PersonEarning $line): int => $line->person_id, $lines))))->get()->all() as $person) {
@@ -153,7 +153,7 @@ final readonly class PersonPaymentResources
                 Reference::of($person),
                 Money::of($total),
                 $total->amount > 0,
-                array_map(static fn (array $one): EarningAnswer => $one['answer'], $group),
+                array_map(static fn (array $one): EarningResource => $one['answer'], $group),
             )];
         }
         usort($items, static fn (array $one, array $other): int => [$one['person']->display_name, $one['person']->id, $one['currency']] <=> [$other['person']->display_name, $other['person']->id, $other['currency']]);

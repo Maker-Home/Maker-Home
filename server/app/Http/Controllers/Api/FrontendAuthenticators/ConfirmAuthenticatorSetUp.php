@@ -72,10 +72,10 @@ final readonly class ConfirmAuthenticatorSetUp
             return FirstPartyRefusals::signInNeeded();
         }
         $outcome = $this->flows->confirm($request, $session, $request->setUpId(), $request->name(), $request->code());
-        if ($outcome->answer instanceof Refusal) {
-            return $outcome->waitSeconds > 0 ? new RefusalResponse($outcome->answer, ['Retry-After' => (string) $outcome->waitSeconds]) : $outcome->answer;
+        if ($outcome->result instanceof Refusal) {
+            return $outcome->waitSeconds > 0 ? new RefusalResponse($outcome->result, ['Retry-After' => (string) $outcome->waitSeconds]) : $outcome->result;
         }
 
-        return new ConfirmedAuthenticator(AuthenticatorApp::of($outcome->answer, $personId), $outcome->setUp === null ? [] : $outcome->setUp->recoveryCodes, $personId->publicId());
+        return new ConfirmedAuthenticator(AuthenticatorApp::of($outcome->result, $personId), $outcome->setUp === null ? [] : $outcome->setUp->recoveryCodes, $personId->publicId());
     }
 }

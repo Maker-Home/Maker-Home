@@ -25,8 +25,8 @@ final class PersonNoteCardTest extends AdminTestCase
     public function test_a_caller_who_may_read_and_set_the_note_finds_it_in_the_box_with_its_own_tag(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonNoteView, PermissionKey::MembersPersonNoteEdit);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/note', 200, self::note("Prefers texts.\nAsked about storage."));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/note', 200, self::note("Prefers texts.\nAsked about storage."));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
 
@@ -38,8 +38,8 @@ final class PersonNoteCardTest extends AdminTestCase
     public function test_a_caller_who_may_not_set_it_finds_the_box_disabled_with_the_note(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonNoteView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/note', 200, self::note('Owes a tool back.'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/note', 200, self::note('Owes a tool back.'));
         $reader = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
 
         $this->assertMatchesRegularExpression('#<textarea[^>]*name="note"[^>]*disabled[^>]*>Owes a tool back.</textarea>#s', $reader);
@@ -49,7 +49,7 @@ final class PersonNoteCardTest extends AdminTestCase
     public function test_a_caller_who_may_not_read_it_finds_the_box_disabled_and_empty_and_nothing_read(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $other = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
 
         $this->assertMatchesRegularExpression('#<textarea[^>]*name="note"[^>]*disabled[^>]*></textarea>#s', $other);
@@ -60,8 +60,8 @@ final class PersonNoteCardTest extends AdminTestCase
     public function test_save_sends_the_note_last_with_its_own_tag_only_where_it_changed(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonNoteView, PermissionKey::MembersPersonNoteEdit);
-        $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::PERSON.'/note', 200, self::note(null));
+        $this->api->respond('PATCH', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('PUT', self::PERSON.'/note', 200, self::note(null));
 
         $this->patch(self::PAGE, [
             'displayName' => 'Sample Renamed', 'note' => '  ', 'drawn' => ['displayName' => 'Sample Person', 'note' => 'Owes a tool back.'],

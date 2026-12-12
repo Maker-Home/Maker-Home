@@ -25,15 +25,15 @@ final readonly class LockedRowResource implements PathRecordResource
      * @param  string  $parameter  The path parameter that names the record.
      * @param  class-string<TModel>  $model  The record's model.
      * @param  class-string  $read  The read's controller, whose declared permission is asked.
-     * @param  Closure(TModel, Caller): ?object  $answer  What the read builds for a caller from the row; null where
-     *                                                    the read would give the caller no answer.
+     * @param  Closure(TModel, Caller): ?object  $toResource  What the read builds for a caller from the row; null where
+     *                                                        the read would give the caller no answer.
      */
     public function __construct(
         private ReadPermission $reads,
         private string $parameter,
         private string $model,
         private string $read,
-        private Closure $answer,
+        private Closure $toResource,
     ) {}
 
     /**
@@ -47,11 +47,11 @@ final readonly class LockedRowResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?object
     {
         $named = $path->records[$this->parameter] ?? null;
-        if (! $named instanceof $this->model || ! $this->reads->holdsFor($caller, $this->read, $named)) {
+        if (! $named instanceof $this->model || ! $this->reads->isGrantedFor($caller, $this->read, $named)) {
             return null;
         }
         $locked = $this->model::query()->whereKey($named->getKey())->lockForUpdate()->first();
 
-        return $locked instanceof $this->model ? ($this->answer)($locked, $caller) : null;
+        return $locked instanceof $this->model ? ($this->toResource)($locked, $caller) : null;
     }
 }

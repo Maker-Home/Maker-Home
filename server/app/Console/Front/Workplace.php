@@ -345,7 +345,7 @@ final readonly class Workplace
 
         return array_filter(
             ['MH_OPERATOR_HOST' => $this->host->hostName(), 'MH_OPERATOR_ACCOUNT' => $this->host->accountName()],
-            static fn (?string $fact): bool => $fact !== null,
+            static fn (?string $detail): bool => $detail !== null,
         );
     }
 

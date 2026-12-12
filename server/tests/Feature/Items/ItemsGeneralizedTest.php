@@ -193,13 +193,13 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $this->work();
         $holding = $this->holdingOf($taken);
         $view = $this->app->make(RecurringItemReader::class)->view($holding);
-        $next = (string) $view->facts->nextDueOn();
+        $next = (string) $view->details->nextDueOn();
         $item = $this->app->make(RecurringItemDues::class)->itemsDue($giver->public_id, $next, MembershipBiller::Here)[0];
         $invoice = $this->ledger()->raise(new NewInvoice($giver, LedgerInvoiceType::Renewal, [new PricedLine($item)], $next));
         $this->assertInstanceOf(Invoice::class, $invoice);
         $line = $this->linesOf($invoice)[0];
 
-        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($next, $view->facts->graceDays + 1).' 12:00:00', 'UTC'));
+        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($next, $view->details->graceDays + 1).' 12:00:00', 'UTC'));
         $this->assertSame(RecurringItemState::Expired, $this->app->make(RecurringItemReader::class)->view($holding)->stateOn($this->fixture->day(0)));
         $this->actors->actingAs(FakeActorContext::job(VoidEndedTerms::key()), fn (): mixed => $this->app->call([new VoidEndedTerms, 'handle']));
 
@@ -217,8 +217,8 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $reader = $this->app->make(RecurringItemReader::class);
         $dues = $this->app->make(RecurringItemDues::class);
 
-        $toteDue = (string) $reader->view($tote)->facts->nextDueOn();
-        $donationDue = (string) $reader->view($donation)->facts->nextDueOn();
+        $toteDue = (string) $reader->view($tote)->details->nextDueOn();
+        $donationDue = (string) $reader->view($donation)->details->nextDueOn();
         $this->assertSame([$tote->public_id], array_map(static fn (DueItem $item): string => $item->forId, $dues->itemsDue($lapsed->public_id, $toteDue, MembershipBiller::Here)));
         $this->assertSame([$donation->public_id], array_map(static fn (DueItem $item): string => $item->forId, $dues->itemsDue($lapsed->public_id, $donationDue, MembershipBiller::Here)));
     }

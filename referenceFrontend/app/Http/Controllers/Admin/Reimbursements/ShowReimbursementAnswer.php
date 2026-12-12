@@ -94,7 +94,7 @@ final readonly class ShowReimbursementAnswer
     public function __invoke(Request $request, string $reimbursementRequestId, string $answer): Response
     {
         $declared = self::ANSWERS[$answer] ?? throw new NotFoundHttpException('No such answer.');
-        $unopened = $this->pages->unlessRoleGives($declared['operation'], ReimbursementsTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants($declared['operation'], ReimbursementsTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

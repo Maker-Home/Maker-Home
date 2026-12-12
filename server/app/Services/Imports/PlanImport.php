@@ -191,12 +191,12 @@ final readonly class PlanImport
      */
     private function make(int $pluginId, ImportedRecord $record, ImportTally $tally): Plan|string
     {
-        $facts = $this->getDetails($record);
-        if (is_string($facts)) {
-            return $facts;
+        $details = $this->getDetails($record);
+        if (is_string($details)) {
+            return $details;
         }
-        $made = $this->connections->connection()->transaction(function () use ($pluginId, $record, $facts): Plan|Refusal {
-            $plan = $this->plans->create($facts);
+        $made = $this->connections->connection()->transaction(function () use ($pluginId, $record, $details): Plan|Refusal {
+            $plan = $this->plans->create($details);
             if ($plan instanceof Plan) {
                 $this->links->link($pluginId, ImportLinkType::Plan, $record->externalId, $plan->id);
             }
@@ -211,8 +211,8 @@ final readonly class PlanImport
         $assumed = ($record->fields[ImportFields::PLAN_TERM_ASSUMED] ?? null) === true
             ? ' Its term is read as yearly because the source gave no count of years; confirm that the plan renews yearly.'
             : '';
-        $term = $facts->term === PlanTerm::Monthly ? 'month' : 'year';
-        $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "A plan named {$made->name} was made from this plan and linked to it: ".self::priceWords($facts->price)." a {$term}, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does.{$assumed} Set its grace, check its price, narrow what it grants where it should give less, and offer it when it is right. To set it aside, name another plan for this plan of the source in the plan map.");
+        $term = $details->term === PlanTerm::Monthly ? 'month' : 'year';
+        $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "A plan named {$made->name} was made from this plan and linked to it: ".self::priceWords($details->price)." a {$term}, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does.{$assumed} Set its grace, check its price, narrow what it grants where it should give less, and offer it when it is right. To set it aside, name another plan for this plan of the source in the plan map.");
 
         return $made;
     }

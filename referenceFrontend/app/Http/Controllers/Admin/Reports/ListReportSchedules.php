@@ -32,7 +32,7 @@ final readonly class ListReportSchedules
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ScheduleChoices  $choices  The names of what a schedule points at.
      * @param  CurrentPerson  $access  Who is signed in, and what they may see.
-     * @param  AdminResponses  $answers  The refused page.
+     * @param  AdminResponses  $responses  The refused page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $pages  Blade.
      */
@@ -40,7 +40,7 @@ final readonly class ListReportSchedules
         private ApiPool $pool,
         private ScheduleChoices $choices,
         private CurrentPerson $access,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
         private Factory $pages,
     ) {}
@@ -56,7 +56,7 @@ final readonly class ListReportSchedules
         $this->access->token();
         $schedules = $this->pool->listReportSchedules($cursor, returnTotalSize: true)->answer();
         if ($schedules instanceof Refusal) {
-            return $this->answers->refusedPage($schedules, 'listReportSchedules', self::TITLE);
+            return $this->responses->refusedPage($schedules, 'listReportSchedules', self::TITLE);
         }
         // Once the schedules are given, what they name, together: the reports, the views, the roles and the transports.
         $viewed = array_values(array_map(static fn (ReportSchedule $schedule): string => $schedule->reportKey, array_filter($schedules->items, static fn (ReportSchedule $schedule): bool => $schedule->savedViewId !== null)));

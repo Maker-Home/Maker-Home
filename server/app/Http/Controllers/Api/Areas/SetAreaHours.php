@@ -21,11 +21,11 @@ final readonly class SetAreaHours
 {
     /**
      * @param  AreaHours  $hours  The areas' hours.
-     * @param  PlaceResources  $answers  The area's answer.
+     * @param  PlaceResources  $resources  The area's answer.
      */
     public function __construct(
         private AreaHours $hours,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -45,6 +45,6 @@ final readonly class SetAreaHours
         }
         $area = $this->hours->set($areaId, $hours);
 
-        return $area instanceof Refusal ? $area : $this->answers->area($area, Caller::of($request));
+        return $area instanceof Refusal ? $area : $this->resources->area($area, Caller::of($request));
     }
 }

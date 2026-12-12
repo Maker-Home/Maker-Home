@@ -13,7 +13,7 @@ use App\Support\Audit\PendingEntry;
 use Psr\Log\LoggerInterface;
 
 /**
- * The audit path's one seam (docs/design.md AUD-1): just before a transaction commits, after its committing
+ * The audit path's one listener point (docs/design.md AUD-1): just before a transaction commits, after its committing
  * listeners have run and before its entries are written, it hands the types and the public ids of the
  * records the transaction made, changed or removed to every registered listener ({@see
  * ChangedRecordsListener}). It hands them from the entries held for the commit, so a change rolled back,

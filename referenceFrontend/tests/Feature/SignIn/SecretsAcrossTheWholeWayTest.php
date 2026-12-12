@@ -66,10 +66,10 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
     public function test_nothing_typed_on_the_way_from_the_form_to_a_new_password_is_kept_in_the_session_or_the_log(): void
     {
         Http::fake(['https://api.mh.test/oauth/token' => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'secondFactorNeeded']);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/secondFactorSteps', 200, ['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
-        $this->api->answerWithHeaders('POST', '/api/v1/frontendSignIns/secondFactorAnswers', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::SIGNED_IN_HANDLE]);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => self::ONE_TIME_CODE, 'secondFactorSetUpDue' => false]);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'secondFactorNeeded']);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/secondFactorSteps', 200, ['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
+        $this->api->respondWithHeaders('POST', '/api/v1/frontendSignIns/secondFactorAnswers', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::SIGNED_IN_HANDLE]);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => self::ONE_TIME_CODE, 'secondFactorSetUpDue' => false]);
 
         $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)
             ->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD])
@@ -81,14 +81,14 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
 
         $this->signedInAdmin();
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->api->respond('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => self::REAUTHENTICATION,
             'etag' => '"r6395393e688c3408835d7aea380ff8ac"', 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/answers', 204);
-        $this->api->answer('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/answers', 204);
+        $this->api->respond('POST', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
 
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG])->assertRedirect(self::PAGE);
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false);
@@ -100,17 +100,17 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
         ])->assertSessionMissing('admin.done');
         $this->assertSame(['reason' => 'Left the door propped open.'], $this->api->callsTo('POST', self::SUSPENSION)[1]['body']);
 
-        $this->api->answer('GET', '/api/v1/people/'.self::ME.'/signInSecurity', 200, [
+        $this->api->respond('GET', '/api/v1/people/'.self::ME.'/signInSecurity', 200, [
             'etag' => '"r25df69435d161f30ef04a98dc15bfcae"',
             'signInAddress' => self::ADDRESS, 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null,
         ]);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => self::PASSWORD_REAUTHENTICATION,
             'etag' => '"r8564bdd2f43a2fa1920271c74d54a438"', 'action' => 'Change your password.', 'records' => [], 'ways' => ['authenticatorCode', 'recoveryCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::PASSWORD_REAUTHENTICATION.'/answers', 204);
-        $this->api->answer('PUT', '/api/v1/people/'.self::ME.'/password', 204);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.self::PASSWORD_REAUTHENTICATION.'/answers', 204);
+        $this->api->respond('PUT', '/api/v1/people/'.self::ME.'/password', 204);
 
         $this->get('/portal/security/password')->assertOk()->assertSee('data-testid="passwordForm"', false);
         $this->from('/portal/security/password')->post('/portal/security/password', [

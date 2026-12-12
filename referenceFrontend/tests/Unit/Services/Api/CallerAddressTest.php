@@ -49,20 +49,20 @@ final class CallerAddressTest extends TestCase
             $server['HTTP_'.strtoupper(str_replace('-', '_', $name))] = $value;
         }
 
-        $facts = (new CallerAddress(self::file()['frontAddressHeader']))->of(Request::create('/', 'GET', [], [], [], $server));
+        $details = (new CallerAddress(self::file()['frontAddressHeader']))->of(Request::create('/', 'GET', [], [], [], $server));
 
         /** @var array<string, ?string> $expect */
         $expect = $case['expect'];
         if (isset($expect['refused'])) {
-            $this->assertInstanceOf(MalformedAddress::class, $facts);
+            $this->assertInstanceOf(MalformedAddress::class, $details);
             $this->assertSame($expect['refused'], MalformedAddress::CODE);
 
             return;
         }
-        $this->assertInstanceOf(AddressDetails::class, $facts);
+        $this->assertInstanceOf(AddressDetails::class, $details);
         $this->assertSame(
             [$expect['connectionAddress'], $expect['statedAddress'], $expect['vouchedBy'], $expect['callerAddress']],
-            [$facts->connectionAddress, $facts->statedAddress, $facts->vouchedBy->value, $facts->callerAddress()],
+            [$details->connectionAddress, $details->statedAddress, $details->vouchedBy->value, $details->callerAddress()],
         );
     }
 
@@ -75,10 +75,10 @@ final class CallerAddressTest extends TestCase
     {
         $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7', 'MH_LISTENER' => 'connector', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9']);
 
-        $facts = (new CallerAddress(''))->of($request);
+        $details = (new CallerAddress(''))->of($request);
 
-        $this->assertInstanceOf(AddressDetails::class, $facts);
-        $this->assertSame('198.51.100.7', $facts->callerAddress());
+        $this->assertInstanceOf(AddressDetails::class, $details);
+        $this->assertSame('198.51.100.7', $details->callerAddress());
     }
 
     public function test_a_connection_that_gave_no_address_is_unknown(): void
@@ -86,11 +86,11 @@ final class CallerAddressTest extends TestCase
         $request = Request::create('/');
         $request->server->remove('REMOTE_ADDR');
 
-        $facts = (new CallerAddress(''))->of($request);
+        $details = (new CallerAddress(''))->of($request);
 
-        $this->assertInstanceOf(AddressDetails::class, $facts);
-        $this->assertSame('unknown', $facts->connectionAddress);
-        $this->assertNull($facts->addressToState());
+        $this->assertInstanceOf(AddressDetails::class, $details);
+        $this->assertSame('unknown', $details->connectionAddress);
+        $this->assertNull($details->addressToState());
     }
 
     /**

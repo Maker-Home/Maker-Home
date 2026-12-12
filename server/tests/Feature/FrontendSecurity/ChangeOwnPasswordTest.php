@@ -74,15 +74,15 @@ final class ChangeOwnPasswordTest extends FrontendSecurityTestCase
         $path = $this->pathOf($browser['person'], 'password');
         $reauthentication = $this->askReauthentication($browser['session'], 'changeOwnPassword', $browser['person']);
 
-        [$wrong, $sameHandle] = $this->giveByPassword($browser['handle'], $reauthentication, 'not the password in use');
+        [$wrong, $sameHandle] = $this->grantByPassword($browser['handle'], $reauthentication, 'not the password in use');
         $refused = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $sameHandle));
-        [$given, $newHandle] = $this->giveByPassword($sameHandle, $reauthentication, self::PASSWORD);
+        [$given, $newHandle] = $this->grantByPassword($sameHandle, $reauthentication, self::PASSWORD);
         $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $newHandle));
 
         $this->assertTrue($this->app->make(Reauthenticating::class)->asksPasswordInUse($reauthentication), 'The reauthentication of this operation asks the password in use.');
-        $this->assertFalse($wrong->isGiven());
+        $this->assertFalse($wrong->isGranted());
         $refused->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->assertTrue($given->isGiven());
+        $this->assertTrue($given->isGranted());
         $this->assertSame($sameHandle, $newHandle, 'A reauthentication given through a first-party frontend gives the browser no new handle.');
         $changed->assertStatus(204);
         $this->assertSame(PasswordCheck::Right, $this->check($browser['person'], self::NEW_PASSWORD));

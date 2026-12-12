@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\NoShows\ReadRegistrationBlock;
-use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockAnswer;
+use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockResource;
 use App\Models\NoShows\RegistrationBlock;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
@@ -27,12 +27,12 @@ final readonly class RegistrationBlockRecordResource implements PathRecordResour
 
     /**
      * @param  RegistrationBlockDecisions  $decisions  Takes the block's locks.
-     * @param  RegistrationBlockResources  $answers  The read's answer.
+     * @param  RegistrationBlockResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
         private RegistrationBlockDecisions $decisions,
-        private RegistrationBlockResources $answers,
+        private RegistrationBlockResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -46,13 +46,13 @@ final readonly class RegistrationBlockRecordResource implements PathRecordResour
      * @throws RecordGone When the block's person was merged into another.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RegistrationBlockAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RegistrationBlockResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof RegistrationBlock || ! $this->reads->holdsFor($caller, ReadRegistrationBlock::class, $named)) {
+        if (! $named instanceof RegistrationBlock || ! $this->reads->isGrantedFor($caller, ReadRegistrationBlock::class, $named)) {
             return null;
         }
 
-        return $this->answers->of([$this->decisions->lock($named)[1]])[0];
+        return $this->resources->of([$this->decisions->lock($named)[1]])[0];
     }
 }

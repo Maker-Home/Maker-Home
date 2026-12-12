@@ -43,13 +43,13 @@ final class RegisterWithCodeRacesTest extends RegistrationsTestCase
         $members = [$this->member(), $this->member()];
         $gate = 'test.gate:registerWithCode-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(fn (Person $member, Event $event): string => TestClock::carriedInto(ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, discountCode: $code->code)), $members, $events));
+        $responses = $this->runTogether($gate, array_map(fn (Person $member, Event $event): string => TestClock::carriedInto(ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, discountCode: $code->code)), $members, $events));
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['codeRefused', 'registered'], $sorted);
         $this->assertSame(1, DB::table('discount_redemptions')->where('discount_code_id', $code->id)->whereNull('released_at')->count(), 'One use is claimed.');
-        $refused = $members[array_search('codeRefused', $answers, true)];
+        $refused = $members[array_search('codeRefused', $responses, true)];
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $refused->id)->count(), 'Nothing is registered for the one refused.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $refused->id)->count(), 'Nothing is charged to the one refused.');
         $this->assertSame(1, $this->stored(Charge::class)->whereIn('person_id', array_map(static fn (Person $member): int => $member->id, $members))->count());

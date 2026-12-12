@@ -36,14 +36,14 @@ final readonly class CourseEventsInclude implements RecordInclude
 
     /**
      * @param  EventLists  $lists  The calendar.
-     * @param  EventResources  $answers  The answer for each.
+     * @param  EventResources  $resources  The answer for each.
      * @param  EventAudiences  $audiences  Who the caller is to the calendar, and the stamp of a use where a draft or a private event is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      */
     public function __construct(
         private EventLists $lists,
-        private EventResources $answers,
+        private EventResources $resources,
         private EventAudiences $audiences,
         private PersonRepository $people,
         private MembershipDays $days,
@@ -73,7 +73,7 @@ final readonly class CourseEventsInclude implements RecordInclude
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
 
-        return new CalendarEventList($this->answers->calendar($found->items, $viewer, $person, asking: $caller, everyEvent: $everyEvent), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
+        return new CalendarEventList($this->resources->calendar($found->items, $viewer, $person, asking: $caller, everyEvent: $everyEvent), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
     }
 
     /**

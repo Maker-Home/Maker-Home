@@ -39,16 +39,16 @@ use Tests\Support\Stubs\FakePriceQuotes;
 use Tests\TestCase;
 
 /**
- * The seams later parts fulfil are each bound, so the application is whole without them; a part that binds
+ * The contracts later parts fulfil are each bound, so the application is whole without them; a part that binds
  * its own with `singleton()` gets it whichever service provider runs first; and each default, made here
  * and not read from the application, answers as its contract says it does. A default that guards refuses:
  * checkout is paused until the checkout guard is bound.
  *
- * Nothing here asserts which class the application binds, so a part that fulfils a seam edits none of it.
+ * Nothing here asserts which class the application binds, so a part that fulfils a contract edits none of it.
  */
 final class StubBindingsTest extends TestCase
 {
-    /** Each seam's contract. */
+    /** Each stub's contract. */
     private const array STUBS = [
         CheckoutGuard::class,
         SinglePurposeLinkRepository::class,
@@ -61,9 +61,9 @@ final class StubBindingsTest extends TestCase
 
     public function test_the_application_boots_with_every_seam_bound_once_to_an_implementation_of_its_contract(): void
     {
-        foreach (self::STUBS as $seam) {
-            $this->assertInstanceOf($seam, $this->app->make($seam), $seam);
-            $this->assertSame($this->app->make($seam), $this->app->make($seam), $seam);
+        foreach (self::STUBS as $contract) {
+            $this->assertInstanceOf($contract, $this->app->make($contract), $contract);
+            $this->assertSame($this->app->make($contract), $this->app->make($contract), $contract);
         }
         foreach ([DueItemSources::class, RenewalHolds::class, SinglePurposeLinkTypes::class] as $registry) {
             $this->assertSame($this->app->make($registry), $this->app->make($registry), $registry);
@@ -157,12 +157,12 @@ final class StubBindingsTest extends TestCase
      * Assert that an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  string|true|DueItem|Refusal|array<mixed>  $answer  What the seam answered.
+     * @param  string|true|DueItem|Refusal|array<mixed>  $result  What the stub answered.
      * @param  string  $message  What the assertion is for.
      */
-    private function assertRefused(RefusalCode $code, string|true|DueItem|Refusal|array $answer, string $message = ''): void
+    private function assertRefused(RefusalCode $code, string|true|DueItem|Refusal|array $result, string $message = ''): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer, $message);
-        $this->assertSame($code, $answer->code, $message);
+        $this->assertInstanceOf(Refusal::class, $result, $message);
+        $this->assertSame($code, $result->code, $message);
     }
 }

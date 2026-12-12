@@ -52,14 +52,14 @@ final class AgreementsSettingsTest extends TestCase
     {
         $first = (new \DateTimeImmutable)->format('Y-m-d');
         $day = static fn (int $days): string => MembershipDetails::addDays($first, $days);
-        $facts = new MembershipDetails([new PaidSpan($first, $day(30))], GracePeriods::always(5), null, null);
+        $details = new MembershipDetails([new PaidSpan($first, $day(30))], GracePeriods::always(5), null, null);
 
-        $this->assertSame(Standing::Pending, $facts->standingOn($day(9), false, true));
-        $this->assertSame(Standing::Pending, $facts->standingOn($day(32), false, true));
-        $this->assertSame(Standing::Good, $facts->standingOn($day(9), false));
-        $this->assertSame(Standing::Grace, $facts->standingOn($day(32), false));
-        $this->assertSame(Standing::Lapsed, $facts->standingOn($day(60), false, true));
-        $this->assertSame(Standing::Pending, $facts->standingOn($day(-1), false, true));
-        $this->assertSame(Standing::Suspended, $facts->standingOn($day(9), true, true));
+        $this->assertSame(Standing::Pending, $details->getStatusOn($day(9), false, true));
+        $this->assertSame(Standing::Pending, $details->getStatusOn($day(32), false, true));
+        $this->assertSame(Standing::Good, $details->getStatusOn($day(9), false));
+        $this->assertSame(Standing::Grace, $details->getStatusOn($day(32), false));
+        $this->assertSame(Standing::Lapsed, $details->getStatusOn($day(60), false, true));
+        $this->assertSame(Standing::Pending, $details->getStatusOn($day(-1), false, true));
+        $this->assertSame(Standing::Suspended, $details->getStatusOn($day(9), true, true));
     }
 }

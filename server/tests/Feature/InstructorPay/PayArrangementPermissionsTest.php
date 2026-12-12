@@ -67,8 +67,8 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
 
         $this->managed($event, $moneyViewer)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee');
         $this->setEvent($event, ['type' => 'none'], $moneyViewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $answer = $this->managed($event, $eventsViewer)->assertStatus(200);
-        $this->assertArrayNotHasKey('payArrangement', (array) $answer->json());
+        $response = $this->managed($event, $eventsViewer)->assertStatus(200);
+        $this->assertArrayNotHasKey('payArrangement', (array) $response->json());
         $this->assertArrayNotHasKey('payArrangement', (array) $this->course($this->courseOf($event), $eventsViewer)->assertStatus(200)->json());
         $this->assertStringContainsString('no-store', (string) $this->managed($event, $moneyViewer)->headers->get('Cache-Control'));
     }
@@ -171,7 +171,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
     {
         $person = $this->people->withSignIn();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 

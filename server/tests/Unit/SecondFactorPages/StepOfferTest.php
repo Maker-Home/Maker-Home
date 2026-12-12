@@ -85,8 +85,8 @@ final class StepOfferTest extends TestCase
         $wrong = StepOutcome::wrong($wrongAnswer, '/signIn/secondFactor');
         $ended = StepOutcome::ended($ranOut, '/signIn', 'That sign-in has run out.');
 
-        $this->assertSame([FrontendSignInState::SignedIn, '/signIn/security', null, false, null], [$passed->state, $passed->address, $passed->refusal, $passed->answeredWrong, $passed->notice]);
-        $this->assertSame([null, '/signIn/secondFactor', $wrongAnswer, true, null], [$wrong->state, $wrong->address, $wrong->refusal, $wrong->answeredWrong, $wrong->notice]);
-        $this->assertSame([null, '/signIn', $ranOut, false, 'That sign-in has run out.'], [$ended->state, $ended->address, $ended->refusal, $ended->answeredWrong, $ended->notice]);
+        $this->assertSame([FrontendSignInState::SignedIn, '/signIn/security', null, false, null], [$passed->state, $passed->url, $passed->refusal, $passed->answeredWrong, $passed->notice]);
+        $this->assertSame([null, '/signIn/secondFactor', $wrongAnswer, true, null], [$wrong->state, $wrong->url, $wrong->refusal, $wrong->answeredWrong, $wrong->notice]);
+        $this->assertSame([null, '/signIn', $ranOut, false, 'That sign-in has run out.'], [$ended->state, $ended->url, $ended->refusal, $ended->answeredWrong, $ended->notice]);
     }
 }

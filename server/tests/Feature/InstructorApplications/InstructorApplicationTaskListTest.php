@@ -68,7 +68,7 @@ final class InstructorApplicationTaskListTest extends InstructorApplicationsTest
     private function items(array $headers): array
     {
         $response = $this->callOperation('GET', '/api/v1/taskLists/instructorApplications/tasks?limit=200', headers: $headers)->assertStatus(200);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $items = [];
         foreach ((array) $response->json('items') as $item) {
             $item = (array) $item;
@@ -89,7 +89,7 @@ final class InstructorApplicationTaskListTest extends InstructorApplicationsTest
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->unknownId()->value, $permissions));
         $person = $this->people->withSignIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $settings = $this->app->make(TaskListSettings::class);

@@ -101,12 +101,12 @@ final class DocumentForCourseRegistrantsCostsTest extends RegistrationsTestCase
         $make = function (int $count) use ($tag, &$courses): void {
             for ($made = 0; $made < $count; $made++) {
                 $course = $this->app->make(CourseFixture::class)->forMembers(memberPrice: 2500, stem: $tag);
-                $this->carriedBy($this->facts($course), $this->handouts(1));
+                $this->carriedBy($this->getDetails($course), $this->handouts(1));
                 $courses[] = $course;
             }
         };
         $make(3);
-        $reader = $this->registeredFor($this->facts($courses[0]));
+        $reader = $this->registeredFor($this->getDetails($courses[0]));
         [, $asReader] = $this->signedIn(person: $reader);
         // A member registered for none of them: the courses are for members.
         [, $asOutsider] = $this->signedIn(person: $this->member(null));
@@ -153,12 +153,12 @@ final class DocumentForCourseRegistrantsCostsTest extends RegistrationsTestCase
     /**
      * Set a course's documents whole, past the operations.
      *
-     * @param  CourseDetails  $facts  The course.
+     * @param  CourseDetails  $details  The course.
      * @param  list<Document>  $documents  Its documents, in order.
      */
-    private function carriedBy(CourseDetails $facts, array $documents): void
+    private function carriedBy(CourseDetails $details, array $documents): void
     {
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCourse($course, $documents)));
     }
@@ -168,12 +168,12 @@ final class DocumentForCourseRegistrantsCostsTest extends RegistrationsTestCase
      *
      * @param  Course  $course  The course.
      */
-    private function facts(Course $course): CourseDetails
+    private function getDetails(Course $course): CourseDetails
     {
-        $facts = $this->app->make(Courses::class)->find($course->public_id);
-        $this->assertInstanceOf(CourseDetails::class, $facts);
+        $details = $this->app->make(Courses::class)->find($course->public_id);
+        $this->assertInstanceOf(CourseDetails::class, $details);
 
-        return $facts;
+        return $details;
     }
 
     /**

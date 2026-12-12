@@ -32,7 +32,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $course = $this->neededCourse();
         [$person, $as] = $this->member();
         [, $other] = $this->member();
-        [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
+        [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGranted());
         $body = ['courseId' => $course->public_id, 'note' => 'Me.'];
 
         $this->apply($person, $body, $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -83,7 +83,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         [$id, $person, $as] = $this->opened();
         [$other, , $asOther] = $this->opened();
         [, $admin] = $this->eventsAdmin();
-        [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
+        [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGranted());
 
         $this->withdraw($other, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->withdraw($id, $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

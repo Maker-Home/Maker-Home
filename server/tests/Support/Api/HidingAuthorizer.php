@@ -62,7 +62,7 @@ final class HidingAuthorizer implements AnswersOneKey, Authorizer, BatchVisibili
      * @param  Permission  $permission  What the operation requires.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->inner->checkOperation($caller, $permission);
     }
@@ -75,7 +75,7 @@ final class HidingAuthorizer implements AnswersOneKey, Authorizer, BatchVisibili
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         if ($record instanceof Person && isset($this->unreached[$record->public_id]) && in_array($permission, PersonReads::KEYS, true)) {
             return StandardRefusals::permissionMissing(Permission::MembersPersonView);

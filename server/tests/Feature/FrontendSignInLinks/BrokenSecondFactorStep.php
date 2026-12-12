@@ -106,12 +106,12 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * Throws.
      *
      * @param  SignInSession  $session  The session.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      *
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function storeSetUpReturn(SignInSession $session, string $address): void
+    public function storeSetUpReturn(SignInSession $session, string $url): void
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -122,12 +122,12 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @param  SignInInProgress  $signIn  The sign-in.
      * @param  SignInFactor  $secondFactor  The factor.
      * @param  string  $device  The device.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      *
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): SignInSession|Refusal
+    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $url): SignInSession|Refusal
     {
         throw new \RuntimeException(self::FAILURE);
     }

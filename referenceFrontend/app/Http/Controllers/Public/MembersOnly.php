@@ -45,7 +45,7 @@ final readonly class MembersOnly
      *
      * @param  string  $here  The path, with its query, that was opened, which the sign-in comes back to.
      */
-    public function answer(string $here): Response
+    public function respond(string $here): Response
     {
         $read = $this->organization->organization();
         $name = $read !== null && trim($read->name) !== '' ? $read->name : self::NO_NAME;

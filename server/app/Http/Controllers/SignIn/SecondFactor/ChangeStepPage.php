@@ -103,7 +103,7 @@ final readonly class ChangeStepPage extends StepPageController
             return $this->onTo(SignInPagesAddresses::SECURITY);
         }
         if (ChangeReauthentication::kept($form->session(), $session, $change, $this->now())) {
-            return $this->onTo(ChangeReauthentication::returnAddress($change));
+            return $this->onTo(ChangeReauthentication::returnUrl($change));
         }
         $checked = $this->step->check($session, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
@@ -112,7 +112,7 @@ final readonly class ChangeStepPage extends StepPageController
         ChangeReauthentication::keep($form->session(), $session, $change, $this->now());
         $form->session()->flash('status', 'Thank you. Now make your change: your second factor counts for it, in the next '.intdiv(ChangeReauthentication::LIFE_SECONDS, 60).' minutes.');
 
-        return $this->onTo(ChangeReauthentication::returnAddress($change));
+        return $this->onTo(ChangeReauthentication::returnUrl($change));
     }
 
     /**

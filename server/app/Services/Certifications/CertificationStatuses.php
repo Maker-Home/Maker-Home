@@ -38,7 +38,7 @@ final readonly class CertificationStatuses
      * @param  bool  $revoked  Whether it is revoked.
      * @param  string  $today  The day asked about, `Y-m-d`.
      */
-    public function standing(Certification $certification, string $periodStartsOn, bool $revoked, string $today): CertificationStatus
+    public function getStatus(Certification $certification, string $periodStartsOn, bool $revoked, string $today): CertificationStatus
     {
         $from = $certification->validity_applies_from !== null && $certification->validity_applies_from > $periodStartsOn ? $certification->validity_applies_from : $periodStartsOn;
         if ($certification->validity_days === null) {
@@ -62,18 +62,18 @@ final readonly class CertificationStatuses
      * The first day of the period a grant made on a day gives a holding that stands so: the day after the
      * old period's last for one due for renewal or expired, and the day itself for anything else.
      *
-     * @param  CertificationStatus  $standing  Where the holding stands that day.
+     * @param  CertificationStatus  $status  Where the holding stands that day.
      * @param  string  $today  The day the grant is made, `Y-m-d`.
      */
-    public function renewalStartsOn(CertificationStatus $standing, string $today): string
+    public function renewalStartsOn(CertificationStatus $status, string $today): string
     {
-        $renews = $standing->validUntil !== null && in_array($standing->state, [CertificationState::DueForRenewal, CertificationState::Expired], true);
+        $renews = $status->validUntil !== null && in_array($status->state, [CertificationState::DueForRenewal, CertificationState::Expired], true);
 
-        return $renews ? self::plus($standing->validUntil, 1) : $today;
+        return $renews ? self::plus($status->validUntil, 1) : $today;
     }
 
     /**
-     * The same rule as {@see standing()} as an SQL condition: the holdings that stand so on a day, for a
+     * The same rule as {@see getStatus()} as an SQL condition: the holdings that stand so on a day, for a
      * query that reads `certification_holdings` joined to `certifications`.
      *
      * @param  CertificationState  $state  The state.

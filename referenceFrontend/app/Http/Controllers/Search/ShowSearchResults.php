@@ -66,12 +66,12 @@ final readonly class ShowSearchResults
         $found = null;
         $refusal = null;
         if ($words->askable()) {
-            $answer = $this->api->listSearchGroups($words->text, $area->groupsAsked(), ResultsGroup::ASKED);
-            if ($answer instanceof Refusal) {
-                $refusal = $this->refusals->forPerson($answer, 'listSearchGroups');
+            $result = $this->api->listSearchGroups($words->text, $area->groupsAsked(), ResultsGroup::ASKED);
+            if ($result instanceof Refusal) {
+                $refusal = $this->refusals->forPerson($result, 'listSearchGroups');
             } else {
                 $found = [];
-                foreach ($answer->items as $item) {
+                foreach ($result->items as $item) {
                     $group = ResultsGroup::from($item);
                     if ($group !== null) {
                         $found[] = $group;

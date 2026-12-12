@@ -41,12 +41,12 @@ final readonly class CheckReauthentication
     /**
      * @param  ReauthenticationVerifier  $reauthentications  The records of reauthentications.
      * @param  OperationDeclarations  $operations  Names the operation, and reads the permission it declares.
-     * @param  RecordAuthorization  $reach  Through which relationships the caller reaches each record of the path.
+     * @param  RecordAuthorization  $authorization  Through which relationships the caller reaches each record of the path.
      */
     public function __construct(
         private ReauthenticationVerifier $reauthentications,
         private OperationDeclarations $operations,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
     ) {}
 
     /**
@@ -71,7 +71,7 @@ final readonly class CheckReauthentication
         $asked = Reauthentication::from($reauthentication);
         $route = $request->route();
         if ($asked === Reauthentication::RecentForOthers && $route instanceof Route) {
-            $asked = $this->reachesAsOwn($request, $route) ? Reauthentication::None : Reauthentication::Recent;
+            $asked = $this->isAuthorizedAsOwn($request, $route) ? Reauthentication::None : Reauthentication::Recent;
         }
         if ($asked !== Reauthentication::None && $route instanceof Route
             && ! $this->reauthentications->hasReauthentication(Caller::of($request), $asked, (string) $this->operations->operationId($route), ResolvedPath::of($request)->ids)) {
@@ -89,7 +89,7 @@ final readonly class CheckReauthentication
      * @param  Request  $request  The request, its path resolved.
      * @param  Route  $route  Its route.
      */
-    private function reachesAsOwn(Request $request, Route $route): bool
+    private function isAuthorizedAsOwn(Request $request, Route $route): bool
     {
         // A relationship gives the mine key the operation is open to beside its every-record key, or the mine key it
         // asks alone: the two are asked together, as the step for records asks them.
@@ -99,7 +99,7 @@ final readonly class CheckReauthentication
         }
         $caller = Caller::of($request);
         foreach (ResolvedPath::of($request)->records as $record) {
-            if (! $record instanceof CatalogueEntryInPath && $this->reach->listGrantingRelationships($caller, $permissions, $record) !== []) {
+            if (! $record instanceof CatalogueEntryInPath && $this->authorization->listGrantingRelationships($caller, $permissions, $record) !== []) {
                 return true;
             }
         }

@@ -59,7 +59,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $reaching = new RecordsAskedAbout(true);
         $this->swap(Authorizer::class, $reaching);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 
         $this->assertSame([Person::class], $refusing->asked, 'The person is asked about, and the group is not.');
@@ -89,7 +89,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $reaching = new RecordsAskedAbout(true);
         $this->swap(Authorizer::class, $reaching);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 
         $this->assertSame([Person::class], array_values(array_unique($refusing->asked)), 'The person is asked about, and the result is not.');

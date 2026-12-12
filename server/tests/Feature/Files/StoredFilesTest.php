@@ -96,9 +96,9 @@ final class StoredFilesTest extends FilesTestCase
         $otherPurpose = $files->open(self::PAPERS, $owner, $file->public_id);
         $removedThroughOther = DB::transaction(static fn (): true|Refusal => $files->remove(self::PICTURES, $other, $file->public_id));
 
-        foreach ([$throughOther, $otherPurpose, $removedThroughOther] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::NotFound, $answer->code);
+        foreach ([$throughOther, $otherPurpose, $removedThroughOther] as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::NotFound, $result->code);
         }
         $this->assertSame([], $files->of(self::PICTURES, $other));
         $this->assertSame([$file->public_id], array_map(static fn (StoredFile $one): string => $one->public_id, $files->of(self::PICTURES, $owner)));

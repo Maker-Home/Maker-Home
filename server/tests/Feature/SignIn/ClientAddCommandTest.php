@@ -31,24 +31,24 @@ final class ClientAddCommandTest extends SignInTestCase
     {
         $admin = $this->people->withSignIn();
         $this->app->make(SystemAdmins::class)->grant($admin);
-        $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
 
-        [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Development frontend', '--return-address' => [$returnAddress]]);
+        [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Development frontend', '--return-address' => [$returnUrl]]);
 
         $this->assertSame(0, $exit, $output);
         $id = $this->printed('Client id', $output);
         $secret = $this->printed('Client secret', $output);
         $client = (new Client)->newQuery()->whereKey($id)->firstOrFail();
         $this->assertSame('Development frontend', $client->name);
-        $this->assertSame([$returnAddress], $client->redirect_uris);
+        $this->assertSame([$returnUrl], $client->redirect_uris);
         $this->assertTrue($client->secretMatches($secret), 'The secret printed is the one kept as a fingerprint.');
         $entry = DB::table('audit_entries')->where('record_type', 'client')->where('record_public_id', $id)->where('action', 'created')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['commandLine', $admin->public_id, 'server-host', 'operator'], [$entry->actor_type, $entry->for_person_id, $entry->host, $entry->system_account]);
         $this->assertStringNotContainsString($secret, (string) json_encode(DB::table('audit_entries')->where('record_public_id', $id)->get()));
-        $tokens = $this->callers->exchange(['client' => $client, 'secret' => $secret, 'returnAddress' => $returnAddress], $this->callers->authorize(
+        $tokens = $this->callers->exchange(['client' => $client, 'secret' => $secret, 'returnAddress' => $returnUrl], $this->callers->authorize(
             $this->callers->signedIn()['session'],
-            ['client' => $client, 'secret' => $secret, 'returnAddress' => $returnAddress],
+            ['client' => $client, 'secret' => $secret, 'returnAddress' => $returnUrl],
         ));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$tokens['access_token']])
             ->assertStatus(200)->assertJsonPath('clientId', $client->public_id);

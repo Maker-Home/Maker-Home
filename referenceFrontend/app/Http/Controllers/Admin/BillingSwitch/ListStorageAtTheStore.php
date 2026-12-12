@@ -73,7 +73,7 @@ final readonly class ListStorageAtTheStore
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $rows = $this->storage->page($query);
         $refusal = $rows instanceof Refusal ? $this->refusals->forPerson($rows, 'listRecurringItems') : null;

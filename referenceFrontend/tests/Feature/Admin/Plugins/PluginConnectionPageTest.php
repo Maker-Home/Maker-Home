@@ -69,7 +69,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $drawn = $this->drawnForm($html);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
         $this->from(url(self::PAGE))->patch(self::PAGE, $drawn)->assertSessionHas('admin.done', 'Nothing changed');
         $changed = $drawn;
@@ -93,7 +93,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
     public function test_connect_sends_the_return_address_and_leads_through_a_step_that_links_to_the_company(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('POST', self::PLUGIN_PATH.'/connect', 200, ['address' => 'https://appcenter.example/connect?state=one']);
+        $this->api->respond('POST', self::PLUGIN_PATH.'/connect', 200, ['address' => 'https://appcenter.example/connect?state=one']);
 
         $this->from(url(self::PAGE))->post(self::PAGE.'/connect')->assertRedirect(url(self::PAGE.'/connect'));
         $step = (string) $this->get(self::PAGE.'/connect')->assertOk()->getContent();
@@ -107,7 +107,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
     public function test_the_return_finishes_with_what_came_back_and_one_with_no_code_calls_nothing(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('POST', self::PLUGIN_PATH.'/finishConnection', 200, self::plugin(true));
+        $this->api->respond('POST', self::PLUGIN_PATH.'/finishConnection', 200, self::plugin(true));
 
         $this->get(self::PAGE.'/connection?code=theCode&state=theState&realmId=4620816365')->assertRedirect(url(self::PAGE))->assertSessionHas('admin.done', 'Plugin connected');
         $refused = $this->get(self::PAGE.'/connection?error=access_denied&state=theState');
@@ -123,7 +123,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->scriptPage(connected: true);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->api->answer('POST', self::PLUGIN_PATH.'/disconnect', 200, self::plugin());
+        $this->api->respond('POST', self::PLUGIN_PATH.'/disconnect', 200, self::plugin());
 
         $this->from(url(self::PAGE))->post(self::PAGE.'/disconnect', ['etag' => self::TAG])->assertRedirect(url(self::PAGE));
 
@@ -148,7 +148,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
     public function test_the_list_is_searched_by_its_name_and_drawn_as_rows(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/settingChoices', 200, ['items' => [['id' => 'Acct9', 'etag' => '"r1"', 'name' => 'Members\' credit']], 'previousCursor' => null, 'nextCursor' => 'more']);
+        $this->api->respond('GET', self::PLUGIN_PATH.'/settingChoices', 200, ['items' => [['id' => 'Acct9', 'etag' => '"r1"', 'name' => 'Members\' credit']], 'previousCursor' => null, 'nextCursor' => 'more']);
 
         $html = (string) $this->post(self::PAGE.'/choices?list=liabilityAccounts', ['search' => 'cred'])->assertOk()->getContent();
 
@@ -165,10 +165,10 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
      */
     private function scriptPage(bool $connected = false, bool $balances = true): void
     {
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin($connected));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin($connected));
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         if ($balances) {
-            $this->api->answer('GET', '/api/v1/accountingBalances', 200, ['items' => [
+            $this->api->respond('GET', '/api/v1/accountingBalances', 200, ['items' => [
                 ['etag' => '"r2"', 'paymentPlugin' => 'Square', 'expected' => ['amount' => 12000, 'currency' => 'USD'], 'books' => ['amount' => 11850, 'currency' => 'USD']],
             ], 'previousCursor' => null, 'nextCursor' => null]);
         }

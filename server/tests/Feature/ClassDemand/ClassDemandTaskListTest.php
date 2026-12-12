@@ -34,7 +34,7 @@ final class ClassDemandTaskListTest extends ClassDemandTestCase
         $this->assertNotNull($item);
         $this->assertSame(['course', null], [$item->type->value, $item->person]);
         $this->assertSame($before + 1, $taskList->reader()->count());
-        $this->assertContains($course->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $taskList->reader()->list()));
+        $this->assertContains($course->public_id, array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $taskList->reader()->list()));
 
         $this->classIn($course, 48);
         $this->assertNull($this->itemOf($course));

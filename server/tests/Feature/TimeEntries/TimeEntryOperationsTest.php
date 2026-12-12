@@ -348,10 +348,10 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['stoppedAt']]]);
         $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'reason' => $reason], $asTreasurer)->assertStatus(400);
         $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => null, 'reason' => $reason, 'note' => 'x'], $asTreasurer)->assertStatus(400);
-        $answer = $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => null, 'reason' => $reason], $asTreasurer)->assertStatus(200)
+        $response = $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => null, 'reason' => $reason], $asTreasurer)->assertStatus(200)
             ->assertJsonPath('startedAt', self::iso($meeting->starts_at))->assertJsonPath('stoppedAt', null)
             ->assertJsonPath('correction.reason', $reason)->assertJsonPath('correction.correctedBy.id', $treasurer->public_id);
-        $this->assertNotNull($answer->json('correction.correctedAt'));
+        $this->assertNotNull($response->json('correction.correctedAt'));
 
         $audit = DB::table('audit_entries')->where('record_public_id', $entry->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($audit);
@@ -454,10 +454,10 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
      */
     private function statementsOf(Event $event): int
     {
-        $answers = $this->app->make(TimeEntryResources::class);
+        $resources = $this->app->make(TimeEntryResources::class);
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $answers->page($event, null, new PageRequest);
+        $resources->page($event, null, new PageRequest);
         $count = count(DB::getQueryLog());
         DB::disableQueryLog();
 

@@ -23,7 +23,7 @@ final readonly class RoleDefinition
         public array $permissions,
     ) {
         foreach ($permissions as $permission) {
-            if (! $permission->roleMayHold()) {
+            if (! $permission->isGrantable()) {
                 throw new \InvalidArgumentException("{$permission->value} is built in: a relationship or good standing gives it, and no role holds it.");
             }
         }
@@ -34,8 +34,8 @@ final readonly class RoleDefinition
      *
      * @return list<Permission>
      */
-    public function gives(): array
+    public function listGrantedPermissions(): array
     {
-        return GivenPermissions::givenBy($this->permissions);
+        return GivenPermissions::listGrantedBy($this->permissions);
     }
 }

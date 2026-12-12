@@ -182,7 +182,7 @@ final readonly class IncomingWebhookReplays
     {
         foreach ($this->registry->installed() as $plugin) {
             if ($plugin->recordId === $pluginRecordId) {
-                return $plugin->hasAddress();
+                return $plugin->hasUrl();
             }
         }
 

@@ -30,13 +30,13 @@ final readonly class TakeToolOutOfService
      * @param  Tools  $tools  The tools.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
-     * @param  PlaceResources  $answers  The tool's answer.
+     * @param  PlaceResources  $resources  The tool's answer.
      */
     public function __construct(
         private Tools $tools,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -59,6 +59,6 @@ final readonly class TakeToolOutOfService
         }
         $tool = $this->tools->takeOutOfService($toolId, $request->reason(), $by);
 
-        return $tool instanceof Refusal ? $tool : $this->answers->tool($tool, $caller);
+        return $tool instanceof Refusal ? $tool : $this->resources->tool($tool, $caller);
     }
 }

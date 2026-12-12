@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Notifications\TiedBy;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
@@ -85,7 +85,7 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
-        return new PersonFields(['account' => [new PersonField(PersonAnswer::class, 'contactPoints')]], 'person_id');
+        return new PersonFields(['account' => [new PersonField(PersonResource::class, 'contactPoints')]], 'person_id');
     }
 
     /**

@@ -27,11 +27,11 @@ final readonly class SetHardwareCredentialTypes
 {
     /**
      * @param  HardwareService  $hardware  Sets them.
-     * @param  HardwareResources  $answers  The piece's answer.
+     * @param  HardwareResources  $resources  The piece's answer.
      */
     public function __construct(
         private HardwareService $hardware,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
     ) {}
 
     /**
@@ -46,6 +46,6 @@ final readonly class SetHardwareCredentialTypes
     {
         $changed = $this->hardware->setCredentialTypes($hardwareId, $request->credentialTypes());
 
-        return $changed instanceof Refusal ? $changed : $this->answers->one($changed, Caller::of($request));
+        return $changed instanceof Refusal ? $changed : $this->resources->one($changed, Caller::of($request));
     }
 }

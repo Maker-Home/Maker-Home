@@ -21,11 +21,11 @@ final readonly class OfferToTeach
 {
     /**
      * @param  TeachingOffers  $offers  Makes the offer.
-     * @param  TeachingOfferResources  $answers  The answer.
+     * @param  TeachingOfferResources  $resources  The answer.
      */
     public function __construct(
         private TeachingOffers $offers,
-        private TeachingOfferResources $answers,
+        private TeachingOfferResources $resources,
     ) {}
 
     /**
@@ -43,6 +43,6 @@ final readonly class OfferToTeach
     {
         $made = $this->offers->offer($personId, $request->offer());
 
-        return $made instanceof Refusal ? $made : $this->answers->of([$made])[0];
+        return $made instanceof Refusal ? $made : $this->resources->of([$made])[0];
     }
 }

@@ -41,7 +41,7 @@ final readonly class ChangePerson
      * @param  PersonRepository  $people  Changes the details.
      * @param  ContactDetailsOwnership  $charge  Whether the import source is in charge.
      * @param  PersonViews  $views  Reads what the answer says.
-     * @param  RecordAuthorization  $reach  Whether the caller is the person or a guardian.
+     * @param  RecordAuthorization  $authorization  Whether the caller is the person or a guardian.
      * @param  Authorizer  $permissions  Whether anyone else may correct the person's record.
      * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
@@ -50,7 +50,7 @@ final readonly class ChangePerson
         private PersonRepository $people,
         private ContactDetailsOwnership $charge,
         private PersonViews $views,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private Authorizer $permissions,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
@@ -142,7 +142,7 @@ final readonly class ChangePerson
      */
     private function mayChangeLegalName(Caller $caller, PersonRecord $person): true|Refusal
     {
-        if ($this->reach->listGrantingRelationships($caller, Permission::MembersPersonMineEdit, $person) !== []) {
+        if ($this->authorization->listGrantingRelationships($caller, Permission::MembersPersonMineEdit, $person) !== []) {
             return true;
         }
         $correct = $this->permissions->checkRecord($caller, Permission::MembersLegalNameEdit, $person);

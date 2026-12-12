@@ -127,7 +127,7 @@ final class RecordedSlack
     public function __construct()
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): mixed => $this->answer($request));
+        $this->http->fake(fn (Request $request): mixed => $this->respond($request));
     }
 
     /**
@@ -148,7 +148,7 @@ final class RecordedSlack
      */
     public function requestsTo(string $method): array
     {
-        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->url() === SlackApi::ADDRESS.$method));
+        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->url() === SlackApi::URL.$method));
     }
 
     /**
@@ -156,7 +156,7 @@ final class RecordedSlack
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): mixed
+    private function respond(Request $request): mixed
     {
         if ($this->onRequest !== null) {
             ($this->onRequest)($request);
@@ -172,17 +172,17 @@ final class RecordedSlack
         }
 
         return match ($request->url()) {
-            SlackApi::ADDRESS.'auth.test' => self::json(['ok' => true, 'url' => 'https://example-workspace.slack.com/', 'team' => 'Example Workspace', 'user' => 'notices', 'team_id' => 'T0123ABCDE', 'user_id' => 'U0999NOTICE', 'bot_id' => 'B0123ABCDE', 'enterprise_id' => 'E0123ABCDE', 'is_enterprise_install' => false]),
-            SlackApi::ADDRESS.'chat.postMessage' => $this->posted($request),
-            SlackApi::ADDRESS.'users.lookupByEmail' => $this->lookedUp($request),
-            SlackApi::ADDRESS.'conversations.list',
-            SlackApi::ADDRESS.'conversations.create',
-            SlackApi::ADDRESS.'conversations.join',
-            SlackApi::ADDRESS.'conversations.info',
-            SlackApi::ADDRESS.'conversations.members',
-            SlackApi::ADDRESS.'conversations.invite',
-            SlackApi::ADDRESS.'conversations.kick',
-            SlackApi::ADDRESS.'conversations.setPurpose' => $this->conversation(substr($request->url(), strlen(SlackApi::ADDRESS)), $request),
+            SlackApi::URL.'auth.test' => self::json(['ok' => true, 'url' => 'https://example-workspace.slack.com/', 'team' => 'Example Workspace', 'user' => 'notices', 'team_id' => 'T0123ABCDE', 'user_id' => 'U0999NOTICE', 'bot_id' => 'B0123ABCDE', 'enterprise_id' => 'E0123ABCDE', 'is_enterprise_install' => false]),
+            SlackApi::URL.'chat.postMessage' => $this->posted($request),
+            SlackApi::URL.'users.lookupByEmail' => $this->lookedUp($request),
+            SlackApi::URL.'conversations.list',
+            SlackApi::URL.'conversations.create',
+            SlackApi::URL.'conversations.join',
+            SlackApi::URL.'conversations.info',
+            SlackApi::URL.'conversations.members',
+            SlackApi::URL.'conversations.invite',
+            SlackApi::URL.'conversations.kick',
+            SlackApi::URL.'conversations.setPurpose' => $this->conversation(substr($request->url(), strlen(SlackApi::URL)), $request),
             default => self::json(['ok' => false, 'error' => 'unknown_method']),
         };
     }

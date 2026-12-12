@@ -20,7 +20,7 @@ final class SystemStatusCountsTest extends JobQueueApiTestCase
     {
         AuditTestTables::ensure();
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->grant($adminId, Permission::SystemJobView);
         $before = $this->callOperation('GET', '/api/v1/systemStatus', headers: $as);
         $runs = $this->app->make(SchedulerRuns::class);
         $now = CarbonImmutable::now();

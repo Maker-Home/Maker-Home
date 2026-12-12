@@ -21,11 +21,11 @@ final readonly class SubmitClassReview
 {
     /**
      * @param  ClassReviews  $reviews  Answers it.
-     * @param  ClassReviewResources  $answers  The answer.
+     * @param  ClassReviewResources  $resources  The answer.
      */
     public function __construct(
         private ClassReviews $reviews,
-        private ClassReviewResources $answers,
+        private ClassReviewResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class SubmitClassReview
     {
         $submitted = $this->reviews->submit($classReviewId, $request->answers(), $request->quotable());
 
-        return $submitted instanceof Refusal ? $submitted : $this->answers->of($submitted);
+        return $submitted instanceof Refusal ? $submitted : $this->resources->of($submitted);
     }
 }

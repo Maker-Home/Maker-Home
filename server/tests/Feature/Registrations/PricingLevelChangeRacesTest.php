@@ -41,9 +41,9 @@ final class PricingLevelChangeRacesTest extends EventWalkInsTestCase
         $this->work();
         $gate = 'test.gate:levelChange-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(fn (Registration $registration): string => ConcurrentPricingLevelChange::command($registration->public_id, $ids['Twin'], self::CURRENCY, $gate), $registrations));
+        $responses = $this->runTogether($gate, array_map(fn (Registration $registration): string => ConcurrentPricingLevelChange::command($registration->public_id, $ids['Twin'], self::CURRENCY, $gate), $registrations));
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['changed', 'pricingLevelSoldOut'], $sorted);
         $twin = $this->stored(PricingLevel::class)->where('public_id', $ids['Twin'])->sole();
@@ -65,9 +65,9 @@ final class PricingLevelChangeRacesTest extends EventWalkInsTestCase
         $shown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registrations[0]->public_id, headers: $this->signedIn(person: $this->stored(Person::class)->whereKey($registrations[0]->person_id)->sole())[1])->json('pricingLevelChanges.0.amountDue.amount');
         $gate = 'test.gate:levelCharge-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(fn (Registration $registration): string => ConcurrentPricingLevelChange::command($registration->public_id, $ids['Kit'], self::CURRENCY, $gate, (int) $shown, $this->folders->root), $registrations));
+        $responses = $this->runTogether($gate, array_map(fn (Registration $registration): string => ConcurrentPricingLevelChange::command($registration->public_id, $ids['Kit'], self::CURRENCY, $gate, (int) $shown, $this->folders->root), $registrations));
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['charged', 'pricingLevelSoldOut'], $sorted);
         $this->assertSame(1, $this->stored(PricingLevelChangeCharge::class)->where('event_id', $event->id)->count(), 'One charge holds the last seat.');

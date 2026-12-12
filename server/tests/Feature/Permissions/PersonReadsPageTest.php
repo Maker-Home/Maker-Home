@@ -39,14 +39,14 @@ final class PersonReadsPageTest extends StudentsTestCase
         $page = ['the student' => $student, 'the household adult' => $adult, 'the child' => $child, 'a stranger' => $stranger, 'the caller' => $caller];
         $reads = $this->app->make(PersonReads::class);
 
-        $alone = array_map(fn (Person $person): bool => $reads->reachesId($this->callerFor($caller), $person->publicId()), $page);
+        $alone = array_map(fn (Person $person): bool => $reads->isAuthorizedForId($this->callerFor($caller), $person->publicId()), $page);
         $memo = $this->app->make(RequestMemo::class);
         $memo->begin();
         try {
             $asPage = $this->callerFor($caller);
             $this->app->make(BatchVisibility::class)->listVisibleClasses($asPage, array_values($page));
             $reads->known(array_values($page));
-            $atOnce = array_map(static fn (Person $person): bool => $reads->reachesId($asPage, $person->publicId()), $page);
+            $atOnce = array_map(static fn (Person $person): bool => $reads->isAuthorizedForId($asPage, $person->publicId()), $page);
         } finally {
             $memo->end();
         }

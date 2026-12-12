@@ -51,7 +51,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $this->assertSame([$everyone->id], $this->listedAmong($nonmember, [$everyone->id, $members->id]));
         $this->assertSame([$everyone->id, $members->id], $this->listedAmong($member, [$everyone->id, $members->id]));
         $read = $this->callOperation('GET', '/api/v1/courses/'.$everyone->id, headers: $nonmember)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $member)->assertStatus(200)->assertJsonPath('whoCanCome.audience', 'members');
         $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $nonmember)->assertStatus(403)
             ->assertJsonPath('error.code', 'audienceExcludes')->assertJsonPath('error.message', 'This is for members.');
@@ -70,7 +70,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         [, $viewer] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseInstructorView]);
 
         $listed = $this->callOperation('GET', '/api/v1/courses')->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $items = [];
         foreach ((array) $listed->json('items') as $item) {
             $items[(string) ((array) $item)['id']] = (array) $item;
@@ -290,7 +290,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
                 $before = $this->refusalsCountedFor($person);
                 $refused = $this->callOperation('GET', '/api/v1/courses/'.$course->id.'/instructors', headers: $as)->assertStatus(403)
                     ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseInstructorView->value);
-                $this->assertAnswersAsDeclared($refused);
+                $this->assertRespondsAsDeclared($refused);
                 $this->assertSame($before + 1, $this->refusalsCountedFor($person), 'A refusal of the list is counted as any permission\'s.');
             }
         }

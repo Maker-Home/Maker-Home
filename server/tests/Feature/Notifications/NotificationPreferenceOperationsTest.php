@@ -28,11 +28,11 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $posted = $this->declareNotification(audience: Audience::Channel);
         [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView]);
 
-        $answer = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", headers: $own);
+        $response = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", headers: $own);
 
-        $answer->assertStatus(200);
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'), 'A person\'s choices are never stored along the way.');
-        $items = array_column((array) $answer->json('items'), null, 'notificationKey');
+        $response->assertStatus(200);
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'A person\'s choices are never stored along the way.');
+        $items = array_column((array) $response->json('items'), null, 'notificationKey');
         $this->assertArrayNotHasKey($posted->key, $items, 'A post to a shared place is nobody\'s to choose.');
         $this->assertSame(self::FIELDS, array_keys($items[$optional->key]));
         $this->assertSame(['notificationKey' => $optional->key, 'group' => 'billingAndAccount', 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => true, 'everywhere' => false, 'chosen' => false, 'wanted' => true, 'chosenChannels' => ['email', 'chatDirectMessage']], ApiTestCase::withoutTags($items[$optional->key]));
@@ -144,7 +144,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $subject = $this->people->person();
         [, $asStranger] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesNotificationPreferenceMineEdit]);
         [$admin, $asAdmin] = $this->signedIn([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesNotificationPreferenceMineEdit]);
-        $this->permissions->reach($admin->publicId(), $subject->public_id);
+        $this->permissions->authorize($admin->publicId(), $subject->public_id);
         $base = "/api/v1/people/{$subject->public_id}/notificationPreferences";
 
         $notTheirs = $this->callOperation('GET', $base, headers: $asStranger);

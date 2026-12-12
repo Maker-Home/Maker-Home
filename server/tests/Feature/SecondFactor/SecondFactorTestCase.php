@@ -177,7 +177,7 @@ abstract class SecondFactorTestCase extends ApiTestCase
      * @param  Person  $person  The person.
      * @param  ?list<Permission>  $permissions  The role's permissions; null for every one of the members area.
      */
-    protected function giveRole(Person $person, ?array $permissions = null): void
+    protected function grantRoleTo(Person $person, ?array $permissions = null): void
     {
         $this->grantPermissions($person, $permissions ?? self::everyPermissionOf([Area::Members]));
     }

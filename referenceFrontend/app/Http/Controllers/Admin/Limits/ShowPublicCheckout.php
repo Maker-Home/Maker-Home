@@ -32,13 +32,13 @@ final readonly class ShowPublicCheckout
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -54,11 +54,11 @@ final readonly class ShowPublicCheckout
         $askedAlerts = $this->pool->listCheckoutAlerts(FormInput::query($request, 'cursor'), returnTotalSize: true);
         $state = $askedState->answer();
         if ($state instanceof Refusal) {
-            return $this->answers->refusedPage($state, 'readCheckoutState', self::TITLE);
+            return $this->responses->refusedPage($state, 'readCheckoutState', self::TITLE);
         }
         $alerts = $askedAlerts->answer();
         if ($alerts instanceof Refusal) {
-            return $this->answers->refusedPage($alerts, 'listCheckoutAlerts', self::TITLE);
+            return $this->responses->refusedPage($alerts, 'listCheckoutAlerts', self::TITLE);
         }
 
         return new Response($this->views->make('admin.limits.checkout', [

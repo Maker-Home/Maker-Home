@@ -43,7 +43,7 @@ final class SampleRoster
         $names = self::names();
         $people = [];
         $next = 0;
-        $make = static function (array $facts) use (&$people, &$next, $names): void {
+        $make = static function (array $details) use (&$people, &$next, $names): void {
             $number = $next++;
             $people[] = new SamplePerson(...[
                 'number' => $number,
@@ -59,7 +59,7 @@ final class SampleRoster
                 'joins' => 0.0,
                 'phase' => ($number * 5) % 27,
                 'inSmall' => in_array($number, self::SMALL, true),
-                ...$facts,
+                ...$details,
                 ...(isset(self::PHASES[$number]) ? ['phase' => self::PHASES[$number]] : []),
             ]);
         };

@@ -54,7 +54,7 @@ final readonly class MembershipActivitySource implements ActivitySource
     /**
      * @param  MembershipDays  $days  The organization's days and the time now.
      * @param  HouseholdRepository  $households  The households a person is in, and when their place began.
-     * @param  MembershipStatuses  $standings  The facts of each membership, as standing reads them.
+     * @param  MembershipStatuses  $statuses  The facts of each membership, as standing reads them.
      * @param  MembershipPlans  $plans  The plans each membership has been on.
      * @param  PeriodCorrections  $corrections  The day each span now ends.
      * @param  SuspensionRepository  $suspensions  The person's suspensions.
@@ -62,7 +62,7 @@ final readonly class MembershipActivitySource implements ActivitySource
     public function __construct(
         private MembershipDays $days,
         private HouseholdRepository $households,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipPlans $plans,
         private PeriodCorrections $corrections,
         private SuspensionRepository $suspensions,
@@ -155,7 +155,7 @@ final readonly class MembershipActivitySource implements ActivitySource
         }
         $ids = array_map(static fn (Membership $membership): int => $membership->id, $memberships);
         $byKey = array_combine($ids, $memberships);
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $facts = $this->statuses->getDetailsByMembership($memberships);
         $timelines = $this->plans->timelines($memberships);
         $changes = MembershipPlanChange::query()->whereIn('membership_id', $ids)
             ->whereIn('state', [PlanChangeState::Applied->value, PlanChangeState::Scheduled->value])
@@ -186,24 +186,24 @@ final readonly class MembershipActivitySource implements ActivitySource
         foreach ($memberships as $membership) {
             $theirs = $facts[$membership->id];
             $timeline = $timelines[$membership->id];
-            $factsOn = static fn (string $day): array => self::planFacts($membership, $plans[MembershipPlans::keyOn($timeline, $day)] ?? null);
+            $detailsOn = static fn (string $day): array => self::getPlanDetails($membership, $plans[MembershipPlans::keyOn($timeline, $day)] ?? null);
             $startedOn = $theirs->startedOn();
             if ($startedOn !== null) {
                 $placeBegan = $membership->household_id === null ? null : ($placesBegan[$membership->household_id] ?? null);
                 $coveredFrom = $placeBegan !== null && $placeBegan > $startedOn ? $placeBegan : $startedOn;
-                $lines[] = new ActivityLine(MembershipActivity::Started, $this->days->startOf($coveredFrom), $membership->publicId(), $factsOn($coveredFrom));
+                $lines[] = new ActivityLine(MembershipActivity::Started, $this->days->startOf($coveredFrom), $membership->publicId(), $detailsOn($coveredFrom));
             }
             if ($membership->canceled_at !== null) {
-                $lines[] = new ActivityLine(MembershipActivity::Canceled, $membership->canceled_at->toDateTimeImmutable(), $membership->publicId(), $factsOn($this->days->dayOf($membership->canceled_at)));
+                $lines[] = new ActivityLine(MembershipActivity::Canceled, $membership->canceled_at->toDateTimeImmutable(), $membership->publicId(), $detailsOn($this->days->dayOf($membership->canceled_at)));
             }
             $lastDay = $theirs->lastDay();
             if ($lastDay !== null) {
-                $lines[] = new ActivityLine(MembershipActivity::Ended, $this->days->startOf(MembershipDetails::addDays($lastDay, 1)), $membership->publicId(), $factsOn($lastDay));
+                $lines[] = new ActivityLine(MembershipActivity::Ended, $this->days->startOf(MembershipDetails::addDays($lastDay, 1)), $membership->publicId(), $detailsOn($lastDay));
             }
             foreach (self::lapsedOn($theirs, $today) as $day) {
                 $span = self::spanRunOut($spansOf[$membership->id] ?? [], $theirs->lastPaidBy($day), $day);
                 if ($span !== null) {
-                    $lines[] = new ActivityLine(MembershipActivity::Lapsed, $this->days->startOf($day), $span->publicId(), $factsOn($day));
+                    $lines[] = new ActivityLine(MembershipActivity::Lapsed, $this->days->startOf($day), $span->publicId(), $detailsOn($day));
                 }
             }
         }
@@ -212,7 +212,7 @@ final readonly class MembershipActivitySource implements ActivitySource
             $from = $plans[$change->from_plan_id] ?? null;
             $to = $plans[$change->to_plan_id] ?? null;
             $lines[] = new ActivityLine(MembershipActivity::PlanChanged, $this->days->startOf($change->effective_on), $change->publicId(), [
-                ...self::planFacts($membership, $to),
+                ...self::getPlanDetails($membership, $to),
                 'fromPlan' => $from === null ? '' : $from->name,
                 'toPlan' => $to === null ? '' : $to->name,
             ]);
@@ -263,17 +263,17 @@ final readonly class MembershipActivitySource implements ActivitySource
         if ($days === []) {
             return [];
         }
-        $before = $facts->standingOn(MembershipDetails::addDays($days[0], -1), false);
+        $before = $facts->getStatusOn(MembershipDetails::addDays($days[0], -1), false);
         $lapsed = [];
         foreach ($days as $day) {
             if ($day > $today) {
                 break;
             }
-            $standing = $facts->standingOn($day, false);
-            if ($standing === Standing::Lapsed && in_array($before, self::IN_FORCE, true)) {
+            $status = $facts->getStatusOn($day, false);
+            if ($status === Standing::Lapsed && in_array($before, self::IN_FORCE, true)) {
                 $lapsed[] = $day;
             }
-            $before = $standing;
+            $before = $status;
         }
 
         return $lapsed;
@@ -306,7 +306,7 @@ final readonly class MembershipActivitySource implements ActivitySource
      * @param  ?Plan  $plan  The plan it was on at the line's moment.
      * @return array<string, string>
      */
-    private static function planFacts(Membership $membership, ?Plan $plan): array
+    private static function getPlanDetails(Membership $membership, ?Plan $plan): array
     {
         return ['membershipId' => $membership->public_id, 'planId' => $plan === null ? '' : $plan->public_id, 'plan' => $plan === null ? '' : $plan->name];
     }

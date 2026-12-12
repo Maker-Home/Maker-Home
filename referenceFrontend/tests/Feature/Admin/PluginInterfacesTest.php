@@ -19,7 +19,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
     public function test_the_page_draws_each_section_from_the_answer_in_order(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::PATH, 200, self::answer());
+        $this->api->respond('GET', self::PATH, 200, self::answer());
 
         $page = $this->get('/admin/pluginInterfaces');
 
@@ -45,7 +45,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
     public function test_a_methods_typed_objects_link_to_their_cards(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::PATH, 200, self::answer());
+        $this->api->respond('GET', self::PATH, 200, self::answer());
 
         $page = $this->get('/admin/pluginInterfaces');
 
@@ -55,7 +55,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
     public function test_the_page_names_no_installed_plugin(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::PATH, 200, self::answer());
+        $this->api->respond('GET', self::PATH, 200, self::answer());
 
         $html = (string) $this->get('/admin/pluginInterfaces')->assertOk()->getContent();
 
@@ -68,7 +68,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
     public function test_the_entry_stands_second_in_both_developer_menus(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::PATH, 200, self::answer());
+        $this->api->respond('GET', self::PATH, 200, self::answer());
 
         $page = $this->get('/admin/pluginInterfaces');
 
@@ -80,7 +80,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
     public function test_a_refused_read_is_drawn_in_the_pages_place(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::PATH, 503, A::refusal('unavailable', 'The plugin interfaces cannot be read right now.'));
+        $this->api->respond('GET', self::PATH, 503, A::refusal('unavailable', 'The plugin interfaces cannot be read right now.'));
 
         $page = $this->get('/admin/pluginInterfaces');
 

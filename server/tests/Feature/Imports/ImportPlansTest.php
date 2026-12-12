@@ -181,15 +181,15 @@ final class ImportPlansTest extends ImportsTestCase
      * A level as a source holds it, as a plan: in US dollars, renewed from the day joined, for one person,
      * with no approval, unless a field says otherwise.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $name  Its name.
      * @param  ?int  $price  Its price in minor units; null for none.
      * @param  string  $term  Its term, as the source gives it.
      * @param  array<string, string|int|float|bool|null>  $more  Other fields, by the import's names.
      */
-    private static function level(string $outsideId, string $name, ?int $price, string $term, array $more = []): ImportedRecord
+    private static function level(string $externalId, string $name, ?int $price, string $term, array $more = []): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Plans, $outsideId, [
+        return new ImportedRecord(ImportType::Plans, $externalId, [
             ImportFields::NAME => $name,
             ImportFields::PLAN_PRICE => $price,
             ImportFields::CURRENCY => 'USD',
@@ -206,11 +206,11 @@ final class ImportPlansTest extends ImportsTestCase
      * The plan a run made from a level, by the link it made.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the level.
+     * @param  string  $externalId  The source's id for the level.
      */
-    private function madeFor(InstalledPlugin $source, string $outsideId): Plan
+    private function madeFor(InstalledPlugin $source, string $externalId): Plan
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Plan->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Plan->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Plan::class)->whereKey($link->localId())->sole();
     }
@@ -219,11 +219,11 @@ final class ImportPlansTest extends ImportsTestCase
      * The membership a source's record of a membership is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      */
-    private function linkedMembership(InstalledPlugin $source, string $outsideId): Membership
+    private function linkedMembership(InstalledPlugin $source, string $externalId): Membership
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Membership::class)->whereKey($link->localId())->sole();
     }
@@ -235,7 +235,7 @@ final class ImportPlansTest extends ImportsTestCase
     {
         $person = $this->people->person();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->whereNull('retired_at')->firstOrFail();
-        $grant = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system())));
+        $grant = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system())));
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $person;

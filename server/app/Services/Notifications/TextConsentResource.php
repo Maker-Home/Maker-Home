@@ -44,7 +44,7 @@ final readonly class TextConsentResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?NotificationTextConsent
     {
         $person = $path->records['personId'] ?? null;
-        if (! $person instanceof Person || ! $this->reads->holdsFor($caller, ReadPersonTextConsent::class, $person)) {
+        if (! $person instanceof Person || ! $this->reads->isGrantedFor($caller, ReadPersonTextConsent::class, $person)) {
             return null;
         }
         $this->consents->lock($person);

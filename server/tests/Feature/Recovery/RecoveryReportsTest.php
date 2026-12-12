@@ -130,8 +130,8 @@ final class RecoveryReportsTest extends RecoveryTestCase
         ['case' => $contacted, 'invoice' => $contactedInvoice] = $this->donationCase(1000);
         ['case' => $messaged, 'invoice' => $messagedInvoice] = $this->donationCase(1100);
         ['case' => $unprompted, 'invoice' => $unpromptedInvoice] = $this->donationCase(1200);
-        foreach (array_keys($this->company->methods) as $token) {
-            $this->company->methodsNowEnd[$token] = 'succeeded';
+        foreach (array_keys($this->provider->methods) as $token) {
+            $this->provider->methodsNowEnd[$token] = 'succeeded';
         }
 
         $this->travel(1)->days();
@@ -190,8 +190,8 @@ final class RecoveryReportsTest extends RecoveryTestCase
         $reader = $this->app->make(RecoveryReader::class);
 
         $this->assertSame(RecoveryCaseStanding::Ended, $this->standing($case));
-        $this->assertSame(RecoveryCaseStanding::WaitingOnMember, $reader->standingFrom($reader->factsAt([$case], $before)[$case->id]), 'Before it was closed it waited on the member.');
-        $this->assertSame(RecoveryCaseStanding::Ended, $reader->standingFrom($reader->factsAt([$case], $this->app->make(MembershipDays::class)->now())[$case->id]));
+        $this->assertSame(RecoveryCaseStanding::WaitingOnMember, $reader->standingFrom($reader->getDetailsAt([$case], $before)[$case->id]), 'Before it was closed it waited on the member.');
+        $this->assertSame(RecoveryCaseStanding::Ended, $reader->standingFrom($reader->getDetailsAt([$case], $this->app->make(MembershipDays::class)->now())[$case->id]));
     }
 
     public function test_a_case_of_a_canceled_membership_whose_renewal_stays_unpaid_has_ended_today_on_its_page_and_in_each_report_and_was_open_before_the_cancel(): void
@@ -248,7 +248,7 @@ final class RecoveryReportsTest extends RecoveryTestCase
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyRecoveryCaseView->value);
         }
         $seen = $this->callOperation('POST', '/api/v1/reports/recoveryCaseList/runs', ['on' => $day], $admin)->assertStatus(202);
-        $this->assertAnswersAsDeclared($seen);
+        $this->assertRespondsAsDeclared($seen);
         $this->assertContains($payer->public_id, array_column((array) $seen->json('result.rows'), 'personId'));
         $hidden = $this->callOperation('POST', '/api/v1/reports/recoveryCaseList/runs', ['on' => $day], $noNames)->assertStatus(202);
         $this->assertNotContains($payer->public_id, array_column((array) $hidden->json('result.rows'), 'personId'), 'A payer whose name the caller may not see is in no row.');

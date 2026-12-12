@@ -34,7 +34,7 @@ final readonly class ShowWebhookSubscriptions
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
@@ -44,7 +44,7 @@ final readonly class ShowWebhookSubscriptions
         private ListRegistry $lists,
         private ListBars $bars,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private AdminFeedback $feedback,
         private UrlGenerator $urls,
     ) {}
@@ -63,18 +63,18 @@ final readonly class ShowWebhookSubscriptions
         if ($mended !== null) {
             return new RedirectResponse($mended, 303);
         }
-        $answer = $this->subscriptions->page($query);
-        if ($answer instanceof Refusal) {
-            return $this->answers->unreadable($answer, WebhookSubscriptionList::OPERATION, 'Outgoing webhooks');
+        $result = $this->subscriptions->page($query);
+        if ($result instanceof Refusal) {
+            return $this->responses->unreadable($result, WebhookSubscriptionList::OPERATION, 'Outgoing webhooks');
         }
 
         return $this->views->make('admin.hooks.subscriptions', [
-            'subscriptions' => $answer->items,
-            'listPage' => $answer,
+            'subscriptions' => $result->items,
+            'listPage' => $result,
             'from' => $this->bars->from($list, $query),
             'firstPage' => $this->urls->route(WebhookSubscriptionList::ROUTE),
-            'previousPage' => $answer->previousCursor === null ? null : $this->urls->route(WebhookSubscriptionList::ROUTE, [ListDeclaration::CURSOR => $answer->previousCursor]),
-            'nextPage' => $answer->nextCursor === null ? null : $this->urls->route(WebhookSubscriptionList::ROUTE, [ListDeclaration::CURSOR => $answer->nextCursor]),
+            'previousPage' => $result->previousCursor === null ? null : $this->urls->route(WebhookSubscriptionList::ROUTE, [ListDeclaration::CURSOR => $result->previousCursor]),
+            'nextPage' => $result->nextCursor === null ? null : $this->urls->route(WebhookSubscriptionList::ROUTE, [ListDeclaration::CURSOR => $result->nextCursor]),
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),
         ]);

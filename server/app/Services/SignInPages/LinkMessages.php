@@ -121,7 +121,7 @@ final readonly class LinkMessages
             return;
         }
         $issued = $this->links->issue($person, LinkType::SecurityReauthentication, session: $session, securityChange: $change);
-        $this->deliver(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, Recipient::personAt($person, $address), $person, LinkType::SecurityReauthentication, $issued->address, $issued->link->public_id);
+        $this->deliver(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, Recipient::personAt($person, $address), $person, LinkType::SecurityReauthentication, $issued->url, $issued->link->public_id);
     }
 
     /**
@@ -140,7 +140,7 @@ final readonly class LinkMessages
         $this->notifier->send(SignInPagesNotices::UNDO_LINK, new NotificationTarget(
             Recipient::personAt($person, $oldAddress),
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => SignInPagesAddresses::landedAt($issued->address, $landsAt)],
+            ['link' => SignInPagesAddresses::landedAt($issued->url, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => LinkType::UndoSignInAddress->value, 'linkId' => $issued->link->public_id]);
     }
@@ -158,7 +158,7 @@ final readonly class LinkMessages
     public function sendSignInAddress(Person $person, string $newAddress, ?SignInAddressCheck $check, ?SignInSession $session, ?string $landsAt): void
     {
         $issued = $this->links->issue($person, LinkType::SignInAddress, newAddress: $newAddress, check: $check, session: $session);
-        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkType::SignInAddress, SignInPagesAddresses::landedAt($issued->address, $landsAt), $issued->link->public_id);
+        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkType::SignInAddress, SignInPagesAddresses::landedAt($issued->url, $landsAt), $issued->link->public_id);
     }
 
     /**
@@ -211,7 +211,7 @@ final readonly class LinkMessages
         $this->notifier->send(SignInPagesNotices::MESSAGE_ADDRESS_LINK, new NotificationTarget(
             Recipient::personAt($person, $address),
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => SignInPagesAddresses::landedAt($issued->address, $landsAt)],
+            ['link' => SignInPagesAddresses::landedAt($issued->url, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => LinkType::MessageAddress->value, 'linkId' => $issued->link->public_id]);
     }
@@ -256,7 +256,7 @@ final readonly class LinkMessages
             return;
         }
         $issued = $this->links->issue($person, $type, $reauthentication);
-        $this->deliver($key, Recipient::personAt($person, $address), $person, $type, SignInPagesAddresses::landedAt($issued->address, $landsAt), $issued->link->public_id);
+        $this->deliver($key, Recipient::personAt($person, $address), $person, $type, SignInPagesAddresses::landedAt($issued->url, $landsAt), $issued->link->public_id);
     }
 
     /**
@@ -275,7 +275,7 @@ final readonly class LinkMessages
         $this->notifier->send($key, new NotificationTarget(
             $recipient,
             ['name' => $person->display_name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => SignInPagesAddresses::landedAt($issued->address, $landsAt)],
+            ['link' => SignInPagesAddresses::landedAt($issued->url, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => $type->value, 'linkId' => $issued->link->public_id]);
     }

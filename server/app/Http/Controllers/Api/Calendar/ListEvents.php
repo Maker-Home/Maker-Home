@@ -54,7 +54,7 @@ final readonly class ListEvents
 {
     /**
      * @param  EventLists  $lists  The calendar.
-     * @param  EventResources  $answers  The answer for each.
+     * @param  EventResources  $resources  The answer for each.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, each asked once, and the stamp of a use where a draft or a private event is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  RegistrationDetails  $registrations  The events the caller is registered for, for the filter of their own.
@@ -66,7 +66,7 @@ final readonly class ListEvents
      */
     public function __construct(
         private EventLists $lists,
-        private EventResources $answers,
+        private EventResources $resources,
         private EventAudiences $audiences,
         private PersonRepository $people,
         private RegistrationDetails $registrations,
@@ -112,7 +112,7 @@ final readonly class ListEvents
             $this->audiences->stampWhereHidden($caller, $page->items);
         }
 
-        $listed = new CalendarEventList($this->answers->calendar($page->items, $viewer, $person, asking: $caller, everyEvent: $everyEvent, withItems: $filter->mine), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        $listed = new CalendarEventList($this->resources->calendar($page->items, $viewer, $person, asking: $caller, everyEvent: $everyEvent, withItems: $filter->mine), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
 
         return $this->practice->withRow($caller, $filter, $listed);
     }

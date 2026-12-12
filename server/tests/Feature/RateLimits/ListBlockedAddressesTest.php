@@ -15,10 +15,10 @@ final class ListBlockedAddressesTest extends RateLimitsTestCase
     public function test_the_blocks_that_hold_are_listed_newest_first_a_page_at_a_time_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->grant($adminId, Permission::SystemSecurityEventView);
         $older = $this->ownAddress();
         $first = $this->ownAddress();
         $second = $this->ownIpv6Prefix().'::/64';
@@ -48,8 +48,8 @@ final class ListBlockedAddressesTest extends RateLimitsTestCase
     public function test_an_undeclared_input_field_and_a_cursor_it_did_not_give_are_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->grant($adminId, Permission::SystemSecurityEventView);
 
         $this->callOperation('GET', '/api/v1/blockedAddresses?range=1.2.3.4', headers: $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['range']]]);

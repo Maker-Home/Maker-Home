@@ -6,7 +6,7 @@ namespace App\Models\People;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -97,7 +97,7 @@ final class Suspension extends Model implements AuditedRecord
     {
         return new PersonFields(
             [
-                'reason' => [new PersonField(PersonAnswer::class, 'suspension')],
+                'reason' => [new PersonField(PersonResource::class, 'suspension')],
             ],
             'person_id',
         );

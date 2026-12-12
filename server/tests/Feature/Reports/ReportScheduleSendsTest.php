@@ -189,7 +189,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertSame(2, DB::table('report_runs')->where('schedule_public_id', $standing->public_id)->count(), 'A schedule whose maker still holds what it needs sends each day.');
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
         $listed = $this->callOperation('GET', '/api/v1/reportSchedules', null, $manager)->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $outlived = array_column((array) $listed->json('items'), 'outlivedMaker', 'id');
         $this->assertSame([true, true, false], [$outlived[$withoutPermission->public_id], $outlived[$ofSuspended->public_id], $outlived[$standing->public_id]]);
     }
@@ -240,7 +240,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $sorted = new SortedSampleReport(new SampleReport('sorted'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => []), [new ReportSort('age', VisibilityClass::Private)]);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SortedSampleReport => $sorted);
         [$maker, $headers] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView]);
-        $this->give($maker, [Permission::MoneyPaymentMethodView, Permission::MembersPersonView]);
+        $this->grantPermissionsTo($maker, [Permission::MoneyPaymentMethodView, Permission::MembersPersonView]);
         $schedule = function (string $reportKey, array $view) use ($plugin, $headers): string {
             $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $reportKey, 'name' => 'View '.$this->ids->next()->value, ...$view], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
 
@@ -374,7 +374,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $holders = [];
         for ($i = 0; $i < $count; $i++) {
             $holder = $this->people->withSignIn();
-            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
+            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system())));
             $holders[] = $holder;
         }
 

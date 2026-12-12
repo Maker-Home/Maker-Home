@@ -46,7 +46,7 @@ final readonly class ShowNotificationForm
      * @param  NotificationChoices  $choices  Every one of the person's choices.
      * @param  OrganizationTime  $organization  The name of the chat service a direct message goes by.
      * @param  PortalPerson  $person  Whose choice it is.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  UrlGenerator  $urls  The Notifications page and where the form is sent.
      * @param  Factory  $views  Blade.
@@ -56,7 +56,7 @@ final readonly class ShowNotificationForm
         private NotificationChoices $choices,
         private OrganizationTime $organization,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,
@@ -72,11 +72,11 @@ final readonly class ShowNotificationForm
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowNotifications::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowNotifications::TITLE);
         }
         $preference = $this->find($token->person->id, $notificationKey);
         if (! $preference instanceof NotificationPreference) {
-            return $this->answers->refusedPage($preference, 'listPersonNotificationPreferences', ShowNotifications::TITLE);
+            return $this->responses->refusedPage($preference, 'listPersonNotificationPreferences', ShowNotifications::TITLE);
         }
         $consent = in_array(Channel::Text, $preference->channels, true) ? $this->pool->readPersonTextConsent($token->person->id)->answer() : null;
 

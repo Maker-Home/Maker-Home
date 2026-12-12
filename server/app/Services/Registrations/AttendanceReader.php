@@ -71,7 +71,7 @@ final readonly class AttendanceReader implements RosterCounts
         foreach (EventNoShow::query()->whereIn('event_registration_id', $keys)->orderBy('event_meeting_id')->get()->all() as $noShow) {
             $noShows[$noShow->event_registration_id][] = $noShow->event_meeting_id;
         }
-        $answers = [];
+        $resources = [];
         foreach ($registrations as $registration) {
             $checkedInAt = $latest[$registration->id] ?? null;
             $submittedAt = $submitted[$registration->event_id] ?? null;
@@ -81,7 +81,7 @@ final readonly class AttendanceReader implements RosterCounts
                 || $registration->confirmed_at === null
                 || ($submittedAt !== null && $registration->confirmed_at > $submittedAt)
                 || (isset($passedOver[$registration->event_id]) && Registrations::wasBrought($registration));
-            $answers[$registration->id] = new RegistrationAttendance(
+            $resources[$registration->id] = new RegistrationAttendance(
                 match (true) {
                     $checkedInAt !== null => Attendance::Attended,
                     $isSubmitted && ! $excused => Attendance::NoShow,
@@ -93,7 +93,7 @@ final readonly class AttendanceReader implements RosterCounts
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

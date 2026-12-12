@@ -57,9 +57,9 @@ final readonly class QuietKeyAnnouncements
         }
         $quiet = 0;
         $expected = $this->keys->expected();
-        $facts = $this->health->of($expected);
+        $details = $this->health->of($expected);
         foreach ($expected as $key) {
-            if (($facts[$key->id] ?? null)?->quiet === true && $this->announceQuiet($key, $now, $facts[$key->id]->lastUsedAt)) {
+            if (($details[$key->id] ?? null)?->quiet === true && $this->announceQuiet($key, $now, $details[$key->id]->lastUsedAt)) {
                 $quiet++;
             }
         }

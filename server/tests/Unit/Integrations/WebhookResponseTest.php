@@ -20,20 +20,20 @@ final class WebhookResponseTest extends TestCase
     {
         $text = str_repeat('a', WebhookResponse::MAX_LENGTH);
 
-        $answer = WebhookVerification::verified('record', $text)->response;
+        $response = WebhookVerification::verified('record', $text)->response;
 
-        $this->assertInstanceOf(WebhookResponse::class, $answer);
-        $this->assertSame([$text, 'text/plain; charset=utf-8'], [$answer->body, $answer->contentType]);
+        $this->assertInstanceOf(WebhookResponse::class, $response);
+        $this->assertSame([$text, 'text/plain; charset=utf-8'], [$response->body, $response->contentType]);
         $this->assertNull(WebhookVerification::verified('record')->response);
         $this->assertNull(WebhookVerification::refused('Not genuine.')->response);
     }
 
     public function test_a_short_xml_document_is_taken_as_xml_and_any_other_type_is_nonsense(): void
     {
-        $answer = WebhookVerification::verified('record', '<?xml version="1.0" encoding="UTF-8"?><Response></Response>', null, WebhookResponse::XML_TYPE)->response;
+        $response = WebhookVerification::verified('record', '<?xml version="1.0" encoding="UTF-8"?><Response></Response>', null, WebhookResponse::XML_TYPE)->response;
 
-        $this->assertInstanceOf(WebhookResponse::class, $answer);
-        $this->assertSame('text/xml; charset=utf-8', $answer->contentType);
+        $this->assertInstanceOf(WebhookResponse::class, $response);
+        $this->assertSame('text/xml; charset=utf-8', $response->contentType);
         $this->expectException(PluginNonsense::class);
         WebhookVerification::verified('record', '<p>Hello</p>', null, 'text/html');
     }

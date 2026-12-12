@@ -17,9 +17,9 @@ use App\Support\Memberships\PersonStatus;
 final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
 {
     /**
-     * @param  PeopleStatusReader  $standing  Where people stand.
+     * @param  PeopleStatusReader  $status  Where people stand.
      */
-    public function __construct(private PeopleStatusReader $standing) {}
+    public function __construct(private PeopleStatusReader $status) {}
 
     /**
      * The set of members in good standing or grace.
@@ -40,7 +40,7 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
     #[\Override]
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
-        return $this->standing->at($person, $at)->standing?->isMember() ?? false;
+        return $this->status->at($person, $at)->standing?->isMember() ?? false;
     }
 
     /**
@@ -52,20 +52,20 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
     #[\Override]
     public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
     {
-        return $this->standing->at($person, $at);
+        return $this->status->at($person, $at);
     }
 
     /**
      * The one choice, null, where the person stands so that they are a member, in good standing or grace.
      *
-     * @param  PersonStatus  $standing  Where the person stands.
+     * @param  PersonStatus  $status  Where the person stands.
      * @param  list<?string>  $recordIds  The ids asked: the set names no record.
      * @return list<?string>
      */
     #[\Override]
-    public function listRecordsForStatus(PersonStatus $standing, array $recordIds): array
+    public function listRecordsForStatus(PersonStatus $status, array $recordIds): array
     {
-        return ($standing->standing?->isMember() ?? false) ? [null] : [];
+        return ($status->standing?->isMember() ?? false) ? [null] : [];
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
     #[\Override]
     public function listPeople(?string $recordId): array
     {
-        return $this->standing->everyoneNow(self::isIn(...));
+        return $this->status->everyoneNow(self::isIn(...));
     }
 
     /**
@@ -101,17 +101,17 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
      */
     public function peopleBetween(int $afterKey, int $throughKey): array
     {
-        return $this->standing->betweenNow($afterKey, $throughKey, self::isIn(...));
+        return $this->status->betweenNow($afterKey, $throughKey, self::isIn(...));
     }
 
     /**
      * Whether a standing is in the set.
      *
-     * @param  ?Standing  $standing  The standing; null for a person no membership covers.
+     * @param  ?Standing  $status  The standing; null for a person no membership covers.
      */
-    private static function isIn(?Standing $standing): bool
+    private static function isIn(?Standing $status): bool
     {
-        return $standing?->isMember() ?? false;
+        return $status?->isMember() ?? false;
     }
 
     /**

@@ -90,14 +90,14 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $many = $this->classOf($this->course(requires: $safety), 12);
         $fewPage = $this->rosterOf($few, $earlier, $safety, 2);
         $manyPage = $this->rosterOf($many, $earlier, $safety, 8);
-        $answers = $this->app->make(RegistrationResources::class);
-        $answers->registrants($few, $fewPage);
+        $resources = $this->app->make(RegistrationResources::class);
+        $resources->registrants($few, $fewPage);
 
         $this->assertSame(
-            $this->statementsOf(static fn (): mixed => $answers->registrants($few, $fewPage)),
-            $this->statementsOf(static fn (): mixed => $answers->registrants($many, $manyPage)),
+            $this->statementsOf(static fn (): mixed => $resources->registrants($few, $fewPage)),
+            $this->statementsOf(static fn (): mixed => $resources->registrants($many, $manyPage)),
         );
-        $this->assertCount(8, array_filter($answers->registrants($many, $manyPage), static fn (mixed $row): bool => $row->restsOn !== []), 'Eight of the many rest on the earlier class.');
+        $this->assertCount(8, array_filter($resources->registrants($many, $manyPage), static fn (mixed $row): bool => $row->restsOn !== []), 'Eight of the many rest on the earlier class.');
     }
 
     /**

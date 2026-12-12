@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Purchases;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Purchases\SetPurchaseDiscountCodeRequest;
-use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
+use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Purchases\Purchase;
 use App\Services\Pricing\DiscountRedemptions;
 use App\Services\Purchases\PurchaseCallers;
@@ -52,12 +52,12 @@ final readonly class SetPurchaseDiscountCode
      *
      * @param  SetPurchaseDiscountCodeRequest  $request  The secret and the code.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
-     *                                one no longer open; `paymentUnderWay` while a charge for it is not
-     *                                settled; `codeRefused` for a code that cannot be used; `currencyRefused`
-     *                                or `priceUnavailable` where the price cannot be worked out.
+     * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
+     *                                  one no longer open; `paymentUnderWay` while a charge for it is not
+     *                                  settled; `codeRefused` for a code that cannot be used; `currencyRefused`
+     *                                  or `priceUnavailable` where the price cannot be worked out.
      */
-    public function __invoke(SetPurchaseDiscountCodeRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
+    public function __invoke(SetPurchaseDiscountCodeRequest $request, Purchase $purchaseId): PurchaseResource|Refusal
     {
         $proven = $this->callers->proven($request, $purchaseId, $request->secret());
         if ($proven instanceof Refusal) {
@@ -73,6 +73,6 @@ final readonly class SetPurchaseDiscountCode
             return $set;
         }
 
-        return PurchaseAnswer::of($set);
+        return PurchaseResource::of($set);
     }
 }

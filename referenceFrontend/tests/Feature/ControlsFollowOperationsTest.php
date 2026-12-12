@@ -585,7 +585,7 @@ final class ControlsFollowOperationsTest extends TestCase
 
     /**
      * The operations a class of the frontend opens its page by, itself or through the classes it is given:
-     * those it asks `mayCall()` or the page's gate of ({@see AdminResponses::unlessRoleGives()}).
+     * those it asks `mayCall()` or the page's gate of ({@see AdminResponses::unlessRoleGrants()}).
      *
      * @param  class-string  $class  The class.
      * @param  int  $depth  How many steps through the classes it is given to follow.
@@ -594,7 +594,7 @@ final class ControlsFollowOperationsTest extends TestCase
     private function classGates(string $class, int $depth): array
     {
         $reflection = new ReflectionClass($class);
-        preg_match_all('/(?:mayCall|unlessRoleGives|unlessRoleRefusal)\(\'(\w+)\'/', (string) file_get_contents((string) $reflection->getFileName()), $named);
+        preg_match_all('/(?:mayCall|unlessRoleGrants|unlessRoleRefusal)\(\'(\w+)\'/', (string) file_get_contents((string) $reflection->getFileName()), $named);
         $gates = $named[1];
         $constructor = $reflection->getConstructor();
         if ($depth > 0 && $constructor instanceof ReflectionMethod) {

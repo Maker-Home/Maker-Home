@@ -26,13 +26,13 @@ final readonly class CreateSavedView
      * @param  SavedViews  $views  The saved views.
      * @param  ReportDefinitions  $definitions  The catalogue.
      * @param  ReportEngine  $engine  Whether the caller may run the report.
-     * @param  SavedViewResources  $answers  The view as the caller is given it.
+     * @param  SavedViewResources  $resources  The view as the caller is given it.
      */
     public function __construct(
         private SavedViews $views,
         private ReportDefinitions $definitions,
         private ReportEngine $engine,
-        private SavedViewResources $answers,
+        private SavedViewResources $resources,
     ) {}
 
     /**
@@ -58,6 +58,6 @@ final readonly class CreateSavedView
         $parameters = $request->parameters() ?? [];
         $view = $this->views->create($person, $definition, $request->name(), $request->groupBy(), $parameters, $request->sort(), $request->shared());
 
-        return $view instanceof Refusal ? $view : $this->answers->one($view, $caller);
+        return $view instanceof Refusal ? $view : $this->resources->one($view, $caller);
     }
 }

@@ -8,7 +8,7 @@ use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Calendar\CalendarMeeting;
-use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
+use App\Http\Resources\Hardware\Hardware as HardwareResource;
 use App\Http\Resources\Hardware\HardwareCheckInWindow;
 use App\Http\Resources\Hardware\HardwareKeySummary;
 use App\Http\Resources\Hardware\HardwarePointedAt;
@@ -133,7 +133,7 @@ final readonly class HardwareResources
      * @param  Hardware  $hardware  The piece, saved.
      * @param  Caller  $caller  Who is asking.
      */
-    public function one(Hardware $hardware, Caller $caller): HardwareAnswer
+    public function one(Hardware $hardware, Caller $caller): HardwareResource
     {
         return $this->of([$hardware], $caller)[0];
     }
@@ -147,7 +147,7 @@ final readonly class HardwareResources
      * @param  Caller  $caller  The piece's own key.
      * @param  ?AccessUnlock  $unlock  Until when its door is kept unlocked, as the state read worked it out; null while it is locked.
      */
-    public function own(Hardware $hardware, Caller $caller, ?AccessUnlock $unlock): HardwareAnswer
+    public function own(Hardware $hardware, Caller $caller, ?AccessUnlock $unlock): HardwareResource
     {
         return $this->of([$hardware], $caller, true, $unlock)[0];
     }
@@ -159,11 +159,11 @@ final readonly class HardwareResources
      * @param  Caller  $caller  Who is asking.
      * @param  bool  $own  Whether it is the one piece reading itself with its own key.
      * @param  ?AccessUnlock  $ownUnlock  For the piece reading itself, until when its door is kept unlocked, as its state read worked it out; null while it is locked, and for any other answer.
-     * @return list<HardwareAnswer>
+     * @return list<HardwareResource>
      */
     public function of(array $hardware, Caller $caller, bool $own = false, ?AccessUnlock $ownUnlock = null): array
     {
-        $facts = $this->hardware->getDetails($hardware);
+        $details = $this->hardware->getDetails($hardware);
         (new Collection($hardware))->load(['tool.area', 'area']);
         $starts = [];
         foreach ($hardware as $piece) {
@@ -202,9 +202,9 @@ final readonly class HardwareResources
         $rules = $events === [] ? [] : $this->rules->of(array_values($events));
         $now = $this->clock->now();
         $workingKeys = [];
-        foreach ($facts as $pieceFacts) {
-            if ($pieceFacts->workingKey !== null) {
-                $workingKeys[] = $pieceFacts->workingKey->id;
+        foreach ($details as $pieceDetails) {
+            if ($pieceDetails->workingKey !== null) {
+                $workingKeys[] = $pieceDetails->workingKey->id;
             }
         }
         $sessions = $this->sessions->openOfKeys($workingKeys, $now);
@@ -229,33 +229,33 @@ final readonly class HardwareResources
             $starters[$person->id] = $person;
         }
         $starterKeyIds = $this->keys->referencesOf(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->unlock_started_by_integration_key_id : null, $hardware));
-        $answers = [];
+        $resources = [];
         foreach ($hardware as $index => $piece) {
-            $pieceFacts = $facts[$piece->id];
+            $pieceDetails = $details[$piece->id];
             $release = $piece->release_id === null ? null : $releases[$piece->release_id] ?? null;
-            $stated = $pieceFacts->seen?->clientVersion;
+            $stated = $pieceDetails->seen?->clientVersion;
             $adder = $piece->added_by_person_id === null || ! $seesAdder[$piece->id] ? null : $adders[$piece->added_by_person_id] ?? null;
-            $answers[] = HardwareAnswer::of(
+            $resources[] = HardwareResource::of(
                 $piece,
                 $chains[$piece->id],
-                $pieceFacts,
-                $seesKeys && $pieceFacts->workingKey !== null ? HardwareKeySummary::of($pieceFacts->workingKey) : null,
+                $pieceDetails,
+                $seesKeys && $pieceDetails->workingKey !== null ? HardwareKeySummary::of($pieceDetails->workingKey) : null,
                 $adder !== null && $shown($adder) ? Reference::of($adder) : null,
                 $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
                 isset($reached[$piece->id]) ? $this->pointedAt($reached[$piece->id], $rules[$reached[$piece->id]->id]->title, $own) : null,
-                self::session($pieceFacts->workingKey === null ? null : $sessions[$pieceFacts->workingKey->id] ?? null),
+                self::session($pieceDetails->workingKey === null ? null : $sessions[$pieceDetails->workingKey->id] ?? null),
                 $unlocks[$index]?->until,
                 ReleaseOrder::stands($piece, $release, $stated, $now) ? self::order($piece, $release) : null,
                 ReleaseOrder::notTaken($piece, $release, $stated, $now) && $release !== null && $piece->release_ordered_at !== null ? new HardwareReleaseNotTaken($release->version, $piece->release_ordered_at, $piece->release_fault) : null,
                 $reports[$piece->id] ?? null,
                 self::handUnlock($piece, $now, $seesAdder[$piece->id] ? $starters[$piece->unlock_started_by_person_id ?? 0] ?? null : null, $shown, $starterKeyIds[$piece->unlock_started_by_integration_key_id ?? 0] ?? null),
                 $unlocks[$index]?->eventKey === null ? null : $unlockedFor[$unlocks[$index]->eventKey] ?? null,
-                self::subscription($pieceFacts->workingKey === null ? null : $subscriptions[$piece->id] ?? null, $delivered),
+                self::subscription($pieceDetails->workingKey === null ? null : $subscriptions[$piece->id] ?? null, $delivered),
                 $own ? $this->secrets->ownValues($piece) : null,
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -273,8 +273,8 @@ final readonly class HardwareResources
         if ($caller->integrationKeyId === null || array_filter($unlocks) === []) {
             return $unlocks;
         }
-        $standing = $this->keys->keyAndStanding($caller->integrationKeyId);
-        if ($standing === null || $standing[0]->hardware_id === null || in_array(Permission::AccessAccessCheck, $standing[1]->held, true)) {
+        $standing = $this->keys->getKeyAndStatus($caller->integrationKeyId);
+        if ($standing === null || $standing[0]->hardware_id === null || in_array(Permission::AccessAccessCheck, $standing[1]->granted, true)) {
             return $unlocks;
         }
         foreach ($hardware as $index => $piece) {
@@ -313,10 +313,10 @@ final readonly class HardwareResources
         if ($questions === []) {
             return [];
         }
-        $answers = $this->decision->unlockedAmong(array_values($questions));
+        $resources = $this->decision->unlockedAmong(array_values($questions));
         $unlocks = [];
         foreach (array_keys($questions) as $asked => $index) {
-            $unlocks[$index] = $answers[$asked];
+            $unlocks[$index] = $resources[$asked];
         }
 
         return $unlocks;

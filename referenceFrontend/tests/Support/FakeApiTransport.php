@@ -72,6 +72,6 @@ final class FakeApiTransport implements ApiTransport
         $this->headers[] = ScriptedHeaders::sent($headers, $this->handle);
         $answer = array_shift($this->answers) ?? throw new \LogicException('The fake transport was called more than it was scripted for.');
 
-        return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $answer[1], $answer[2] ?? []);
+        return ScriptedHeaders::respond($headers, $this->handle, $answer[0], $answer[1], $answer[2] ?? []);
     }
 }

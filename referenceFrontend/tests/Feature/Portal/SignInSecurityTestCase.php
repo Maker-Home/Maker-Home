@@ -42,7 +42,7 @@ abstract class SignInSecurityTestCase extends PortalTestCase
      */
     protected function scriptSecurity(array $fields = []): void
     {
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, [
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, [
             'etag' => '"rdcb09780d1ed90449836c53313315430"',
             'signInAddress' => 'member@example.org',
             'hasPassword' => true,
@@ -76,7 +76,7 @@ abstract class SignInSecurityTestCase extends PortalTestCase
      */
     protected function scriptReauthentication(array $ways = ['authenticatorCode', 'recoveryCode'], array $fields = []): void
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, self::begunReauthentication($this->reauthenticationId, $ways, $fields));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, self::begunReauthentication($this->reauthenticationId, $ways, $fields));
     }
 
     /**

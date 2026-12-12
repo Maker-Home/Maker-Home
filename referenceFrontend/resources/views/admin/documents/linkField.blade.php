@@ -5,4 +5,4 @@
     address is drawn at the field in its words.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
-<x-field :form="$form" :faults="$faults" :field="DocumentInput::LINK_ADDRESS" :name="DocumentInput::LINK_ADDRESS" label="Web address" width="long" :value="$input->linkAddress" :required="$required" hint="It starts with http:// or https://, and opens in a new tab." autocomplete="off" maxlength="2000" testid="linkAddress" />
+<x-field :form="$form" :faults="$faults" :field="DocumentInput::LINK_ADDRESS" :name="DocumentInput::LINK_ADDRESS" label="Web address" width="long" :value="$input->linkUrl" :required="$required" hint="It starts with http:// or https://, and opens in a new tab." autocomplete="off" maxlength="2000" testid="linkAddress" />

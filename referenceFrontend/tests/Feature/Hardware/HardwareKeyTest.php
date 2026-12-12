@@ -45,7 +45,7 @@ final class HardwareKeyTest extends TestCase
     private MemoryLogger $log;
 
     /** @var array<string, array{int, mixed}> The answer of each path, by its end. */
-    private array $answers = [];
+    private array $responses = [];
 
     #[\Override]
     protected function setUp(): void
@@ -55,12 +55,12 @@ final class HardwareKeyTest extends TestCase
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->withServerVariables(['REMOTE_ADDR' => self::BROWSER]);
-        $this->answers = [
+        $this->responses = [
             '/integrationKeys/current' => [200, HardwarePagesTest::current()],
             '/organization' => [200, A::organization('UTC')],
             '/tokens/current' => [200, A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Member')],
         ];
-        Http::fake(fn (SentRequest $sent): PromiseInterface => $this->answered($sent));
+        Http::fake(fn (SentRequest $sent): PromiseInterface => $this->respond($sent));
     }
 
     public function test_setting_up_keeps_the_key_in_the_session_encrypted_under_a_new_id_and_the_browser_holds_only_the_cookie(): void
@@ -68,12 +68,12 @@ final class HardwareKeyTest extends TestCase
         $this->get('/hardware/setUp')->assertOk();
         $before = $this->app->make('session.store')->getId();
 
-        $answer = $this->post('/hardware/setUp', ['credential' => $this->key]);
+        $response = $this->post('/hardware/setUp', ['credential' => $this->key]);
 
-        $answer->assertRedirect('/hardware');
-        self::assertTheOneCookieNamesASession($answer);
-        $this->assertStringNotContainsString($this->key, (string) $answer->getContent());
-        $this->assertStringNotContainsString($this->key, (string) json_encode($answer->headers->all()));
+        $response->assertRedirect('/hardware');
+        self::assertTheOneCookieNamesASession($response);
+        $this->assertStringNotContainsString($this->key, (string) $response->getContent());
+        $this->assertStringNotContainsString($this->key, (string) json_encode($response->headers->all()));
         $session = $this->app->make('session.store');
         $this->assertNotSame($before, $session->getId(), 'The browser is given a new session id.');
         $this->assertSame($this->key, $this->app->make(HardwareKeys::class)->key());
@@ -124,9 +124,9 @@ final class HardwareKeyTest extends TestCase
     {
         $this->withSession([HardwareKeys::SESSION => HardwarePagesTest::kept($this->key)]);
         $pages = [(string) $this->get('/hardware')->getContent(), (string) $this->get('/hardware/setUp')->getContent()];
-        $this->answers['/integrationKeys/current'] = [500, '<html>The web server failed</html>'];
+        $this->responses['/integrationKeys/current'] = [500, '<html>The web server failed</html>'];
         $pages[] = (string) $this->get('/hardware')->getContent();
-        $this->answers['/integrationKeys/current'] = [403, A::refusal('addressNotAllowed', 'This hardware works only from inside the building.')];
+        $this->responses['/integrationKeys/current'] = [403, A::refusal('addressNotAllowed', 'This hardware works only from inside the building.')];
         $pages[] = (string) $this->get('/hardware')->getContent();
         $this->flushSession();
         $this->post('/hardware/setUp', ['credential' => $this->key.' https://server.example.org'])->assertRedirect('/hardware/setUp');
@@ -160,7 +160,7 @@ final class HardwareKeyTest extends TestCase
 
     public function test_an_answer_of_no_credential_forgets_the_key_and_the_next_load_shows_the_set_up_page(): void
     {
-        $this->answers['/integrationKeys/current'] = [401, A::refusal('noCredential', 'This key is not one the system takes.')];
+        $this->responses['/integrationKeys/current'] = [401, A::refusal('noCredential', 'This key is not one the system takes.')];
         $this->withSession([HardwareKeys::SESSION => HardwarePagesTest::kept($this->key)]);
 
         $this->get('/hardware')->assertRedirect('/hardware/setUp');
@@ -175,10 +175,10 @@ final class HardwareKeyTest extends TestCase
      *
      * @param  SentRequest  $sent  The call.
      */
-    private function answered(SentRequest $sent): PromiseInterface
+    private function respond(SentRequest $sent): PromiseInterface
     {
         $path = (string) parse_url($sent->url(), PHP_URL_PATH);
-        foreach ($this->answers as $end => [$status, $body]) {
+        foreach ($this->responses as $end => [$status, $body]) {
             if (str_ends_with($path, $end)) {
                 return Http::response($body, $status);
             }

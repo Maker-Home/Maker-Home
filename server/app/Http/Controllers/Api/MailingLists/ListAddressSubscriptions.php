@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ListAddressSubscriptions
 {
     /**
-     * @param  SubscriptionResources  $answers  The address and its lists.
+     * @param  SubscriptionResources  $resources  The address and its lists.
      */
-    public function __construct(private SubscriptionResources $answers) {}
+    public function __construct(private SubscriptionResources $resources) {}
 
     /**
      * Read it.
@@ -33,8 +33,8 @@ final readonly class ListAddressSubscriptions
      */
     public function __invoke(Request $request): MailingListAddressSubscriptions|Refusal
     {
-        $address = $this->answers->addressOfToken(Caller::of($request));
+        $address = $this->resources->addressOfToken(Caller::of($request));
 
-        return $address === null ? StandardRefusals::notFound() : $this->answers->forAddress($address);
+        return $address === null ? StandardRefusals::notFound() : $this->resources->forAddress($address);
     }
 }

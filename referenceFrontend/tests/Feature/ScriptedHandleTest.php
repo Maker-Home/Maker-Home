@@ -47,17 +47,17 @@ final class ScriptedHandleTest extends TestCase
 
         return [
             'ScriptedApi' => [static function () use ($headers): array {
-                $transport = (new ScriptedApi)->answerWithHeaders('GET', self::PATH, 200, self::HEALTHY, $headers);
+                $transport = (new ScriptedApi)->respondWithHeaders('GET', self::PATH, 200, self::HEALTHY, $headers);
 
                 return [$transport, static fn (): ?string => $transport->calls[0]['headers']['MH-Browser-Session'] ?? null];
             }],
             'ScriptedApiTransport' => [static function () use ($headers): array {
-                $transport = (new ScriptedApiTransport)->answerWithHeaders('GET', self::PATH, 200, self::HEALTHY, $headers);
+                $transport = (new ScriptedApiTransport)->respondWithHeaders('GET', self::PATH, 200, self::HEALTHY, $headers);
 
                 return [$transport, static fn (): ?string => $transport->calls[0]['headers']['MH-Browser-Session'] ?? null];
             }],
             'RoutedApiTransport' => [static function () use ($headers): array {
-                $transport = (new RoutedApiTransport)->answerWithHeaders('GET', self::PATH, 200, self::HEALTHY, $headers);
+                $transport = (new RoutedApiTransport)->respondWithHeaders('GET', self::PATH, 200, self::HEALTHY, $headers);
 
                 return [$transport, static fn (): ?string => $transport->calls[0]['headers']['MH-Browser-Session'] ?? null];
             }],

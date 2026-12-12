@@ -32,7 +32,7 @@ final class SuspendedAndMergedTest extends SignInPagesTestCase
 
         $this->assertRefusedAsNobody($person, $address);
         $this->cookie = null;
-        $this->browse('GET', self::linkPath($before->address));
+        $this->browse('GET', self::linkPath($before->url));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/emailedLink')), 'A link made before the suspension signs nobody in.');
         $this->assertSame([], $this->openSessionsOf($person));
     }
@@ -48,7 +48,7 @@ final class SuspendedAndMergedTest extends SignInPagesTestCase
 
         $this->assertRefusedAsNobody($person, $address);
         $this->cookie = null;
-        $this->browse('GET', self::linkPath($before->address));
+        $this->browse('GET', self::linkPath($before->url));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'set after the merge', 'passwordAgain' => 'set after the merge'])));
         $this->assertSame([], $this->openSessionsOf($kept));
     }

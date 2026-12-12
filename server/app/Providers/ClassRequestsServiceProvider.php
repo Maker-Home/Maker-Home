@@ -9,7 +9,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\ClassRequests\ListPersonClassRequests;
-use App\Http\Resources\ClassRequests\ClassRequest as ClassRequestAnswer;
+use App\Http\Resources\ClassRequests\ClassRequest as ClassRequestResource;
 use App\Listeners\ClassRequests\ReopenClassRequestsOfCanceledClass;
 use App\Listeners\ClassRequests\TellClassRequestsOfPublishedClass;
 use App\Models\ClassRequests\ClassRequest;
@@ -82,7 +82,7 @@ final class ClassRequestsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('classRequestId', fn (): PathRecordResolver => $this->app->make(ClassRequestPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('classRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'classRequestId', ClassRequest::class, ListPersonClassRequests::class, fn (ClassRequest $request): ClassRequestAnswer => $this->app->make(ClassRequestResources::class)->of([$request])[0]));
+        $this->app->make(PathRecords::class)->registerResource('classRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'classRequestId', ClassRequest::class, ListPersonClassRequests::class, fn (ClassRequest $request): ClassRequestResource => $this->app->make(ClassRequestResources::class)->of([$request])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ClassRequestReferenceHolder::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ClassRequestSettings::declarations() as $declaration) {

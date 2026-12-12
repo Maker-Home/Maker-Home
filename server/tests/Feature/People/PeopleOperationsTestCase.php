@@ -167,7 +167,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
     protected function staff(array $permissions): Person
     {
         $person = $this->person();
-        $this->give($person, $this->role($permissions));
+        $this->grantRoleTo($person, $this->role($permissions));
 
         return $person;
     }
@@ -201,9 +201,9 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
      * @param  Person  $person  The person.
      * @param  Role  $role  The role.
      */
-    protected function give(Person $person, Role $role): void
+    protected function grantRoleTo(Person $person, Role $role): void
     {
-        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
         $this->assertInstanceOf(RoleGrant::class, $grant);
     }
 

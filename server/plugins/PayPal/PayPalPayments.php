@@ -492,21 +492,21 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         $refund = new RefundRequest;
         $refund->setAmount(new PayPalMoney($amount['currency_code'], $amount['value']));
         $refund->setCustomId(PayPalValues::customId($request->referenceId));
-        $answer = $this->api->refundCapture($settings, $request->chargeProviderReference, $refund, $request->idempotencyKey);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->api->refundCapture($settings, $request->chargeProviderReference, $refund, $request->idempotencyKey);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer->succeeded()) {
-            return PayPalTranslation::refund($answer->body, $request->referenceId, $request->amount, $this->clock->now());
+        if ($response->succeeded()) {
+            return PayPalTranslation::refund($response->body, $request->referenceId, $request->amount, $this->clock->now());
         }
-        if ($answer->notFound()) {
+        if ($response->notFound()) {
             return new Refusal(RefusalCode::NotFound, 'PayPal has no such payment to give back from.', 'The payment company does not have that charge.');
         }
-        if ($answer->status === 422) {
-            return PayPalTranslation::refusedRefund($request->referenceId, $answer->issue(), $request->amount, $this->clock->now());
+        if ($response->status === 422) {
+            return PayPalTranslation::refusedRefund($request->referenceId, $response->issue(), $request->amount, $this->clock->now());
         }
 
-        return $answer->notDone('a refund');
+        return $response->notDone('a refund');
     }
 
     /**
@@ -527,12 +527,12 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         if ($refused !== null) {
             return $refused;
         }
-        $answer = $this->api->deletePaymentToken($settings, $token);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->api->deletePaymentToken($settings, $token);
+        if ($response instanceof Refusal) {
+            return $response;
         }
 
-        return $answer->succeeded() || $answer->notFound() ? true : $answer->notDone('removing a saved account');
+        return $response->succeeded() || $response->notFound() ? true : $response->notDone('removing a saved account');
     }
 
     /**
@@ -1087,9 +1087,9 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         $amount = PayPalValues::amount($request->amount) ?? throw new \LogicException('The checkout\'s amount is held to what PayPal takes before it is begun.');
         $order = new OrderRequest(CheckoutPaymentIntent::CAPTURE, [self::purchaseUnit($request->referenceId, $request->description, $amount)]);
         $order->setPaymentSource($paymentSource);
-        $answer = $this->api->createOrder($settings, $order, $requestId);
+        $response = $this->api->createOrder($settings, $order, $requestId);
 
-        return $answer instanceof Refusal || $answer->succeeded() ? $answer : $answer->notDone('creating an order');
+        return $response instanceof Refusal || $response->succeeded() ? $response : $response->notDone('creating an order');
     }
 
     /**
@@ -1127,9 +1127,9 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         } else {
             $paymentSource->setCard(self::cardSetup($request));
         }
-        $answer = $this->api->createSetupToken($settings, new SetupTokenRequest($paymentSource), $requestId);
+        $response = $this->api->createSetupToken($settings, new SetupTokenRequest($paymentSource), $requestId);
 
-        return $answer instanceof Refusal || $answer->succeeded() ? $answer : $answer->notDone('creating a setup token');
+        return $response instanceof Refusal || $response->succeeded() ? $response : $response->notDone('creating a setup token');
     }
 
     /**
@@ -1175,20 +1175,20 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
             // A checkout kept before it had the card fields' twin is drawn now with both, so it is begun again.
             $open = $kept['card'] !== null;
             foreach (self::idsOf($kept) as $id) {
-                $answer = $kept['type'] === 'order' ? $this->api->getOrder($settings, $id) : $this->api->getSetupToken($settings, $id);
-                if ($answer instanceof Refusal) {
-                    return $answer;
+                $response = $kept['type'] === 'order' ? $this->api->getOrder($settings, $id) : $this->api->getSetupToken($settings, $id);
+                if ($response instanceof Refusal) {
+                    return $response;
                 }
-                if ($answer->notFound()) {
+                if ($response->notFound()) {
                     $open = false;
 
                     continue;
                 }
-                if (! $answer->succeeded()) {
-                    return $answer->unavailable('reading a checkout');
+                if (! $response->succeeded()) {
+                    return $response->unavailable('reading a checkout');
                 }
-                $status = $answer->body['status'] ?? null;
-                if (in_array($status, ['APPROVED', 'COMPLETED', 'VAULTED', 'TOKENIZED'], true) || PayPalTranslation::captureOf($answer->body) !== null) {
+                $status = $response->body['status'] ?? null;
+                if (in_array($status, ['APPROVED', 'COMPLETED', 'VAULTED', 'TOKENIZED'], true) || PayPalTranslation::captureOf($response->body) !== null) {
                     return self::invalidArgument('A checkout begun under this reference was approved or holds the payment, so no other is begun.');
                 }
                 $open = $open && $status !== 'VOIDED';
@@ -1271,28 +1271,28 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * An address with the checkout's state added to its query.
      *
-     * @param  string  $address  The address, as the frontend registered it.
+     * @param  string  $url  The address, as the frontend registered it.
      * @param  string  $state  The state.
      */
-    public static function withState(string $address, string $state): string
+    public static function withState(string $url, string $state): string
     {
-        return $address.(str_contains($address, '?') ? '&' : '?').'state='.rawurlencode($state);
+        return $url.(str_contains($url, '?') ? '&' : '?').'state='.rawurlencode($state);
     }
 
     /**
      * PayPal's id for an order or a setup token it made for a checkout.
      *
-     * @param  PayPalResponse|Refusal  $answer  PayPal's answer to making it, which made it, or the refusal.
+     * @param  PayPalResponse|Refusal  $response  PayPal's answer to making it, which made it, or the refusal.
      *
      * @throws PluginNonsense When the answer names no id.
      */
-    private function made(PayPalResponse|Refusal $answer): string|Refusal
+    private function made(PayPalResponse|Refusal $response): string|Refusal
     {
-        if ($answer instanceof Refusal) {
-            return $answer;
+        if ($response instanceof Refusal) {
+            return $response;
         }
 
-        return PayPalValues::id($answer->body['id'] ?? null) ?? throw new PluginNonsense('PayPal\'s answer to a new checkout names no id.');
+        return PayPalValues::id($response->body['id'] ?? null) ?? throw new PluginNonsense('PayPal\'s answer to a new checkout names no id.');
     }
 
     /**

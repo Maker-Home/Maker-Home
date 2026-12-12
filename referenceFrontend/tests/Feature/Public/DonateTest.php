@@ -71,7 +71,7 @@ final class DonateTest extends CheckoutTestCase
      */
     private function listing(array $items): void
     {
-        $this->api->answer('GET', '/api/v1/items', 200, A::list($items));
+        $this->api->respond('GET', '/api/v1/items', 200, A::list($items));
     }
 
     /**
@@ -172,9 +172,9 @@ final class DonateTest extends CheckoutTestCase
     public function test_each_button_of_a_donation_with_three_one_time_amounts_buys_its_own_amount(): void
     {
         $this->listing([self::donation('snacks', 'Snacks for the shelf', [self::price('snackA', 'once', 100), self::price('snackB', 'once', 150), self::price('snackC', 'once', 200)])]);
-        $this->api->answer('POST', '/api/v1/items/'.A::id('snacks').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('POST', '/api/v1/items/'.A::id('snacks').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
         $words = ['snackA' => '$1.00', 'snackB' => '$1.50', 'snackC' => '$2.00'];
@@ -241,9 +241,9 @@ final class DonateTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundMonthly', 'monthly', 500)])]);
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
         $this->assertStringNotContainsString('name="email"', $html);
@@ -255,9 +255,9 @@ final class DonateTest extends CheckoutTestCase
 
     public function test_the_press_of_a_set_price_starts_the_purchase_under_its_key_and_goes_to_the_checkout_page(): void
     {
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundMonthly'), 'name' => 'Sample Giver', 'email' => ' giver@example.org '])
             ->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
@@ -275,14 +275,14 @@ final class DonateTest extends CheckoutTestCase
 
     public function test_while_a_check_is_asked_donate_draws_it_once_with_every_give_disabled_and_the_press_sends_its_answer(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rd54925ce55869cd2125fc8c6b9d6e87b"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rd54925ce55869cd2125fc8c6b9d6e87b"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500), self::price('fundMonthly', 'monthly', 500)])]);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $page = $this->get('/donate')->assertOk();
         $this->post('/donate', ['price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'giver@example.org', 'challengeAnswer' => 'aChallengeId.aToken'])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -296,9 +296,9 @@ final class DonateTest extends CheckoutTestCase
 
     public function test_give_sends_the_amount_typed_in_minor_units_and_the_price_of_the_term_chosen(): void
     {
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'chosen' => A::id('fund'), 'amount' => [A::id('fund') => '25', A::id('other') => '9'],
             'chosenPrice' => [A::id('fund') => A::id('fundMonthly')], 'name' => 'Sample Giver', 'email' => 'giver@example.org'])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -323,7 +323,7 @@ final class DonateTest extends CheckoutTestCase
     public function test_a_refusal_of_the_start_is_drawn_in_the_servers_words_with_what_was_typed_kept(): void
     {
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500)])]);
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 400, A::refusal('invalidArgument', 'Check the email address.', ['email' => 'Enter an email address.']));
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 400, A::refusal('invalidArgument', 'Check the email address.', ['email' => 'Enter an email address.']));
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'not an address'])->assertRedirect('/donate');
         $html = (string) $this->get('/donate')->getContent();
@@ -339,7 +339,7 @@ final class DonateTest extends CheckoutTestCase
     {
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundMonthly', 'monthly', 900)])]);
         $words = 'An account with this email address exists already. Sign in, with your password or a link sent to that address, and continue as yourself.';
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 409, A::refusal('accountExists', $words));
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 409, A::refusal('accountExists', $words));
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('cd', 16), 'price' => A::id('fund').':'.A::id('fundMonthly'), 'name' => 'Sample Giver', 'email' => 'giver@example.org'])->assertRedirect('/donate');
         $html = (string) $this->get('/donate')->getContent();
@@ -354,7 +354,7 @@ final class DonateTest extends CheckoutTestCase
     public function test_the_page_after_a_completed_donation_thanks_the_giver(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed'));
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed'));
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. Your receipt is on its way.')->assertDontSee('data-testid="donationPay"', false);
         $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('GET', '/api/v1/purchases/'.$this->purchaseId)[0]['query']['secret'] ?? null);
@@ -363,7 +363,7 @@ final class DonateTest extends CheckoutTestCase
     public function test_the_page_after_an_expired_donation_says_nothing_was_charged_and_offers_to_start_again(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('expired'));
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('expired'));
 
         $html = (string) $this->get('/donate/'.$this->purchaseId)->assertOk()->getContent();
 
@@ -374,7 +374,7 @@ final class DonateTest extends CheckoutTestCase
     public function test_the_page_after_an_unfulfilled_donation_with_no_refund_answered_says_the_servers_words_alone(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('unfulfilled'));
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('unfulfilled'));
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('The donation was withdrawn while the payment went through.')
             ->assertDontSee('data-testid="donationRefund"', false);
@@ -384,7 +384,7 @@ final class DonateTest extends CheckoutTestCase
     public function test_the_page_after_an_unfulfilled_donation_says_where_the_money_is_as_the_server_says(string $state, string $words): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('unfulfilled', ['refund' => RefundStates::refund($state)]));
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('unfulfilled', ['refund' => RefundStates::refund($state)]));
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSeeInOrder(['The donation was withdrawn while the payment went through.', $words]);
     }
@@ -392,7 +392,7 @@ final class DonateTest extends CheckoutTestCase
     public function test_the_page_after_while_the_payment_goes_through_says_so_and_offers_no_button(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['paymentUnderWay' => true]));
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['paymentUnderWay' => true]));
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Your payment is still going through.')->assertDontSee('data-testid="donationPay"', false);
     }
@@ -400,10 +400,10 @@ final class DonateTest extends CheckoutTestCase
     public function test_the_page_after_an_open_donation_offers_to_pay_it_as_the_joinings_page_does(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Space fund, monthly')->assertSee('Give $25.00');
         $this->post('/donate/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('cd', 16), 'shownTotal' => '2500 USD'])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -414,8 +414,8 @@ final class DonateTest extends CheckoutTestCase
     public function test_a_givers_credit_is_shown_below_the_total_and_give_carries_what_is_due(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['creditApplied' => ['amount' => 1000, 'currency' => 'USD'], 'amountDue' => ['amount' => 1500, 'currency' => 'USD']]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['creditApplied' => ['amount' => 1000, 'currency' => 'USD'], 'amountDue' => ['amount' => 1500, 'currency' => 'USD']]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSeeInOrder(['Total', '$25.00', 'Credit', '−$10.00', 'You pay', '$15.00', 'name="shownTotal" value="1500 USD"', 'Give $15.00'], false);
     }
@@ -423,8 +423,8 @@ final class DonateTest extends CheckoutTestCase
     public function test_a_signed_in_givers_credit_that_covers_the_gift_completes_it_with_no_checkout(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase('open', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase('completed'));
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase('open', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase('completed'));
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundMonthly')])->assertStatus(303)->assertRedirect('/donate/'.$this->purchaseId);
 
@@ -437,15 +437,15 @@ final class DonateTest extends CheckoutTestCase
     {
         $this->keepPurchase();
         $covered = ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']];
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', $covered));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', $covered));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5d7f72c13f447cacb0b2be99e18f7c76"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
         $html = (string) $this->get('/donate/'.$this->purchaseId)->assertOk()->getContent();
         $this->assertStringContainsString('Give with your credit', $html);
         $this->assertStringNotContainsString('Give $0', $html);
         $this->assertStringNotContainsString('data-testid="donationPayForm"', $html);
 
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase('completed', $covered));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase('completed', $covered));
         $this->post('/donate/'.$this->purchaseId.'/checkouts', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ef', 16)])->assertStatus(303)->assertRedirect('/donate/'.$this->purchaseId);
         $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'No checkout is started.');
@@ -454,7 +454,7 @@ final class DonateTest extends CheckoutTestCase
     public function test_a_gift_paid_with_credit_says_so_and_that_its_receipt_is_on_its_way(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('completed', ['creditApplied' => ['amount' => 2500, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
 
         $this->get('/donate/'.$this->purchaseId)->assertOk()->assertSee('Thank you. It was paid with your credit, and your receipt is on its way.');
     }
@@ -462,12 +462,12 @@ final class DonateTest extends CheckoutTestCase
     public function test_while_a_check_is_asked_the_donations_form_draws_it_with_give_disabled_and_the_press_sends_its_answer(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $page = $this->get('/donate/'.$this->purchaseId)->assertOk();
         $this->post('/donate/'.$this->purchaseId.'/checkouts', ['shownTotal' => '2500 USD', 'challengeAnswer' => 'aChallengeId.aToken'])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -546,9 +546,9 @@ final class DonateTest extends CheckoutTestCase
     public function test_the_donations_page_draws_and_its_press_starts_at_the_plugins_offered_for_the_purchases_checkout_use(string $use, bool $saves): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['checkoutUse' => $use, 'savesMethod' => $saves]));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase('open', ['checkoutUse' => $use, 'savesMethod' => $saves]));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $page = (string) $this->get('/donate/'.$this->purchaseId)->assertOk()->getContent();
         $this->assertStringContainsString('<legend class="form-label">Pay with</legend>', $page);

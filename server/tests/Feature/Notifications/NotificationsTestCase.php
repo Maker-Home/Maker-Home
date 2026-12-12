@@ -166,7 +166,7 @@ abstract class NotificationsTestCase extends ApiTestCase
         $person ??= $this->people->person();
         $personId = $person->publicId();
         $this->callers->accept($personId->value, new Caller(CredentialType::Token, $personId, $this->ids->next(), [$scope]));
-        $this->permissions->hold($personId, ...$permissions);
+        $this->permissions->grant($personId, ...$permissions);
 
         return [$person, ['Authorization' => 'Bearer '.$personId->value]];
     }
@@ -183,7 +183,7 @@ abstract class NotificationsTestCase extends ApiTestCase
         $person ??= $this->people->person();
         $personId = $person->publicId();
         $this->callers->accept($personId->value, new Caller(CredentialType::PersonalToken, $personId, $this->ids->next(), [TokenScope::Everything]));
-        $this->permissions->hold($personId, ...$permissions);
+        $this->permissions->grant($personId, ...$permissions);
 
         return [$person, ['Authorization' => 'Bearer '.$personId->value]];
     }

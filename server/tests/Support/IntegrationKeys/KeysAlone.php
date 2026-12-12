@@ -37,7 +37,7 @@ final class KeysAlone
         $maker = $people->person();
         $held = [Permission::SystemIntegrationKeyCreate, ...array_filter($permissions, static fn (Permission $permission): bool => $permission !== Permission::SystemIntegrationKeyCreate)];
         $role = $app->make(RoleService::class)->create(new RoleDefinition('Key maker '.bin2hex(random_bytes(6)), $held));
-        if (! $app->make(RoleGrantService::class)->give($maker, $role, null, ActedBy::system()) instanceof RoleGrant) {
+        if (! $app->make(RoleGrantService::class)->grantRole($maker, $role, null, ActedBy::system()) instanceof RoleGrant) {
             throw new \LogicException('The maker is given the role.');
         }
 

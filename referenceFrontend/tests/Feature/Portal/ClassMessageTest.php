@@ -52,9 +52,9 @@ final class ClassMessageTest extends PortalTestCase
     private function signInTeaching(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
@@ -81,9 +81,9 @@ final class ClassMessageTest extends PortalTestCase
      */
     private function scriptCard(array $event): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $event);
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 200, A::list([]));
     }
 
     /**
@@ -116,7 +116,7 @@ final class ClassMessageTest extends PortalTestCase
         $foot = InPlace::part($html, 'cardFoot');
         $this->assertStringContainsString('href="'.self::card('/message').'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="messageClass">Message the class</a>', $html);
         $this->assertLessThan(strpos($foot, 'data-testid="editCourse"'), strpos($foot, 'data-testid="messageClass"'));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $this->get(self::card('/message'))->assertOk();
         $this->assertSame([], $this->sends());
     }
@@ -143,7 +143,7 @@ final class ClassMessageTest extends PortalTestCase
     public function test_the_form_says_who_it_goes_to_and_asks_the_subject_and_the_message(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
         $page = $this->get(self::card('/message'));
 
@@ -158,7 +158,7 @@ final class ClassMessageTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 200, ['peopleTold' => 3]);
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 200, ['peopleTold' => 3]);
 
         $this->call('POST', self::card('/message'), ['idempotencyKey' => str_repeat('a', 32), 'subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], [], [], InPlace::fromModal($meetingCard))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
@@ -177,14 +177,14 @@ final class ClassMessageTest extends PortalTestCase
     public function test_after_a_send_whose_outcome_is_not_known_the_form_draws_the_key_that_was_sent(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
 
         $first = (string) $this->get(self::card('/message'))->assertOk()->getContent();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', $first, $drawn));
         $key = $drawn[1] ?? '';
         $this->from(self::card('/message'))->post(self::card('/message'), ['idempotencyKey' => $key, 'subject' => 'Bring safety glasses', 'body' => 'See you tomorrow.'])->assertRedirect(self::card('/message'));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $again = (string) $this->get(self::card('/message'))->assertOk()->getContent();
 
         $this->assertStringContainsString('name="idempotencyKey" value="'.$key.'"', $again, 'Pressing again repeats that sending.');
@@ -214,12 +214,12 @@ final class ClassMessageTest extends PortalTestCase
     public function test_a_refusal_comes_back_to_the_form_in_the_servers_words_with_what_was_typed(int $status, array $refusal, string $words, bool $atField): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', $status, $refusal);
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', $status, $refusal);
 
         $this->from(self::card('/message'))->post(self::card('/message'), ['idempotencyKey' => str_repeat('b', 32), 'subject' => 'Bring glasses', 'body' => 'See you <soon>.'])
             ->assertRedirect(self::card('/message'));
 
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $page = $this->get(self::card('/message'))->assertOk();
         $page->assertSee('data-testid="refusal"', false)->assertSeeText($words);
         $page->assertSee('value="Bring glasses"', false)->assertSee('See you &lt;soon&gt;.</textarea>', false);

@@ -29,16 +29,16 @@ final class SampleAdminSignInTest extends FrontendSignInTestCase
         $this->inEnvironment(EnvironmentName::Local);
         $before = count($this->openSessionsOf($admin));
 
-        $answer = $this->signIn($shortName, $password);
+        $response = $this->signIn($shortName, $password);
 
-        $answer->assertStatus(200)->assertExactJson(['state' => 'signedIn']);
+        $response->assertStatus(200)->assertExactJson(['state' => 'signedIn']);
         $sessions = $this->openSessionsOf($admin);
         $this->assertCount($before + 1, $sessions);
         $session = $sessions[count($sessions) - 1];
         $this->assertNotNull($session->provenAt(SignInFactor::Password));
         $this->assertNotNull($session->provenAt(SignInFactor::DevelopmentSignIn));
         $this->assertNull($session->secondFactorProvenAt());
-        $this->askCode($this->handleOf($answer))['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', false);
+        $this->askCode($this->handleOf($response))['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', false);
     }
 
     #[DataProvider('sampleAdmins')]

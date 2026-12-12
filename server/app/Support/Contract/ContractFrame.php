@@ -377,9 +377,9 @@ TEXT;
             'description' => 'A person\'s token: a signed token sent as `Authorization: Bearer`. The server keeps its id and can revoke it. A personal token is sent the same way (API-15, API-18).',
             'flows' => [
                 'authorizationCode' => [
-                    'authorizationUrl' => '/'.SignInServiceProvider::AUTHORIZATION_ADDRESS,
-                    'tokenUrl' => '/'.SignInServiceProvider::TOKEN_ADDRESS,
-                    'refreshUrl' => '/'.SignInServiceProvider::TOKEN_ADDRESS,
+                    'authorizationUrl' => '/'.SignInServiceProvider::AUTHORIZATION_URL,
+                    'tokenUrl' => '/'.SignInServiceProvider::TOKEN_URL,
+                    'refreshUrl' => '/'.SignInServiceProvider::TOKEN_URL,
                 ],
             ],
         ],

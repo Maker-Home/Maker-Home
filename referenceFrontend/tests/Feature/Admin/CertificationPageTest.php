@@ -43,8 +43,8 @@ final class CertificationPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification(['permissions' => ['members.person.view']]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification()]));
-        $this->api->answer('GET', '/api/v1/certifications/'.self::id().'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([self::certification()]));
+        $this->api->respond('GET', '/api/v1/certifications/'.self::id().'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Lathe'], 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
@@ -99,7 +99,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->script(self::certification());
         $page = 'http://localhost/admin/certifications/'.self::id();
 
-        $this->api->answer('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser engraver two']));
+        $this->api->respond('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser engraver two']));
         $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two']))->assertRedirect($page);
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id());
@@ -114,7 +114,7 @@ final class CertificationPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification(['permissions' => ['members.personList.view']]));
-        $this->api->answer('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 200, ['holdersNow' => 3, 'gained' => ['members.identityCheck.view'], 'lost' => ['members.personList.view']]);
+        $this->api->respond('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 200, ['holdersNow' => 3, 'gained' => ['members.identityCheck.view'], 'lost' => ['members.personList.view']]);
         $page = 'http://localhost/admin/certifications/'.self::id().'?from=%2Fadmin%2Fcertifications';
 
         $review = $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view', 'system.role.view'], 'within' => 'course'], ['members.personList.view']))->assertOk();
@@ -132,8 +132,8 @@ final class CertificationPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification());
-        $this->api->answer('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
-        $this->api->answer('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser engraver two']));
+        $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
+        $this->api->respond('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser engraver two']));
         $page = 'http://localhost/admin/certifications/'.self::id();
 
         $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1', 'idempotencyKey' => str_repeat('k', 32)]))->assertRedirect($page);
@@ -144,7 +144,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertSame([self::TAG, str_repeat('k', 32)], [$set[0]['headers']['If-Match'] ?? null, $set[0]['headers']['Idempotency-Key'] ?? null]);
         $this->assertSame(self::SET_TAG, $changed[0]['headers']['If-Match'] ?? null, 'The fields go with the tag the first call answered.');
         $this->assertSame('Laser engraver two', $changed[0]['body']['name'] ?? null);
-        $this->api->answer('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
+        $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
         $this->from($page)->patch($page, self::form(['permissions' => ['members.identityCheck.view'], 'reviewed' => '1']))->assertRedirect($page);
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id()), 'Where only what it carries changed, its fields are not sent.');
     }
@@ -170,8 +170,8 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification());
         $page = '/admin/certifications/'.self::id();
-        $this->api->answer('PUT', '/api/v1/certifications/'.self::id().'/permissions', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1']))->assertRedirect($page);
         $state = session(Reauthentications::DIALOG_KEY)['state'] ?? null;
@@ -192,7 +192,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification());
         $page = '/admin/certifications/'.self::id();
-        $this->api->answer('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser engraver two']));
+        $this->api->respond('PATCH', '/api/v1/certifications/'.self::id(), 200, self::certification(['name' => 'Laser engraver two']));
 
         $this->throughDialog('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]),
             $page, 'PATCH', $page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1', 'idempotencyKey' => str_repeat('k', 32)]), 'setCertificationPermissions', ['certificationId' => self::id()])
@@ -307,9 +307,9 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->script(self::certification());
         $page = 'http://localhost/admin/certifications/'.self::id();
         $key = str_repeat('a', 32);
-        $this->api->answer('PUT', '/api/v1/certifications/'.self::id().'/permissions', 503, A::refusal('unavailable', 'The member system did not answer in time.'));
-        $this->api->answer('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
-        $this->api->answer('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 200, ['holdersNow' => 0, 'gained' => ['members.identityCheck.view'], 'lost' => []]);
+        $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 503, A::refusal('unavailable', 'The member system did not answer in time.'));
+        $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
+        $this->api->respond('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 200, ['holdersNow' => 0, 'gained' => ['members.identityCheck.view'], 'lost' => []]);
 
         $this->from($page)->patch($page, self::form(['permissions' => ['members.identityCheck.view'], 'reviewed' => '1', 'idempotencyKey' => $key]))->assertRedirect($page);
         $again = (string) $this->get($page)->assertOk()->getContent();
@@ -328,11 +328,11 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->script(self::certification());
         $page = 'http://localhost/admin/certifications/'.self::id();
         $carrying = ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]);
-        $this->api->answer('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, $carrying);
-        $this->api->answer('PATCH', '/api/v1/certifications/'.self::id(), 422, A::refusal('limitNotAllowed', 'Some of what you entered is not right.', ['name' => 'Give it a shorter name.']));
+        $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, $carrying);
+        $this->api->respond('PATCH', '/api/v1/certifications/'.self::id(), 422, A::refusal('limitNotAllowed', 'Some of what you entered is not right.', ['name' => 'Give it a shorter name.']));
 
         $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view'], 'reviewed' => '1']))->assertRedirect($page);
-        $this->api->answer('GET', '/api/v1/certifications/'.self::id(), 200, $carrying);
+        $this->api->respond('GET', '/api/v1/certifications/'.self::id(), 200, $carrying);
         $html = (string) $this->get($page)->assertOk()->getContent();
 
         $this->assertStringContainsString('The other changes were saved.', $html, 'The person is told what it carries was saved.');
@@ -348,8 +348,8 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification());
         $page = 'http://localhost/admin/certifications/'.self::id();
-        $this->api->answer('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 422, A::refusal('limitNotAllowed', 'Only a certification that belongs to an area can carry permissions within its area.'));
-        $this->api->answer('PATCH', '/api/v1/certifications/'.self::id(), 403, A::refusal('permissionMissing', 'You can\'t change how long Laser engraver lasts: it carries permissions, so a system admin changes it.', permission: 'system.globalAdmin'));
+        $this->api->respond('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 422, A::refusal('limitNotAllowed', 'Only a certification that belongs to an area can carry permissions within its area.'));
+        $this->api->respond('PATCH', '/api/v1/certifications/'.self::id(), 403, A::refusal('permissionMissing', 'You can\'t change how long Laser engraver lasts: it carries permissions, so a system admin changes it.', permission: 'system.globalAdmin'));
 
         $this->assertBackWithRefusal($this->from($page)->patch($page, self::form(['permissions' => ['access.area.edit'], 'within' => 'area'])), $page, 'Only a certification that belongs to an area can carry permissions within its area.');
         $this->assertBackWithRefusal($this->from($page)->patch($page, self::form(['validityDays' => '400'])), $page, 'You can\'t change how long Laser engraver lasts: it carries permissions, so a system admin changes it.');
@@ -358,8 +358,8 @@ final class CertificationPageTest extends AdminScreenTestCase
     public function test_a_list_refused_costs_its_group_alone(): void
     {
         $this->signInHolding(self::KEEPER);
-        $this->api->answer('GET', '/api/v1/areas', 503, A::refusal('unavailable', 'The member system did not answer in time.'));
-        $this->api->answer('GET', '/api/v1/permissions', 503, A::refusal('unavailable', 'The member system did not answer in time.'));
+        $this->api->respond('GET', '/api/v1/areas', 503, A::refusal('unavailable', 'The member system did not answer in time.'));
+        $this->api->respond('GET', '/api/v1/permissions', 503, A::refusal('unavailable', 'The member system did not answer in time.'));
         $this->script(self::certification());
 
         $html = (string) $this->get('/admin/certifications/'.self::id())->assertOk()->getContent();
@@ -385,7 +385,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-mh-modal-body', $html);
         $page->assertSee('action="http://localhost/admin/certifications" data-mh-page', false)->assertSee('name="idempotencyKey"', false);
         $page->assertSeeInOrder(['Details', 'Requirements'])->assertDontSee('App permissions granted');
-        $this->api->answer('POST', '/api/v1/certifications', 201, self::certification());
+        $this->api->respond('POST', '/api/v1/certifications', 201, self::certification());
         $this->post('/admin/certifications', ['name' => 'Laser engraver', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/certifications/'.self::id());
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/certifications')[0]['headers']['Idempotency-Key'] ?? null);
     }
@@ -409,10 +409,10 @@ final class CertificationPageTest extends AdminScreenTestCase
      */
     private function throughDialog(string $method, string $apiPath, int $status, ?array $success, string $from, string $formMethod, string $action, array $input, string $operationId, array $pathParameters): TestResponse
     {
-        $this->api->answer($method, $apiPath, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer($method, $apiPath, $status, $success);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond($method, $apiPath, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond($method, $apiPath, $status, $success);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from($from)->call($formMethod, $action, $input)->assertRedirect($from);
         $this->assertSame(['operationId' => $operationId, 'pathParameters' => $pathParameters], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);

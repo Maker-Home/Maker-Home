@@ -43,8 +43,8 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
 
         $membership = $this->linkedMembership($source, 'a1:level');
         $this->assertSame([[$this->day(0), $this->day(20)]], $this->spansOf($membership), 'One span, from the day of the run to the last paid day.');
-        $this->assertSame(Standing::Good, $this->standingOn($membership, 0));
-        $this->assertSame(Standing::Pending, $this->standingOn($membership, -1), 'No paid day before the first run is claimed.');
+        $this->assertSame(Standing::Good, $this->getStatusOn($membership, 0));
+        $this->assertSame(Standing::Pending, $this->getStatusOn($membership, -1), 'No paid day before the first run is claimed.');
     }
 
     public function test_a_last_paid_day_already_passed_is_brought_as_that_one_day_so_its_standing_is_derived(): void
@@ -57,7 +57,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
 
         $membership = $this->linkedMembership($source, 'b1:level');
         $this->assertSame([[$this->day(-3), $this->day(-3)]], $this->spansOf($membership));
-        $this->assertSame(Standing::Grace, $this->standingOn($membership, 0), 'A record in force whose last paid day has passed is brought as a member, and reads grace.');
+        $this->assertSame(Standing::Grace, $this->getStatusOn($membership, 0), 'A record in force whose last paid day has passed is brought as a member, and reads grace.');
     }
 
     public function test_a_last_paid_day_moved_later_begins_a_span_after_the_last_and_one_moved_earlier_corrects_it(): void
@@ -98,7 +98,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
         $this->importFrom($source);
 
         $this->assertSame([[$this->day(-30), $this->day(-30)], [$this->day(0), $this->day(30)]], $this->spansOf($membership));
-        $this->assertSame(Standing::Lapsed, $this->standingOn($membership, -1), 'The days between are not claimed as paid.');
+        $this->assertSame(Standing::Lapsed, $this->getStatusOn($membership, -1), 'The days between are not claimed as paid.');
     }
 
     public function test_a_record_in_force_with_no_last_paid_day_opens_a_membership_with_no_span_that_reads_pending(): void
@@ -111,7 +111,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
 
         $membership = $this->linkedMembership($source, 'e1:level');
         $this->assertSame([], $this->spansOf($membership));
-        $this->assertSame(Standing::Pending, $this->standingOn($membership, 0));
+        $this->assertSame(Standing::Pending, $this->getStatusOn($membership, 0));
     }
 
     public function test_a_record_with_no_first_day_ends_the_membership_its_person_moved_away_from_on_the_day_before_the_run(): void
@@ -176,7 +176,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
      * A membership as the account gives one: its level, its last paid day and no first day of its span,
      * whether it is switched on, the first day the person ever joined, and whether it renews automatically.
      *
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      * @param  string  $personRef  The source's id for its person.
      * @param  string  $planRef  The source's id for its level.
      * @param  ?string  $paidThrough  Its last paid day.
@@ -184,9 +184,9 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
      * @param  ?string  $memberSince  The first day the person ever joined; null for none, and an empty text for a day years before.
      * @param  ?bool  $renews  Whether it renews automatically.
      */
-    private function accountRecord(string $outsideId, string $personRef, string $planRef, ?string $paidThrough, bool $inForce = true, ?string $memberSince = '', ?bool $renews = true): ImportedRecord
+    private function accountRecord(string $externalId, string $personRef, string $planRef, ?string $paidThrough, bool $inForce = true, ?string $memberSince = '', ?bool $renews = true): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Memberships, $outsideId, [
+        return new ImportedRecord(ImportType::Memberships, $externalId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::PLAN_REFERENCE => $planRef,
             ImportFields::PAID_THROUGH => $paidThrough,
@@ -244,7 +244,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
      * @param  Membership  $membership  The membership.
      * @param  int  $days  How many days on.
      */
-    private function standingOn(Membership $membership, int $days): Standing
+    private function getStatusOn(Membership $membership, int $days): Standing
     {
         $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->day($days), new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         $this->assertInstanceOf(\DateTimeImmutable::class, $day);
@@ -267,22 +267,22 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
      * The link of a source's membership record, live or ended.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linkOf(InstalledPlugin $source, string $outsideId): ImportLink
+    private function linkOf(InstalledPlugin $source, string $externalId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $externalId)->sole();
     }
 
     /**
      * The membership a source's membership record is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linkedMembership(InstalledPlugin $source, string $outsideId): Membership
+    private function linkedMembership(InstalledPlugin $source, string $externalId): Membership
     {
-        return $this->stored(Membership::class)->whereKey($this->linkOf($source, $outsideId)->localId())->sole();
+        return $this->stored(Membership::class)->whereKey($this->linkOf($source, $externalId)->localId())->sole();
     }
 
     /**

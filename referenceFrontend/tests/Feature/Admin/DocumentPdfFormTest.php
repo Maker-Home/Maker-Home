@@ -107,7 +107,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     public function test_an_agreement_standing_at_a_pdf_draws_type_with_pdf_chosen_and_the_pdf_file_in_place_of_the_text(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 1200, 'sha256' => str_repeat('a', 64)]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 1200, 'sha256' => str_repeat('a', 64)]]));
 
         $form = $this->get(self::page().'/versions/new');
 
@@ -123,10 +123,10 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     public function test_a_document_that_need_not_be_signed_draws_pdf_disabled_with_why_and_text_chosen(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['title' => 'Bench etiquette notes', 'signing' => null]));
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['title' => 'Bench etiquette notes', 'signing' => null]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([]));
 
         $form = $this->get(self::page());
 
@@ -140,8 +140,8 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $bytes = "%PDF-1.7\nkiln release form\n%%EOF\n";
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
-        $this->api->answer('POST', self::versions(), 201, self::agreement(['version' => 3, 'body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => strlen($bytes), 'sha256' => hash('sha256', $bytes)]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
+        $this->api->respond('POST', self::versions(), 201, self::agreement(['version' => 3, 'body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => strlen($bytes), 'sha256' => hash('sha256', $bytes)]]));
 
         $this->sendPdf(['signAgain' => 'yes', 'signAgainBy' => '2030-02-01'], self::pdf($bytes))
             ->assertRedirect(self::page());
@@ -173,7 +173,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
-        $this->api->answer('POST', self::versions(), 422, A::refusal('fileRefused', 'The file was refused.', ['pdfBase64' => 'An agreement\'s PDF must be a PDF file of up to 5 MB.']));
+        $this->api->respond('POST', self::versions(), 422, A::refusal('fileRefused', 'The file was refused.', ['pdfBase64' => 'An agreement\'s PDF must be a PDF file of up to 5 MB.']));
 
         $this->sendPdf(['title' => 'Kiln release form, revised'], self::pdf('not a pdf at all'))->assertRedirect(self::page().'/versions/new');
         $this->assertArrayNotHasKey('pdf', (array) session('_old_input'), 'The file is never kept.');
@@ -190,7 +190,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
-        $this->api->answer('POST', self::versions(), 409, A::refusal('documentNotAgreement', 'Only an agreement can be given as a PDF.'));
+        $this->api->respond('POST', self::versions(), 409, A::refusal('documentNotAgreement', 'Only an agreement can be given as a PDF.'));
 
         $this->assertBackWithRefusal($this->sendPdf([], self::pdf("%PDF-1.7\n")), self::page().'/versions/new', 'Only an agreement can be given as a PDF.');
     }
@@ -199,9 +199,9 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
-        $this->api->answer('POST', self::versions(), 422, A::refusal('fileRefused', 'The file was refused.', ['pdfBase64' => 'An agreement\'s PDF must be a PDF file of up to 5 MB.']));
-        $this->api->answer('POST', self::versions(), 400, A::refusal('invalidArgument', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
-        $this->api->answer('POST', self::versions(), 201, self::agreement(['version' => 3, 'body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 9, 'sha256' => str_repeat('d', 64)]]));
+        $this->api->respond('POST', self::versions(), 422, A::refusal('fileRefused', 'The file was refused.', ['pdfBase64' => 'An agreement\'s PDF must be a PDF file of up to 5 MB.']));
+        $this->api->respond('POST', self::versions(), 400, A::refusal('invalidArgument', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
+        $this->api->respond('POST', self::versions(), 201, self::agreement(['version' => 3, 'body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 9, 'sha256' => str_repeat('d', 64)]]));
         $edit = self::page().'/versions/new';
         $keyOf = function (string $html): string {
             $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', $html, $found), 'The form carries a key.');
@@ -227,7 +227,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $third = $keyOf($other);
 
         $press($third, [])->assertRedirect(self::page());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm').'/versions', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('kilnForm').'/versions', 200, A::list([]));
         $page = (string) $this->get(self::page())->getContent();
         $this->assertStringNotContainsString('The file was refused.', $page);
         $this->assertStringNotContainsString('Check the day to sign again by.', $page);
@@ -238,7 +238,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
-        $this->api->answer('POST', self::versions(), 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
+        $this->api->respond('POST', self::versions(), 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
 
         $this->sendPdf([], self::pdf("%PDF-1.7\n"))->assertRedirect(self::page().'/versions/new');
         $again = $this->get(self::page().'/versions/new');
@@ -251,8 +251,8 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $bytes = "%PDF-1.7\nthe same\n";
         $standing = self::agreement(['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => strlen($bytes), 'sha256' => hash('sha256', $bytes)]]);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, $standing);
-        $this->api->answer('POST', self::versions(), 201, $standing);
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, $standing);
+        $this->api->respond('POST', self::versions(), 201, $standing);
 
         $this->sendPdf([], self::pdf($bytes))->assertRedirect(self::page());
 
@@ -263,8 +263,8 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     public function test_with_text_chosen_the_save_sends_the_body_as_before(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 10, 'sha256' => str_repeat('b', 64)]]));
-        $this->api->answer('POST', self::versions(), 201, self::agreement(['version' => 3]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 10, 'sha256' => str_repeat('b', 64)]]));
+        $this->api->respond('POST', self::versions(), 201, self::agreement(['version' => 3]));
 
         $this->post(self::page().'/versions', ['bodyType' => 'text', 'title' => 'Kiln release form', 'body' => 'I unload the kiln cold.', 'etag' => self::TAG, 'idempotencyKey' => self::KEY])
             ->assertRedirect(self::page());
@@ -276,8 +276,8 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     public function test_the_versions_list_marks_a_version_given_as_a_pdf(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
-        $this->api->answer('GET', self::versions(), 200, A::list([self::version(1), self::version(2, ['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 10, 'sha256' => str_repeat('c', 64)]])]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement());
+        $this->api->respond('GET', self::versions(), 200, A::list([self::version(1), self::version(2, ['body' => '', 'bodyFormat' => 'pdf', 'pdf' => ['sizeBytes' => 10, 'sha256' => str_repeat('c', 64)]])]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 

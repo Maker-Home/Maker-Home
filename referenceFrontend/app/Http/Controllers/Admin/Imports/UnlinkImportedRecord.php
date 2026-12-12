@@ -24,12 +24,12 @@ final readonly class UnlinkImportedRecord
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call, with the dialog for a reauthentication.
+     * @param  IntegrationScreenResponses  $responses  Settles the call, with the dialog for a reauthentication.
      * @param  UrlGenerator  $urls  The run's page.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -48,7 +48,7 @@ final readonly class UnlinkImportedRecord
         $cursor = FormInput::sent($request, ShowImportRun::CURSOR);
         $sourceReference = FormInput::sent($request, ShowImportRun::RECORD);
 
-        return $this->answers->settleShown(
+        return $this->responses->settleShown(
             $this->api->unlinkImportedRecord($personId, $pluginId),
             'unlinkImportedRecord',
             $this->urls->route('admin.plugins.runs.show', ['pluginId' => $pluginId, 'importRunId' => $importRunId, ...($cursor === null || $cursor === '' ? [] : [ShowImportRun::CURSOR => $cursor])]),

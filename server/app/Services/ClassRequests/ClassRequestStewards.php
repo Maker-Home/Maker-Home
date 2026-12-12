@@ -19,9 +19,9 @@ use App\Support\Permissions\PermissionHolderGrants;
 final readonly class ClassRequestStewards
 {
     /**
-     * @param  RoleGrantReader  $holdings  Who holds the permission, and under which limits.
+     * @param  RoleGrantReader  $grants  Who holds the permission, and under which limits.
      */
-    public function __construct(private RoleGrantReader $holdings) {}
+    public function __construct(private RoleGrantReader $grants) {}
 
     /**
      * The stewards of a request's area, in the order the people were first recorded.
@@ -45,12 +45,12 @@ final readonly class ClassRequestStewards
     {
         $named = array_values(array_filter($requests, static fn (ClassRequest $request): bool => $request->area_id !== null));
         $stewards = [];
-        $limited = $named === [] ? [] : array_values(array_filter($this->holdings->holders(Permission::EventsClassRequestView), static fn (PermissionHolderGrants $holding): bool => $holding->limitedTo !== []));
+        $limited = $named === [] ? [] : array_values(array_filter($this->grants->listHolders(Permission::EventsClassRequestView), static fn (PermissionHolderGrants $holderGrants): bool => $holderGrants->limitedTo !== []));
         foreach ($named as $request) {
             $stewards[$request->id] = [];
-            foreach ($limited as $holding) {
-                if ($request->isUnderLimits($holding->limitedTo)) {
-                    $stewards[$request->id][] = $holding->person;
+            foreach ($limited as $holderGrants) {
+                if ($request->isUnderLimits($holderGrants->limitedTo)) {
+                    $stewards[$request->id][] = $holderGrants->person;
                 }
             }
         }

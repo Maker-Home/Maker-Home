@@ -6,7 +6,7 @@ namespace App\Services\InstructorPay;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPersonEarnings;
-use App\Http\Resources\InstructorPay\PersonEarning as Answer;
+use App\Http\Resources\InstructorPay\PersonEarning as PersonEarningResource;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Support\Api\Caller;
@@ -27,11 +27,11 @@ final readonly class PersonEarningRecordResource implements PathRecordResource
     public const string PARAMETER = 'personEarningId';
 
     /**
-     * @param  PersonEarningResources  $answers  The list's row.
+     * @param  PersonEarningResources  $resources  The list's row.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares for the line.
      */
     public function __construct(
-        private PersonEarningResources $answers,
+        private PersonEarningResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -43,15 +43,15 @@ final readonly class PersonEarningRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?Answer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PersonEarningResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof PersonEarning || ! $this->reads->holdsFor($caller, ListPersonPersonEarnings::class, $named)) {
+        if (! $named instanceof PersonEarning || ! $this->reads->isGrantedFor($caller, ListPersonPersonEarnings::class, $named)) {
             return null;
         }
         Event::query()->whereKey($named->event_id)->lockForUpdate()->first();
         $locked = PersonEarning::query()->whereKey($named->id)->lockForUpdate()->first();
 
-        return $locked instanceof PersonEarning ? $this->answers->one($locked) : null;
+        return $locked instanceof PersonEarning ? $this->resources->one($locked) : null;
     }
 }

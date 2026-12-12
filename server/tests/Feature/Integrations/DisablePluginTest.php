@@ -41,7 +41,7 @@ final class DisablePluginTest extends IntegrationsTestCase
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $before = DB::table('audit_entries')->where('record_type', 'pluginRecord')->where('record_public_id', $plugin->id->value)->count();
 
         $off = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $as);
@@ -55,7 +55,7 @@ final class DisablePluginTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin(['contractVersion' => '9']));
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $as)->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off');
     }
@@ -88,7 +88,7 @@ final class DisablePluginTest extends IntegrationsTestCase
     {
         $only = $this->enable($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $only->id);
+        $this->permissions->authorize($adminId, $only->id);
 
         $refused = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$only->id->value.'/disable', null, $as);
         $refused->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
@@ -133,7 +133,7 @@ final class DisablePluginTest extends IntegrationsTestCase
         $body = (string) json_encode(['record' => 'r1', 'id' => 'c1']);
         $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, 'state-secret')])->assertStatus(204);
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $refused = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $as);
         $refused->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn')
@@ -151,8 +151,8 @@ final class DisablePluginTest extends IntegrationsTestCase
         $this->enable($this->placePlugin(['abilities' => ['carriesText']]));
         $this->settings->set($dependency->setting, $named->id->value);
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $named->id);
-        $this->permissions->reach($adminId, $other->id);
+        $this->permissions->authorize($adminId, $named->id);
+        $this->permissions->authorize($adminId, $other->id);
 
         $refused = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$named->id->value.'/disable', null, $as);
 
@@ -171,8 +171,8 @@ final class DisablePluginTest extends IntegrationsTestCase
         // A second transport that carries email, so the notifications part's own setting holds neither.
         $this->enable($this->placePlugin(['abilities' => ['carriesEmail']]));
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $only->id);
-        $this->permissions->reach($adminId, $emailOnly->id);
+        $this->permissions->authorize($adminId, $only->id);
+        $this->permissions->authorize($adminId, $emailOnly->id);
 
         $refused = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$only->id->value.'/disable', null, $as);
 
@@ -197,7 +197,7 @@ final class DisablePluginTest extends IntegrationsTestCase
         $before = DB::table('audit_entries')->where('record_type', 'pluginRecord')->count();
 
         foreach ([$removed, $unreadable] as $plugin) {
-            $this->permissions->reach($adminId, $plugin->id);
+            $this->permissions->authorize($adminId, $plugin->id);
             $this->assertSame(
                 $this->callOperation('GET', '/api/v1/plugins/'.str_repeat('Z', 22), headers: $as)->getStatusCode(),
                 $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as)->getStatusCode(),
@@ -217,7 +217,7 @@ final class DisablePluginTest extends IntegrationsTestCase
         $this->enable($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable]);
         [, $other] = $this->person([Permission::SystemPluginDisable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', ['state' => 'off'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
@@ -239,7 +239,7 @@ final class DisablePluginTest extends IntegrationsTestCase
     }
 
     /**
-     * A setting of the test's own that names the plugin text messages go by, declared through the seam
+     * A setting of the test's own that names the plugin text messages go by, declared through the contract
      * a part uses, with every setting read from values the test sets.
      */
     private function settingDependency(): FakeSettingDependency

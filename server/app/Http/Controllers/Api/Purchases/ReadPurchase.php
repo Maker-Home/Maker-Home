@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Purchases;
 
 use App\Http\Requests\Purchases\ReadPurchaseRequest;
-use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
+use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Purchases\Purchase;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\Purchases;
@@ -38,12 +38,12 @@ final readonly class ReadPurchase
      *
      * @param  ReadPurchaseRequest  $request  The secret.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret.
+     * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret.
      */
-    public function __invoke(ReadPurchaseRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
+    public function __invoke(ReadPurchaseRequest $request, Purchase $purchaseId): PurchaseResource|Refusal
     {
         $proven = $this->callers->proven($request, $purchaseId, $request->secret());
 
-        return $proven instanceof Refusal ? $proven : PurchaseAnswer::of($this->purchases->view($purchaseId));
+        return $proven instanceof Refusal ? $proven : PurchaseResource::of($this->purchases->view($purchaseId));
     }
 }

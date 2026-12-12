@@ -57,9 +57,9 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_an_undeclared_input_field_is_refused_by_each_operation(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemCheckoutStatePause);
-        $this->permissions->hold($adminId, Permission::SystemCheckoutStateResume);
-        $this->permissions->hold($adminId, Permission::SystemCheckoutAlertView);
+        $this->permissions->grant($adminId, Permission::SystemCheckoutStatePause);
+        $this->permissions->grant($adminId, Permission::SystemCheckoutStateResume);
+        $this->permissions->grant($adminId, Permission::SystemCheckoutAlertView);
 
         $this->callOperation('GET', '/api/v1/checkoutState?form=donation')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['form']]]);
         $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'Testing.', 'until' => 'tomorrow'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
@@ -71,8 +71,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_an_admin_pauses_checkout_in_one_step_audited_and_a_second_pause_is_the_same_one(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemCheckoutStatePause);
-        $this->permissions->hold($adminId, Permission::SystemCheckoutStateResume);
+        $this->permissions->grant($adminId, Permission::SystemCheckoutStatePause);
+        $this->permissions->grant($adminId, Permission::SystemCheckoutStateResume);
 
         $response = $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'Declines from many addresses at once.'], $as);
 
@@ -98,8 +98,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_an_admin_resumes_checkout_in_one_step_audited_and_a_resume_with_none_held_changes_nothing(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemCheckoutStatePause);
-        $this->permissions->hold($adminId, Permission::SystemCheckoutStateResume);
+        $this->permissions->grant($adminId, Permission::SystemCheckoutStatePause);
+        $this->permissions->grant($adminId, Permission::SystemCheckoutStateResume);
         $this->callOperationFromRead('POST', '/api/v1/checkoutState/pause', ['reason' => 'For the test.'], $as)->assertStatus(200);
         $id = (string) DB::table('checkout_pauses')->whereNull('resumed_at')->value('public_id');
 
@@ -119,7 +119,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     {
         [, $plain] = $this->person();
         [$viewerId, $viewer] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
+        $this->permissions->grant($viewerId, Permission::SystemCheckoutAlertView);
 
         foreach ([['POST', '/api/v1/checkoutState/pause', ['reason' => 'No.']], ['POST', '/api/v1/checkoutState/resume', null], ['GET', '/api/v1/checkoutAlerts', null]] as [$method, $uri, $body]) {
             $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
@@ -132,7 +132,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_the_alerts_list_every_public_form_together_and_each_source_at_its_own_number_naming_only_what_is_kept_as_it_is(): void
     {
         [$viewerId, $as] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
+        $this->permissions->grant($viewerId, Permission::SystemCheckoutAlertView);
         $this->settings->set(CheckoutGuardSettings::SOURCE_DECLINES, 2);
         $this->settings->set(CheckoutGuardSettings::CHALLENGE_DECLINES, 4);
         $this->settings->set(CheckoutGuardSettings::PAUSE_DECLINES, 6);
@@ -177,7 +177,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_a_source_at_its_number_of_starts_is_listed(): void
     {
         [$viewerId, $as] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
+        $this->permissions->grant($viewerId, Permission::SystemCheckoutAlertView);
         $this->settings->set(CheckoutGuardSettings::SOURCE_STARTS, 2);
         $address = $this->ownAddress();
         $this->guard()->checkStart(new CheckoutAttempt($address), null);
@@ -192,9 +192,9 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_a_signed_in_payer_at_their_number_is_named_to_every_caller_who_reads_the_alert(): void
     {
         [$viewerId, $as] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
+        $this->permissions->grant($viewerId, Permission::SystemCheckoutAlertView);
         [$blindId, $blind] = $this->person();
-        $this->permissions->hold($blindId, Permission::SystemCheckoutAlertView);
+        $this->permissions->grant($blindId, Permission::SystemCheckoutAlertView);
         $people = $this->app->make(PersonFixture::class);
         $payer = $this->asAdmin(static fn (): Person => $people->person());
         $this->permissions->see($viewerId, $payer->publicId());
@@ -215,9 +215,9 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     public function test_while_a_pause_the_guard_made_holds_the_alerts_list_from_the_window_in_which_it_began(): void
     {
         [$viewerId, $as] = $this->person();
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutAlertView);
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutStatePause);
-        $this->permissions->hold($viewerId, Permission::SystemCheckoutStateResume);
+        $this->permissions->grant($viewerId, Permission::SystemCheckoutAlertView);
+        $this->permissions->grant($viewerId, Permission::SystemCheckoutStatePause);
+        $this->permissions->grant($viewerId, Permission::SystemCheckoutStateResume);
         $this->settings->set(CheckoutGuardSettings::SOURCE_DECLINES, 2);
         $this->settings->set(CheckoutGuardSettings::CHALLENGE_DECLINES, 3);
         $this->settings->set(CheckoutGuardSettings::PAUSE_DECLINES, 4);
@@ -250,12 +250,12 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
     /**
      * The code of the guard's refusal.
      *
-     * @param  true|Refusal  $answer  The guard's answer.
+     * @param  true|Refusal  $result  The guard's answer.
      */
-    private function refusalCode(true|Refusal $answer): string
+    private function refusalCode(true|Refusal $result): string
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->code->value;
+        return $result->code->value;
     }
 }

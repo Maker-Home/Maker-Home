@@ -139,12 +139,12 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_the_referrals_of_the_set_stand_each_way(): void
     {
-        $standings = [];
+        $statuses = [];
         foreach (ReferralSamples::JOINERS as $joiner) {
             $referred = DB::table('people')->where('legal_name', $joiner['firstName'].' '.SampleSetWords::FAMILY_NAME)->value('id');
             $referral = (new Referral)->newQuery()->where('referred_person_id', $referred)->sole();
             $view = $this->app->make(ReferralStatusService::class)->of([$referral])[$referral->id];
-            $standings[$joiner['firstName']] = [$view->status->value, $view->detail?->value, $view->reward?->type->value];
+            $statuses[$joiner['firstName']] = [$view->status->value, $view->detail?->value, $view->reward?->type->value];
         }
 
         $this->assertSame([
@@ -155,7 +155,7 @@ final class SampleSetTest extends SampleSetTestCase
             'Zev' => ['noReward', 'samePlan', null],
             'Xanthe' => ['rewarded', null, 'freeMonths'],
             'Yorick' => ['rewarded', null, 'freeMonths'],
-        ], $standings);
+        ], $statuses);
     }
 
     public function test_a_load_makes_each_chapter_and_a_second_load_on_the_same_day_adds_no_row(): void
@@ -226,12 +226,12 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertSame(0, $exit, $output);
 
         $made = (new Announcement)->newQuery()->whereIn('title', ['Spring cleanup day', 'Holiday hours', 'Laser cutter back in service', 'Wood shop closed Saturday', 'Open house next month'])->get()->all();
-        $standings = [];
+        $statuses = [];
         foreach ($made as $announcement) {
             // Where each stood when the load made it, so a load of another test, its clock moved, changes nothing here.
-            $standings[$announcement->title] = [$announcement->status($announcement->created_at)->value, $announcement->retired_at !== null, $announcement->website_visibility->value, $announcement->broadcast_id];
+            $statuses[$announcement->title] = [$announcement->status($announcement->created_at)->value, $announcement->retired_at !== null, $announcement->website_visibility->value, $announcement->broadcast_id];
         }
-        ksort($standings);
+        ksort($statuses);
 
         $this->assertSame([
             'Holiday hours' => ['ended', true, 'everyone', null],
@@ -239,7 +239,7 @@ final class SampleSetTest extends SampleSetTestCase
             'Open house next month' => ['scheduled', false, 'everyone', null],
             'Spring cleanup day' => ['ended', false, 'signedIn', null],
             'Wood shop closed Saturday' => ['current', false, 'everyone', null],
-        ], $standings, 'One of each, each once, and none sent.');
+        ], $statuses, 'One of each, each once, and none sent.');
     }
 
     public function test_the_mailing_lists_of_both_types_are_there_and_every_broadcast_is_a_draft_whose_send_nobody_ordered(): void
@@ -392,9 +392,9 @@ final class SampleSetTest extends SampleSetTestCase
             $this->assertGreaterThanOrEqual(2, $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings()), 'The two lines are set where none was stored.');
             $this->app->make(StoredSettings::class)->refresh();
 
-            $answer = $this->callOperation('GET', '/api/v1/organization')->assertStatus(200);
-            $this->assertSame(SampleSetWords::PUBLIC_LINES[SystemSettings::ORGANIZATION_HEADLINE], $answer->json('headline'));
-            $this->assertSame(SampleSetWords::PUBLIC_LINES[SystemSettings::ORGANIZATION_INTRODUCTION], $answer->json('introduction'));
+            $response = $this->callOperation('GET', '/api/v1/organization')->assertStatus(200);
+            $this->assertSame(SampleSetWords::PUBLIC_LINES[SystemSettings::ORGANIZATION_HEADLINE], $response->json('headline'));
+            $this->assertSame(SampleSetWords::PUBLIC_LINES[SystemSettings::ORGANIZATION_INTRODUCTION], $response->json('introduction'));
             $this->assertSame(0, $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings()), 'A second time sets nothing.');
         } finally {
             DB::rollBack();
@@ -619,7 +619,7 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_no_registration_is_for_a_person_the_events_audience_or_age_lines_shut_out(): void
     {
-        $standings = $this->app->make(MembershipStatuses::class);
+        $statuses = $this->app->make(MembershipStatuses::class);
         $ages = $this->app->make(PersonAges::class);
         $book = $this->app->make(EventRepository::class);
         $checked = 0;
@@ -634,7 +634,7 @@ final class SampleSetTest extends SampleSetTestCase
             }
             $rules = $book->rulesOf($event);
             if ($rules->whoCanCome->audience->value === 'members') {
-                $this->assertContains($standings->getStatusNow($person)->standing, [Standing::Good, Standing::Grace], $rules->title);
+                $this->assertContains($statuses->getStatusNow($person)->standing, [Standing::Good, Standing::Grace], $rules->title);
             }
             $age = $ages->getAgeOnDate($person, $start);
             $lines = $rules->whoCanCome->ageLines;
@@ -660,7 +660,7 @@ final class SampleSetTest extends SampleSetTestCase
         $admin = $this->asSystem(function () use ($role): array {
             $made = $this->app->make(CallerFixture::class)->signedIn();
             $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(RoleGrantService::class)->grantRole($made['person'], $role, null, ActedBy::system()));
 
             return $made;
         });
@@ -671,15 +671,15 @@ final class SampleSetTest extends SampleSetTestCase
         $cursor = null;
         do {
             Once::flush();
-            $answer = $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled'.($cursor === null ? '' : '&cursor='.$cursor), headers: $admin['headers'])->assertStatus(200);
-            foreach ((array) $answer->json('items') as $item) {
+            $response = $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled'.($cursor === null ? '' : '&cursor='.$cursor), headers: $admin['headers'])->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
                 if (in_array($item['title'], array_column(SampleSetWords::EVENTS, 'title'), true)) {
                     $states[$item['state']] = true;
                     $moved += isset($item['move']) ? 1 : 0;
                     $past += $item['over'] ? 1 : 0;
                 }
             }
-            $cursor = $answer->json('nextCursor');
+            $cursor = $response->json('nextCursor');
         } while (is_string($cursor));
 
         foreach (['published', 'canceled', 'draft', 'private'] as $state) {
@@ -691,7 +691,7 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_the_standings_are_the_ones_the_set_says_worked_out_by_the_server(): void
     {
-        $standings = $this->app->make(MembershipStatuses::class);
+        $statuses = $this->app->make(MembershipStatuses::class);
         $roster = SampleRoster::of(SampleSize::small());
 
         foreach ($roster as $sample) {
@@ -704,7 +704,7 @@ final class SampleSetTest extends SampleSetTestCase
                 default => null,
             };
 
-            $this->assertSame($expected, $standings->getStatusNow($this->person($sample->firstName))->standing, $sample->name());
+            $this->assertSame($expected, $statuses->getStatusNow($this->person($sample->firstName))->standing, $sample->name());
         }
     }
 
@@ -755,7 +755,7 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_each_task_list_holds_the_items_the_small_set_leaves(): void
     {
-        $about = fn (TaskListKey $key, string $firstName): bool => array_filter($this->items($key), fn (TaskDetails $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
+        $about = fn (TaskListKey $key, string $firstName): bool => array_filter($this->items($key), fn (TaskDetails $detail): bool => $detail->person?->id === $this->person($firstName)->id) !== [];
 
         $this->assertTrue($about(TaskListKey::ExpiredItems, 'Cora'), 'The locker brought paid through long ago is past the day it was to be cleared by.');
         $this->assertTrue($about(TaskListKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
@@ -764,7 +764,7 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertTrue($about(TaskListKey::TeachingOffers, SampleRoster::people()[0]->firstName), 'The sample member who signs in offers to teach a course that needs a teacher.');
         $this->assertTrue($about(TaskListKey::InstructorApplications, SampleRoster::people()[0]->firstName), 'The first sample member who signs in applies to teach three courses.');
         $keys = DB::table('integration_keys')->whereIn('name', SampleSetWords::QUIET_KEYS)->whereNull('revoked_at')->pluck('public_id')->all();
-        $quiet = array_filter($this->items(TaskListKey::GoneQuiet), static fn (TaskDetails $fact): bool => in_array($fact->recordId->value, $keys, true));
+        $quiet = array_filter($this->items(TaskListKey::GoneQuiet), static fn (TaskDetails $detail): bool => in_array($detail->recordId->value, $keys, true));
         $this->assertCount(2, $quiet, 'Both keys expected to call every day have not called for ten days.');
         $this->assertGreaterThanOrEqual(2, count($this->items(TaskListKey::SecurityEvents)), 'Two runs of wrong passwords are counted past the alert.');
     }
@@ -843,11 +843,11 @@ final class SampleSetTest extends SampleSetTestCase
             AccessBenchFixture::NOT_JOINED_YET => [false, [AccessReason::MembershipPending], null],
             AccessBenchFixture::LAPSED => [false, [AccessReason::MembershipLapsed], null],
         ];
-        foreach ($expected as $code => $answer) {
+        foreach ($expected as $code => $response) {
             $person = $this->app->make(AccessBenchFixture::class)->personOf($code);
             $this->assertInstanceOf(Person::class, $person);
             $given = $ask($person, $building);
-            $this->assertSame($answer, [$given->allowed, $given->reasons, $given->notice], AccessBenchFixture::PEOPLE[$code][0].' answers as before at the bench reader\'s place.');
+            $this->assertSame($response, [$given->allowed, $given->reasons, $given->notice], AccessBenchFixture::PEOPLE[$code][0].' answers as before at the bench reader\'s place.');
         }
 
         $saw = (new Tool)->newQuery()->where('name', 'Table saw')->sole();
@@ -904,13 +904,13 @@ final class SampleSetTest extends SampleSetTestCase
         $cursor = null;
         do {
             Once::flush();
-            $answer = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
-            foreach ((array) $answer->json('items') as $item) {
+            $response = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
                 if (in_array($item['title'], $titles, true)) {
                     $items[] = $item;
                 }
             }
-            $cursor = $answer->json('nextCursor');
+            $cursor = $response->json('nextCursor');
         } while (is_string($cursor));
 
         return $items;

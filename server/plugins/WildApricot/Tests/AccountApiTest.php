@@ -199,7 +199,7 @@ final class AccountApiTest extends TestCase
 
         $this->assertSame(2, $this->account->tokensIssued);
         $token = $this->account->requests()[0];
-        $this->assertSame(AccountApi::TOKEN_ADDRESS, $token->url());
+        $this->assertSame(AccountApi::TOKEN_URL, $token->url());
         $this->assertSame('POST', $token->method());
     }
 
@@ -221,11 +221,11 @@ final class AccountApiTest extends TestCase
      */
     public function test_a_key_the_account_refuses_is_refused_and_says_so(): void
     {
-        $answer = $this->api->contactIds('another-key', null);
+        $response = $this->api->contactIds('another-key', null);
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code);
-        $this->assertSame('The account refused the key for the token.', $answer->message);
+        $this->assertInstanceOf(Refusal::class, $response);
+        $this->assertSame(RefusalCode::Unavailable, $response->code);
+        $this->assertSame('The account refused the key for the token.', $response->message);
     }
 
     /**
@@ -247,11 +247,11 @@ final class AccountApiTest extends TestCase
             $this->account->contactsStatus = $status;
             $this->account->contactsBody = $body;
 
-            $answer = $this->api->contactIds(RecordedAccount::KEY, null);
+            $response = $this->api->contactIds(RecordedAccount::KEY, null);
 
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
-            $this->assertSame($message, $answer->message);
+            $this->assertInstanceOf(Refusal::class, $response);
+            $this->assertSame(RefusalCode::Unavailable, $response->code);
+            $this->assertSame($message, $response->message);
         }
         $byId = [
             [200, '{"ResultId": "later", "ProcessingState": "Waiting"}', 'The account answered the list of contacts later, which this plugin does not ask for.'],
@@ -262,10 +262,10 @@ final class AccountApiTest extends TestCase
             $this->account->contactsStatus = $status;
             $this->account->contactsBody = $body;
 
-            $answer = $this->api->contactsById(RecordedAccount::KEY, null, [1]);
+            $response = $this->api->contactsById(RecordedAccount::KEY, null, [1]);
 
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame($message, $answer->message);
+            $this->assertInstanceOf(Refusal::class, $response);
+            $this->assertSame($message, $response->message);
         }
     }
 
@@ -273,13 +273,13 @@ final class AccountApiTest extends TestCase
      * The API with a token answered and then one answer queued, through the HTTP library's own handler of
      * a queued answer.
      *
-     * @param  Response  $answer  The answer after the token.
+     * @param  Response  $response  The answer after the token.
      */
-    private function queued(Response $answer): AccountApi
+    private function queued(Response $response): AccountApi
     {
         $handler = new MockHandler([
             new Response(200, ['Content-Type' => 'application/json'], (string) json_encode(['access_token' => 'token', 'expires_in' => 1800, 'Permissions' => [['AccountId' => 7]]])),
-            $answer,
+            $response,
         ]);
         $http = new Factory;
         $http->globalMiddleware(static fn (callable $next): callable => $handler);
@@ -335,13 +335,13 @@ final class AccountApiTest extends TestCase
             [['Content-Encoding' => 'br'], $packed, 'The account\'s answer for the list of contact ids was compressed in a way the plugin does not ask for.'],
         ];
         foreach ($cases as [$headers, $body, $expected]) {
-            $answer = $this->queued(new Response(200, ['Content-Type' => 'application/json', ...$headers], $body))->contactIds(RecordedAccount::KEY, null);
+            $response = $this->queued(new Response(200, ['Content-Type' => 'application/json', ...$headers], $body))->contactIds(RecordedAccount::KEY, null);
 
             if (is_array($expected)) {
-                $this->assertSame($expected, $answer);
+                $this->assertSame($expected, $response);
             } else {
-                $this->assertInstanceOf(Refusal::class, $answer);
-                $this->assertSame($expected, $answer->message);
+                $this->assertInstanceOf(Refusal::class, $response);
+                $this->assertSame($expected, $response->message);
             }
         }
     }
@@ -364,10 +364,10 @@ final class AccountApiTest extends TestCase
         $before = memory_get_usage();
         memory_reset_peak_usage();
 
-        $answer = $api->contactIds(RecordedAccount::KEY, null);
+        $response = $api->contactIds(RecordedAccount::KEY, null);
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('The account\'s answer for the list of contact ids was larger than the plugin takes.', $answer->message);
+        $this->assertInstanceOf(Refusal::class, $response);
+        $this->assertSame('The account\'s answer for the list of contact ids was larger than the plugin takes.', $response->message);
         $this->assertLessThan(4 * AccountApi::MAXIMUM_BYTES, memory_get_peak_usage() - $before, 'What it unpacks to, ten times the limit, is never held whole.');
     }
 

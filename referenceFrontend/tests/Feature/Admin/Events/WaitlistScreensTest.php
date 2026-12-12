@@ -21,7 +21,7 @@ final class WaitlistScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::MembersPersonView);
         $this->scriptPage(['waitlistMode' => 'inTurn']);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([
             self::entry('first', 'offered', 1, A::personSummary('firstPerson', 'First Person'), offerEnds: self::at('+20 minutes')),
             self::entry('second', 'waiting', 2, null, 'second@example.org'),
             self::entry('gone', 'left', null, A::personSummary('gonePerson', 'Gone Person')),
@@ -39,7 +39,7 @@ final class WaitlistScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView);
         $this->scriptPage(['waitlistMode' => 'everyone']);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
 
         $this->get('/admin/events/'.self::EVENT)->assertOk()
             ->assertSeeInOrder(['Waiting list', EventWords::waitlistMode('everyone'), 'Nobody is waiting.']);
@@ -52,9 +52,9 @@ final class WaitlistScreensTest extends EventsScreenTestCase
      */
     private function scriptPage(array $event): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')], $event));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')], $event));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
     }
 
     /**

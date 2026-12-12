@@ -49,9 +49,9 @@ final readonly class AddTaskNote
         $backTo = $this->forms->backTo($request, $taskList);
         $notes = $this->urls->route('admin.taskLists.notes', ['taskListKey' => $taskList->value, 'taskId' => $taskId, ...TaskForm::kept($request->all())]);
         $text = $request->input('text');
-        $answer = $this->api->addTaskNote($taskList, $taskId, new AddTaskNoteRequest(is_string($text) ? $text : ''), FormInput::filled($request, IdempotencyKeys::FIELD));
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'addTaskNote', TaskForm::name('note', $taskId), $notes);
+        $result = $this->api->addTaskNote($taskList, $taskId, new AddTaskNoteRequest(is_string($text) ? $text : ''), FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, 'addTaskNote', TaskForm::name('note', $taskId), $notes);
         }
 
         return $this->outcome->done($request, $backTo, 'Note added');

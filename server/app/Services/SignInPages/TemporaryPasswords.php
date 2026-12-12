@@ -58,7 +58,7 @@ final readonly class TemporaryPasswords
      * @param  SignInSessionRepository  $sessions  Ends the person's sessions.
      * @param  SignInLinks  $links  Uses up the person's links.
      * @param  SignInAddressRepository  $signInAddresses  Whether the person has a sign-in address.
-     * @param  RoleGrantReader  $holdings  Whether the person is a system admin or holds a role.
+     * @param  RoleGrantReader  $grants  Whether the person is a system admin or holds a role.
      * @param  ResponsiblePerson  $responsible  Whether the caller names their own record.
      * @param  HookAnnouncer  $hooks  Announces it.
      * @param  RandomSource  $random  Makes it.
@@ -72,7 +72,7 @@ final readonly class TemporaryPasswords
         private SignInSessionRepository $sessions,
         private SignInLinks $links,
         private SignInAddressRepository $signInAddresses,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private ResponsiblePerson $responsible,
         private HookAnnouncer $hooks,
         private RandomSource $random,
@@ -128,11 +128,11 @@ final readonly class TemporaryPasswords
         if ($this->signInAddresses->findForPerson($person) === null) {
             return new Refusal(RefusalCode::NoSignInAddress, 'This person has no sign-in address, so a password would not let them sign in. Give them a sign-in address first.', 'The person has no sign-in address (SEC-69, MEM-20).');
         }
-        $holdings = $this->holdings->of($person->id);
-        if ($holdings->gives(Permission::SystemGlobalAdmin)) {
+        $grants = $this->grants->of($person->id);
+        if ($grants->isGranted(Permission::SystemGlobalAdmin)) {
             return new Refusal(RefusalCode::SystemAdminRecord, 'This person is a system admin. Their sign-in is restored from the server\'s command line.', 'A system admin is given a one-time link by `mh admin add`, never a temporary password (SEC-69, OPS-31).');
         }
-        if (! $bySystemAdmin && $holdings->holdsAnySource()) {
+        if (! $bySystemAdmin && $grants->hasAnySource()) {
             return new Refusal(RefusalCode::RoleHolder, 'This person has admin permissions, so a system admin sets their temporary password.', 'The person holds a permission through a role or a certification, and a temporary password then needs system.globalAdmin as well (SEC-69).');
         }
 

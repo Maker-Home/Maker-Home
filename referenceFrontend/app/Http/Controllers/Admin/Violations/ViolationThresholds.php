@@ -84,7 +84,7 @@ final class ViolationThresholds
     {
         $this->ask();
 
-        return $this->answered($this->suspend);
+        return $this->getResult($this->suspend);
     }
 
     /**
@@ -94,7 +94,7 @@ final class ViolationThresholds
     {
         $this->ask();
 
-        return $this->answered($this->end);
+        return $this->getResult($this->end);
     }
 
     /**
@@ -112,17 +112,17 @@ final class ViolationThresholds
      *
      * @param  ?PendingCall<Setting>  $asked  The read asked; null where it was not.
      */
-    private function answered(?PendingCall $asked): Setting|ShownRefusal|null
+    private function getResult(?PendingCall $asked): Setting|ShownRefusal|null
     {
         if ($asked === null) {
             return null;
         }
         try {
-            $answer = $asked->answer();
+            $result = $asked->answer();
         } catch (UnexpectedAnswer $failure) {
-            $answer = UnreadableResponse::of($failure);
+            $result = UnreadableResponse::of($failure);
         }
 
-        return $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'readSetting') : $answer;
+        return $result instanceof Refusal ? $this->refusals->forPerson($result, 'readSetting') : $result;
     }
 }

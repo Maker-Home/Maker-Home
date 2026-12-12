@@ -106,9 +106,9 @@ final class ConcurrentPersonProfileWrite
                 return $kept instanceof StoredFile ? 'kept' : ($kept instanceof Refusal ? $kept->code->value : $kept->reason->value);
             },
             'merge' => static function () use ($app, $person, $values): string {
-                $answer = $app->make(PersonMerger::class)->merge($person, self::person($values[1]), $person);
+                $result = $app->make(PersonMerger::class)->merge($person, self::person($values[1]), $person);
 
-                return $answer instanceof Refusal ? $answer->code->value : 'merged';
+                return $result instanceof Refusal ? $result->code->value : 'merged';
             },
             default => throw new \LogicException("No such write: {$write}."),
         };

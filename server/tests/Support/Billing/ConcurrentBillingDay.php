@@ -69,8 +69,8 @@ final class ConcurrentBillingDay
         $kept = (new Person)->newQuery()->where('public_id', $keptId)->first() ?? throw new \RuntimeException('No such person.');
         $merged = (new Person)->newQuery()->where('public_id', $mergedId)->first() ?? throw new \RuntimeException('No such person.');
         self::waitAt($app, $gate);
-        $answer = $app->make(PersonMerger::class)->merge($kept, $merged);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'merged');
+        $result = $app->make(PersonMerger::class)->merge($kept, $merged);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'merged');
     }
 
     /**
@@ -89,13 +89,13 @@ final class ConcurrentBillingDay
         self::waitAt($app, $gate);
         $billingDays = $app->make(BillingDays::class);
         try {
-            $answer = $app->make(ConnectionInterface::class)->transaction(static fn (): BillingDay|Refusal => $billingDays->begin($membership, $day));
+            $result = $app->make(ConnectionInterface::class)->transaction(static fn (): BillingDay|Refusal => $billingDays->begin($membership, $day));
         } catch (RecordGone) {
             fwrite(STDOUT, 'recordGone');
 
             return;
         }
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : $answer->countedFrom);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : $result->countedFrom);
     }
 
     /**

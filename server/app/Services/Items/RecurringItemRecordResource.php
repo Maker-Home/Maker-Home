@@ -6,7 +6,7 @@ namespace App\Services\Items;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\RecurringItems\ReadRecurringItem;
-use App\Http\Resources\RecurringItems\RecurringItem as RecurringItemAnswer;
+use App\Http\Resources\RecurringItems\RecurringItem as RecurringItemResource;
 use App\Models\Items\Item;
 use App\Models\Items\RecurringItem;
 use App\Support\Api\Caller;
@@ -25,11 +25,11 @@ final readonly class RecurringItemRecordResource implements PathRecordResource
     public const string PARAMETER = 'recurringItemId';
 
     /**
-     * @param  RecurringItemResources  $answers  The read's answer.
+     * @param  RecurringItemResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -41,15 +41,15 @@ final readonly class RecurringItemRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RecurringItemAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RecurringItemResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof RecurringItem || ! $this->reads->holdsFor($caller, ReadRecurringItem::class, $named)) {
+        if (! $named instanceof RecurringItem || ! $this->reads->isGrantedFor($caller, ReadRecurringItem::class, $named)) {
             return null;
         }
         Item::query()->whereKey($named->item_id)->lockForUpdate()->first();
         $locked = RecurringItem::query()->whereKey($named->id)->lockForUpdate()->first();
 
-        return $locked instanceof RecurringItem ? $this->answers->holding($locked, $caller) : null;
+        return $locked instanceof RecurringItem ? $this->resources->holding($locked, $caller) : null;
     }
 }

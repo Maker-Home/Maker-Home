@@ -142,9 +142,9 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $empty = $plugin->handle($call);
         $later = $plugin->handle($call);
 
-        foreach (['a read that failed' => $failed, 'a read with no payment in it' => $empty] as $case => $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, "After {$case} the call waits, and is never taken as a register sale's.");
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        foreach (['a read that failed' => $failed, 'a read with no payment in it' => $empty] as $case => $result) {
+            $this->assertInstanceOf(Refusal::class, $result, "After {$case} the call waits, and is never taken as a register sale's.");
+            $this->assertSame(RefusalCode::Unavailable, $result->code);
         }
         $this->assertInstanceOf(WebhookResult::class, $later);
         $this->assertCount(1, $later->reports, 'Once the payment is read, the refund is reported.');
@@ -168,9 +168,9 @@ final class SquareReceiverTest extends WebhookReceiverConformance
             SquareHarness::call(SquareHarness::notification('card.automatically_updated', 'card', $card, 'event-desk-card', $at), $at),
         ]);
 
-        foreach ($processed as $answer) {
-            $this->assertInstanceOf(WebhookResult::class, $answer);
-            $this->assertSame([], $answer->reports, 'What is about a register sale goes the way register sales go.');
+        foreach ($processed as $result) {
+            $this->assertInstanceOf(WebhookResult::class, $result);
+            $this->assertSame([], $result->reports, 'What is about a register sale goes the way register sales go.');
         }
     }
 

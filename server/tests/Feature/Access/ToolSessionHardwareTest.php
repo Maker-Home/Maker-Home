@@ -49,7 +49,7 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         $expected = ['id' => $id, 'startedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s.u\Z'), 'endsAt' => CarbonImmutable::now()->addSeconds(14400)->utc()->format('Y-m-d\TH:i:s.u\Z')];
 
         $read = $this->readHardware($reader['id']);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $session = $read->json('session');
         $this->assertIsArray($session);
         $this->assertSame(array_keys($expected), array_keys(ApiTestCase::withoutTags($session)));

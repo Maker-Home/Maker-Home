@@ -46,7 +46,7 @@ final readonly class ShowPersonPayment
      */
     public function __invoke(string $personPaymentId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('readPersonPayment', InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('readPersonPayment', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -62,7 +62,7 @@ final readonly class ShowPersonPayment
 
         return new Response($this->views->make('admin.instructorPay.payment', [
             'payment' => $payment,
-            'posting' => RecordPostings::answer($asked),
+            'posting' => RecordPostings::getResult($asked),
             'booksName' => $asked === null ? AccountingPlugin::BOOKS : $this->books->name(),
         ])->render());
     }

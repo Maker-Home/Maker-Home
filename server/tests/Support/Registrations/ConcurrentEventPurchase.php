@@ -81,7 +81,7 @@ final class ConcurrentEventPurchase
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, [], $address, walkInCode: $code, pricingLevelIds: $levelId === null ? [] : [$levelId]));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'held');
+        $result = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, [], $address, walkInCode: $code, pricingLevelIds: $levelId === null ? [] : [$levelId]));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'held');
     }
 }

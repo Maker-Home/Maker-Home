@@ -27,7 +27,7 @@ use App\Support\Reports\ReportRowValues;
  * It reads its rows through the list's own query ({@see IntegrationKeyService::listQuery()}), each value
  * checked by the list's own rules, and works each key out as the list's answer does: when it last called
  * and whether it is quiet from {@see KeyHealth}, where it stands and whether it outlives its maker from
- * {@see IntegrationKeyService::standingsOf()}, so each is as the list works it out now.
+ * {@see IntegrationKeyService::getStatuses()}, so each is as the list works it out now.
  *
  * It needs the permission that views keys, which is never held for some keys alone, so the list gives
  * every holder every key and the report does the same. It holds no personal data: no row names a person,
@@ -243,7 +243,7 @@ final readonly class IntegrationKeyListReport implements ListReport
             /** @var list<IntegrationKey> $batch */
             $batch = array_values($chunk->all());
             $health = $this->health->of($batch);
-            $standings = $this->keys->standingsOf($batch);
+            $standings = $this->keys->getStatuses($batch);
             foreach ($batch as $key) {
                 $standing = $standings[$key->id];
                 $rows[] = new ReportRowValues(null, [

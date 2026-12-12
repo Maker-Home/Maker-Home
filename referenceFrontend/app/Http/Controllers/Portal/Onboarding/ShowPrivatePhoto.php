@@ -30,14 +30,14 @@ final readonly class ShowPrivatePhoto
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $responses  The page when the person cannot be read.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -53,7 +53,7 @@ final readonly class ShowPrivatePhoto
         $this->access->token();
         $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
 
         return new Response($this->views->make('portal.onboarding.privatePhoto', [

@@ -12,12 +12,12 @@ final readonly class GoToLine
 {
     /**
      * @param  string  $label  The entry's words, as the menu shows them.
-     * @param  string  $address  The page it opens.
+     * @param  string  $url  The page it opens.
      * @param  ?string  $heading  The heading of its group in the menu, or null.
      */
     public function __construct(
         public string $label,
-        public string $address,
+        public string $url,
         public ?string $heading,
     ) {}
 

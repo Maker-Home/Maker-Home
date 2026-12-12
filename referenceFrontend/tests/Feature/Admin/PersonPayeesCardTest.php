@@ -25,10 +25,10 @@ final class PersonPayeesCardTest extends AdminTestCase
     public function test_the_card_lists_the_books_ids_and_offers_set_vendor_named_by_the_plugin(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['roles' => [], 'memberships' => []]));
-        $this->api->answer('GET', self::PERSON.'/accountingPayees', 200, self::page([['etag' => '"r1"', 'plugin' => 'QuickBooks', 'type' => 'customer', 'reference' => '58', 'name' => 'Sample Person']]));
-        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
-        $this->api->answer('GET', '/api/v1/accountingPostings', 200, self::page([AccountingPostingsTest::posting('posting', 'personPayment', 'needsPerson')]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['roles' => [], 'memberships' => []]));
+        $this->api->respond('GET', self::PERSON.'/accountingPayees', 200, self::page([['etag' => '"r1"', 'plugin' => 'QuickBooks', 'type' => 'customer', 'reference' => '58', 'name' => 'Sample Person']]));
+        $this->api->respond('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
+        $this->api->respond('GET', '/api/v1/accountingPostings', 200, self::page([AccountingPostingsTest::posting('posting', 'personPayment', 'needsPerson')]));
         $this->answerOtherSections(self::OTHER);
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personPayees');
@@ -44,8 +44,8 @@ final class PersonPayeesCardTest extends AdminTestCase
     public function test_set_vendor_is_offered_only_while_a_posting_waits_for_a_person(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['roles' => [], 'memberships' => []]));
-        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['roles' => [], 'memberships' => []]));
+        $this->api->respond('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
         $this->answerOtherSections(self::OTHER);
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personPayees');
@@ -56,9 +56,9 @@ final class PersonPayeesCardTest extends AdminTestCase
     public function test_a_vendor_taken_by_another_person_is_refused_in_the_form_and_the_picker_is_disabled_without_the_permission(): void
     {
         $this->holding(...array_values(array_filter(PermissionKey::cases(), static fn (PermissionKey $key): bool => $key !== PermissionKey::SystemPluginConnect)));
-        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::PERSON.'/accountingPayees', 409, ContractAnswers::refusal('takenByAnother', 'That vendor is already another person\'s.'));
+        $this->api->respond('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('POST', self::PERSON.'/accountingPayees', 409, ContractAnswers::refusal('takenByAnother', 'That vendor is already another person\'s.'));
         $backTo = url(self::PAGE.'/accountingPayees/new').'?type=vendor';
 
         $this->from($backTo)->post(self::PAGE.'/accountingPayees', ['idempotencyKey' => 'formKey', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Person'])->assertRedirect($backTo);
@@ -71,9 +71,9 @@ final class PersonPayeesCardTest extends AdminTestCase
     public function test_set_vendor_picks_from_the_plugins_vendors_and_sends_the_pick_with_the_forms_key(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::PERSON.'/accountingPayees', 201, ['etag' => '"r3"', 'plugin' => 'QuickBooks', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Person']);
+        $this->api->respond('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('POST', self::PERSON.'/accountingPayees', 201, ['etag' => '"r3"', 'plugin' => 'QuickBooks', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Person']);
 
         $form = (string) $this->get(self::PAGE.'/accountingPayees/new?type=vendor')->assertOk()->getContent();
         $this->post(self::PAGE.'/accountingPayees', ['idempotencyKey' => 'formKey', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Person'])->assertRedirect(url(self::PAGE));

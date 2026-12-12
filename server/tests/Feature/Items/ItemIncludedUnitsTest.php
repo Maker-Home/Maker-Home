@@ -139,7 +139,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
 
             $taken = $this->take($member, $item);
             $this->assertInstanceOf(Charge::class, $taken->charge, 'Charged as before.');
-            $this->assertNull($this->app->make(RecurringItemReader::class)->view($held)->facts->includedUnitKey);
+            $this->assertNull($this->app->make(RecurringItemReader::class)->view($held)->details->includedUnitKey);
             $this->assertContains($member->public_id, $this->app->make(RecurringItemDues::class)->listPayersDue($this->dayOf(21), MembershipBiller::Here), 'Billed as before.');
             $this->cover();
             $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['includedUnits' => [['type' => 'plan', 'planId' => $plan->public_id, 'units' => 1]]], $as)

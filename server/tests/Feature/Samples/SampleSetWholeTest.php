@@ -104,7 +104,7 @@ final class SampleSetWholeTest extends TestCase
         ];
         foreach ($expected as $key => $count) {
             $items = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::from($key))?->reader()->list() ?? [];
-            $about = array_filter($items, static fn (TaskDetails $fact): bool => in_array($fact->person?->id, $samples, false));
+            $about = array_filter($items, static fn (TaskDetails $detail): bool => in_array($detail->person?->id, $samples, false));
             $this->assertCount($count, $about, $key);
         }
         $quiet = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::GoneQuiet)?->reader()->list() ?? [];
@@ -118,7 +118,7 @@ final class SampleSetWholeTest extends TestCase
      */
     private function assertStands(): void
     {
-        $standings = $this->app->make(MembershipStatuses::class);
+        $statuses = $this->app->make(MembershipStatuses::class);
         $counted = [];
         foreach (SampleRoster::people() as $sample) {
             $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $sample->email())->value('person_id');
@@ -132,13 +132,13 @@ final class SampleSetWholeTest extends TestCase
                 $sample->standing === SamplePerson::PENDING => Standing::Pending,
                 default => false,
             };
-            $standing = $standings->getStatusNow($person)->standing;
+            $status = $statuses->getStatusNow($person)->standing;
             if ($expected === false) {
-                $this->assertNull($standing, $sample->name());
+                $this->assertNull($status, $sample->name());
             } elseif ($expected !== null) {
-                $this->assertSame($expected, $standing, $sample->name());
+                $this->assertSame($expected, $status, $sample->name());
             }
-            $counted[$standing->value ?? 'none'] = ($counted[$standing->value ?? 'none'] ?? 0) + 1;
+            $counted[$status->value ?? 'none'] = ($counted[$status->value ?? 'none'] ?? 0) + 1;
         }
         $this->assertSame(3, $counted[Standing::Suspended->value] ?? 0);
         // A household's people stand with its membership: one household each in grace and lapsed. The two

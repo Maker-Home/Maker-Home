@@ -91,17 +91,17 @@ final class OpenedFrom
      * given; the page given otherwise (a form drawn as a page of its own, with script off).
      *
      * @param  Request  $request  The press.
-     * @param  string  $address  The record's page, whole, as its route draws it.
+     * @param  string  $url  The record's page, whole, as its route draws it.
      * @param  string  $page  The page the press is made on, as a path, as its route draws it with no query.
      */
-    public static function on(Request $request, string $address, string $page): string
+    public static function on(Request $request, string $url, string $page): string
     {
         $from = RefererPage::at($request, $page) ?? $page;
         if (! self::believed($from)) {
             $from = $page;
         }
 
-        return $address.(str_contains($address, '?') ? '&' : '?').http_build_query([ListAddress::FIELD => $from]);
+        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query([ListAddress::FIELD => $from]);
     }
 
     /**
@@ -167,11 +167,11 @@ final class OpenedFrom
      * Whether an address is believed as a way back: a path of this site, as {@see ListAddress::parts()}
      * reads one, of a page of the admin screens.
      *
-     * @param  string  $address  The address, which nothing trusts.
+     * @param  string  $url  The address, which nothing trusts.
      */
-    private static function believed(string $address): bool
+    private static function believed(string $url): bool
     {
-        $parts = ListAddress::parts($address);
+        $parts = ListAddress::parts($url);
 
         return $parts !== null && str_starts_with($parts['path'] ?? '', self::ADMIN);
     }

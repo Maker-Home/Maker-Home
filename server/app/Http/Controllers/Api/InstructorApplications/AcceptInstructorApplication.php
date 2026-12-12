@@ -31,14 +31,14 @@ final readonly class AcceptInstructorApplication
 {
     /**
      * @param  InstructorApplications  $applications  Accepts it.
-     * @param  InstructorApplicationResources  $answers  The answer.
+     * @param  InstructorApplicationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may manage courses itself.
      * @param  KeyColumns  $keyColumns  Whether the records an acceptance writes keep the key yet.
      */
     public function __construct(
         private InstructorApplications $applications,
-        private InstructorApplicationResources $answers,
+        private InstructorApplicationResources $resources,
         private ActedByCaller $actors,
         private Authorizer $permissions,
         private KeyColumns $keyColumns,
@@ -76,6 +76,6 @@ final readonly class AcceptInstructorApplication
         }
         $accepted = $this->applications->accept($instructorApplicationId, $by, $caller);
 
-        return $accepted instanceof Refusal ? $accepted : $this->answers->of([$accepted])[0];
+        return $accepted instanceof Refusal ? $accepted : $this->resources->of([$accepted])[0];
     }
 }

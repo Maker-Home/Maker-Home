@@ -31,7 +31,7 @@ final class OwnPersonAuthorizer implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -44,7 +44,7 @@ final class OwnPersonAuthorizer implements AnswersOneKey, Authorizer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $record instanceof Person && $caller->personId !== null && $record->public_id === $caller->personId->value ? true : StandardRefusals::recordRefused($permission);
     }

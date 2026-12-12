@@ -68,7 +68,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
     public function test_a_read_the_server_refuses_is_the_refusal_page_in_its_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 404, A::refusal('notFound', 'There is no such person.'));
 
         self::assertPortalPage($this->get('/portal/security/signIn')->assertSee('There is no such person.'), 404);
     }
@@ -76,9 +76,9 @@ final class SignInSecurityTest extends SignInSecurityTestCase
     public function test_a_page_read_by_a_browser_the_server_no_longer_knows_offers_to_sign_in_again_and_comes_back_to_it(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 401, A::refusal('signInNeeded', 'Please sign in again.'));
-        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
-        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 401, A::refusal('signInNeeded', 'Please sign in again.'));
+        $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
 
         $page = $this->get('/portal/security/signIn');
 
@@ -93,8 +93,8 @@ final class SignInSecurityTest extends SignInSecurityTestCase
     public function test_signing_out_to_sign_in_again_never_goes_off_the_frontend(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
-        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
 
         $this->post('/signOut', ['returnTo' => '//elsewhere.example.org/'])->assertRedirect(route('public.home'));
     }
@@ -218,7 +218,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 429, A::refusal('overLimit', 'Too many requests just now.'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 429, A::refusal('overLimit', 'Too many requests just now.'));
 
         self::assertPortalPage($this->get('/portal/security/signIn')->assertSee('Too many requests just now.'), 429);
     }
@@ -228,7 +228,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([self::app('phoneApp', 'Phone app')], [], 10));
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 429, A::refusal('overLimit', 'Too many requests just now.'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 429, A::refusal('overLimit', 'Too many requests just now.'));
 
         $this->from('/portal/security/signIn')->post('/portal/security/passkeySetUps')->assertRedirect('http://localhost/portal/security/signIn');
 
@@ -270,7 +270,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
      */
     private function scriptFactors(array $factors): void
     {
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, $factors);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, $factors);
     }
 
     /**

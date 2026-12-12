@@ -247,7 +247,7 @@ final class OperationPermissionTest extends HolderWorldTestCase
         $others = self::everyPermissionOf([$permission->area()], [$permission]);
         if ($permission === Permission::SystemGlobalAdmin) {
             // All permissions stands for every permission of every area, so every other one is held.
-            $others = self::everyPermissionARoleCanBeGiven();
+            $others = self::everyPermissionARoleCanBeGranted();
         }
 
         $held = [];

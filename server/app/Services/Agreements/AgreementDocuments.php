@@ -45,7 +45,7 @@ final readonly class AgreementDocuments
      * with how the body is drawn, when it took effect and by when everyone must sign it again. An agreement's
      * text is short, and is what every reader of a version to sign shows.
      */
-    public const array VERSION_FACTS = ['id', 'public_id', 'document_id', 'number', 'title', 'body', 'body_format', 'created_at', 'sign_again_by'];
+    public const array VERSION_DETAILS = ['id', 'public_id', 'document_id', 'number', 'title', 'body', 'body_format', 'created_at', 'sign_again_by'];
 
     /**
      * @param  ConnectionResolverInterface  $connections  Whether a transaction is open for a lock. Its default connection is asked at each call.
@@ -109,7 +109,7 @@ final readonly class AgreementDocuments
 
     /**
      * The current version of each of some agreements, the one with the highest number, as
-     * {@see VERSION_FACTS} reads it, in one statement.
+     * {@see VERSION_DETAILS} reads it, in one statement.
      *
      * @param  list<Document>  $agreements  The agreements.
      * @return array<int, DocumentVersion> By the agreements' row keys.
@@ -125,7 +125,7 @@ final readonly class AgreementDocuments
         $query = DocumentVersion::query()->whereIn('document_id', $ids);
         DocumentVersions::newest($query->getQuery());
         $current = [];
-        foreach ($query->get(self::VERSION_FACTS) as $version) {
+        foreach ($query->get(self::VERSION_DETAILS) as $version) {
             $current[$version->document_id] = $version;
         }
         foreach ($ids as $id) {

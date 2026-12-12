@@ -42,7 +42,7 @@ final readonly class ReplaceIntegrationKey
     /**
      * @param  IntegrationKeyService  $keys  Replaces the key.
      * @param  KeyGrantRules  $rules  What the replacer may hold.
-     * @param  KeyResources  $answers  The key's answer.
+     * @param  KeyResources  $resources  The key's answer.
      * @param  HardwareService  $hardware  Finds the piece of hardware the key is tied to.
      * @param  HardwareKeySend  $send  Sends the new key to a piece whose type says its key is sent.
      * @param  Authorizer  $permissions  Whether the replacer may manage the piece a key is sent to.
@@ -50,7 +50,7 @@ final readonly class ReplaceIntegrationKey
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyGrantRules $rules,
-        private KeyResources $answers,
+        private KeyResources $resources,
         private HardwareService $hardware,
         private HardwareKeySend $send,
         private Authorizer $permissions,
@@ -76,10 +76,10 @@ final readonly class ReplaceIntegrationKey
         if ($replacer->personId === null) {
             throw new \LogicException('Replacing a key is closed to a key alone: the closure refuses it before this runs.');
         }
-        if ($this->keys->standingOf($integrationKeyId)->state !== IntegrationKeyState::Working) {
+        if ($this->keys->getStatus($integrationKeyId)->state !== IntegrationKeyState::Working) {
             return StandardRefusals::notFound();
         }
-        $allowed = $this->rules->typeOf($replacer, $integrationKeyId->givenPermissions());
+        $allowed = $this->rules->typeOf($replacer, $integrationKeyId->listGrantedPermissions());
         if ($allowed instanceof Refusal) {
             return $allowed;
         }
@@ -107,6 +107,6 @@ final readonly class ReplaceIntegrationKey
         }
         $sent = $hardware === null ? null : KeySend::of($this->send->send($hardware, $made->key, $sendTo, $made->text->text()));
 
-        return $this->answers->made($made, $replacer, $sent);
+        return $this->resources->made($made, $replacer, $sent);
     }
 }

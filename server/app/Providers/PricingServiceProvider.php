@@ -45,7 +45,7 @@ use Illuminate\Support\ServiceProvider;
  * The pricing part (docs/design.md PAY-17, PAY-65 to PAY-72, INT-10, D95, D103): the tax table, discount
  * codes and their uses, and the price quote.
  *
- * It fulfils the seam {@see PriceQuotes} with its own quote, bound with `singleton()` so it replaces the
+ * It fulfils the contract {@see PriceQuotes} with its own quote, bound with `singleton()` so it replaces the
  * refusing default whichever service provider runs first. The rules run in the order given here: the
  * discount code, then the tax table. It registers a membership plan in {@see QuotableThings}, which the
  * parts that sell other things add to; holds {@see ClaimingOrders}, where each part that claims codes

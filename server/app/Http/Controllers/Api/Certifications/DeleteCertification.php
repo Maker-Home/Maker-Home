@@ -22,11 +22,11 @@ final readonly class DeleteCertification
 {
     /**
      * @param  Certifications  $certifications  The certifications.
-     * @param  CertificationResources  $answers  The answer.
+     * @param  CertificationResources  $resources  The answer.
      */
     public function __construct(
         private Certifications $certifications,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
     ) {}
 
     /**
@@ -40,6 +40,6 @@ final readonly class DeleteCertification
     {
         $deleted = $this->certifications->delete($certificationId);
 
-        return $deleted instanceof Refusal ? $deleted : $this->answers->certification($deleted, Caller::of($request));
+        return $deleted instanceof Refusal ? $deleted : $this->resources->certification($deleted, Caller::of($request));
     }
 }

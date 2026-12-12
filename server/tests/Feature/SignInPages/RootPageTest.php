@@ -20,25 +20,25 @@ final class RootPageTest extends SignInPagesTestCase
     {
         $earliest = null;
 
-        $answer = $this->among(function () use (&$earliest): void {
+        $response = $this->among(function () use (&$earliest): void {
             $earliest = $this->app->make(MarkedFrontends::class)->make()->origin;
             $this->travel(5)->seconds();
             $this->app->make(MarkedFrontends::class)->make();
         });
 
-        $answer->assertStatus(303);
-        $this->assertSame($earliest.'/', $answer->headers->get('Location'));
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
-        $this->assertSame([], $answer->headers->getCookies(), 'No session is opened and no cookie is set.');
+        $response->assertStatus(303);
+        $this->assertSame($earliest.'/', $response->headers->get('Location'));
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $this->assertSame([], $response->headers->getCookies(), 'No session is opened and no cookie is set.');
     }
 
     public function test_the_root_is_not_found_while_no_frontend_is_registered(): void
     {
-        $answer = $this->among(static function (): void {});
+        $response = $this->among(static function (): void {});
 
-        $answer->assertStatus(404);
-        $this->assertStringContainsString('There is no page at this address.', (string) $answer->getContent());
-        $this->assertSame([], $answer->headers->getCookies());
+        $response->assertStatus(404);
+        $this->assertStringContainsString('There is no page at this address.', (string) $response->getContent());
+        $this->assertSame([], $response->headers->getCookies());
     }
 
     /**

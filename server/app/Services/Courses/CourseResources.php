@@ -11,7 +11,7 @@ use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
 use App\Http\Resources\Calendar\CalendarNamed;
-use App\Http\Resources\Courses\Course as CourseAnswer;
+use App\Http\Resources\Courses\Course as CourseResource;
 use App\Http\Resources\Courses\CoursePicture;
 use App\Http\Resources\Courses\EditableField;
 use App\Http\Resources\Courses\WhoCanCome;
@@ -127,7 +127,7 @@ final readonly class CourseResources
      * @param  list<Course>  $courses  The courses.
      * @param  Caller  $caller  Who is calling, who is given the certifications they may see and what each course is to their own person.
      * @param  list<EventAudience>  $shortFor  The audiences whose courses are answered short, to a caller nobody signed in who is outside them (EVT-2); none for any other caller.
-     * @return list<CourseAnswer>
+     * @return list<CourseResource>
      */
     public function courses(array $courses, Caller $caller, array $shortFor = []): array
     {
@@ -142,7 +142,7 @@ final readonly class CourseResources
         $categoryKeys = $this->courses->categoryKeysOf($courses);
         $categories = $this->categories->getByKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
         $stored = $this->courses->accessOf($courses);
-        $access = $this->places->answers(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
+        $access = $this->places->getResources(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
         $next = $this->next->of($courses);
         $last = $this->last->of($courses);
         // How many instructors each has counts only the people the caller may be shown by name, as the list of them does (CERT-11).
@@ -153,7 +153,7 @@ final readonly class CourseResources
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
         // What an instructor is paid is money's: a personal token its person narrowed shows it only where it was given money (API-18).
-        $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyPersonEarningView) && ($this->permissions->checkAllRecords($caller, Permission::MoneyPersonEarningView) === true
+        $paysShown = TokenChoice::isGrantedInAreaOf($caller, Permission::MoneyPersonEarningView) && ($this->permissions->checkAllRecords($caller, Permission::MoneyPersonEarningView) === true
             || $this->permissions->checkAllRecords($caller, Permission::MoneyPayArrangementEdit) === true);
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
         // Which lines are set apart is the tax table's, shown to a caller who reads or keeps it (PAY-67).
@@ -167,7 +167,7 @@ final readonly class CourseResources
         $items = $this->items->ofCourses($keys);
         // A retired level is shown to whoever manages courses alone (EVT-43).
         $managed = $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) === true;
-        $answers = [];
+        $resources = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
             foreach ($this->ageLines->forEveryBand($lines[$course->id]) as $bandLine) {
@@ -182,7 +182,7 @@ final readonly class CourseResources
             $picture = isset($pictures[$course->id]) ? CoursePicture::of($pictures[$course->id][0], $this->addresses->ofCoursePicture($course->publicId(), $pictures[$course->id][0]->publicId())) : null;
             if (in_array($course->audience, $shortFor, true)) {
                 // To a caller nobody signed in, a course for members is its name, its categories, who can come and its picture (EVT-2).
-                $answers[] = new CourseAnswer($course->publicId(), $course->name, false, $named, new WhoCanCome($course->audience, $everyBand), picture: $picture);
+                $resources[] = new CourseResource($course->publicId(), $course->name, false, $named, new WhoCanCome($course->audience, $everyBand), picture: $picture);
 
                 continue;
             }
@@ -190,7 +190,7 @@ final readonly class CourseResources
             $signedIn = ! $visitor;
             // A course read while the migration that adds its roster type is pending is the standard roster's.
             $rosterType = $course->roster_type ?? RosterTypes::STANDARD;
-            $answers[] = new CourseAnswer(
+            $resources[] = new CourseResource(
                 $course->publicId(),
                 $course->name,
                 true,
@@ -235,7 +235,7 @@ final readonly class CourseResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -244,7 +244,7 @@ final readonly class CourseResources
      * @param  Course  $course  The course.
      * @param  Caller  $caller  Who is calling.
      */
-    public function course(Course $course, Caller $caller): CourseAnswer
+    public function course(Course $course, Caller $caller): CourseResource
     {
         return $this->courses([$course], $caller)[0];
     }

@@ -63,19 +63,19 @@ final readonly class StatusCandidates
      * then for suspended, and for any other standing the people a membership of it could cover then who
      * are not suspended.
      *
-     * @param  Standing  $standing  The standing.
+     * @param  Standing  $status  The standing.
      * @param  \DateTimeImmutable  $now  The moment.
      * @return Builder<Person> Unordered.
      */
-    public function people(Standing $standing, \DateTimeImmutable $now): Builder
+    public function people(Standing $status, \DateTimeImmutable $now): Builder
     {
         $people = Person::query()->whereNull('merged_into_person_id');
-        if ($standing === Standing::Suspended) {
+        if ($status === Standing::Suspended) {
             return $people->whereIn('id', $this->suspensions->querySuspendedPeopleAt($now));
         }
         $today = $this->days->dayOf($now);
-        $holders = $this->memberships($standing, $now)->select('person_id')->whereNull('household_id');
-        $households = $this->memberships($standing, $now)->select('household_id')->whereNotNull('household_id');
+        $holders = $this->memberships($status, $now)->select('person_id')->whereNull('household_id');
+        $households = $this->memberships($status, $now)->select('household_id')->whereNotNull('household_id');
         $placed = HouseholdMember::query()->select('person_id')
             ->where('first_day', '<=', $today)
             ->where(static function (Builder $query) use ($today): void {
@@ -94,13 +94,13 @@ final readonly class StatusCandidates
      * The memberships a standing could hold for at a moment: for good and grace, those with a span paid
      * late enough, a correction of one, or an extension of grace in force; for any other, every one.
      *
-     * @param  Standing  $standing  The standing.
+     * @param  Standing  $status  The standing.
      * @param  \DateTimeImmutable  $now  The moment.
      * @return Builder<Membership> Unordered.
      */
-    public function memberships(Standing $standing, \DateTimeImmutable $now): Builder
+    public function memberships(Standing $status, \DateTimeImmutable $now): Builder
     {
-        if (! in_array($standing, [Standing::Good, Standing::Grace], true)) {
+        if (! in_array($status, [Standing::Good, Standing::Grace], true)) {
             return Membership::query();
         }
         $today = $this->days->dayOf($now);

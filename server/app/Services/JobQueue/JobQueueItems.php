@@ -147,7 +147,7 @@ final readonly class JobQueueItems
      */
     public function failedCount(): int
     {
-        return $this->withFacts($this->store->table(WorkingTable::FailedJobs), null)->count();
+        return $this->withDetails($this->store->table(WorkingTable::FailedJobs), null)->count();
     }
 
     /**
@@ -160,18 +160,18 @@ final readonly class JobQueueItems
     public function failedByType(): array
     {
         $types = [];
-        $rows = $this->withFacts($this->store->table(WorkingTable::FailedJobs), null)->select(['id', 'payload', 'failed_at']);
+        $rows = $this->withDetails($this->store->table(WorkingTable::FailedJobs), null)->select(['id', 'payload', 'failed_at']);
         foreach ($rows->lazyById(self::BATCH) as $row) {
             /** @var \stdClass $row */
             $payload = json_decode((string) ($row->payload ?? ''), true);
-            $facts = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
-            if ($facts === null) {
+            $details = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
+            if ($details === null) {
                 continue;
             }
             $at = CarbonImmutable::parse((string) $row->failed_at, 'UTC');
-            $seen = $types[$facts->type] ?? null;
-            $types[$facts->type] = [
-                'type' => $facts->type,
+            $seen = $types[$details->type] ?? null;
+            $types[$details->type] = [
+                'type' => $details->type,
                 'failed' => ($seen['failed'] ?? 0) + 1,
                 'first' => $seen === null || $at->lessThan($seen['first']) ? $at : $seen['first'],
                 'last' => $seen === null || $at->greaterThan($seen['last']) ? $at : $seen['last'],
@@ -196,10 +196,10 @@ final readonly class JobQueueItems
     {
         $sections = [];
         if ($state === null || $state === JobQueueItemState::Failed) {
-            $sections[] = $this->withFacts($this->store->table(WorkingTable::FailedJobs), $type)->orderByDesc('id');
+            $sections[] = $this->withDetails($this->store->table(WorkingTable::FailedJobs), $type)->orderByDesc('id');
         }
         if ($state === null || $state === JobQueueItemState::Waiting || $state === JobQueueItemState::Running) {
-            $queued = $this->withFacts($this->store->table(WorkingTable::Jobs), $type)->orderBy('id');
+            $queued = $this->withDetails($this->store->table(WorkingTable::Jobs), $type)->orderBy('id');
             if ($state === JobQueueItemState::Waiting) {
                 $queued->whereNull('reserved_at');
             } elseif ($state === JobQueueItemState::Running) {
@@ -237,7 +237,7 @@ final readonly class JobQueueItems
             $rows = $this->store->table($table)->where('payload', 'like', '%'.self::likeText(QueuedJobDetails::opening($id)).'%')->get();
             foreach ($rows as $row) {
                 $item = $this->itemOf($row);
-                if ($item !== null && $item->facts->id === $id) {
+                if ($item !== null && $item->details->id === $id) {
                     return $item;
                 }
             }
@@ -296,14 +296,14 @@ final readonly class JobQueueItems
         if (isset($payload['retryUntil'])) {
             $payload['retryUntil'] = null;
         }
-        $facts = QueuedJobDetails::fromPayload($payload);
-        if ($facts !== null) {
-            $payload[QueuedJobDetails::PAYLOAD_KEY] = $facts->beforeFailure()->toArray();
+        $details = QueuedJobDetails::fromPayload($payload);
+        if ($details !== null) {
+            $payload[QueuedJobDetails::PAYLOAD_KEY] = $details->beforeFailure()->toArray();
         }
         $this->queues->connection($importRun ? LongQueue::CONNECTION : (string) $row->connection)
             ->pushRaw(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), $queue);
 
-        return $this->find($item->facts->id) ?? throw new \LogicException('The item pushed back is not in the queue.');
+        return $this->find($item->details->id) ?? throw new \LogicException('The item pushed back is not in the queue.');
     }
 
     /**
@@ -347,7 +347,7 @@ final readonly class JobQueueItems
      *
      * @throws \JsonException Never: a type is text.
      */
-    private function withFacts(Builder $table, ?string $type): Builder
+    private function withDetails(Builder $table, ?string $type): Builder
     {
         $table->whereRaw('payload IS JSON OBJECT');
         $patterns = [];
@@ -382,18 +382,18 @@ final readonly class JobQueueItems
     private function itemOf(\stdClass $row): ?QueueItem
     {
         $payload = json_decode((string) ($row->payload ?? ''), true);
-        $facts = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
-        if (! is_array($payload) || $facts === null) {
+        $details = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
+        if (! is_array($payload) || $details === null) {
             return null;
         }
         $createdAt = is_int($payload['createdAt'] ?? null) ? $payload['createdAt'] : (int) ($row->created_at ?? 0);
         if (isset($row->uuid)) {
             return new QueueItem(
-                $facts,
+                $details,
                 JobQueueItemState::Failed,
-                $facts->attempts ?? 0,
+                $details->attempts ?? 0,
                 null,
-                $facts->lastError,
+                $details->lastError,
                 CarbonImmutable::createFromTimestampUTC($createdAt)->toDateTimeImmutable(),
                 (string) $row->uuid,
             );
@@ -401,7 +401,7 @@ final readonly class JobQueueItems
         $running = $row->reserved_at !== null;
 
         return new QueueItem(
-            $facts,
+            $details,
             $running ? JobQueueItemState::Running : JobQueueItemState::Waiting,
             (int) $row->attempts,
             $running ? null : CarbonImmutable::createFromTimestampUTC((int) $row->available_at)->toDateTimeImmutable(),

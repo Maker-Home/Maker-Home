@@ -211,7 +211,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     {
         [, $registration, $person, $place] = $this->boughtSeat();
         $payment = $this->paymentOf($registration);
-        $this->company->refundsEnd[$payment->reference] = 'neverWorks';
+        $this->provider->refundsEnd[$payment->reference] = 'neverWorks';
         $admin = $this->app->make(PersonFixture::class)->person();
         $order = $this->app->make(RefundOrders::class)->order($payment, new Money(self::PRICE, $payment->currency), null, 'Given back in full.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $order);

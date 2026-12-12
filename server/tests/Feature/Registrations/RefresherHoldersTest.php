@@ -107,13 +107,13 @@ final class RefresherHoldersTest extends WaitlistTestCase
     {
         $courses = $this->app->make(Courses::class);
         $granting = $courses->record($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0))->id);
-        $facts = $this->ground->twoPriceCourse($this->money(1000), $this->money(1500), $this->money(0));
-        $refresherCourse = $courses->record($facts->id);
+        $details = $this->ground->twoPriceCourse($this->money(1000), $this->money(1500), $this->money(0));
+        $refresherCourse = $courses->record($details->id);
         $this->assertInstanceOf(Course::class, $granting);
         $this->assertInstanceOf(Course::class, $refresherCourse);
         $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Sample refreshed '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::RefresherCourse], $granting, $refresherCourse));
 
-        return ['certification' => $certification, 'event' => $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10)), 'granting' => $granting];
+        return ['certification' => $certification, 'event' => $this->events->twoPriceClass($this->ground->area(), $this->category, $details, $this->at(10)), 'granting' => $granting];
     }
 
     /**

@@ -21,11 +21,11 @@ final readonly class ListEventWalkInCodes
 {
     /**
      * @param  EventWalkInCodes  $codes  The codes.
-     * @param  EventWalkInCodeResources  $answers  The answer for each.
+     * @param  EventWalkInCodeResources  $resources  The answer for each.
      */
     public function __construct(
         private EventWalkInCodes $codes,
-        private EventWalkInCodeResources $answers,
+        private EventWalkInCodeResources $resources,
     ) {}
 
     /**
@@ -42,6 +42,6 @@ final readonly class ListEventWalkInCodes
             return $page;
         }
 
-        return new EventWalkInCodeList($this->answers->listed($page->items, Caller::of($request), $eventId), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new EventWalkInCodeList($this->resources->listed($page->items, Caller::of($request), $eventId), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

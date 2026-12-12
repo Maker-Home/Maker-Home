@@ -78,7 +78,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * day, or nothing counts, the span the import saw itself covers the rest ({@see MembershipImport}).
  *
  * The company's record is read once a whole run, before anything is placed, for the last
- * {@see COMPANY_MONTHS} months a period of {@see PERIOD_DAYS} days at a time, from each payment plugin in
+ * {@see PROVIDER_MONTHS} months a period of {@see PERIOD_DAYS} days at a time, from each payment plugin in
  * use that has a subscription on record with the company's id; a plugin that cannot read it, whose read
  * is refused, or that is not in use, has its subscriptions listed as not placed, saying so, and the run
  * goes on. A subscription the run itself recorded waits for the next whole run's read. Nothing of a
@@ -93,13 +93,13 @@ final readonly class ImportedTerms
     public const string INVOICES_APART = 'records whose last paid day is not within two terms after their last paid invoice';
 
     /** The comparison's line of the terms worked out from the payment company's record: its payments, the terms here. */
-    public const string COMPANY_TERMS = 'membership terms from the payment company\'s record';
+    public const string PROVIDER_TERMS = 'membership terms from the payment company\'s record';
 
     /** The comparison's line of the subscriptions whose last paid day is not within two intervals after their last payment. */
-    public const string COMPANY_APART = 'subscriptions whose last paid day is not within two intervals after their last payment';
+    public const string PROVIDER_APART = 'subscriptions whose last paid day is not within two intervals after their last payment';
 
     /** How many months back the payment company's record is read. */
-    public const int COMPANY_MONTHS = 36;
+    public const int PROVIDER_MONTHS = 36;
 
     /** How many days one read of the payment company's record spans, within the 31 a company may allow. */
     public const int PERIOD_DAYS = 30;
@@ -134,7 +134,7 @@ final readonly class ImportedTerms
     /**
      * Read the payment company's record of the legacy subscriptions' payments, for a whole run: for each
      * payment plugin in use that has a subscription on record with the company's id, the payments of the
-     * last {@see COMPANY_MONTHS} months by the subscription's id at the company, each payment's id with its
+     * last {@see PROVIDER_MONTHS} months by the subscription's id at the company, each payment's id with its
      * day; or why they could not be read.
      *
      * @param  ImportTimeLimit  $time  The run's time limit, checked before each call.
@@ -145,7 +145,7 @@ final readonly class ImportedTerms
      *
      * @throws RunOutOfTime When the run comes near its time limit.
      */
-    public function readCompanyPayments(ImportTimeLimit $time): array
+    public function readProviderPayments(ImportTimeLimit $time): array
     {
         $read = [];
         foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
@@ -176,15 +176,15 @@ final readonly class ImportedTerms
      *                                     for an incremental run, every payer whose documents it did not read
      *                                     whole, whose terms stand as they are (MIG-6); null where every invoice
      *                                     of the payers read was.
-     * @param  ?array<int, array<string, array<string, string>>|string>  $companyPayments  The payment company's record,
-     *                                                                                     as {@see readCompanyPayments()}
-     *                                                                                     gives it; null where it was not
-     *                                                                                     read, as for a refresh of one person.
+     * @param  ?array<int, array<string, array<string, string>>|string>  $providerPayments  The payment company's record,
+     *                                                                                      as {@see readProviderPayments()}
+     *                                                                                      gives it; null where it was not
+     *                                                                                      read, as for a refresh of one person.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @param  ImportTally  $tally  What the run has done.
      * @return list<array{measure: string, source: int, here: int}> The comparison's lines; none for a refresh.
      */
-    public function placeAll(int $pluginId, array $records, ImportedMoneyFigures $money, ?ImportOutlines $outlines, ?array $companyPayments, bool $wholeRun, ImportTally $tally): array
+    public function placeAll(int $pluginId, array $records, ImportedMoneyFigures $money, ?ImportOutlines $outlines, ?array $providerPayments, bool $wholeRun, ImportTally $tally): array
     {
         $source = PluginRecord::query()->whereKey($pluginId)->value('public_id');
         if (! is_string($source)) {
@@ -207,8 +207,8 @@ final readonly class ImportedTerms
             $plan = $this->plans->now($membership);
             $subscription = LegacySubscription::query()->where('membership_id', $membership->id)->whereNotNull('company_reference')->whereNull('ended_at')->orderByDesc('id')->first();
             if ($subscription !== null) {
-                if ($companyPayments !== null) {
-                    $this->fromCompany($membership, $payer, $plan, $imported, $subscription, $companyPayments, $tally, $figures);
+                if ($providerPayments !== null) {
+                    $this->fromProvider($membership, $payer, $plan, $imported, $subscription, $providerPayments, $tally, $figures);
                 }
 
                 continue;
@@ -225,9 +225,9 @@ final readonly class ImportedTerms
             $rows[] = ['measure' => self::INVOICE_TERMS, 'source' => $figures['invoices'], 'here' => $figures['invoiceTerms']];
             $rows[] = ['measure' => self::INVOICES_APART, 'source' => $figures['invoicesApart'], 'here' => 0];
         }
-        if ($companyPayments !== null && $companyPayments !== []) {
-            $rows[] = ['measure' => self::COMPANY_TERMS, 'source' => $figures['payments'], 'here' => $figures['companyTerms']];
-            $rows[] = ['measure' => self::COMPANY_APART, 'source' => $figures['companyApart'], 'here' => 0];
+        if ($providerPayments !== null && $providerPayments !== []) {
+            $rows[] = ['measure' => self::PROVIDER_TERMS, 'source' => $figures['payments'], 'here' => $figures['companyTerms']];
+            $rows[] = ['measure' => self::PROVIDER_APART, 'source' => $figures['companyApart'], 'here' => 0];
         }
 
         return $rows;
@@ -246,7 +246,7 @@ final readonly class ImportedTerms
     private function readPlugin(GuardedPaymentPlugin $handed, ImportTimeLimit $time): array|string
     {
         $until = $this->days->now();
-        $from = $until->modify('-'.self::COMPANY_MONTHS.' months');
+        $from = $until->modify('-'.self::PROVIDER_MONTHS.' months');
         $payments = [];
         for ($start = $from; $start < $until; $start = $end) {
             $end = $start->modify('+'.self::PERIOD_DAYS.' days');
@@ -308,7 +308,7 @@ final readonly class ImportedTerms
      */
     private function placed(int $pluginId, ImportedMembership $imported): ?array
     {
-        $link = $this->links->find($pluginId, ImportLinkType::Membership, $imported->outsideId);
+        $link = $this->links->find($pluginId, ImportLinkType::Membership, $imported->externalId);
         $membership = $link === null ? null : Membership::query()->whereKey($link->localId())->first();
         $personLink = $this->links->find($pluginId, ImportLinkType::Person, $imported->personReference);
         $person = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
@@ -410,14 +410,14 @@ final readonly class ImportedTerms
      * @param  Plan  $plan  Its plan now.
      * @param  ImportedMembership  $imported  The record that writes it.
      * @param  LegacySubscription  $subscription  The subscription on record that pays for it, with the company's id.
-     * @param  array<int, array<string, array<string, string>>|string>  $companyPayments  The payment company's record.
+     * @param  array<int, array<string, array<string, string>>|string>  $providerPayments  The payment company's record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  array<string, int>  $figures  The comparison's counts; added to.
      */
-    private function fromCompany(Membership $membership, Person $payer, Plan $plan, ImportedMembership $imported, LegacySubscription $subscription, array $companyPayments, ImportTally $tally, array &$figures): void
+    private function fromProvider(Membership $membership, Person $payer, Plan $plan, ImportedMembership $imported, LegacySubscription $subscription, array $providerPayments, ImportTally $tally, array &$figures): void
     {
         $key = (string) $subscription->company_reference;
-        $read = $companyPayments[$subscription->plugin_id] ?? null;
+        $read = $providerPayments[$subscription->plugin_id] ?? null;
         if ($read === null) {
             if ($this->inUse($subscription->plugin_id)) {
                 // Recorded by this run, after the record was read: the next whole run reads it.
@@ -607,12 +607,12 @@ final readonly class ImportedTerms
                 return $moved;
             });
         } catch (RecordRefused $refused) {
-            $tally->refused(ImportType::Memberships->value, $imported->outsideId, $refused->refusal->message);
+            $tally->refused(ImportType::Memberships->value, $imported->externalId, $refused->refusal->message);
 
             return;
         }
         if ($moved) {
-            $tally->difference(ImportType::Memberships->value, $imported->outsideId, 'A term worked out before no longer begins where the source now says, so it is left as it was: correct it here manually.', $payer->id);
+            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'A term worked out before no longer begins where the source now says, so it is left as it was: correct it here manually.', $payer->id);
         }
     }
 

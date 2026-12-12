@@ -31,14 +31,14 @@ final readonly class ApproveEventChangeRequest
 {
     /**
      * @param  EventChangeRequests  $requests  Approves it.
-     * @param  EventChangeRequestResources  $answers  The answer.
+     * @param  EventChangeRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who approves it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may make the move or the cancel itself.
      * @param  KeyColumns  $keyColumns  Whether the records a decision writes keep the key yet.
      */
     public function __construct(
         private EventChangeRequests $requests,
-        private EventChangeRequestResources $answers,
+        private EventChangeRequestResources $resources,
         private ActedByCaller $actors,
         private Authorizer $permissions,
         private KeyColumns $keyColumns,
@@ -73,6 +73,6 @@ final readonly class ApproveEventChangeRequest
         }
         $approved = $this->requests->approve($eventChangeRequestId, $by, $request->allowDoubleBooking(), $request->reason());
 
-        return $approved instanceof Refusal ? $approved : $this->answers->of([$approved])[0];
+        return $approved instanceof Refusal ? $approved : $this->resources->of([$approved])[0];
     }
 }

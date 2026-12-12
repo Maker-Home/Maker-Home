@@ -24,12 +24,12 @@ final readonly class RequestClass
 {
     /**
      * @param  ClassRequests  $requests  Makes the request.
-     * @param  ClassRequestResources  $answers  The answer.
+     * @param  ClassRequestResources  $resources  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member now.
      */
     public function __construct(
         private ClassRequests $requests,
-        private ClassRequestResources $answers,
+        private ClassRequestResources $resources,
         private EventAudiences $audiences,
     ) {}
 
@@ -48,6 +48,6 @@ final readonly class RequestClass
     {
         $made = $this->requests->request($personId, $request->ask(), $this->audiences->viewerOf(Caller::of($request))->excluded);
 
-        return $made instanceof Refusal ? $made : $this->answers->of([$made])[0];
+        return $made instanceof Refusal ? $made : $this->resources->of([$made])[0];
     }
 }

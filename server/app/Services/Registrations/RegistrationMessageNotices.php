@@ -110,7 +110,7 @@ final readonly class RegistrationMessageNotices
         $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
         $writer = $message->written_by_person_id === null ? null : Person::query()->whereKey($message->written_by_person_id)->first();
-        $facts = $this->notices->eventFacts($event);
+        $details = $this->notices->getEventDetails($event);
         $sender = $writer->display_name ?? 'An admin';
         $toInstructors = $message->written_as->isStudentSide() || $message->written_as === RegistrationMessageWrittenAs::Admin;
         $toStudents = ! $message->written_as->isStudentSide();
@@ -124,8 +124,8 @@ final readonly class RegistrationMessageNotices
                     'name' => $instructor->display_name,
                     'sender' => $sender,
                     'person' => $person->display_name,
-                    'class' => $facts['event'],
-                    'when' => $facts['when'],
+                    'class' => $details['event'],
+                    'when' => $details['when'],
                     'message' => $message->text,
                     'link' => $this->link(self::TEACHING_PATH.$event->public_id.'/registrations/'.$registration->public_id.'/messages'),
                 ]), $message->public_id);
@@ -141,8 +141,8 @@ final readonly class RegistrationMessageNotices
                 $this->notifier->send(self::FROM_INSTRUCTOR, new NotificationTarget(Recipient::person($each), [
                     'name' => $each->display_name,
                     'sender' => $sender,
-                    'class' => $facts['event'],
-                    'when' => $facts['when'],
+                    'class' => $details['event'],
+                    'when' => $details['when'],
                     'message' => $message->text,
                     'link' => $byLink ? '' : $this->link(self::REGISTRATION_PATH.$registration->public_id.'/messages'),
                 ], [self::MANAGE => $byLink ? (string) $this->links->manageLink($registration) : '']), $message->public_id);

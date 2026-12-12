@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\NoShows\ReadNoShowAppeal;
-use App\Http\Resources\NoShows\NoShowAppeal as NoShowAppealAnswer;
+use App\Http\Resources\NoShows\NoShowAppeal as NoShowAppealResource;
 use App\Models\NoShows\NoShowAppeal;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
@@ -27,12 +27,12 @@ final readonly class NoShowAppealRecordResource implements PathRecordResource
 
     /**
      * @param  NoShowAppeals  $appeals  Takes the appeal's locks.
-     * @param  NoShowAppealResources  $answers  The read's answer.
+     * @param  NoShowAppealResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
         private NoShowAppeals $appeals,
-        private NoShowAppealResources $answers,
+        private NoShowAppealResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -46,13 +46,13 @@ final readonly class NoShowAppealRecordResource implements PathRecordResource
      * @throws RecordGone When the appeal's person was merged into another.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?NoShowAppealAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?NoShowAppealResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof NoShowAppeal || ! $this->reads->holdsFor($caller, ReadNoShowAppeal::class, $named)) {
+        if (! $named instanceof NoShowAppeal || ! $this->reads->isGrantedFor($caller, ReadNoShowAppeal::class, $named)) {
             return null;
         }
 
-        return $this->answers->of($this->appeals->lock($named)[2]);
+        return $this->resources->of($this->appeals->lock($named)[2]);
     }
 }

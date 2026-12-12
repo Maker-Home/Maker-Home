@@ -291,7 +291,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
     private function runReport(string $key, array $filters, array $headers): TestResponse
     {
         $response = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $filters === [] ? [] : ['parameters' => $filters], $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

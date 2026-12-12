@@ -37,14 +37,14 @@ final readonly class GrantCertification
     /**
      * @param  CertificationHoldings  $holdings  The holdings.
      * @param  CertificationReferences  $references  The certification the body names.
-     * @param  CertificationResources  $answers  The answer.
+     * @param  CertificationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who grants it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the grant keeps the key yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private CertificationReferences $references,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -82,6 +82,6 @@ final readonly class GrantCertification
         }
         $holding = $this->holdings->grant($personId, $certification, GrantMethod::Hand, $by, $request->note(), overrideUnmetRequirements: $request->overrideUnmetRequirements());
 
-        return $holding instanceof Refusal ? $holding : $this->answers->holding($holding, $caller);
+        return $holding instanceof Refusal ? $holding : $this->resources->holding($holding, $caller);
     }
 }

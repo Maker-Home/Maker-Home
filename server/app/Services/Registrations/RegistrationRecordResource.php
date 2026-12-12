@@ -11,7 +11,7 @@ use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Resources\NoShows\PersonNoShow;
 use App\Http\Resources\Registrations\Registrant;
-use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
+use App\Http\Resources\Registrations\Registration as RegistrationResource;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -46,16 +46,16 @@ final readonly class RegistrationRecordResource implements ShapedPathRecordResou
     public const string PARAMETER = 'eventRegistrationId';
 
     /**
-     * @param  RegistrationResources  $answers  The read's answer, the person's list's rows and the roster's rows.
+     * @param  RegistrationResources  $resources  The read's answer, the person's list's rows and the roster's rows.
      * @param  ReadPermission  $reads  Whether the caller holds the permission each read or list declares for its record.
-     * @param  RosterAuthorization  $reach  Whether the roster gives the caller the person registered, and how much of them.
+     * @param  RosterAuthorization  $authorization  Whether the roster gives the caller the person registered, and how much of them.
      * @param  PersonNoShowHistory  $noShows  The rows of a person's history of no-shows.
      * @param  PersonReads  $people  Whether the caller may address the person a list of a person names.
      */
     public function __construct(
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private ReadPermission $reads,
-        private RosterAuthorization $reach,
+        private RosterAuthorization $authorization,
         private PersonNoShowHistory $noShows,
         private PersonReads $people,
     ) {}
@@ -68,7 +68,7 @@ final readonly class RegistrationRecordResource implements ShapedPathRecordResou
     #[\Override]
     public function shapes(): array
     {
-        return [RegistrationAnswer::class, Registrant::class, PersonNoShow::class];
+        return [RegistrationResource::class, Registrant::class, PersonNoShow::class];
     }
 
     /**
@@ -92,8 +92,8 @@ final readonly class RegistrationRecordResource implements ShapedPathRecordResou
         }
 
         return new RecordShapes([
-            new RecordShape(RegistrationAnswer::class, false, fn (): ?RegistrationAnswer => $this->reads->holdsFor($caller, ReadEventRegistration::class, $named) ? $this->answers->read($locked, $caller) : null),
-            new RecordShape(RegistrationAnswer::class, false, fn (): ?RegistrationAnswer => $this->listsPerson($caller, ListPersonEventRegistrations::class, $locked) ? $this->answers->registrations([$locked], presentedTo: $caller)[0] : null),
+            new RecordShape(RegistrationResource::class, false, fn (): ?RegistrationResource => $this->reads->isGrantedFor($caller, ReadEventRegistration::class, $named) ? $this->resources->read($locked, $caller) : null),
+            new RecordShape(RegistrationResource::class, false, fn (): ?RegistrationResource => $this->listsPerson($caller, ListPersonEventRegistrations::class, $locked) ? $this->resources->registrations([$locked], presentedTo: $caller)[0] : null),
             new RecordShape(Registrant::class, false, fn (): ?Registrant => $this->rosterRow($event, $locked, $caller)),
             new RecordShape(PersonNoShow::class, true, fn (): ?PersonNoShow => $this->listsPerson($caller, ListPersonNoShows::class, $locked) ? $this->noShows->rowOf($locked) : null),
         ]);
@@ -109,11 +109,11 @@ final readonly class RegistrationRecordResource implements ShapedPathRecordResou
      */
     private function rosterRow(Event $event, Registration $registration, Caller $caller): ?Registrant
     {
-        if (! $this->reads->holdsFor($caller, ListEventRegistrations::class, $event) || $this->reach->shown($caller, $event, [$registration]) === []) {
+        if (! $this->reads->isGrantedFor($caller, ListEventRegistrations::class, $event) || $this->authorization->shown($caller, $event, [$registration]) === []) {
             return null;
         }
 
-        return $this->answers->registrants($event, [$registration], $this->reach->whole($caller), $caller)[0];
+        return $this->resources->registrants($event, [$registration], $this->authorization->whole($caller), $caller)[0];
     }
 
     /**
@@ -128,7 +128,7 @@ final readonly class RegistrationRecordResource implements ShapedPathRecordResou
     {
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
 
-        return $this->reads->holdsFor($caller, $list, $person)
-            && $this->people->reaches($caller, $person);
+        return $this->reads->isGrantedFor($caller, $list, $person)
+            && $this->people->isAuthorized($caller, $person);
     }
 }

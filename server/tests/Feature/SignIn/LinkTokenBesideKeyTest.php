@@ -32,34 +32,34 @@ final class LinkTokenBesideKeyTest extends PermissionsTestCase
         $this->swap(ScopeSubjectResolver::class, $subjects);
         $this->app->forgetInstance(Authorizer::class);
         $this->app->forgetInstance(PermissionFunction::class);
-        $answers = $this->app->make(Authorizer::class);
+        $authorizer = $this->app->make(Authorizer::class);
         $subject = $this->person();
         $other = $this->person();
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         $beside = new Caller(CredentialType::Link, null, $this->ids->next(), [TokenScope::SubscriptionsLink], $keyId);
         $subjects->issue($beside, $subject);
 
-        $this->assertTrue($answers->checkRecord($key, Permission::MembersPersonView, $other), 'The key alone reaches the other person.');
-        $this->assertTrue($answers->checkOperation($key, Permission::SystemSecurityEventView), 'The key alone holds what it was given.');
+        $this->assertTrue($authorizer->checkRecord($key, Permission::MembersPersonView, $other), 'The key alone reaches the other person.');
+        $this->assertTrue($authorizer->checkOperation($key, Permission::SystemSecurityEventView), 'The key alone holds what it was given.');
 
-        $this->assertRefusedWith('permissionMissing', $answers->checkOperation($beside, Permission::SystemSecurityEventView));
-        $this->assertRefusedWith('permissionMissing', $answers->checkOperation($beside, Permission::MembersPersonView));
-        $this->assertTrue($answers->checkOperation($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView));
-        $this->assertTrue($answers->checkRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $subject), 'It reaches its subject.');
-        $this->assertNotTrue($answers->checkRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $other), 'It reaches nothing the key reaches.');
-        $this->assertNotTrue($answers->checkRecord($beside, Permission::MembersPersonView, $other));
-        $this->assertSame([], $answers->visibleClasses($beside, $other->publicId()), 'It sees nothing of the other person.');
+        $this->assertRefusedWith('permissionMissing', $authorizer->checkOperation($beside, Permission::SystemSecurityEventView));
+        $this->assertRefusedWith('permissionMissing', $authorizer->checkOperation($beside, Permission::MembersPersonView));
+        $this->assertTrue($authorizer->checkOperation($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView));
+        $this->assertTrue($authorizer->checkRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $subject), 'It reaches its subject.');
+        $this->assertNotTrue($authorizer->checkRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $other), 'It reaches nothing the key reaches.');
+        $this->assertNotTrue($authorizer->checkRecord($beside, Permission::MembersPersonView, $other));
+        $this->assertSame([], $authorizer->visibleClasses($beside, $other->publicId()), 'It sees nothing of the other person.');
     }
 
     /**
      * Fail unless an answer is a refusal with the code.
      *
      * @param  string  $code  The code.
-     * @param  true|Refusal  $answer  The answer.
+     * @param  true|Refusal  $result  The answer.
      */
-    private function assertRefusedWith(string $code, true|Refusal $answer): void
+    private function assertRefusedWith(string $code, true|Refusal $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code->value);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code->value);
     }
 }

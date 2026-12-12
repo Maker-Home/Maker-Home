@@ -47,17 +47,17 @@ final class ScriptedTransportsTest extends TestCase
     {
         return [
             'ScriptedApi' => [static function (BrowserHandle $handle, int $status, array $body, array $headers): array {
-                $transport = (new ScriptedApi)->keepingHandlesIn($handle)->answerWithHeaders('GET', self::PATH, $status, $body, $headers);
+                $transport = (new ScriptedApi)->keepingHandlesIn($handle)->respondWithHeaders('GET', self::PATH, $status, $body, $headers);
 
                 return [$transport, static fn (): array => $transport->calls[0]['headers']];
             }],
             'ScriptedApiTransport' => [static function (BrowserHandle $handle, int $status, array $body, array $headers): array {
-                $transport = (new ScriptedApiTransport)->keepingHandlesIn($handle)->answerWithHeaders('GET', self::PATH, $status, $body, $headers);
+                $transport = (new ScriptedApiTransport)->keepingHandlesIn($handle)->respondWithHeaders('GET', self::PATH, $status, $body, $headers);
 
                 return [$transport, static fn (): array => $transport->calls[0]['headers']];
             }],
             'RoutedApiTransport' => [static function (BrowserHandle $handle, int $status, array $body, array $headers): array {
-                $transport = (new RoutedApiTransport)->keepingHandlesIn($handle)->answerWithHeaders('GET', self::PATH, $status, $body, $headers);
+                $transport = (new RoutedApiTransport)->keepingHandlesIn($handle)->respondWithHeaders('GET', self::PATH, $status, $body, $headers);
 
                 return [$transport, static fn (): array => $transport->calls[0]['headers']];
             }],
@@ -77,9 +77,9 @@ final class ScriptedTransportsTest extends TestCase
     public static function plainTransports(): array
     {
         return [
-            'ScriptedApi' => [static fn (BrowserHandle $handle): ApiTransport => (new ScriptedApi)->keepingHandlesIn($handle)->answer('GET', self::PATH, 200, self::HEALTHY)],
-            'ScriptedApiTransport' => [static fn (BrowserHandle $handle): ApiTransport => (new ScriptedApiTransport)->keepingHandlesIn($handle)->answer('GET', self::PATH, 200, self::HEALTHY)],
-            'RoutedApiTransport' => [static fn (BrowserHandle $handle): ApiTransport => (new RoutedApiTransport)->keepingHandlesIn($handle)->answer('GET', self::PATH, 200, self::HEALTHY)],
+            'ScriptedApi' => [static fn (BrowserHandle $handle): ApiTransport => (new ScriptedApi)->keepingHandlesIn($handle)->respond('GET', self::PATH, 200, self::HEALTHY)],
+            'ScriptedApiTransport' => [static fn (BrowserHandle $handle): ApiTransport => (new ScriptedApiTransport)->keepingHandlesIn($handle)->respond('GET', self::PATH, 200, self::HEALTHY)],
+            'RoutedApiTransport' => [static fn (BrowserHandle $handle): ApiTransport => (new RoutedApiTransport)->keepingHandlesIn($handle)->respond('GET', self::PATH, 200, self::HEALTHY)],
             'FakeApiTransport' => [static fn (BrowserHandle $handle): ApiTransport => (new FakeApiTransport([[200, (string) json_encode(self::HEALTHY, JSON_THROW_ON_ERROR)]]))->keepingHandlesIn($handle)],
         ];
     }
@@ -93,12 +93,12 @@ final class ScriptedTransportsTest extends TestCase
         $handle = self::arrivedWith(self::HANDLE);
         [$transport, $recorded] = $script($handle, 200, self::HEALTHY, ['MH-Browser-Session' => self::OTHER_HANDLE]);
 
-        $answer = $transport->send('GET', self::PATH, [], null, self::FIRST_PARTY);
+        $response = $transport->send('GET', self::PATH, [], null, self::FIRST_PARTY);
 
-        $this->assertSame(200, $answer->status());
-        $this->assertSame(self::HEALTHY, $answer->json());
-        $this->assertSame('application/json', $answer->header('Content-Type'));
-        $this->assertSame(self::OTHER_HANDLE, $answer->header('MH-Browser-Session'));
+        $this->assertSame(200, $response->status());
+        $this->assertSame(self::HEALTHY, $response->json());
+        $this->assertSame('application/json', $response->header('Content-Type'));
+        $this->assertSame(self::OTHER_HANDLE, $response->header('MH-Browser-Session'));
         $this->assertSame([ApiTransport::FIRST_PARTY => '1', 'MH-Browser-Session' => self::HANDLE], $recorded());
         $this->assertSame(self::OTHER_HANDLE, $handle->current());
         $this->assertSame(self::OTHER_HANDLE, $handle->toWrite());
@@ -113,9 +113,9 @@ final class ScriptedTransportsTest extends TestCase
         $handle = self::arrivedWith(null);
         [$transport, $recorded] = $script($handle, 503, A::refusal('unavailable'), ['MH-Browser-Session' => self::OTHER_HANDLE]);
 
-        $answer = $transport->send('GET', self::PATH, [], null, self::FIRST_PARTY);
+        $response = $transport->send('GET', self::PATH, [], null, self::FIRST_PARTY);
 
-        $this->assertSame(503, $answer->status());
+        $this->assertSame(503, $response->status());
         $this->assertSame(self::FIRST_PARTY, $recorded(), 'A browser with no handle sends none.');
         $this->assertSame(self::OTHER_HANDLE, $handle->toWrite());
     }
@@ -129,9 +129,9 @@ final class ScriptedTransportsTest extends TestCase
         $handle = self::arrivedWith(self::HANDLE);
         [$transport, $recorded] = $script($handle, 200, self::HEALTHY, ['MH-Browser-Session' => self::OTHER_HANDLE]);
 
-        $answer = $transport->send('GET', self::PATH, [], null, []);
+        $response = $transport->send('GET', self::PATH, [], null, []);
 
-        $this->assertSame(self::OTHER_HANDLE, $answer->header('MH-Browser-Session'));
+        $this->assertSame(self::OTHER_HANDLE, $response->header('MH-Browser-Session'));
         $this->assertSame([], $recorded());
         $this->assertSame(self::HANDLE, $handle->current());
         $this->assertNull($handle->toWrite());
@@ -161,9 +161,9 @@ final class ScriptedTransportsTest extends TestCase
         $handle = self::arrivedWith(null);
         [$transport] = $script($handle, 429, A::refusal('overLimit'), ['Retry-After' => '30']);
 
-        $answer = $transport->send('GET', self::PATH, [], null, self::FIRST_PARTY);
+        $response = $transport->send('GET', self::PATH, [], null, self::FIRST_PARTY);
 
-        $this->assertSame('30', $answer->header('Retry-After'));
+        $this->assertSame('30', $response->header('Retry-After'));
         $this->assertNull($handle->toWrite());
     }
 
@@ -175,9 +175,9 @@ final class ScriptedTransportsTest extends TestCase
     {
         $handle = self::arrivedWith(self::HANDLE);
 
-        $answer = $script($handle)->send('GET', self::PATH, [], null, self::FIRST_PARTY);
+        $response = $script($handle)->send('GET', self::PATH, [], null, self::FIRST_PARTY);
 
-        $this->assertSame(['Content-Type'], array_keys($answer->headers()));
+        $this->assertSame(['Content-Type'], array_keys($response->headers()));
         $this->assertSame(self::HANDLE, $handle->current());
         $this->assertNull($handle->toWrite());
     }

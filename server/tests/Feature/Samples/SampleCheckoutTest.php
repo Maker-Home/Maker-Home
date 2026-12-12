@@ -61,14 +61,14 @@ final class SampleCheckoutTest extends SampleSetTestCase
         $refused = [];
         $made = null;
         foreach ($this->pricedClassesFor($signedIn['headers']) as $event) {
-            $answer = $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $event['id'], ...$this->shownTotal($this->app->make(EventRepository::class)->find($event['id']) ?? throw new \LogicException('A listed class is on file.'), $ada)], [...$signedIn['headers'], 'Idempotency-Key' => 'card-'.bin2hex(random_bytes(8))]);
-            if ($answer->status() === 201) {
-                $made = $answer;
+            $response = $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $event['id'], ...$this->shownTotal($this->app->make(EventRepository::class)->find($event['id']) ?? throw new \LogicException('A listed class is on file.'), $ada)], [...$signedIn['headers'], 'Idempotency-Key' => 'card-'.bin2hex(random_bytes(8))]);
+            if ($response->status() === 201) {
+                $made = $response;
 
                 break;
             }
             // A run's earlier loads may leave classes priced in another currency than the run's now.
-            $refused[] = (string) $answer->json('error.code');
+            $refused[] = (string) $response->json('error.code');
         }
         $this->assertNotNull($made, 'No priced class took the sample member: '.implode(', ', $refused));
         $this->assertSame('awaitingPayment', $made->json('registrations.0.state'));
@@ -103,13 +103,13 @@ final class SampleCheckoutTest extends SampleSetTestCase
         $cursor = null;
         do {
             Once::flush();
-            $answer = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
-            foreach ((array) $answer->json('items') as $item) {
+            $response = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
                 if (($item['pricingLevels'][0]['memberPrice']['amount'] ?? 0) > 0 && $item['yours']['mayRegister'] === true) {
                     $found[] = $item;
                 }
             }
-            $cursor = $answer->json('nextCursor');
+            $cursor = $response->json('nextCursor');
         } while (is_string($cursor));
         $this->assertNotSame([], $found, 'A priced class is open to the sample member.');
 

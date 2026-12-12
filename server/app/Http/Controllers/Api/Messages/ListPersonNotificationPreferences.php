@@ -26,11 +26,11 @@ final readonly class ListPersonNotificationPreferences
 {
     /**
      * @param  PersonalNotificationListing  $listing  The notifications, paged.
-     * @param  NotificationPreferenceRepository  $book  The person's choices.
+     * @param  NotificationPreferenceRepository  $repository  The person's choices.
      */
     public function __construct(
         private PersonalNotificationListing $listing,
-        private NotificationPreferenceRepository $book,
+        private NotificationPreferenceRepository $repository,
     ) {}
 
     /**
@@ -46,7 +46,7 @@ final readonly class ListPersonNotificationPreferences
         if ($page instanceof Refusal) {
             return $page;
         }
-        $choices = $this->book->choicesOf($personId);
+        $choices = $this->repository->choicesOf($personId);
         $owner = $personId->publicId();
 
         return new NotificationPreferenceList(

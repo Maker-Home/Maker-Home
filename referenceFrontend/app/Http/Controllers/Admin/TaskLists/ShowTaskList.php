@@ -103,7 +103,7 @@ final readonly class ShowTaskList
         }
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $cursor = $query->get(ListDeclaration::CURSOR);
         $items = $this->list->page($taskList, $query);

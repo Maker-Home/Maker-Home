@@ -165,9 +165,9 @@ final class PayPalSavedChargeTest extends TestCase
         $again = $this->harness->plugin()->chargePaymentMethod($request);
         $read = $plugin->getCharge($request->referenceId);
 
-        foreach ([$first, $again, $read] as $answer) {
-            $this->assertInstanceOf(PaymentCharge::class, $answer);
-            $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct], [$answer->outcome, $answer->failureReason]);
+        foreach ([$first, $again, $read] as $result) {
+            $this->assertInstanceOf(PaymentCharge::class, $result);
+            $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct], [$result->outcome, $result->failureReason]);
         }
         $orderId = (string) array_key_last($this->harness->paypal->orders());
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$orderId.'/capture'), 'The repeat reads the order and captures nothing.');
@@ -200,7 +200,7 @@ final class PayPalSavedChargeTest extends TestCase
         $token = $this->savedCard('charged-empty-save-0001');
         $plugin = $this->harness->plugin();
         $before = count($this->made());
-        $this->harness->paypal->answerNext('GET', '#^/v3/vault/payment-tokens/#', 204, '', 'text/plain');
+        $this->harness->paypal->respondNext('GET', '#^/v3/vault/payment-tokens/#', 204, '', 'text/plain');
 
         $charge = $plugin->chargePaymentMethod($this->charge('charged-empty-0001', $token));
 
@@ -340,10 +340,10 @@ final class PayPalSavedChargeTest extends TestCase
         $settings = PayPalSettings::read(new PluginSettings(PayPalHarness::settings()));
         $api = new PayPalApi(new Factory, new StoppedClock(new \DateTimeImmutable('@1800000000')), static fn (string $method, array $options): ApiResponse => throw new ApiException('HTTP Response Not OK', new HttpRequest('GET'), new HttpResponse(404, [], '{"name":"RESOURCE_NOT_FOUND","message":"The specified resource does not exist."}')));
 
-        $answer = $api->getOrder($settings, 'AB12345CD678901EF');
+        $result = $api->getOrder($settings, 'AB12345CD678901EF');
 
-        $this->assertInstanceOf(PayPalResponse::class, $answer);
-        $this->assertTrue($answer->notFound());
+        $this->assertInstanceOf(PayPalResponse::class, $result);
+        $this->assertTrue($result->notFound());
     }
 
     /**

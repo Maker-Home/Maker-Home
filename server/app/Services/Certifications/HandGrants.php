@@ -40,7 +40,7 @@ final readonly class HandGrants implements CertificationRepository
     /**
      * @param  Certifications  $certifications  Defines a certification and finds one.
      * @param  CertificationHoldings  $holdings  Grants and revokes.
-     * @param  CertificationStatuses  $standings  The condition of a holding that counts.
+     * @param  CertificationStatuses  $statuses  The condition of a holding that counts.
      * @param  ActedByCaller  $actors  Who a caller grants and revokes as: its person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the grant and the holding keep the key yet.
      * @param  Authorizer  $permissions  Whether the caller may grant, revoke and define.
@@ -49,7 +49,7 @@ final readonly class HandGrants implements CertificationRepository
     public function __construct(
         private Certifications $certifications,
         private CertificationHoldings $holdings,
-        private CertificationStatuses $standings,
+        private CertificationStatuses $statuses,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private Authorizer $permissions,
@@ -219,7 +219,7 @@ final readonly class HandGrants implements CertificationRepository
             return [];
         }
         $today = $this->holdings->today();
-        [$counting, $countingBindings] = $this->standings->countingCondition($today);
+        [$counting, $countingBindings] = $this->statuses->countingCondition($today);
         $rows = Person::query()->join('certification_holdings', 'certification_holdings.person_id', '=', 'people.id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->whereIn('certification_holdings.certification_id', array_values(array_unique($certificationKeys)))
@@ -254,7 +254,7 @@ final readonly class HandGrants implements CertificationRepository
     private function counting(int $certificationKey): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$counting, $countingBindings] = $this->standings->countingCondition($today);
+        [$counting, $countingBindings] = $this->statuses->countingCondition($today);
 
         return CertificationHolding::query()->getQuery()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -267,11 +267,11 @@ final readonly class HandGrants implements CertificationRepository
      * that stands in the way, and otherwise the permission missing, since the course's page shows the
      * certification already.
      *
-     * @param  Refusal  $answer  The permission function's answer.
+     * @param  Refusal  $result  The permission function's answer.
      * @param  Permission  $permission  The permission asked.
      */
-    private static function refused(Refusal $answer, Permission $permission): Refusal
+    private static function refused(Refusal $result, Permission $permission): Refusal
     {
-        return $answer->code === RefusalCode::SecondFactorNeeded ? $answer : StandardRefusals::permissionMissing($permission);
+        return $result->code === RefusalCode::SecondFactorNeeded ? $result : StandardRefusals::permissionMissing($permission);
     }
 }

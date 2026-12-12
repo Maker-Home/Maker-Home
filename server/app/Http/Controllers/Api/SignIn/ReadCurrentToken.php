@@ -54,7 +54,7 @@ final readonly class ReadCurrentToken
      * @param  Teaching  $teaching  Whether the person teaches now.
      * @param  CourseInstructorList  $courseInstructors  Whether the person may schedule a class of a course.
      * @param  HouseholdRepository  $households  Whether the person is on a family account.
-     * @param  MembershipStatuses  $standings  Whether the person is a member now.
+     * @param  MembershipStatuses  $statuses  Whether the person is a member now.
      * @param  PersonPhotoFiles  $photos  Whether the person has a picture, and when it was kept.
      * @param  IncludeReader  $includes  Gives the includes named.
      * @param  PictureAddresses  $addresses  The address of the person's picture.
@@ -67,7 +67,7 @@ final readonly class ReadCurrentToken
         private Teaching $teaching,
         private CourseInstructorList $courseInstructors,
         private HouseholdRepository $households,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private PersonPhotoFiles $photos,
         private IncludeReader $includes,
         private PictureAddresses $addresses,
@@ -116,7 +116,7 @@ final readonly class ReadCurrentToken
             $this->teaching->isInstructor($person),
             $this->courseInstructors->hasSchedulableCourse($person->id),
             $this->households->findMember($person) !== null,
-            $this->standings->getStatusNow($person)->standing?->isMember() ?? false,
+            $this->statuses->getStatusNow($person)->standing?->isMember() ?? false,
             $photo === null ? null : $this->addresses->ofPerson($person->publicId(), $photo->keptAt),
         );
 

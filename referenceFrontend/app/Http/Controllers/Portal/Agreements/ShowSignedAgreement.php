@@ -48,7 +48,7 @@ final readonly class ShowSignedAgreement
     /**
      * @param  ApiClient  $api  The API, for the version's text.
      * @param  PortalPerson  $person  The person's own agreements.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
      * @param  OrganizationTime  $time  The moment of the signature, in the organization's time.
      * @param  UrlGenerator  $urls  The profile, the way back.
@@ -57,7 +57,7 @@ final readonly class ShowSignedAgreement
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private UrlGenerator $urls,
@@ -75,7 +75,7 @@ final readonly class ShowSignedAgreement
     {
         $agreements = $this->person->agreements();
         if (! $agreements instanceof PersonAgreementList) {
-            return $this->answers->refusedPage($agreements ?? PortalRefusals::unreadable(), 'listPersonAgreements', self::TITLE);
+            return $this->responses->refusedPage($agreements ?? PortalRefusals::unreadable(), 'listPersonAgreements', self::TITLE);
         }
         [$agreement, $signature] = self::find($agreements, $signatureId) ?? throw new NotFoundHttpException;
         $version = $this->api->readDocumentVersion($signature->documentId, (string) $signature->versionNumber);
@@ -84,7 +84,7 @@ final readonly class ShowSignedAgreement
                 throw new NotFoundHttpException;
             }
 
-            return $this->answers->refusedPage($version, 'readDocumentVersion', $agreement->title);
+            return $this->responses->refusedPage($version, 'readDocumentVersion', $agreement->title);
         }
         $signedAt = $signature->signedAt->setTimezone($this->time->zone());
 
@@ -98,7 +98,7 @@ final readonly class ShowSignedAgreement
             'voided' => $signature->voided,
             'text' => VersionBody::of($version->body, $version->bodyFormat, VersionFiles::ids($version->files), $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
             'files' => VersionFiles::byId($version->files),
-            'address' => VersionFiles::address($version->documentId, $version->number),
+            'address' => VersionFiles::url($version->documentId, $version->number),
             'back' => $this->urls->route('portal.profile'),
         ])->render());
     }

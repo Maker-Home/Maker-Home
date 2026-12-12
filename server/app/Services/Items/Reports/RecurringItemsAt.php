@@ -64,10 +64,10 @@ final readonly class RecurringItemsAt
      */
     public function overSince(RecurringItemView $view): string
     {
-        $paidThrough = $view->facts->paidThrough;
+        $paidThrough = $view->details->paidThrough;
         $asked = $view->holding->ending_asked_at;
-        if (! $view->facts->endingAsked || $asked === null) {
-            return MembershipDetails::addDays((string) $paidThrough, $view->facts->graceDays + 1);
+        if (! $view->details->endingAsked || $asked === null) {
+            return MembershipDetails::addDays((string) $paidThrough, $view->details->graceDays + 1);
         }
         $askedOn = $this->days->dayOf($asked);
         if ($paidThrough === null) {

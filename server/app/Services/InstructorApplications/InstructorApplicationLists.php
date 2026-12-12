@@ -20,12 +20,12 @@ final readonly class InstructorApplicationLists
 {
     /**
      * @param  InstructorApplicationReader  $reader  The applications.
-     * @param  InstructorApplicationResources  $answers  The answer for each.
+     * @param  InstructorApplicationResources  $resources  The answer for each.
      * @param  Courses  $courses  The course a filter names.
      */
     public function __construct(
         private InstructorApplicationReader $reader,
-        private InstructorApplicationResources $answers,
+        private InstructorApplicationResources $resources,
         private Courses $courses,
     ) {}
 
@@ -45,6 +45,6 @@ final readonly class InstructorApplicationLists
             return $page;
         }
 
-        return new InstructorApplicationList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new InstructorApplicationList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

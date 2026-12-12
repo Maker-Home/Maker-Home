@@ -107,10 +107,10 @@ final readonly class ShowHardware
     public const string UPLOAD_FIRST = 'Upload a release first';
 
     /** What Set up says, drawn disabled, to a person who may not make API keys. */
-    public const string MAKE_KEYS_NOT_HELD = "Your roles don't let you make API keys";
+    public const string MAKE_KEYS_NOT_GRANTED = "Your roles don't let you make API keys";
 
     /** What Replace key and Revoke key say, drawn disabled, to a person who may not manage API keys. */
-    public const string MANAGE_KEYS_NOT_HELD = "Your roles don't let you manage API keys";
+    public const string MANAGE_KEYS_NOT_GRANTED = "Your roles don't let you manage API keys";
 
     /** What Set up says, drawn disabled, while the building network's setting is empty. */
     public const string NO_BUILDING_NETWORK = 'Set the building network first';

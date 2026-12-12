@@ -25,13 +25,13 @@ final readonly class ListViolations
 {
     /**
      * @param  Violations  $violations  The violations.
-     * @param  ViolationAuthorization  $reach  What a limited caller reaches.
-     * @param  ViolationResources  $answers  Each row.
+     * @param  ViolationAuthorization  $authorization  What a limited caller reaches.
+     * @param  ViolationResources  $resources  Each row.
      */
     public function __construct(
         private Violations $violations,
-        private ViolationAuthorization $reach,
-        private ViolationResources $answers,
+        private ViolationAuthorization $authorization,
+        private ViolationResources $resources,
     ) {}
 
     /**
@@ -43,11 +43,11 @@ final readonly class ListViolations
     public function __invoke(ListViolationsRequest $request): Page|Refusal
     {
         $filters = $this->violations->filters($request->idOf('personId'), $request->idOf('violationTypeId'), $request->statuses(), $request->atThreshold(), $request->momentOf('occurredFrom'), $request->momentOf('occurredBefore'), $request->idOf('areaId'), $request->idOf('toolId'));
-        $page = $this->violations->page($filters, $this->reach->areaKeys(Caller::of($request), Permission::MembersViolationView), $request->page());
+        $page = $this->violations->page($filters, $this->authorization->areaKeys(Caller::of($request), Permission::MembersViolationView), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return $page->withItems($this->answers->of($page->items));
+        return $page->withItems($this->resources->of($page->items));
     }
 }

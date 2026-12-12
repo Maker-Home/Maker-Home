@@ -67,7 +67,7 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $class = $this->aClass();
         $this->registered($class);
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
+        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Events key '.$this->unknownId()->value, [Permission::EventsEventView, Permission::EventsEventPublisherView], null, null, $maker->publicId()));
         $as = ['MH-Integration-Key' => $made->text->text()];
 

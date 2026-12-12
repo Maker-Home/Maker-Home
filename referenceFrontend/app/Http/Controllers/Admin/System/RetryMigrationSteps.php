@@ -40,7 +40,7 @@ final readonly class RetryMigrationSteps implements ProvenAction
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenResponses  $answers  Sends the browser on, through a reauthentication when one is needed.
+     * @param  SystemScreenResponses  $responses  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  ListRegistry  $lists  The registered lists, the migrations among them.
      * @param  ListBars  $bars  The list's address.
@@ -48,7 +48,7 @@ final readonly class RetryMigrationSteps implements ProvenAction
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -68,9 +68,9 @@ final readonly class RetryMigrationSteps implements ProvenAction
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->request->all()));
         $asked = FormInput::text($request, ListDeclaration::VIEW);
         $view = $asked !== '' && $this->bars->namesView($list, $asked) ? $asked : null;
-        $page = $this->bars->address($list, $query, $view);
+        $page = $this->bars->url($list, $query, $view);
 
-        return $this->answers->carryOut($this, $request, 'scheduleJob', [], ['migration' => $migration], [ShowSystemStatus::MIGRATION => $migration], $page, $page);
+        return $this->responses->carryOut($this, $request, 'scheduleJob', [], ['migration' => $migration], [ShowSystemStatus::MIGRATION => $migration], $page, $page);
     }
 
     /**

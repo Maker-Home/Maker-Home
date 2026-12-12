@@ -24,10 +24,10 @@ interface AccessPlans
     /**
      * What each membership in good standing or grace that covers a person at a moment grants them.
      *
-     * @param  PersonStatus  $standing  Where the person stands at the moment, as {@see MembershipStatuses::getStatusAt()} answered, with each membership that covers them.
+     * @param  PersonStatus  $status  Where the person stands at the moment, as {@see MembershipStatuses::getStatusAt()} answered, with each membership that covers them.
      * @param  \DateTimeImmutable  $at  The moment it was answered for, which may be past or to come.
      * @return list<PlanGrant> In the order of the memberships' row keys; empty where none covers them in
      *                         good standing or grace.
      */
-    public function listGrants(PersonStatus $standing, \DateTimeImmutable $at): array;
+    public function listGrants(PersonStatus $status, \DateTimeImmutable $at): array;
 }

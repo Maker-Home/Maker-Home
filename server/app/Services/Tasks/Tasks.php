@@ -105,18 +105,18 @@ final readonly class Tasks
 
             return new TasksSummary($count, $first === [] ? null : $first[0]->since);
         }
-        $facts = $reader->list();
+        $details = $reader->list();
         if ($given !== null) {
-            $facts = $given($facts);
+            $details = $given($details);
         }
         $oldest = null;
-        foreach ($facts as $fact) {
-            if ($oldest === null || $fact->since < $oldest) {
-                $oldest = $fact->since;
+        foreach ($details as $detail) {
+            if ($oldest === null || $detail->since < $oldest) {
+                $oldest = $detail->since;
             }
         }
 
-        return new TasksSummary(count($facts), $oldest);
+        return new TasksSummary(count($details), $oldest);
     }
 
     /**
@@ -125,12 +125,12 @@ final readonly class Tasks
      * @param  TaskListInPath  $taskList  The task list.
      * @return list<TaskDetails>
      */
-    public function facts(TaskListInPath $taskList): array
+    public function getDetails(TaskListInPath $taskList): array
     {
-        $facts = $taskList->declaration->reader()->list();
-        usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => self::position($one) <=> self::position($other));
+        $details = $taskList->declaration->reader()->list();
+        usort($details, static fn (TaskDetails $one, TaskDetails $other): int => self::position($one) <=> self::position($other));
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -145,9 +145,9 @@ final readonly class Tasks
         if (! $itemId instanceof PublicId) {
             return null;
         }
-        $fact = $taskList->declaration->reader()->find($itemId);
+        $detail = $taskList->declaration->reader()->find($itemId);
 
-        return $fact === null ? null : new TaskInPath($taskList, $fact);
+        return $detail === null ? null : new TaskInPath($taskList, $detail);
     }
 
     /**
@@ -175,23 +175,23 @@ final readonly class Tasks
             return $paged->withItems($this->states($taskList, $reader->getTasksFromRows($paged->items)));
         }
         // The whole task list as this caller is given it under the filter, in order, then the page.
-        $facts = $this->facts($taskList);
+        $details = $this->getDetails($taskList);
         if ($newestFirst) {
-            $facts = array_reverse($facts);
+            $details = array_reverse($details);
         }
         if ($given !== null) {
-            $facts = $given($facts);
+            $details = $given($details);
         }
         if ($assignee !== null) {
-            $counting = $this->countingAssignments($taskList, $facts, $this->assignmentsOf($taskList, self::references($facts)));
+            $counting = $this->countingAssignments($taskList, $details, $this->assignmentsOf($taskList, self::references($details)));
             $wanted = $assignee === self::UNASSIGNED ? null : Person::query()->where('public_id', $assignee)->value('id');
-            $facts = $assignee !== self::UNASSIGNED && $wanted === null ? [] : array_values(array_filter($facts, static function (TaskDetails $fact) use ($counting, $wanted): bool {
-                $assigned = $counting[self::itemKey($fact)] ?? null;
+            $details = $assignee !== self::UNASSIGNED && $wanted === null ? [] : array_values(array_filter($details, static function (TaskDetails $detail) use ($counting, $wanted): bool {
+                $assigned = $counting[self::itemKey($detail)] ?? null;
 
                 return $wanted === null ? $assigned === null : $assigned?->person_id === (int) $wanted;
             }));
         }
-        $sliced = $this->pager->slice($facts, $page, self::cursorKey(...), boundTo: $newestFirst ? 'tasksNewestFirst' : 'tasks');
+        $sliced = $this->pager->slice($details, $page, self::cursorKey(...), boundTo: $newestFirst ? 'tasksNewestFirst' : 'tasks');
         if ($sliced instanceof Refusal) {
             return $sliced;
         }
@@ -321,16 +321,16 @@ final readonly class Tasks
      * The tasks with their assignments and notes, in the order given.
      *
      * @param  TaskListInPath  $taskList  Their task list.
-     * @param  list<TaskDetails>  $facts  The tasks.
+     * @param  list<TaskDetails>  $details  The tasks.
      * @return list<TaskState>
      */
-    private function states(TaskListInPath $taskList, array $facts): array
+    private function states(TaskListInPath $taskList, array $details): array
     {
-        if ($facts === []) {
+        if ($details === []) {
             return [];
         }
-        $references = self::references($facts);
-        $assignments = $this->countingAssignments($taskList, $facts, $this->assignmentsOf($taskList, $references));
+        $references = self::references($details);
+        $assignments = $this->countingAssignments($taskList, $details, $this->assignmentsOf($taskList, $references));
         $notes = [];
         foreach (TaskNote::query()->where('task_list_key', $taskList->declaration->key->value)->whereIn('record_reference', $references)->orderBy('id')->get() as $note) {
             $notes[$note->record_type->value.':'.$note->record_reference][] = $note;
@@ -342,8 +342,8 @@ final readonly class Tasks
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
 
         $states = [];
-        foreach ($facts as $fact) {
-            $itemKey = self::itemKey($fact);
+        foreach ($details as $detail) {
+            $itemKey = self::itemKey($detail);
             $assignment = $assignments[$itemKey] ?? null;
             $assignee = $assignment === null ? null : $people->get($assignment->person_id);
             $views = [];
@@ -354,7 +354,7 @@ final readonly class Tasks
                 }
             }
             $states[] = new TaskState(
-                $fact,
+                $detail,
                 $assignee instanceof Person ? $assignee : null,
                 $assignee instanceof Person ? $assignment->assigned_at->toDateTimeImmutable() : null,
                 $views,
@@ -383,27 +383,27 @@ final readonly class Tasks
     /**
      * The references of some tasks, each once.
      *
-     * @param  list<TaskDetails>  $facts  The tasks.
+     * @param  list<TaskDetails>  $details  The tasks.
      * @return list<string>
      */
-    private static function references(array $facts): array
+    private static function references(array $details): array
     {
-        return array_values(array_unique(array_map(static fn (TaskDetails $fact): string => $fact->reference(), $facts)));
+        return array_values(array_unique(array_map(static fn (TaskDetails $detail): string => $detail->reference(), $details)));
     }
 
     /**
      * Of some assignment rows, those that count for the tasks given, by the task's key.
      *
      * @param  TaskListInPath  $taskList  The task list.
-     * @param  list<TaskDetails>  $facts  The tasks.
+     * @param  list<TaskDetails>  $details  The tasks.
      * @param  list<TaskAssignment>  $assignments  The assignment rows.
      * @return array<string, TaskAssignment>
      */
-    private function countingAssignments(TaskListInPath $taskList, array $facts, array $assignments): array
+    private function countingAssignments(TaskListInPath $taskList, array $details, array $assignments): array
     {
         $since = [];
-        foreach ($facts as $fact) {
-            $since[self::itemKey($fact)] = CarbonImmutable::instance($fact->since);
+        foreach ($details as $detail) {
+            $since[self::itemKey($detail)] = CarbonImmutable::instance($detail->since);
         }
         $timely = [];
         foreach ($assignments as $assignment) {
@@ -434,7 +434,7 @@ final readonly class Tasks
         if ($people === [] || $taskList->roleKeys === []) {
             return [];
         }
-        $holding = array_values(array_unique(array_map('intval', $this->roles->wholeHoldings()->whereIn('person_id', $people)->whereIn('role_id', $taskList->roleKeys)->pluck('person_id')->all())));
+        $holding = array_values(array_unique(array_map('intval', $this->roles->queryWholeGrants()->whereIn('person_id', $people)->whereIn('role_id', $taskList->roleKeys)->pluck('person_id')->all())));
         $suspended = $this->suspensions->listSuspendedAt($holding, CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
 
         return array_values(array_diff($holding, $suspended));
@@ -468,21 +468,21 @@ final readonly class Tasks
     /**
      * A task's key among its task list's assignments and notes: the type of its record and its reference.
      *
-     * @param  TaskDetails  $fact  The task.
+     * @param  TaskDetails  $detail  The task.
      */
-    private static function itemKey(TaskDetails $fact): string
+    private static function itemKey(TaskDetails $detail): string
     {
-        return $fact->type->value.':'.$fact->reference();
+        return $detail->type->value.':'.$detail->reference();
     }
 
     /**
      * A task's key in a cursor: the type of its record and its id within the task list.
      *
-     * @param  TaskDetails  $fact  The task.
+     * @param  TaskDetails  $detail  The task.
      */
-    private static function cursorKey(TaskDetails $fact): string
+    private static function cursorKey(TaskDetails $detail): string
     {
-        return $fact->type->value.':'.$fact->itemId()->value;
+        return $detail->type->value.':'.$detail->itemId()->value;
     }
 
     /**
@@ -505,12 +505,12 @@ final readonly class Tasks
      * A task's place in the order of the list: when its fact began, in UTC to the microsecond, then its
      * id.
      *
-     * @param  TaskDetails  $fact  The task.
+     * @param  TaskDetails  $detail  The task.
      * @return array{0: string, 1: string}
      */
-    private static function position(TaskDetails $fact): array
+    private static function position(TaskDetails $detail): array
     {
-        return [CarbonImmutable::instance($fact->since)->utc()->format('Y-m-d\TH:i:s.u'), $fact->itemId()->value];
+        return [CarbonImmutable::instance($detail->since)->utc()->format('Y-m-d\TH:i:s.u'), $detail->itemId()->value];
     }
 
     /**

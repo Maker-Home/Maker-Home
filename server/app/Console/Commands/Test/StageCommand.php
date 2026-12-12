@@ -62,16 +62,16 @@ final class StageCommand extends Command
     private const string LISTEN_ON = '127.0.0.1';
 
     /** How long a server may take to answer once started, in seconds. */
-    private const float ANSWER_SECONDS = 30.0;
+    private const float RESPONSE_SECONDS = 30.0;
 
     /** How long one request to a server starting may take, in seconds. */
     private const float REQUEST_SECONDS = 5.0;
 
     /** Where the server is asked whether it is up. */
-    private const string SERVER_ANSWERS_AT = '/api/v1/health';
+    private const string SERVER_RESPONDS_AT = '/api/v1/health';
 
     /** Where the frontend is asked whether it is up. */
-    private const string FRONTEND_ANSWERS_AT = '/';
+    private const string FRONTEND_RESPONDS_AT = '/';
 
     /** The frontend's return address, the path its sign-in comes back to. */
     private const string FRONTEND_RETURNS_TO = '/signIn/return';
@@ -214,21 +214,21 @@ final class StageCommand extends Command
         // The browser and the frontend reach it with no TLS, inside the container, as the web server's `direct` listener is reached.
         $serverRouter = BuiltInServer::listenerRouter($run->temporaryDirectory, $app->basePath(), PlainHttp::DIRECT_LISTENER);
         $server = $this->serve('the server', fn (int $port): array => BuiltInServer::command(
-            self::LISTEN_ON.':'.$port, $serverRouter, ['MH_SERVER_URL='.$this->address(self::SERVER_HOST, $port), FrontendEnvironment::ASK_REAUTHENTICATION],
-        ), $app->publicPath(), $run->temporaryDirectory.'/server.out', self::SERVER_HOST, self::SERVER_ANSWERS_AT);
+            self::LISTEN_ON.':'.$port, $serverRouter, ['MH_SERVER_URL='.$this->url(self::SERVER_HOST, $port), FrontendEnvironment::ASK_REAUTHENTICATION],
+        ), $app->publicPath(), $run->temporaryDirectory.'/server.out', self::SERVER_HOST, self::SERVER_RESPONDS_AT);
         if (is_string($server)) {
             return $server;
         }
 
         // Started before the frontend, so one that fails as it boots has had that long to show it.
         $worker = StageProcess::start('the worker', [
-            'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server), FrontendEnvironment::ASK_REAUTHENTICATION,
+            'env', 'MH_SERVER_URL='.$this->url(self::SERVER_HOST, $server), FrontendEnvironment::ASK_REAUTHENTICATION,
             PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1', '--queue=default,'.HookQueue::DELIVERIES.','.PaymentsQueue::PLUGIN_CALLS,
         ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
         $this->running[] = $worker;
         // Long jobs, import runs among them, go by a queue connection of their own, with a worker of their own.
         $this->running[] = StageProcess::start('the long worker', [
-            'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server), FrontendEnvironment::ASK_REAUTHENTICATION,
+            'env', 'MH_SERVER_URL='.$this->url(self::SERVER_HOST, $server), FrontendEnvironment::ASK_REAUTHENTICATION,
             PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', LongQueue::CONNECTION, '--sleep=1', '--queue='.LongQueue::CONNECTION,
         ], $app->basePath(), $run->temporaryDirectory.'/longWorker.out');
 
@@ -242,24 +242,24 @@ final class StageCommand extends Command
         $environment = FrontendEnvironment::variables(
             $run->temporaryDirectory,
             $frontendStorage,
-            $this->address(self::LISTEN_ON, $server),
+            $this->url(self::LISTEN_ON, $server),
             $sessionStoreKey,
             $credentials,
         );
         // The frontend's own address is known once its port is, and is the origin of its return address.
         $frontendPort = $this->serve('the frontend', fn (int $port): array => FrontendEnvironment::command(
-            [...$environment, 'MH_FRONTEND_ADDRESSES='.$this->address(self::FRONTEND_HOST, $port)], self::LISTEN_ON.':'.$port, $frontend,
-        ), $frontend.'/public', $run->temporaryDirectory.'/frontend.out', self::FRONTEND_HOST, self::FRONTEND_ANSWERS_AT);
+            [...$environment, 'MH_FRONTEND_ADDRESSES='.$this->url(self::FRONTEND_HOST, $port)], self::LISTEN_ON.':'.$port, $frontend,
+        ), $frontend.'/public', $run->temporaryDirectory.'/frontend.out', self::FRONTEND_HOST, self::FRONTEND_RESPONDS_AT);
         if (is_string($frontendPort)) {
             return $frontendPort;
         }
-        $frontendAddress = $this->address(self::FRONTEND_HOST, $frontendPort);
-        $registered = $this->runFixture($server, FrontendCredentials::FIXTURE_PATH, $credentials->fixtureBody($frontendAddress.self::FRONTEND_RETURNS_TO));
+        $frontendUrl = $this->url(self::FRONTEND_HOST, $frontendPort);
+        $registered = $this->runFixture($server, FrontendCredentials::FIXTURE_PATH, $credentials->fixtureBody($frontendUrl.self::FRONTEND_RETURNS_TO));
         if ($registered !== null) {
             return 'the frontend was not registered on the server: '.$registered;
         }
         // The address a link in a message opens, as an install sets it, so a link the server makes leads to the stage's frontend.
-        $addressSet = $this->runFixture($server, self::SETTING_FIXTURE_PATH, ['arguments' => ['name' => SystemSettings::FRONTEND_ADDRESS, 'value' => $frontendAddress]]);
+        $addressSet = $this->runFixture($server, self::SETTING_FIXTURE_PATH, ['arguments' => ['name' => SystemSettings::FRONTEND_ADDRESS, 'value' => $frontendUrl]]);
         if ($addressSet !== null) {
             return 'the frontend\'s address was not set on the server: '.$addressSet;
         }
@@ -269,7 +269,7 @@ final class StageCommand extends Command
                 return "{$process->name} stopped as the stage started:\n".$process->lastLines();
             }
         }
-        $this->status = new StageStatus(StageState::Ready, $this->address(self::SERVER_HOST, $server), $this->address(self::FRONTEND_HOST, $frontendPort));
+        $this->status = new StageStatus(StageState::Ready, $this->url(self::SERVER_HOST, $server), $this->url(self::FRONTEND_HOST, $frontendPort));
 
         return null;
     }
@@ -296,7 +296,7 @@ final class StageCommand extends Command
             }
             $process = StageProcess::start($name, $command($port), $directory, $outputFile);
             $this->running[] = $process;
-            $answer = $this->answer($process, $host, $port, $path);
+            $answer = $this->getResponseStatus($process, $host, $port, $path);
             if ($answer === 200) {
                 return $port;
             }
@@ -431,7 +431,7 @@ final class StageCommand extends Command
      * @param  string  $path  The address asked.
      * @return ?int The status it answered with; null when it never answered.
      */
-    private function answer(StageProcess $process, string $host, int $port, string $path): ?int
+    private function getResponseStatus(StageProcess $process, string $host, int $port, string $path): ?int
     {
         $context = stream_context_create(['http' => [
             'method' => 'GET',
@@ -440,7 +440,7 @@ final class StageCommand extends Command
             'follow_location' => 0,
             'timeout' => self::REQUEST_SECONDS,
         ]]);
-        $deadline = microtime(true) + self::ANSWER_SECONDS;
+        $deadline = microtime(true) + self::RESPONSE_SECONDS;
         while ($process->isRunning() && microtime(true) < $deadline) {
             $body = @file_get_contents('http://'.self::LISTEN_ON.':'.$port.$path, false, $context);
             $headers = http_get_last_response_headers();
@@ -475,7 +475,7 @@ final class StageCommand extends Command
      * @param  string  $host  Its name.
      * @param  int  $port  Its port.
      */
-    private function address(string $host, int $port): string
+    private function url(string $host, int $port): string
     {
         return 'http://'.$host.':'.$port;
     }

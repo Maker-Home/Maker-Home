@@ -171,10 +171,10 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $before = $counts();
 
         // Called as the operation calls it, but outside the API's own transaction, which would hide a book that does not undo.
-        $answer = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureRepository::class)->declare($new, ActedBy::person($admin), static fn (): null => null));
+        $result = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureRepository::class)->declare($new, ActedBy::person($admin), static fn (): null => null));
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('eventEnded', $answer->code->value);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame('eventEnded', $result->code->value);
         $this->assertSame($before, $counts(), 'No closure, announcement, job, hook or audit entry is left.');
         $this->assertNull($this->stored(Event::class)->whereKey($later->id)->sole()->canceled_at, 'The event canceled before it is put back.');
         $this->travelBack();

@@ -18,8 +18,8 @@ final class BackupsScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemBackupView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/health', 200, ['etag' => '"r0fb84d4a2823d5ca10b948e8e10d808d"', 'status' => 'ok']);
-        $this->answer('GET', '/api/v1/backups/status', 200, [
+        $this->respond('GET', '/api/v1/health', 200, ['etag' => '"r0fb84d4a2823d5ca10b948e8e10d808d"', 'status' => 'ok']);
+        $this->respond('GET', '/api/v1/backups/status', 200, [
             'etag' => '"r3b912f3eb4f23d86c9200fdb01deeb20"',
             'lastGoodBackup' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 7200), 'sizeBytes' => 1234567, 'destination' => 'folderBackup', 'location' => 'backups/sample.dump.enc'],
             'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'outcome' => 'succeeded'],
@@ -40,8 +40,8 @@ final class BackupsScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemBackupView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/health', 200, ['etag' => '"r0fb84d4a2823d5ca10b948e8e10d808d"', 'status' => 'ok']);
-        $this->answer('GET', '/api/v1/backups/status', 200, ['etag' => '"r6164bc6fee7436b3a78536736f766b97"', 'lastGoodBackup' => null, 'lastRestoreTest' => null, 'stale' => true, 'lastWholeStoredFiles' => null]);
+        $this->respond('GET', '/api/v1/health', 200, ['etag' => '"r0fb84d4a2823d5ca10b948e8e10d808d"', 'status' => 'ok']);
+        $this->respond('GET', '/api/v1/backups/status', 200, ['etag' => '"r6164bc6fee7436b3a78536736f766b97"', 'lastGoodBackup' => null, 'lastRestoreTest' => null, 'stale' => true, 'lastWholeStoredFiles' => null]);
 
         $html = (string) $this->withSession([AdminFeedback::DONE => 'The backup was started.'])->get('/admin/backups')->assertOk()->getContent();
 
@@ -53,8 +53,8 @@ final class BackupsScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemBackupView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/health', 200, ['etag' => '"r4cc6f497863aa7c6020962c20ff98ab7"', 'status' => 'failing']);
-        $this->answer('GET', '/api/v1/backups/status', 200, ['etag' => '"r6164bc6fee7436b3a78536736f766b97"', 'lastGoodBackup' => null, 'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'outcome' => 'failed'], 'stale' => true, 'lastWholeStoredFiles' => null]);
+        $this->respond('GET', '/api/v1/health', 200, ['etag' => '"r4cc6f497863aa7c6020962c20ff98ab7"', 'status' => 'failing']);
+        $this->respond('GET', '/api/v1/backups/status', 200, ['etag' => '"r6164bc6fee7436b3a78536736f766b97"', 'lastGoodBackup' => null, 'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'outcome' => 'failed'], 'stale' => true, 'lastWholeStoredFiles' => null]);
 
         $response = $this->get('/admin/backups')->assertOk();
 
@@ -66,8 +66,8 @@ final class BackupsScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemBackupView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/health', 200, ['etag' => '"r4cc6f497863aa7c6020962c20ff98ab7"', 'status' => 'failing']);
-        $this->answer('GET', '/api/v1/backups/status', 200, ['etag' => '"r6164bc6fee7436b3a78536736f766b97"', 'lastGoodBackup' => null, 'lastRestoreTest' => null, 'stale' => true, 'lastWholeStoredFiles' => null]);
+        $this->respond('GET', '/api/v1/health', 200, ['etag' => '"r4cc6f497863aa7c6020962c20ff98ab7"', 'status' => 'failing']);
+        $this->respond('GET', '/api/v1/backups/status', 200, ['etag' => '"r6164bc6fee7436b3a78536736f766b97"', 'lastGoodBackup' => null, 'lastRestoreTest' => null, 'stale' => true, 'lastWholeStoredFiles' => null]);
 
         $response = $this->get('/admin/backups')->assertOk();
 
@@ -78,7 +78,7 @@ final class BackupsScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemLogEntryView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/health', 200, ['etag' => '"r0fb84d4a2823d5ca10b948e8e10d808d"', 'status' => 'ok']);
+        $this->respond('GET', '/api/v1/health', 200, ['etag' => '"r0fb84d4a2823d5ca10b948e8e10d808d"', 'status' => 'ok']);
         $this->refuse('GET', '/api/v1/backups/status', 403, 'permissionMissing', 'You may not see the backups.');
 
         $response = $this->get('/admin/backups')->assertForbidden();

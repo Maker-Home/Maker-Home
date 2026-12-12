@@ -63,18 +63,18 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_apply_sends_the_code_with_the_kept_secret_and_the_side_draws_the_servers_discount_and_total(bool $inPlace): void
     {
         $this->hold();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase());
         $before = InPlace::part($this->page(), NonmemberSide::PART);
         $this->assertInOrder($before, [NonmemberSide::HELD_TITLE, '$35.00', 'action="'.$this->path().'/purchases/'.$this->purchaseId.'/discountCode"', 'data-mh-target="'.NonmemberSide::PART.'"',
             'name="_method" value="PUT"', 'name="idempotencyKey"', '>Discount code</label>', 'name="'.DiscountCodeWords::FIELD.'"', '>Apply</button>', '>Pay $35.00</button>']);
-        $this->api->forgetAnswers();
-        $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 200, $this->discounted());
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->discounted());
+        $this->api->forgetResponses();
+        $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 200, $this->discounted());
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->discounted());
 
-        $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE], [], [], $this->pressed($inPlace));
+        $response = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE], [], [], $this->pressed($inPlace));
 
         $this->assertSame(['secret' => self::SECRET, 'code' => self::CODE], $this->api->callsTo('PUT', $this->purchaseApi().'/discountCode')[0]['body'], 'The code typed, with the secret this browser keeps.');
-        $html = $this->drawn($answer, $inPlace);
+        $html = $this->drawn($response, $inPlace);
         $side = InPlace::part($html, NonmemberSide::PART);
         $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, '$25.00', 'A seat', '$35.00', 'data-testid="priceAdjustment"', 'Spring sample code', '-$10.00',
             'name="_method" value="DELETE"', 'Discount code applied', '>Remove</button>', '>Pay $25.00</button>']);
@@ -88,13 +88,13 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_remove_takes_the_code_off_and_the_side_draws_the_total_again(bool $inPlace): void
     {
         $this->hold();
-        $this->api->answer('DELETE', $this->purchaseApi().'/discountCode', 200, $this->purchase());
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
+        $this->api->respond('DELETE', $this->purchaseApi().'/discountCode', 200, $this->purchase());
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase());
 
-        $answer = $this->call('DELETE', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed($inPlace));
+        $response = $this->call('DELETE', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed($inPlace));
 
         $this->assertSame(self::SECRET, $this->api->callsTo('DELETE', $this->purchaseApi().'/discountCode')[0]['query']['secret'] ?? null);
-        $html = $this->drawn($answer, $inPlace);
+        $html = $this->drawn($response, $inPlace);
         $side = InPlace::part($html, NonmemberSide::PART);
         $this->assertInOrder($side, ['$35.00', '>Discount code</label>', '>Apply</button>', '>Pay $35.00</button>']);
         $this->assertStringNotContainsString('data-testid="done"', $html, 'The price drawn again shows what the press did: nothing more is said.');
@@ -106,12 +106,12 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_a_refused_code_is_drawn_beside_the_field_in_the_servers_words_with_what_was_typed(bool $inPlace): void
     {
         $this->hold();
-        $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 422, A::refusal('codeRefused', 'This code cannot be used.'));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
+        $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 422, A::refusal('codeRefused', 'This code cannot be used.'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase());
 
-        $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $this->pressed($inPlace));
+        $response = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $this->pressed($inPlace));
 
-        $side = InPlace::part($this->drawn($answer, $inPlace, true), NonmemberSide::PART);
+        $side = InPlace::part($this->drawn($response, $inPlace, true), NonmemberSide::PART);
         $this->assertInOrder($side, ['name="'.DiscountCodeWords::FIELD.'"', 'value="WRONG-GUESS"', '>Apply</button>', 'data-testid="discountCodeRefused"', 'This code cannot be used.', '>Pay $35.00</button>']);
         $this->assertStringNotContainsString('data-testid="eventNonmemberRefused"', $side, 'The refusal is beside its press, not at the top of the side.');
         $this->assertCount(1, $this->api->callsTo('PUT', $this->purchaseApi().'/discountCode'), 'The page sends the code once and never again by itself.');
@@ -120,8 +120,8 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_a_guess_past_the_servers_limit_is_drawn_in_the_servers_words(): void
     {
         $this->hold();
-        $this->api->answerWithHeaders('PUT', $this->purchaseApi().'/discountCode', 429, A::refusal('overLimit', 'Too many tries. Wait a minute, then try again.'), ['Retry-After' => '60']);
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
+        $this->api->respondWithHeaders('PUT', $this->purchaseApi().'/discountCode', 429, A::refusal('overLimit', 'Too many tries. Wait a minute, then try again.'), ['Retry-After' => '60']);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase());
 
         $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'GUESS'])->assertRedirect($this->path());
 
@@ -131,8 +131,8 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_an_expired_purchase_draws_the_form_again_with_the_servers_words(): void
     {
         $this->hold();
-        $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 409, A::refusal('purchaseExpired', 'The time to finish this has run out.'));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase(['state' => 'expired']));
+        $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 409, A::refusal('purchaseExpired', 'The time to finish this has run out.'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase(['state' => 'expired']));
 
         $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
 
@@ -144,8 +144,8 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_a_payment_under_way_is_drawn_and_the_code_is_not_offered_while_it_is(): void
     {
         $this->hold();
-        $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase(['paymentUnderWay' => true]));
+        $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase(['paymentUnderWay' => true]));
 
         $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
 
@@ -157,8 +157,8 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_a_price_that_cannot_be_worked_out_is_drawn_in_the_servers_words(): void
     {
         $this->hold();
-        $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 503, A::refusal('priceUnavailable', 'The price cannot be worked out just now.'));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
+        $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 503, A::refusal('priceUnavailable', 'The price cannot be worked out just now.'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase());
 
         $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
 
@@ -168,8 +168,8 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_an_answer_whose_outcome_is_unknown_says_it_may_have_gone_through_and_never_to_try_again(): void
     {
         $this->hold();
-        $this->api->answer('DELETE', $this->purchaseApi().'/discountCode', 503, A::refusal('unavailable', 'This cannot be done just now. Try again later.'));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
+        $this->api->respond('DELETE', $this->purchaseApi().'/discountCode', 503, A::refusal('unavailable', 'This cannot be done just now. Try again later.'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase());
 
         $this->delete($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->path());
 
@@ -181,7 +181,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
     public function test_a_completed_purchase_draws_no_code(): void
     {
         $this->hold();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase(['state' => 'completed', 'discountCodeApplied' => true]));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase(['state' => 'completed', 'discountCodeApplied' => true]));
 
         $side = $this->side();
         $this->assertStringContainsString(NonmemberSide::DONE_TITLE, $side);
@@ -222,18 +222,18 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
      * What the press answered, then the page the browser reads next: with MH-Target, the answer that names
      * the page and the page read for the side; without, the redirect and the page.
      *
-     * @param  TestResponse<Response>  $answer  The press's answer.
+     * @param  TestResponse<Response>  $response  The press's answer.
      * @param  bool  $inPlace  Whether the press was sent as the script sends it.
      * @param  bool  $refused  Whether the press was refused, which comes back to the page either way.
      */
-    private function drawn(TestResponse $answer, bool $inPlace, bool $refused = false): string
+    private function drawn(TestResponse $response, bool $inPlace, bool $refused = false): string
     {
         if ($inPlace && ! $refused) {
-            $answer->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
+            $response->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
 
             return (string) $this->get($this->path(), InPlace::read(NonmemberSide::PART))->assertOk()->getContent();
         }
-        $answer->assertStatus(303)->assertRedirect($this->path());
+        $response->assertStatus(303)->assertRedirect($this->path());
 
         return $inPlace ? (string) $this->get($this->path(), InPlace::read(NonmemberSide::PART))->assertOk()->getContent() : $this->page();
     }

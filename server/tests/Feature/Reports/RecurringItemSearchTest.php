@@ -122,7 +122,7 @@ final class RecurringItemSearchTest extends ReportsTestCase
         $view = $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'recurringItemList', 'name' => 'View '.$this->word(), 'parameters' => ['search' => $word], 'shared' => false], [...$admin, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(201)->assertJsonPath('parameters.search', $word);
         $run = $this->callOperation('POST', '/api/v1/reports/recurringItemList/runs', ['parameters' => (array) $view->json('parameters')], $admin)->assertStatus(202);
-        $this->assertAnswersAsDeclared($run);
+        $this->assertRespondsAsDeclared($run);
 
         $holders = array_map(static fn (array $row): string => (string) array_column((array) $row['cells'], 'value', 'column')['holder'], array_values((array) $run->json('result.rows')));
         $this->assertSame([$this->holderName($found), $this->holderName($byLegal)], $holders, 'A run is worked for no caller, so its words reach the legal name.');
@@ -156,7 +156,7 @@ final class RecurringItemSearchTest extends ReportsTestCase
     private function listed(array $filters, array $headers): array
     {
         $response = $this->callOperation('GET', '/api/v1/recurringItems?'.http_build_query([...$filters, 'limit' => 200]), null, $headers)->assertStatus(200);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
 
         return array_values(array_map(strval(...), (array) $response->json('items.*.id')));
     }

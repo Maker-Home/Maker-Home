@@ -37,14 +37,14 @@ final readonly class TimeEntryResources
      * @param  EventInstructors  $instructors  Who teaches the class.
      * @param  CursorPager  $pager  Pages the list.
      * @param  IntegrationKeyService  $keys  The id of a key that corrected an entry.
-     * @param  RecordAuthorization  $reach  Whether a reader reaches the class through teaching it.
+     * @param  RecordAuthorization  $authorization  Whether a reader reaches the class through teaching it.
      * @param  Authorizer  $permissions  Whether a reader reads every class's times by a role.
      */
     public function __construct(
         private EventInstructors $instructors,
         private CursorPager $pager,
         private IntegrationKeyService $keys,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private Authorizer $permissions,
     ) {}
 
@@ -59,7 +59,7 @@ final readonly class TimeEntryResources
      */
     public function onlyPersonOf(Caller $caller, Event $event): ?string
     {
-        if (! in_array(Relationship::Instructor, $this->reach->listGrantingRelationships($caller, [Permission::EventsTimeEntryView, Permission::EventsTimeEntryMineView], $event), true)) {
+        if (! in_array(Relationship::Instructor, $this->authorization->listGrantingRelationships($caller, [Permission::EventsTimeEntryView, Permission::EventsTimeEntryMineView], $event), true)) {
             return null;
         }
         if ($this->permissions->checkAllRecords($caller, Permission::EventsTimeEntryView) === true) {
@@ -98,7 +98,7 @@ final readonly class TimeEntryResources
         $event = Event::query()->whereKey($meeting->event_id)->firstOrFail();
         $corrector = $entry?->corrected_by_person_id === null ? null : Person::query()->whereKey($entry->corrected_by_person_id)->first();
 
-        return self::answer($event, $meeting, $person, $entry, $corrector, $this->keys->referenceOf($entry?->corrected_by_integration_key_id));
+        return self::getResource($event, $meeting, $person, $entry, $corrector, $this->keys->referenceOf($entry?->corrected_by_integration_key_id));
     }
 
     /**
@@ -167,7 +167,7 @@ final readonly class TimeEntryResources
             $byMeeting[$row->meeting_id][$row->person_id] = $row;
         }
         $teachingKeys = array_map(static fn (Person $person): int => $person->id, $teaching);
-        $answers = [];
+        $resources = [];
         foreach ($meetings as $one) {
             $stored = $byMeeting[$one->id] ?? [];
             $here = [];
@@ -180,11 +180,11 @@ final readonly class TimeEntryResources
             foreach ($here as $person) {
                 $row = $stored[$person->id] ?? null;
                 $corrector = $row?->corrected_by_person_id === null ? null : ($people[$row->corrected_by_person_id] ?? null);
-                $answers[] = self::answer($event, $one, $person, $row, $corrector, $row?->corrected_by_integration_key_id === null ? null : ($keys[$row->corrected_by_integration_key_id] ?? null));
+                $resources[] = self::getResource($event, $one, $person, $row, $corrector, $row?->corrected_by_integration_key_id === null ? null : ($keys[$row->corrected_by_integration_key_id] ?? null));
             }
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -197,7 +197,7 @@ final readonly class TimeEntryResources
      * @param  ?Person  $corrector  Who made the last correction; null where none was made, or a key made it.
      * @param  ?Reference  $correctorKey  The integration key that made the last correction; null where none did.
      */
-    private static function answer(Event $event, EventMeeting $meeting, Person $person, ?EventTimeEntry $entry, ?Person $corrector, ?Reference $correctorKey): TimeEntry
+    private static function getResource(Event $event, EventMeeting $meeting, Person $person, ?EventTimeEntry $entry, ?Person $corrector, ?Reference $correctorKey): TimeEntry
     {
         $correction = $entry === null || $entry->correction_reason === null || $entry->corrected_at === null ? null
             : new TimeEntryCorrection($entry->correction_reason, $entry->corrected_at, $corrector === null ? null : Reference::of($corrector), $correctorKey);

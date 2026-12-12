@@ -23,8 +23,8 @@ final class BlockedAddressStepTest extends RateLimitsTestCase
     public function test_every_request_from_a_blocked_range_is_refused_first_and_counted(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
         $prefix = $this->ownIpv6Prefix();
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $prefix.'::/64', 'reason' => 'Probing.'], $as)->assertStatus(201);
 
@@ -45,8 +45,8 @@ final class BlockedAddressStepTest extends RateLimitsTestCase
     public function test_a_block_past_its_end_holds_nothing(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
         $address = $this->ownAddress();
         $this->callOperation('POST', '/api/v1/blockedAddresses', [
             'range' => $address, 'reason' => 'For an hour.', 'endsAt' => now()->addHour()->format('Y-m-d\TH:i:sP'),
@@ -62,15 +62,15 @@ final class BlockedAddressStepTest extends RateLimitsTestCase
     public function test_an_address_a_frontends_key_states_is_refused_when_it_is_blocked(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
         $blocked = $this->ownAddress();
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $blocked, 'reason' => 'Abuse.'], $as)->assertStatus(201);
         $keyId = $this->ids->next();
-        $this->permissions->hold($keyId, Permission::SystemCallerAddressState);
+        $this->permissions->grant($keyId, Permission::SystemCallerAddressState);
         $this->callers->accept('frontendKey', new Caller(CredentialType::Token, $adminId, $this->ids->next(), [TokenScope::Everything], $keyId));
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->grant($adminId, Permission::SystemSecurityEventView);
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
 
         $this->callOperation('GET', '/api/v1/blockedAddresses', headers: ['Authorization' => 'Bearer frontendKey', 'MH-Caller-Address' => $blocked])

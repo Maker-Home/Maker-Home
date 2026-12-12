@@ -24,7 +24,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
     public function test_failed_waiting_and_running_items_are_listed_as_declared_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->grant($adminId, Permission::SystemJobView);
         $failedId = $this->failedItem($this->ownName('failed'));
         $waitingQueue = $this->ownName('waiting');
         $waitingId = $this->pushItem($waitingQueue);
@@ -54,7 +54,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
     public function test_a_job_with_a_private_property_is_listed_and_found_waiting_and_failed(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->grant($adminId, Permission::SystemJobView);
         $failedId = $this->failedItem($this->ownName('nulFailed'), 'fail', true);
         $waitingQueue = $this->ownName('nulWaiting');
         $waitingId = $this->pushItem($waitingQueue, 'pushed', true);
@@ -63,8 +63,8 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $all = $this->callOperation('GET', '/api/v1/jobQueueItems?limit=200', headers: $as);
         $type = $this->callOperation('GET', '/api/v1/jobQueueItems?type=boundlessJob&limit=200', headers: $as);
         $failedType = $this->callOperation('GET', '/api/v1/jobQueueItems?state=failed&type=boundlessJob&limit=200', headers: $as);
-        $this->permissions->reach($adminId, $failedId);
-        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
+        $this->permissions->authorize($adminId, $failedId);
+        $this->permissions->grant($adminId, Permission::SystemJobQueueItemRetry);
         $retried = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$failedId.'/retry', headers: $as);
 
         $all->assertStatus(200);
@@ -79,7 +79,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
     public function test_the_error_of_a_failed_statement_shows_no_value_it_bound(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->grant($adminId, Permission::SystemJobView);
         $queue = $this->ownName('statement');
         $id = $this->failedItem($queue, 'statement', true);
 
@@ -96,7 +96,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
     public function test_the_list_pages_from_the_failed_items_into_the_queue(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->grant($adminId, Permission::SystemJobView);
         $this->failedItem($this->ownName('paged'));
         $queue = $this->ownName('paged');
         foreach ([1, 2, 3] as $unused) {
@@ -130,7 +130,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
     public function test_a_job_whose_payload_cannot_be_read_is_not_listed_and_not_counted(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobView);
+        $this->permissions->grant($adminId, Permission::SystemJobView);
         $failedId = $this->failedItem($this->ownName('readable'));
         $counted = $this->app->make(JobQueueItems::class)->failedCount();
         $broken = [

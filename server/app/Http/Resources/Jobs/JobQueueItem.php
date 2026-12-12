@@ -43,15 +43,15 @@ final readonly class JobQueueItem
      */
     public static function of(QueueItem $item): self
     {
-        $id = PublicId::fromText($item->facts->id);
+        $id = PublicId::fromText($item->details->id);
         if (! $id instanceof PublicId) {
             throw new \LogicException('A task carries a public id.');
         }
-        $requestId = $item->facts->requestId === null ? null : PublicId::fromText($item->facts->requestId);
+        $requestId = $item->details->requestId === null ? null : PublicId::fromText($item->details->requestId);
 
         return new self(
             $id,
-            $item->facts->type,
+            $item->details->type,
             $item->state,
             max(0, $item->attempts),
             $item->nextAttemptAt,

@@ -26,7 +26,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $server = FrontendOrigin::ofAddress((string) config('app.url'))?->text()
+        $server = FrontendOrigin::ofUrl((string) config('app.url'))?->text()
             ?? throw new LogicException('The server\'s address is an origin.');
         Schema::table('passkeys', function (Blueprint $table): void {
             $table->text('origin')->nullable();

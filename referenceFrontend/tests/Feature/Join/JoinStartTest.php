@@ -27,7 +27,7 @@ final class JoinStartTest extends JoinTestCase
     public function test_the_plans_page_shows_each_plan_the_public_can_buy_with_its_price_and_one_button(): void
     {
         $approval = A::id('approvalPlan');
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([
             $this->plan(['peopleCovered' => 2, 'description' => "For a household.\n<b>Two</b> people & their tools."]),
             $this->plan(['id' => $approval, 'name' => 'Sample approved plan', 'needsApproval' => true]),
             $this->plan(['id' => A::id('deskPlan'), 'name' => 'Sample desk plan', 'publicCanBuy' => false]),
@@ -67,9 +67,9 @@ final class JoinStartTest extends JoinTestCase
     #[DataProvider('heldFromNoneOrLater')]
     public function test_where_joining_asks_no_agreement_the_steps_and_the_plans_line_leave_out_signing(?string $from): void
     {
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([$this->agreementHolding($from)]));
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([$this->agreementHolding($from)]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $plans = (string) $this->get('/join')->assertOk()->getContent();
         $plan = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
@@ -82,9 +82,9 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_where_an_agreement_holds_memberships_from_today_the_plans_line_and_the_steps_name_signing(): void
     {
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([$this->agreementHolding('today')]));
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([$this->agreementHolding('today')]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->assertStringContainsString(ShowPlans::LEAD_SIGNING, (string) $this->get('/join')->assertOk()->getContent());
         $this->assertInOrder((string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent(), ['Your details</li>', 'Sign the agreements</li>', 'Pay</li>']);
@@ -92,14 +92,14 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_with_no_plan_to_join_the_page_says_to_ask_an_admin(): void
     {
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));
 
         $this->get('/join')->assertOk()->assertSee('No plan can be joined online just now. Please ask an admin how to join.')->assertDontSee('>Choose</a>', false);
     }
 
     public function test_the_public_menu_offers_joining_and_marks_it_on_its_pages(): void
     {
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));
 
         $html = (string) $this->get('/join')->assertOk()->getContent();
 
@@ -108,7 +108,7 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_a_visitor_is_asked_what_the_operation_asks_and_offered_to_sign_in_first(): void
     {
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan(['term' => 'yearly', 'price' => ['amount' => 50000, 'currency' => 'USD'], 'description' => "One adult.\nEvery day."]));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan(['term' => 'yearly', 'price' => ['amount' => 50000, 'currency' => 'USD'], 'description' => "One adult.\nEvery day."]));
 
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
 
@@ -125,7 +125,7 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_two_email_addresses_that_differ_are_refused_in_place_and_nothing_is_sent(): void
     {
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visiter@example.org', 'dateOfBirth' => self::day('-34 years')])
             ->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
@@ -141,7 +141,7 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_two_email_addresses_that_match_after_trimming_and_the_domains_case_are_sent_once_as_typed_first(): void
     {
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'Visitor@Example.org', 'emailConfirmation' => ' Visitor@example.ORG ', 'dateOfBirth' => self::day('-34 years')])
             ->assertStatus(303);
@@ -155,7 +155,7 @@ final class JoinStartTest extends JoinTestCase
     public function test_a_person_signed_in_types_nothing_and_joins_as_themselves(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
 
@@ -168,8 +168,8 @@ final class JoinStartTest extends JoinTestCase
     public function test_a_person_signed_in_whose_record_holds_no_date_of_birth_is_asked_it_and_the_press_sends_it(): void
     {
         $this->signInAsMember(['dateOfBirth' => null]);
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
         $this->assertInOrder($html, ['You join as yourself', 'Date of birth', 'name="dateOfBirth"', 'Your profile does not have it yet.', '>Continue</button>']);
@@ -182,7 +182,7 @@ final class JoinStartTest extends JoinTestCase
     public function test_a_person_signed_in_whose_record_holds_a_date_of_birth_is_asked_nothing(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->get('/join/plans/'.$this->planId)->assertOk()->assertDontSee('name="dateOfBirth"', false);
     }
@@ -191,7 +191,7 @@ final class JoinStartTest extends JoinTestCase
     {
         $earlier = A::id('earlier');
         $this->withSession([PurchaseSessions::SESSION => [$earlier => (new KeptPurchase($earlier, 'theEarlierSecretNoBrowserHolds', false, 'visitor@example.org', $this->planId))->toArray()]]);
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
 
@@ -207,7 +207,7 @@ final class JoinStartTest extends JoinTestCase
     {
         $earlier = A::id('earlier');
         $this->withSession([PurchaseSessions::SESSION => [$earlier => (new KeptPurchase($earlier, 'theEarlierSecretNoBrowserHolds', false, 'visitor@example.org', A::id('otherPlan')))->toArray()]]);
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'dateOfBirth' => self::day('-34 years')])->assertStatus(303);
 
@@ -216,28 +216,28 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_a_plan_that_needs_approval_says_how_to_apply_and_draws_no_form(): void
     {
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan(['needsApproval' => true]));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan(['needsApproval' => true]));
 
         $this->get('/join/plans/'.$this->planId)->assertOk()->assertSee('Ask an admin how to apply.')->assertDontSee('data-testid="joinForm"', false);
     }
 
     public function test_a_plan_the_server_does_not_give_is_not_found(): void
     {
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 404, A::refusal('notFound', 'There is no such plan.'));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 404, A::refusal('notFound', 'There is no such plan.'));
 
         $this->get('/join/plans/'.$this->planId)->assertNotFound();
     }
 
     public function test_a_plan_the_server_refuses_draws_its_refusal_with_no_form(): void
     {
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.plan.view'));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.plan.view'));
 
         $this->get('/join/plans/'.$this->planId)->assertForbidden()->assertSeeText('You can\'t do that, or it doesn\'t exist.')->assertDontSee('data-testid="joinForm"', false);
     }
 
     public function test_the_press_sends_what_was_typed_once_keeps_the_secret_in_the_session_and_goes_on_to_the_first_agreement(): void
     {
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase('open', [self::asked()]), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase('open', [self::asked()]), 'secret' => self::PURCHASE_SECRET]);
         $key = str_repeat('cd', 16);
 
         $sent = $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => $key, 'legalName' => 'Sample Visitor', 'displayName' => 'Sam', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org',
@@ -257,7 +257,7 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_where_no_agreement_is_asked_the_press_goes_on_to_the_purchases_page(): void
     {
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase('open', [self::asked(signed: true)]), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase('open', [self::asked(signed: true)]), 'secret' => self::PURCHASE_SECRET]);
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'A', 'email' => 'a@example.org', 'emailConfirmation' => 'a@example.org', 'dateOfBirth' => self::day('-34 years')])
             ->assertStatus(303)->assertRedirect('/join/purchases/'.$this->purchaseId);
@@ -266,7 +266,7 @@ final class JoinStartTest extends JoinTestCase
     public function test_a_person_signed_in_sends_nothing_and_is_kept_as_on_record(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'email' => 'never@example.org'])->assertStatus(303);
 
@@ -276,8 +276,8 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_an_address_on_file_stops_the_form_and_offers_to_sign_in_or_set_a_forgotten_password(): void
     {
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->from('/join/plans/'.$this->planId)->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Sample Visitor', 'email' => 'taken@example.org', 'emailConfirmation' => 'taken@example.org', 'dateOfBirth' => self::day('-34 years')])
             ->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
@@ -290,8 +290,8 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_a_visitor_under_18_is_told_to_come_with_a_guardian_and_the_field_is_marked(): void
     {
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 422, A::refusal('guardianNeeded', 'A person under 18 joins at the desk with a parent or guardian.', ['dateOfBirth' => 'Under 18.']));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 422, A::refusal('guardianNeeded', 'A person under 18 joins at the desk with a parent or guardian.', ['dateOfBirth' => 'Under 18.']));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'Young', 'email' => 'young@example.org', 'emailConfirmation' => 'young@example.org', 'dateOfBirth' => self::day('-10 years')]);
         $html = (string) $this->get('/join/plans/'.$this->planId)->getContent();
@@ -303,8 +303,8 @@ final class JoinStartTest extends JoinTestCase
     public function test_a_member_already_is_told_so_with_the_way_to_their_home(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('alreadyMember', 'You have a membership already, so there is nothing to join.'));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 409, A::refusal('alreadyMember', 'You have a membership already, so there is nothing to join.'));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16)]);
 
@@ -313,8 +313,8 @@ final class JoinStartTest extends JoinTestCase
 
     public function test_a_household_too_large_and_too_many_tries_are_shown_in_the_servers_words(): void
     {
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 429, A::refusal('overLimit', 'Too many attempts. Wait a minute and try again.'));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 429, A::refusal('overLimit', 'Too many attempts. Wait a minute and try again.'));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'legalName' => 'A', 'email' => 'a@example.org', 'emailConfirmation' => 'a@example.org', 'dateOfBirth' => self::day('-34 years')]);
 

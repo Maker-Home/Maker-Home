@@ -189,14 +189,14 @@ final readonly class PersonFixture
     /**
      * Stop at a refusal a fixture should never meet.
      *
-     * @param  true|Refusal  $answer  What a service answered.
+     * @param  true|Refusal  $result  What a service answered.
      *
      * @throws \LogicException When it refused.
      */
-    private function accepted(true|Refusal $answer): void
+    private function accepted(true|Refusal $result): void
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample was refused: {$result->devMessage}");
         }
     }
 

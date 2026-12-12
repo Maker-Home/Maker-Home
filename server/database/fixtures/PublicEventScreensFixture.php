@@ -35,7 +35,7 @@ final readonly class PublicEventScreensFixture
      * @param  CourseFixture  $courses  The courses' shapes.
      * @param  Courses  $coursesPart  Answers a course's facts.
      * @param  EventFixture  $events  The events.
-     * @param  EventRepository  $book  Cancels one.
+     * @param  EventRepository  $repository  Cancels one.
      * @param  SignInPagesFixture  $signIns  People who sign in with a password.
      * @param  MembershipFixture  $memberships  A membership in good standing.
      * @param  ClockInterface  $clock  Now, from which every event is placed.
@@ -46,7 +46,7 @@ final readonly class PublicEventScreensFixture
         private CourseFixture $courses,
         private Courses $coursesPart,
         private EventFixture $events,
-        private EventRepository $book,
+        private EventRepository $repository,
         private SignInPagesFixture $signIns,
         private MembershipFixture $memberships,
         private ClockInterface $clock,
@@ -68,13 +68,13 @@ final readonly class PublicEventScreensFixture
         $area = $this->areas->area('Area one');
         $classroom = $this->areas->area('Area two');
         $category = $this->categories->category('Sample category');
-        $twoPrices = $this->facts($this->courses->withTwoPrices(2000, 3500, 1500, 8));
-        $freeForMembers = $this->facts($this->courses->withTwoPrices(0, 4000, 0, 8));
-        $membersCourse = $this->facts($this->courses->forMembers(6, 0));
+        $twoPrices = $this->getDetails($this->courses->withTwoPrices(2000, 3500, 1500, 8));
+        $freeForMembers = $this->getDetails($this->courses->withTwoPrices(0, 4000, 0, 8));
+        $membersCourse = $this->getDetails($this->courses->forMembers(6, 0));
         $day = fn (int $days, int $hour): \DateTimeImmutable => \DateTimeImmutable::createFromInterface($this->clock->now())
             ->setTimezone(new \DateTimeZone('UTC'))->setTime($hour, 0)->modify("+{$days} days");
         $canceled = $this->events->event('Canceled class', [$category], EventFixture::area($area), $day(6, 18), ['courseId' => $twoPrices->id]);
-        $canceled = $this->book->cancel($canceled, 'The instructor is unwell.');
+        $canceled = $this->repository->cancel($canceled, 'The instructor is unwell.');
         if ($canceled instanceof Refusal) {
             throw new \LogicException("The sample canceling was refused: {$canceled->devMessage}");
         }
@@ -124,7 +124,7 @@ final readonly class PublicEventScreensFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseDetails
+    private function getDetails(Course $course): CourseDetails
     {
         return $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

@@ -144,7 +144,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     {
         $response = $this->callOperation('POST', '/api/v1/reports/nonmembersWhoJoined/runs', $days, $headers);
         $this->assertSame(202, $response->getStatusCode(), (string) $response->getContent());
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

@@ -69,7 +69,7 @@ final class RowsAuthorizationTest extends StudentsTestCase
         $student = $this->member(null);
         $this->holds($student, $refresher);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course holdings '.bin2hex(random_bytes(3)), [Permission::CertificationsCertificationHoldingView]));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($guide, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $course->public_id)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($guide, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $course->public_id)));
         $this->assertCount(1, $this->listedHoldings($this->live($guide)));
 
         $this->unlisted($course, $guide);
@@ -86,7 +86,7 @@ final class RowsAuthorizationTest extends StudentsTestCase
             $this->holds($person, $refresher);
         }
         $admin = $this->member(null);
-        $this->give($admin, [Permission::CertificationsCertificationHoldingView]);
+        $this->grantPermissionsTo($admin, [Permission::CertificationsCertificationHoldingView]);
 
         $listed = $this->listedHoldings($this->live($admin), '&certificationId='.$refresher->public_id);
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\LegacySubscriptions;
 
 use App\Http\Requests\LegacySubscriptions\AssignHeldPaymentRequest;
-use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentAnswer;
+use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentResource;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Services\LegacySubscriptions\HeldPayments;
 use App\Support\Api\Caller;
@@ -30,17 +30,17 @@ final readonly class AssignHeldPayment
      *
      * @param  AssignHeldPaymentRequest  $request  The membership.
      * @param  HeldPayment  $heldPaymentId  The held payment the path named.
-     * @return HeldPaymentAnswer|Refusal A refusal with code `unknownReference` for a membership that is not
-     *                                   one there is; `membershipEnded` for one that has ended;
-     *                                   `inChargeElsewhere` while the import source bills it;
-     *                                   `currencyRefused` for a payment in another currency; `alreadyAssigned`
-     *                                   for one assigned or given back already; `unavailable` while a report
-     *                                   of its subscription is being taken, or its plugin is not installed.
+     * @return HeldPaymentResource|Refusal A refusal with code `unknownReference` for a membership that is not
+     *                                     one there is; `membershipEnded` for one that has ended;
+     *                                     `inChargeElsewhere` while the import source bills it;
+     *                                     `currencyRefused` for a payment in another currency; `alreadyAssigned`
+     *                                     for one assigned or given back already; `unavailable` while a report
+     *                                     of its subscription is being taken, or its plugin is not installed.
      */
-    public function __invoke(AssignHeldPaymentRequest $request, HeldPayment $heldPaymentId): HeldPaymentAnswer|Refusal
+    public function __invoke(AssignHeldPaymentRequest $request, HeldPayment $heldPaymentId): HeldPaymentResource|Refusal
     {
         $assigned = $this->held->assign($heldPaymentId, $request->membershipId(), Caller::of($request));
 
-        return $assigned instanceof Refusal ? $assigned : $this->held->answerOf($assigned);
+        return $assigned instanceof Refusal ? $assigned : $this->held->getResource($assigned);
     }
 }

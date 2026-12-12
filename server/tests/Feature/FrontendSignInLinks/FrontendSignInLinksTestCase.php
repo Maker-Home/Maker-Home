@@ -242,12 +242,12 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
         if ($own) {
             $session = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
 
-            return self::secretOf($links->issue($person, LinkType::SignInAddress, newAddress: $new, session: $session)->address);
+            return self::secretOf($links->issue($person, LinkType::SignInAddress, newAddress: $new, session: $session)->url);
         }
         $check = DB::transaction(fn (): SignInAddressCheck|Refusal => $this->app->make(SignInAddressRepository::class)->recordIdCheck($person, 'driver license', ActedBy::person($this->people->person()), $new, false));
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
 
-        return self::secretOf($links->issue($person, LinkType::SignInAddress, newAddress: $new, check: $check)->address);
+        return self::secretOf($links->issue($person, LinkType::SignInAddress, newAddress: $new, check: $check)->url);
     }
 
     /**
@@ -282,7 +282,7 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
         $typed = 'typed-'.Str::lower(Str::random(10)).'@example.org';
         DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: $typed)));
 
-        return [$typed, self::secretOf($this->app->make(SignInLinks::class)->issue($person, LinkType::MessageAddress, newAddress: $typed)->address)];
+        return [$typed, self::secretOf($this->app->make(SignInLinks::class)->issue($person, LinkType::MessageAddress, newAddress: $typed)->url)];
     }
 
     /**

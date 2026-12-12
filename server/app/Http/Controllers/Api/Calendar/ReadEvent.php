@@ -41,13 +41,13 @@ use App\Support\Refusal;
 final readonly class ReadEvent
 {
     /**
-     * @param  EventResources  $answers  The answer.
+     * @param  EventResources  $resources  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, each asked once, and the stamp of a use where a draft or a private event is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private EventResources $answers,
+        private EventResources $resources,
         private EventAudiences $audiences,
         private PersonRepository $people,
         private IncludeReader $includes,
@@ -75,7 +75,7 @@ final readonly class ReadEvent
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
 
-        $event = $this->answers->calendar([$eventId], $viewer, $person, byId: true, asking: $caller, everyEvent: $everyEvent, withOthers: true)[0];
+        $event = $this->resources->calendar([$eventId], $viewer, $person, byId: true, asking: $caller, everyEvent: $everyEvent, withOthers: true)[0];
 
         return $request->sentInclude() ? $event->withIncluded($this->includes->read($caller, $eventId, $eventId->publicId(), $request->includes())) : $event;
     }

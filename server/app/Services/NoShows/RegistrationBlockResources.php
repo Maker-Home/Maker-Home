@@ -7,7 +7,7 @@ namespace App\Services\NoShows;
 use App\Contracts\NoShows\NoShows;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\NoShows\RegistrationBlockStatus;
-use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockAnswer;
+use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockResource;
 use App\Http\Resources\NoShows\RegistrationBlockRegistration;
 use App\Http\Resources\Reference;
 use App\Models\Events\Event;
@@ -48,7 +48,7 @@ final readonly class RegistrationBlockResources
      * The answers for blocks, in the order given.
      *
      * @param  list<RegistrationBlock>  $blocks  The blocks.
-     * @return list<RegistrationBlockAnswer>
+     * @return list<RegistrationBlockResource>
      */
     public function of(array $blocks): array
     {
@@ -78,7 +78,7 @@ final readonly class RegistrationBlockResources
         $now = $this->terms->now();
         $keys = $this->keys->referencesOf(array_merge(...array_map(static fn (RegistrationBlock $block): array => [$block->decided_by_integration_key_id, $block->ended_by_integration_key_id], $blocks)));
 
-        return array_map(function (RegistrationBlock $block) use ($people, $registrations, $answered, $steps, $now, $keys): RegistrationBlockAnswer {
+        return array_map(function (RegistrationBlock $block) use ($people, $registrations, $answered, $steps, $now, $keys): RegistrationBlockResource {
             $registration = $registrations[$block->event_registration_id];
             $step = $steps[$registration->id] ?? null;
             [$days, $startsAt, $endsAt] = match ($block->state) {
@@ -89,7 +89,7 @@ final readonly class RegistrationBlockResources
             $decider = $block->decided_by_person_id === null ? null : ($people[$block->decided_by_person_id] ?? null);
             $ender = $block->ended_by_person_id === null ? null : ($people[$block->ended_by_person_id] ?? null);
 
-            return new RegistrationBlockAnswer(
+            return new RegistrationBlockResource(
                 $block->publicId(),
                 Reference::of($people[$block->person_id]),
                 RegistrationBlockStatus::of($block->state, $block->ends_at, $now),

@@ -36,7 +36,7 @@ final class AreaStewardRoles
     private const int MOST_PAGES = 5;
 
     /** @var ?PendingCall<GivenRoleList> The first page of holdings, asked; null until it is, or where the person may not read them. */
-    private ?PendingCall $holdings = null;
+    private ?PendingCall $grants = null;
 
     /** Whether the reads have been asked in this request. */
     private bool $asked = false;
@@ -71,7 +71,7 @@ final class AreaStewardRoles
         }
         $this->asked = true;
         if ($this->readable()) {
-            $this->holdings = $this->pool->listGivenRoles(null, null, null, self::PAGE_SIZE);
+            $this->grants = $this->pool->listGivenRoles(null, null, null, self::PAGE_SIZE);
             $this->catalogue->askAll();
             $this->catalogue->askRoles();
         }
@@ -87,19 +87,19 @@ final class AreaStewardRoles
     public function of(string $areaId): array|Refusal|null
     {
         $this->ask();
-        if ($this->holdings === null) {
+        if ($this->grants === null) {
             return null;
         }
         $roles = $this->roles();
         if ($roles instanceof Refusal || $roles === null) {
             return $roles;
         }
-        $holdings = $this->holdingsOf($areaId);
-        if ($holdings instanceof Refusal) {
-            return $holdings;
+        $grants = $this->listGrants($areaId);
+        if ($grants instanceof Refusal) {
+            return $grants;
         }
 
-        return ['holdings' => $holdings] + $roles;
+        return ['holdings' => $grants] + $roles;
     }
 
     /**
@@ -153,12 +153,12 @@ final class AreaStewardRoles
      * @param  string  $areaId  The area.
      * @return list<GivenRole>|Refusal
      */
-    private function holdingsOf(string $areaId): array|Refusal
+    private function listGrants(string $areaId): array|Refusal
     {
         $found = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $page === 0 && $this->holdings !== null ? $this->holdings->answer() : $this->pool->listGivenRoles(null, null, $cursor, self::PAGE_SIZE)->answer();
+            $list = $page === 0 && $this->grants !== null ? $this->grants->answer() : $this->pool->listGivenRoles(null, null, $cursor, self::PAGE_SIZE)->answer();
             if ($list instanceof Refusal) {
                 return $list;
             }

@@ -23,13 +23,13 @@ final readonly class Lock
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  On to the piece's page once it is done.
+     * @param  AdminResponses  $responses  On to the piece's page once it is done.
      * @param  UrlGenerator  $urls  The piece's page.
      * @param  FormOutcome  $outcome  Back to the piece's page with the refusal said as its notice.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
     ) {}
@@ -53,6 +53,6 @@ final readonly class Lock
         }
         $still = $locked->unlockedFor !== null ? ' '.$locked->unlockedFor->name.' still keeps it unlocked.' : '';
 
-        return $this->answers->shown($page, ShowHardware::DETAILS);
+        return $this->responses->shown($page, ShowHardware::DETAILS);
     }
 }

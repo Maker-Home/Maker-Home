@@ -27,8 +27,8 @@ final class CalendarFeedSecretsTest extends CalendarFeedsTestCase
         $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(CalendarFeeds::class);
         $member = $this->member();
-        $replaced = $this->addressOf($member);
-        $made = $this->addressOf($member);
+        $replaced = $this->urlOf($member);
+        $made = $this->urlOf($member);
         $secret = substr($made['path'], (int) strpos($made['path'], 'secret=') + 7);
 
         $this->callOperation('GET', $made['path'])->assertStatus(200);

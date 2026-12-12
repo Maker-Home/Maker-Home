@@ -197,7 +197,7 @@ final readonly class ClassGrants implements ClassCertifications
         $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->first();
         $last = $holding === null ? null : CertificationGrant::query()->where('certification_holding_id', $holding->id)->orderByDesc('id')->first();
 
-        return $holding === null || $last === null ? null : $this->holdings->standingOf($holding, $certification, $last, $this->holdings->today())->state;
+        return $holding === null || $last === null ? null : $this->holdings->getStatus($holding, $certification, $last, $this->holdings->today())->state;
     }
 
     /**

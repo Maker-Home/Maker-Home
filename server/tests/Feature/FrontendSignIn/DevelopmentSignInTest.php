@@ -30,10 +30,10 @@ final class DevelopmentSignInTest extends FrontendSignInTestCase
         $this->sampleAdminAt($address);
         $this->inEnvironment(EnvironmentName::Local);
 
-        $answer = $this->signIn($shortName, $password);
+        $response = $this->signIn($shortName, $password);
 
-        $answer->assertStatus(200)->assertJsonPath('state', 'signedIn');
-        $headers = $this->tokenFor($this->handleOf($answer));
+        $response->assertStatus(200)->assertJsonPath('state', 'signedIn');
+        $headers = $this->tokenFor($this->handleOf($response));
         $this->callOperation('GET', $roleOperation, headers: $headers)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $headers)->assertStatus(200)
             ->assertJsonPath('rolePowersLive', true)
@@ -63,17 +63,17 @@ final class DevelopmentSignInTest extends FrontendSignInTestCase
         $this->inEnvironment(EnvironmentName::Local);
         $long = mb_strlen($password) >= $this->app->make(Passwords::class)->minPasswordLength($other);
 
-        $answer = $this->signIn($this->addressOf($other), $password);
+        $response = $this->signIn($this->addressOf($other), $password);
 
         if ($long) {
-            $answer->assertStatus(200)->assertJsonPath('state', 'signedIn');
-            $this->askCode($this->handleOf($answer))['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', false);
+            $response->assertStatus(200)->assertJsonPath('state', 'signedIn');
+            $this->askCode($this->handleOf($response))['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', false);
             $sessions = $this->sessionsOf($other);
             $this->assertCount(1, $sessions);
             $this->assertNotNull($sessions[0]->provenAt(SignInFactor::DevelopmentSignIn));
         } else {
             // The password's own refusals stand: a sample password is too short for anyone but a sample admin.
-            $answer->assertStatus(422)->assertJsonPath('error.code', 'passwordTooShort');
+            $response->assertStatus(422)->assertJsonPath('error.code', 'passwordTooShort');
             $this->assertSame([], $this->sessionsOf($other));
         }
     }
@@ -84,10 +84,10 @@ final class DevelopmentSignInTest extends FrontendSignInTestCase
         $this->app->make(SystemAdmins::class)->grant($made['person']);
         $this->inEnvironment(EnvironmentName::Local);
 
-        $answer = $this->signIn($this->addressOf($made['person']), self::PASSWORD);
+        $response = $this->signIn($this->addressOf($made['person']), self::PASSWORD);
 
-        $answer->assertStatus(200)->assertJsonPath('state', 'signedIn');
-        $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($this->handleOf($answer)))->assertStatus(200);
+        $response->assertStatus(200)->assertJsonPath('state', 'signedIn');
+        $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($this->handleOf($response)))->assertStatus(200);
         $this->assertNotSame([], $this->factors->authenticatorsOf($made['person']), 'The authenticator set up stays in place.');
     }
 }

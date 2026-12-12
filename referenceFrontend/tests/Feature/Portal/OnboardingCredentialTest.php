@@ -37,10 +37,10 @@ final class OnboardingCredentialTest extends PortalTestCase
     private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER;
 
     /** Their page, as an address the frontend writes. */
-    private const string PAGE_ADDRESS = 'http://localhost'.self::PAGE;
+    private const string PAGE_URL = 'http://localhost'.self::PAGE;
 
     /** Assign card's form. */
-    private const string FORM = self::PAGE_ADDRESS.'/accessCards/new';
+    private const string FORM = self::PAGE_URL.'/accessCards/new';
 
     /** Their record on the API. */
     private const string PERSON = '/api/v1/people/'.self::NEW_MEMBER;
@@ -81,7 +81,7 @@ final class OnboardingCredentialTest extends PortalTestCase
             $this->scriptPage([], accepts: $accepts, reads: false);
             $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
             $this->assertStringContainsString('<span class="mh-onboarding__name">'.$title.'</span>', $steps, $accepts);
-            $offers[$accepts] = [str_contains($steps, 'data-testid="stepCredentialCard">Assign card</a>'), str_contains($steps, 'action="'.self::PAGE_ADDRESS.'/badgeScans"')];
+            $offers[$accepts] = [str_contains($steps, 'data-testid="stepCredentialCard">Assign card</a>'), str_contains($steps, 'action="'.self::PAGE_URL.'/badgeScans"')];
         }
 
         $this->assertSame(['accessCard' => [true, false], 'badge' => [false, true], 'either' => [true, true]], $offers, 'Assign card where a card is accepted, Scan badge where a badge is.');
@@ -133,7 +133,7 @@ final class OnboardingCredentialTest extends PortalTestCase
         $form = $this->get(self::FORM);
 
         self::assertPortalPage($form);
-        $form->assertSee('action="'.self::PAGE_ADDRESS.'/accessCards"', false);
+        $form->assertSee('action="'.self::PAGE_URL.'/accessCards"', false);
         $form->assertSeeInOrder(['Assign card', 'Card number', 'Hold the card to the desk reader, or type its number.', 'Name', 'placeholder="Card"', 'What the card is listed by.', '>Assign</button>'], false);
         $document = HTMLDocument::createFromString((string) $form->getContent(), LIBXML_NOERROR);
         $number = $document->querySelector('[data-testid="cardNumber"]');
@@ -153,12 +153,12 @@ final class OnboardingCredentialTest extends PortalTestCase
     public function test_assign_sends_the_number_as_typed_and_the_steps_redraw_in_place_with_the_card(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', self::CARDS, 201, self::card('green', 'Green fob', $this->today('11:50')));
-        $this->api->answer('POST', self::CARDS, 201, self::card('green', 'Card', $this->today('11:51')));
+        $this->api->respond('POST', self::CARDS, 201, self::card('green', 'Green fob', $this->today('11:50')));
+        $this->api->respond('POST', self::CARDS, 201, self::card('green', 'Card', $this->today('11:51')));
 
         $saved = $this->call('POST', self::PAGE.'/accessCards', ['cardNumber' => self::NUMBER, 'name' => 'Green fob'], [], [], InPlace::fromModal(self::PAGE));
-        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE_ADDRESS);
-        $this->post(self::PAGE.'/accessCards', ['cardNumber' => 'ab12CD', 'name' => ''])->assertRedirect(self::PAGE_ADDRESS);
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE_URL);
+        $this->post(self::PAGE.'/accessCards', ['cardNumber' => 'ab12CD', 'name' => ''])->assertRedirect(self::PAGE_URL);
 
         $sent = $this->api->callsTo('POST', self::CARDS);
         $this->assertTrue($sent[0]['body'] === ['number' => self::NUMBER, 'name' => 'Green fob'], 'The number is sent with its zeros, as typed.');
@@ -191,7 +191,7 @@ final class OnboardingCredentialTest extends PortalTestCase
     public function test_a_refusal_is_drawn_in_the_modal_in_the_servers_words_with_the_number_empty_and_the_name_kept(int $status, string $code, string $message, array $fields): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', self::CARDS, $status, A::refusal($code, $message, $fields));
+        $this->api->respond('POST', self::CARDS, $status, A::refusal($code, $message, $fields));
 
         $refused = $this->call('POST', self::PAGE.'/accessCards', ['cardNumber' => self::NUMBER, 'name' => 'Blue fob'], [], [], InPlace::fromModal(self::PAGE));
         $refused->assertRedirect(self::FORM);
@@ -280,15 +280,15 @@ final class OnboardingCredentialTest extends PortalTestCase
         $this->scriptPage([], accepts: 'badge');
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         $this->assertStringContainsString('data-testid="stepCredentialLine">'.OnboardingWords::NO_BADGE.'</span>', $steps);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.self::PAGE_ADDRESS.'/badgeScans" id="scanForm" hidden="" data-mh-target="'.ShowOnboardingPerson::STEPS.'">.*?name="credential" value="">#s', $steps);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.self::PAGE_URL.'/badgeScans" id="scanForm" hidden="" data-mh-target="'.ShowOnboardingPerson::STEPS.'">.*?name="credential" value="">#s', $steps);
         $this->assertStringContainsString('Scan badge</button>', $steps);
 
         $answers = ['theirs' => '', 'another' => '', 'refused' => ''];
         foreach (['theirs' => [200, self::row(self::NEW_MEMBER, 'Sam')], 'another' => [200, self::row(A::id('other'), 'Someone Else')],
             'refused' => [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]]] as $case => [$status, $body]) {
-            $this->api->answer('POST', '/api/v1/people/identify', $status, $body);
-            $this->call('POST', self::PAGE.'/badgeScans', ['credential' => self::BADGE], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, self::PAGE_ADDRESS))
-                ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE_ADDRESS);
+            $this->api->respond('POST', '/api/v1/people/identify', $status, $body);
+            $this->call('POST', self::PAGE.'/badgeScans', ['credential' => self::BADGE], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, self::PAGE_URL))
+                ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE_URL);
             $this->scriptPage([], accepts: 'badge');
             $answers[$case] = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         }
@@ -331,21 +331,21 @@ final class OnboardingCredentialTest extends PortalTestCase
      */
     private function scriptPage(?array $cards, string $accepts = 'accessCard', bool $reads = true, array $permissions = self::ONBOARDS, ?bool $met = null, ?array $requirements = null): void
     {
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         // Answered first, before the one the sign-in scripts, so that the page's one read of it is this.
-        $this->api->answer('GET', '/api/v1/organization', 200, ['readsAccessCards' => $reads, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'] + A::organization());
+        $this->api->respond('GET', '/api/v1/organization', 200, ['readsAccessCards' => $reads, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'] + A::organization());
         $this->signInAsMember(permissions: $permissions);
         $included = ['agreements' => A::list([]), 'identityChecks' => A::list([]), 'certificationHoldings' => A::list([])];
         if ($cards !== null) {
             $included['accessCards'] = A::list($cards);
         }
-        $this->api->answer('GET', self::PERSON, 200, self::personAnswer(self::NEW_MEMBER, [
+        $this->api->respond('GET', self::PERSON, 200, self::personResponse(self::NEW_MEMBER, [
             'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => false, 'privatePhoto' => null, 'standing' => 'good', 'guardians' => [],
             'included' => $included, 'includable' => array_keys($included), 'includeWaiting' => [],
         ]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([R::orientation()]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([R::orientation()]));
         $held = array_filter($cards ?? [], static fn (array $card): bool => $card['unassignedAt'] === null) !== [];
-        $this->api->answer('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, $requirements ?? [R::credential($accepts, $met ?? $held)]));
+        $this->api->respond('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, $requirements ?? [R::credential($accepts, $met ?? $held)]));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }
 

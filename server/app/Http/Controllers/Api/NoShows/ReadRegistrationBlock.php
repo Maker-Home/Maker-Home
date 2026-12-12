@@ -15,9 +15,9 @@ use App\Services\NoShows\RegistrationBlockResources;
 final readonly class ReadRegistrationBlock
 {
     /**
-     * @param  RegistrationBlockResources  $answers  The answer.
+     * @param  RegistrationBlockResources  $resources  The answer.
      */
-    public function __construct(private RegistrationBlockResources $answers) {}
+    public function __construct(private RegistrationBlockResources $resources) {}
 
     /**
      * The block.
@@ -26,6 +26,6 @@ final readonly class ReadRegistrationBlock
      */
     public function __invoke(RegistrationBlockRecord $registrationBlockId): RegistrationBlock
     {
-        return $this->answers->of([$registrationBlockId])[0];
+        return $this->resources->of([$registrationBlockId])[0];
     }
 }

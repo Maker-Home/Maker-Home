@@ -33,14 +33,14 @@ use App\Support\Refusal;
 final readonly class PersonAgreementsInclude implements RecordInclude
 {
     /**
-     * @param  AgreementDocuments  $book  The agreements.
+     * @param  AgreementDocuments  $repository  The agreements.
      * @param  AgreementSignatures  $signatures  Where the person stands in each.
      * @param  MembershipDays  $days  The time now.
      * @param  SignatureScans  $scans  Which signatures have their scan kept.
      * @param  AskedAgreements  $asked  Which agreements are asked of the person.
      */
     public function __construct(
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
         private SignatureScans $scans,
@@ -59,7 +59,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
     {
         $now = $this->days->now();
         $asked = $this->asked->inUseAskedOf($person, $now);
-        $agreements = $this->book->pageFor($person, $page, $asked);
+        $agreements = $this->repository->pageFor($person, $page, $asked);
         if ($agreements instanceof Refusal) {
             return $agreements;
         }

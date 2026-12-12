@@ -45,7 +45,7 @@ final class PurgeHookLogTest extends HooksTestCase
         $this->travelTo($start);
         [$deliveredTo] = $this->subscribe($adminId, $admin, [HookName::RoleGranted]);
         [$failingTo] = $this->subscribe($adminId, $admin, [HookName::RoleEnded], address: $this->otherListener);
-        $calls->answer($this->otherListener, ...array_fill(0, 10, new OutboundResponse(500)));
+        $calls->respond($this->otherListener, ...array_fill(0, 10, new OutboundResponse(500)));
         $delivered = $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
         $this->workAll();
         $this->travelTo($start->copy()->addMinute());

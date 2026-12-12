@@ -109,7 +109,7 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
      */
     private function assertWords(string $words, Person $person, string $message = ''): void
     {
-        $refused = $this->answers()->checkOperation($this->callerNow($person), Permission::MembersPersonListView);
+        $refused = $this->getAuthorizer()->checkOperation($this->callerNow($person), Permission::MembersPersonListView);
         $this->assertInstanceOf(Refusal::class, $refused, $message);
         $this->assertSame('permissionMissing', $refused->code->value, $message);
         $this->assertSame(Permission::MembersPersonListView, $refused->permission, $message);
@@ -132,7 +132,7 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         });
         $counts = [];
         foreach ($callers as $caller) {
-            $answers = $this->answers();
+            $answers = $this->getAuthorizer();
             $statements = 0;
             $answers->checkOperation($caller, Permission::MembersPersonListView);
             $counts[] = $statements;

@@ -60,9 +60,9 @@ final class ConcurrentTaxTableChange
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $class === null
+        $result = $class === null
             ? $table->setClass($classKey, 'Sample class', false, null)
             : $table->putTypeInClass(InvoiceLineType::from($type), $class, null);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'set');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'set');
     }
 }

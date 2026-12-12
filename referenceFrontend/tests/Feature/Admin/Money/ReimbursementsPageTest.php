@@ -71,7 +71,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     public function test_waiting_lists_each_request_with_its_way_and_receipt_and_opens_approve_and_decline(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
+        $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
 
         $page = $this->get('/admin/reimbursements');
 
@@ -90,13 +90,13 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     public function test_approve_prefills_the_persons_way_and_sends_the_way_only_where_it_is_changed(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
+        $this->api->respond('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
         $form = $this->get('/admin/reimbursements/'.A::id('asked').'/approve')->assertOk();
         $form->assertSeeInOrder(['Approve the reimbursement for Sample Member', '$28.99', 'Filament for the printers', 'Way', 'Paid out', 'Amount', 'Way', 'Paid out', 'Credit', 'Reason', 'Approve']);
         $form->assertSee('name="method" value="paidOut" required checked', false)->assertDontSee('name="from"', false);
         $path = self::REQUESTS.'/'.A::id('asked').'/approve';
-        $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD']]));
-        $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'approved', 'method' => 'credit', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD']]));
+        $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD']]));
+        $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'approved', 'method' => 'credit', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD']]));
         $fields = ['etag' => self::TAG, 'currency' => 'USD', 'asked' => '2899', 'askedMethod' => 'paidOut', 'amount' => '28.99', 'reason' => ''];
 
         $this->post('/admin/reimbursements/'.A::id('asked').'/approve', [...$fields, 'method' => 'paidOut'])->assertRedirect('/admin/reimbursements');
@@ -111,11 +111,11 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     public function test_approve_picks_the_receipts_expense_account_from_the_accounting_plugins_list_where_one_is_on(): void
     {
         $this->signInHolding([...self::TREASURER, 'system.plugin.view', 'system.pluginSetting.view']);
-        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('books'), 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
-        $this->api->answer('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
+        $this->api->respond('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('books'), 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
+        $this->api->respond('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
         $form = (string) $this->get('/admin/reimbursements/'.A::id('asked').'/approve')->assertOk()->getContent();
         $path = self::REQUESTS.'/'.A::id('asked').'/approve';
-        $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD']]));
+        $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD']]));
 
         $this->post('/admin/reimbursements/'.A::id('asked').'/approve', ['etag' => self::TAG, 'currency' => 'USD', 'asked' => '2899', 'askedMethod' => 'paidOut', 'amount' => '28.99', 'reason' => '', 'method' => 'paidOut', 'expenseAccount' => '81', 'expenseAccountName' => 'Supplies'])->assertRedirect('/admin/reimbursements');
 
@@ -128,7 +128,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $pay = self::line('pay', ['type' => 'pay', 'reimbursementRequest' => null, 'event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD']]);
-        $this->api->answer('GET', '/api/v1/personPaymentsDue', 200, ['items' => [
+        $this->api->respond('GET', '/api/v1/personPaymentsDue', 200, ['items' => [
             ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('member'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Member'], 'amount' => ['amount' => 7899, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay, self::line('back')]],
             ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('teacher'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Teacher'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay]],
         ]]);
@@ -141,7 +141,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         $page->assertDontSee('Laser engraver basics');
         $page->assertSee('name="earnings[]" value="'.A::id('back').'" checked', false)->assertDontSee('value="'.A::id('pay').'"', false);
         $page->assertSee('<input type="hidden" name="from" value="reimbursements">', false);
-        $this->api->answer('POST', '/api/v1/personPayments', 201, [
+        $this->api->respond('POST', '/api/v1/personPayments', 201, [
             'id' => A::id('payment'), 'etag' => '"rd07ba7c9506c4da64e19a6e73c3bd158"',
             'person' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
             'method' => 'check', 'reference' => null, 'paidOn' => '2030-01-15', 'note' => null, 'amount' => ['amount' => 2899, 'currency' => 'USD'],
@@ -158,7 +158,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     public function test_all_offers_void_where_the_server_says_and_the_form_of_a_credit_says_it_is_taken_back(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::REQUESTS, 200, A::list([
+        $this->api->respond('GET', self::REQUESTS, 200, A::list([
             self::request('credited', ['state' => 'approved', 'method' => 'credit', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'credit' => A::id('credit'), 'voidable' => true]),
             self::request('paid', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'earning' => A::id('back'), 'paid' => true]),
         ]));
@@ -170,10 +170,10 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         $html = (string) $page->getContent();
         $this->assertSame(1, substr_count($html, 'data-testid="voidReimbursement"'), 'Void is offered on the request the server says may be voided alone.');
         $page->assertSee('href="http://localhost/admin/reimbursements/'.A::id('credited').'/void" data-mh-modal="" data-mh-target="reimbursementsAll"', false);
-        $this->api->answer('GET', self::REQUESTS.'/'.A::id('credited'), 200, self::request('credited', ['state' => 'approved', 'method' => 'credit', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'credit' => A::id('credit'), 'voidable' => true]));
+        $this->api->respond('GET', self::REQUESTS.'/'.A::id('credited'), 200, self::request('credited', ['state' => 'approved', 'method' => 'credit', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'credit' => A::id('credit'), 'voidable' => true]));
         $this->get('/admin/reimbursements/'.A::id('credited').'/void')->assertOk()->assertSeeText('The credit is taken back whole');
         $path = self::REQUESTS.'/'.A::id('credited').'/void';
-        $this->api->answer('POST', $path, 200, self::request('credited', ['state' => 'voided', 'method' => 'credit', 'reason' => 'Asked twice.']));
+        $this->api->respond('POST', $path, 200, self::request('credited', ['state' => 'voided', 'method' => 'credit', 'reason' => 'Asked twice.']));
 
         $this->post('/admin/reimbursements/'.A::id('credited').'/void', ['etag' => self::TAG, 'reason' => 'Asked twice.', 'idempotencyKey' => str_repeat('v', 32)])->assertRedirect('/admin/reimbursements/all');
 
@@ -183,13 +183,13 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     public function test_all_says_where_a_credited_or_paid_requests_posting_stands_in_a_column_books(): void
     {
         $this->signInHolding([...self::TREASURER, 'money.accountingPosting.view']);
-        $this->api->answer('GET', self::REQUESTS, 200, A::list([
+        $this->api->respond('GET', self::REQUESTS, 200, A::list([
             self::request('credited', ['state' => 'approved', 'method' => 'credit', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'credit' => A::id('credit'), 'voidable' => true]),
             self::request('paid', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'earning' => A::id('back'), 'paid' => true, 'personPayment' => A::id('payment')]),
             self::request('owed', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'earning' => A::id('owed')]),
         ]));
-        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('posting', 'reimbursementCredit', 'failed', ['recordId' => A::id('credit')])]));
-        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('paidPosting', 'personPayment', 'posted', ['recordId' => A::id('payment')])]));
+        $this->api->respond('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('posting', 'reimbursementCredit', 'failed', ['recordId' => A::id('credit')])]));
+        $this->api->respond('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('paidPosting', 'personPayment', 'posted', ['recordId' => A::id('payment')])]));
 
         $page = $this->get('/admin/reimbursements/all')->assertOk();
 
@@ -204,7 +204,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     public function test_the_answers_are_drawn_disabled_with_their_words_without_the_permission(): void
     {
         $this->signInHolding(['money.reimbursementRequest.view', 'members.person.view']);
-        $this->api->answer('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
+        $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
 
         $page = (string) $this->get('/admin/reimbursements')->assertOk()->getContent();
 

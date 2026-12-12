@@ -105,13 +105,13 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $last = $this->lastOf($night);
         $this->assertSame($this->day(37), $this->runDays($night)[5]);
         [, $as] = $this->admin();
-        $answer = $this->callOperation('GET', '/api/v1/events/'.$last->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame('Never copied, changed', $answer->json('title'));
-        $this->assertSame('The back yard', $answer->json('place.words'));
+        $response = $this->callOperation('GET', '/api/v1/events/'.$last->public_id, headers: $as)->assertStatus(200);
+        $this->assertSame('Never copied, changed', $response->json('title'));
+        $this->assertSame('The back yard', $response->json('place.words'));
         $this->assertSame([900, 1200], [$last->access_starts_before_seconds, $last->access_ends_after_seconds]);
         $this->assertSame([$teacher->id], $this->stored(EventInstructor::class)->where('event_id', $last->id)->pluck('person_id')->all());
-        $this->assertSame('published', $answer->json('state'));
-        $this->assertSame($links, $answer->json('links'), 'The next date lists the links of the event it copies.');
+        $this->assertSame('published', $response->json('state'));
+        $this->assertSame($links, $response->json('links'), 'The next date lists the links of the event it copies.');
 
         $this->endRun($night);
     }

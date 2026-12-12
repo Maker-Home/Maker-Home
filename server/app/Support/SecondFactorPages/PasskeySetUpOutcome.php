@@ -24,7 +24,7 @@ use App\Support\SecondFactor\FactorSetUp;
 final readonly class PasskeySetUpOutcome
 {
     /**
-     * @param  FactorSetUp|Refusal  $answer  The passkey stored, or why it was not.
+     * @param  FactorSetUp|Refusal  $result  The passkey stored, or why it was not.
      * @param  string  $next  Where the server's page sends the browser; for a set-up the person is to give
      *                        their second factor first, the change the step is asked before.
      * @param  bool  $back  Whether the page sends the browser back to its form with the refusal's words.
@@ -32,7 +32,7 @@ final readonly class PasskeySetUpOutcome
      * @param  ?string  $notice  The line the page shows at its address; null for none.
      */
     private function __construct(
-        public FactorSetUp|Refusal $answer,
+        public FactorSetUp|Refusal $result,
         public string $next,
         public bool $back,
         public bool $factorFirst,

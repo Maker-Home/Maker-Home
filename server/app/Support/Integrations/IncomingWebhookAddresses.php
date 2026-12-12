@@ -11,9 +11,9 @@ namespace App\Support\Integrations;
 final readonly class IncomingWebhookAddresses
 {
     /**
-     * @param  string  $serverAddress  The server's own address, as the environment gives it.
+     * @param  string  $serverUrl  The server's own address, as the environment gives it.
      */
-    public function __construct(private string $serverAddress) {}
+    public function __construct(private string $serverUrl) {}
 
     /**
      * The plugin's address, or null when it has none.
@@ -22,8 +22,8 @@ final readonly class IncomingWebhookAddresses
      */
     public function of(InstalledPlugin $plugin): ?string
     {
-        return $plugin->hasAddress()
-            ? rtrim($this->serverAddress, '/').'/api/v1/plugins/'.$plugin->id->value.'/incomingWebhooks'
+        return $plugin->hasUrl()
+            ? rtrim($this->serverUrl, '/').'/api/v1/plugins/'.$plugin->id->value.'/incomingWebhooks'
             : null;
     }
 }

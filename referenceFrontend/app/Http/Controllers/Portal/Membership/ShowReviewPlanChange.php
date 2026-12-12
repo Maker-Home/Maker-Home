@@ -41,7 +41,7 @@ final readonly class ShowReviewPlanChange
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
-     * @param  PortalResponses  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $responses  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last form left.
@@ -51,7 +51,7 @@ final readonly class ShowReviewPlanChange
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -69,7 +69,7 @@ final readonly class ShowReviewPlanChange
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
-            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StatusWords::told($memberships) : null;

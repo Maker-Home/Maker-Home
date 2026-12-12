@@ -143,8 +143,8 @@ final readonly class SignatureRequestNotices
 
             return true;
         }
-        $facts = $this->registrationNotices->eventFacts($event);
-        $parameters = ['agreement' => $title, 'event' => $facts['event'], 'when' => $facts['when']];
+        $details = $this->registrationNotices->getEventDetails($event);
+        $parameters = ['agreement' => $title, 'event' => $details['event'], 'when' => $details['when']];
         $this->notifier->send(self::REQUESTED, new NotificationTarget($recipient, $parameters, ['link' => $link]), self::REQUESTED.'.'.$request->public_id);
 
         return true;

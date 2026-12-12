@@ -105,7 +105,7 @@ final class MarkedAnswersTest extends RateLimitsTestCase
      */
     private function callSample(string $path, bool $mark): TestResponse
     {
-        $this->script->answer = null;
+        $this->script->result = null;
         $this->script->mark = $mark;
         $response = $this->postJson($path, ['word' => 'any']);
         $this->app->forgetInstance(FailureSampleRequest::class);

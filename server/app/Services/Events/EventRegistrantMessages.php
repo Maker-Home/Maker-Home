@@ -44,7 +44,7 @@ final readonly class EventRegistrantMessages
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the message is taken in. Its default connection is asked at each call.
      * @param  Authorizer  $permissions  Whether the caller may still message the event's registrants.
-     * @param  RecordAuthorization  $reach  Whether the caller writes as an instructor of the event.
+     * @param  RecordAuthorization  $authorization  Whether the caller writes as an instructor of the event.
      * @param  EventRepository  $events  The event's meetings, which say when its time for messages ends.
      * @param  RegistrationMessages  $threads  Which threads are open, and writes the message into each.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
@@ -55,7 +55,7 @@ final readonly class EventRegistrantMessages
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Authorizer $permissions,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private EventRepository $events,
         private RegistrationMessages $threads,
         private GuardianshipRepository $guardianships,
@@ -112,7 +112,7 @@ final readonly class EventRegistrantMessages
         $windows = $this->threads->windowsOf($registrations, [$event->id => $event], $this->events->meetingsOf([$event]));
         $people = Person::query()->whereKey(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))->get()->keyBy('id')->all();
         $guardians = $this->guardianships->getGuardiansByPerson(array_values($people));
-        $as = ! $by->isKey() && in_array(Relationship::Instructor, $this->reach->listGrantingRelationships($caller, [Permission::EventsEventMessage, Permission::EventsEventMineMessage], $event), true)
+        $as = ! $by->isKey() && in_array(Relationship::Instructor, $this->authorization->listGrantingRelationships($caller, [Permission::EventsEventMessage, Permission::EventsEventMineMessage], $event), true)
             ? RegistrationMessageWrittenAs::Instructor : RegistrationMessageWrittenAs::Admin;
         $sendId = $this->ids->next()->value;
         $told = [];

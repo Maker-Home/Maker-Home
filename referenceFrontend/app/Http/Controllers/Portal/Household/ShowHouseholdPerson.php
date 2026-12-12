@@ -64,7 +64,7 @@ final readonly class ShowHouseholdPerson
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and the household their record names.
-     * @param  PortalResponses  $answers  The page when the person is not on the account or the API refuses.
+     * @param  PortalResponses  $responses  The page when the person is not on the account or the API refuses.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  ClockInterface  $clock  Now, against which a registration is coming.
      * @param  Factory  $views  Blade.
@@ -75,7 +75,7 @@ final readonly class ShowHouseholdPerson
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private ClockInterface $clock,
         private Factory $views,
@@ -94,14 +94,14 @@ final readonly class ShowHouseholdPerson
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
-            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         if (! self::onTheAccount($record, $personId)) {
-            return $this->answers->refusedPage(PortalRefusals::notOnTheAccount(), 'readPerson', self::TITLE);
+            return $this->responses->refusedPage(PortalRefusals::notOnTheAccount(), 'readPerson', self::TITLE);
         }
         $shown = $this->pool->readPerson($personId, PersonInclude::RecurringItems->value.','.PersonInclude::EventRegistrations->value)->answer();
         if ($shown instanceof Refusal) {
-            return $this->answers->refusedPage($shown, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($shown, 'readPerson', self::TITLE);
         }
         $holdings = $shown->included->recurringItems ?? PortalRefusals::unreadable();
         $registrations = $this->coming($personId, $shown->included?->eventRegistrations);

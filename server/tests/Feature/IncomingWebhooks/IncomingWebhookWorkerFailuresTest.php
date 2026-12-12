@@ -122,7 +122,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->askUntilTried($plugin, IncomingWebhookWorker::ASK_BACK_TRIES);
         $row = $this->rows($plugin)[0];
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookView]);
-        $this->permissions->reach($adminId, $this->publicId((string) $row->public_id));
+        $this->permissions->authorize($adminId, $this->publicId((string) $row->public_id));
         $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$row->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('proven', false)->assertJsonPath('mayBeGivenUp', true)->assertJsonPath('body', $large);
 
@@ -288,7 +288,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => 'made-with-a-secret-since-replaced'])->assertStatus(401);
         $row = $this->rows($plugin)[0];
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->reach($adminId, $this->publicId((string) $row->public_id));
+        $this->permissions->authorize($adminId, $this->publicId((string) $row->public_id));
 
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/replay', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
         $this->workCalls($plugin->id);

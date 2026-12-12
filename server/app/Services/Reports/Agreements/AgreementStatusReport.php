@@ -44,14 +44,14 @@ final readonly class AgreementStatusReport implements ReportDefinition
     private const int BATCH = 500;
 
     /**
-     * @param  MembershipStatuses  $standings  Where a person stood at a moment.
+     * @param  MembershipStatuses  $statuses  Where a person stood at a moment.
      * @param  PersonListing  $listing  The people on file, as the people list reads them.
      * @param  AgreementSignatures  $signatures  Whether a person is current, and who still signs.
      * @param  ReportAgreements  $agreement  The agreements a run reads.
      * @param  AskedAgreements  $asked  Whom each agreement is asked of, read once for a run.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private PersonListing $listing,
         private AgreementSignatures $signatures,
         private ReportAgreements $agreement,
@@ -237,7 +237,7 @@ final readonly class AgreementStatusReport implements ReportDefinition
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $standings = $this->standings->getStatusesAt($batch, $query->at);
+            $statuses = $this->statuses->getStatusesAt($batch, $query->at);
             $asked = [];
             foreach ($batch as $person) {
                 foreach ($agreements as $agreement) {
@@ -253,15 +253,15 @@ final readonly class AgreementStatusReport implements ReportDefinition
                 $again[$agreement->id] = $this->signatures->askedToSignAgain($batch, $agreement, $query->at, $readers);
             }
             foreach ($asked as $index => [$person, $agreement]) {
-                $standing = ReportAgreements::standingOf($standings[$person->id] ?? null);
+                $status = ReportAgreements::standingOf($statuses[$person->id] ?? null);
                 $missing = $parts[$index]['stillToSign'];
                 $current = $missing === [];
-                if (($onlyCurrent !== null && $current !== ($onlyCurrent === 'true')) || ($onlyStanding !== null && $standing !== $onlyStanding)) {
+                if (($onlyCurrent !== null && $current !== ($onlyCurrent === 'true')) || ($onlyStanding !== null && $status !== $onlyStanding)) {
                     continue;
                 }
                 $rows[] = new ReportRowValues($person->publicId(), [
                     'person' => $person->display_name,
-                    'standing' => $standing,
+                    'standing' => $status,
                     ReportAgreements::COLUMN => $titles[$agreement->id],
                     'current' => $current,
                     'stillToSign' => ReportAgreements::parts($missing),

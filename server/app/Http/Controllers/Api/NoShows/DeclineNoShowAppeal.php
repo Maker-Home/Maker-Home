@@ -25,13 +25,13 @@ final readonly class DeclineNoShowAppeal
 {
     /**
      * @param  NoShowAppeals  $appeals  Declines it.
-     * @param  NoShowAppealResources  $answers  The answer.
+     * @param  NoShowAppealResources  $resources  The answer.
      * @param  DecidingAdmin  $admin  Who declines it.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private NoShowAppeals $appeals,
-        private NoShowAppealResources $answers,
+        private NoShowAppealResources $resources,
         private DecidingAdmin $admin,
         private KeyColumns $keyColumns,
     ) {}
@@ -55,6 +55,6 @@ final readonly class DeclineNoShowAppeal
         }
         $declined = $this->appeals->decline($noShowAppealId, $by, $request->reason());
 
-        return $declined instanceof Refusal ? $declined : $this->answers->of($declined);
+        return $declined instanceof Refusal ? $declined : $this->resources->of($declined);
     }
 }

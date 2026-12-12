@@ -46,14 +46,14 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
     /** The secret the fake's calls are signed with. */
     private const string SECRET = 'outside-sale-call-secret';
 
-    private FakePaymentGateway $company;
+    private FakePaymentGateway $provider;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentGateway;
-        $this->swap(FakePaymentGateway::class, $this->company);
+        $this->provider = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->provider);
     }
 
     public function test_the_job_is_schedulable_and_scheduled_daily(): void
@@ -71,7 +71,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $first = $this->payments();
         $second = $this->payments();
         $installed = $this->now();
-        $this->company->outside = [
+        $this->provider->externalPayments = [
             $this->sale('sq-read-a', $installed->modify('+1 day'), 1_500),
             $this->sale('sq-read-b', $installed->modify('+9 days'), 2_500),
         ];
@@ -85,7 +85,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $expected = [$first->name() => ['sales' => 2, 'refunds' => 0], $second->name() => ['sales' => 2, 'refunds' => 0]];
         ksort($expected);
         $this->assertSame($expected, $read, 'The run answers what it wrote for each plugin.');
-        $this->company->outside = [
+        $this->provider->externalPayments = [
             $this->sale('sq-read-a', $installed->modify('+1 day'), 1_500, changedAt: $installed->modify('+10 days +1 hour')),
             $this->sale('sq-read-b', $installed->modify('+9 days'), 2_500, changedAt: $installed->modify('+10 days +1 hour')),
         ];
@@ -100,7 +100,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
             $this->assertNull($marks->readUntil($this->key($plugin), ReadInType::Payouts), 'The payouts\' mark is another.');
         }
 
-        $this->company->outside[0] = $this->sale('sq-read-a', $installed->modify('+1 day'), 1_500, givenBack: 500, changedAt: $installed->modify('+11 days'));
+        $this->provider->externalPayments[0] = $this->sale('sq-read-a', $installed->modify('+1 day'), 1_500, givenBack: 500, changedAt: $installed->modify('+11 days'));
         Carbon::setTestNow(Carbon::instance($installed->modify('+12 days')));
         $this->runJob();
         $this->runJob();
@@ -115,7 +115,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->outside = [
+        $this->provider->externalPayments = [
             $this->sale('sq-channel-register', $installed->modify('+1 day'), 1_000),
             new ExternalPayment('sq-channel-invoice', null, new Money(4_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', channel: OutsideSaleChannel::Invoice),
         ];
@@ -137,11 +137,11 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $this->swap(LoggerInterface::class, $log);
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->outside = [$this->sale('sq-channel-moved', $installed->modify('+1 day'), 1_000)];
+        $this->provider->externalPayments = [$this->sale('sq-channel-moved', $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         $this->runJob();
 
-        $this->company->outside = [new ExternalPayment('sq-channel-moved', null, new Money(1_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', changedAt: $installed->modify('+3 days'), channel: OutsideSaleChannel::Invoice)];
+        $this->provider->externalPayments = [new ExternalPayment('sq-channel-moved', null, new Money(1_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', changedAt: $installed->modify('+3 days'), channel: OutsideSaleChannel::Invoice)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+4 days')));
         $this->runJob();
 
@@ -156,7 +156,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $failing = $this->payments();
         $working = $this->payments();
         $installed = $this->now();
-        $this->company->outside = [$this->sale('sq-shared', $installed->modify('+1 day'), 1_000)];
+        $this->provider->externalPayments = [$this->sale('sq-shared', $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         $marks = $this->app->make(ReadInMarks::class);
 
@@ -179,7 +179,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
     {
         $plugin = $this->payments();
         $installed = $this->now();
-        $this->company->outside = [$this->sale('sq-claimed', $installed->modify('+1 day'), 1_000)];
+        $this->provider->externalPayments = [$this->sale('sq-claimed', $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         config(['database.connections.anotherRun' => config('database.connections.'.config('database.default'))]);
         $another = DB::connection('anotherRun');
@@ -201,7 +201,7 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $silent = $this->payments(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $off = $this->payments(state: PluginState::Off);
         $installed = $this->now();
-        $this->company->outside = [$this->sale('sq-unasked', $installed->modify('+1 day'), 1_000)];
+        $this->provider->externalPayments = [$this->sale('sq-unasked', $installed->modify('+1 day'), 1_000)];
         Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
         foreach ([$silent, $off] as $plugin) {
             $this->script->misbehave($plugin->name(), 'listExternalPayments', 'throw');

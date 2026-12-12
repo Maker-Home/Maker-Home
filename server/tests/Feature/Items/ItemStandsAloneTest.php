@@ -66,7 +66,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
 
         foreach ([$tote, $donation] as $holding) {
             $view = $this->app->make(RecurringItemReader::class)->view($holding);
-            $this->assertGreaterThan($second, (string) $view->facts->paidThrough, 'Its next term is paid.');
+            $this->assertGreaterThan($second, (string) $view->details->paidThrough, 'Its next term is paid.');
             $this->assertSame(RecurringItemState::Active, $view->stateOn($second));
         }
     }
@@ -88,7 +88,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
 
         foreach ([$tote, $donation] as $holding) {
             $view = $this->app->make(RecurringItemReader::class)->view($holding);
-            $this->assertGreaterThanOrEqual($next, (string) $view->facts->paidThrough, 'Its next term is paid.');
+            $this->assertGreaterThanOrEqual($next, (string) $view->details->paidThrough, 'Its next term is paid.');
             $this->assertSame(RecurringItemState::Active, $view->stateOn($next));
         }
     }
@@ -110,7 +110,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
             $this->assertFalse($ended->hasEnded($line), 'A line of a holding in grace is still paid.');
         }
 
-        $grace = $this->app->make(RecurringItemReader::class)->view($tote)->facts->graceDays;
+        $grace = $this->app->make(RecurringItemReader::class)->view($tote)->details->graceDays;
         $after = MembershipDetails::addDays($next, $grace + 1);
         $this->travelTo(CarbonImmutable::parse($after.' 12:00:00', 'UTC'));
 
@@ -151,7 +151,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
      */
     private function nextDue(RecurringItem $holding): string
     {
-        $next = $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
+        $next = $this->app->make(RecurringItemReader::class)->view($holding)->details->nextDueOn();
         $this->assertNotNull($next);
 
         return $next;

@@ -22,11 +22,11 @@ final readonly class SetAreaAgeLines
 {
     /**
      * @param  PlaceAgeLines  $ageLines  The age lines of tools and areas.
-     * @param  PlaceResources  $answers  The area's answer.
+     * @param  PlaceResources  $resources  The area's answer.
      */
     public function __construct(
         private PlaceAgeLines $ageLines,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class SetAreaAgeLines
     {
         $area = $this->ageLines->setForArea($areaId, $request->ageLines());
 
-        return $area instanceof Refusal ? $area : $this->answers->area($area, Caller::of($request));
+        return $area instanceof Refusal ? $area : $this->resources->area($area, Caller::of($request));
     }
 }

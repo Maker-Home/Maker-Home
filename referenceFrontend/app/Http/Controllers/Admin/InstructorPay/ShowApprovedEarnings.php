@@ -51,7 +51,7 @@ final readonly class ShowApprovedEarnings
      */
     public function __invoke(): Response
     {
-        $unopened = $this->pages->unlessRoleGives('listPersonPaymentsDue', InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('listPersonPaymentsDue', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

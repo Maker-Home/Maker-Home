@@ -75,17 +75,17 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $documents = $this->app->make(DocumentFixture::class);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.$this->ids->next()->value, []));
         $certification = $this->certification();
-        $courseFacts = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(800));
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $courseFacts, $this->at(10));
+        $courseDetails = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(800));
+        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $courseDetails, $this->at(10));
         $agreements = [
             'everyone' => $documents->document(),
             'role' => $documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)),
             'certification' => $documents->document(new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id)),
             'members' => $documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding)),
             'course' => $documents->document(new PeopleSetChoice(PeopleSetKey::CourseRegistrants)),
-            'completers' => $documents->document(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $courseFacts->id)),
+            'completers' => $documents->document(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $courseDetails->id)),
         ];
-        $course = $this->app->make(Courses::class)->record($courseFacts->id);
+        $course = $this->app->make(Courses::class)->record($courseDetails->id);
         $this->assertInstanceOf(Course::class, $course);
         $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCourse($course, [$agreements['course']])));
 
@@ -93,7 +93,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $member = $this->member(null);
         $nonmember = $this->people->person();
         $roleHolder = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($roleHolder, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($roleHolder, $role, null, ActedBy::system()));
         $current = $this->holderSince($certification, 0);
         $renewable = $this->holderSince($certification, self::VALIDITY_DAYS + 3);
         $lapsed = $this->holderSince($certification, self::VALIDITY_DAYS + self::RENEWABLE_DAYS);
@@ -131,15 +131,15 @@ final class AskedAgreementsTest extends RegistrationsTestCase
 
     public function test_a_completer_who_left_the_set_by_a_removing_certification_is_not_asked_unless_they_teach_the_course(): void
     {
-        $courseFacts = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
-        $course = $this->app->make(Courses::class)->record($courseFacts->id);
+        $courseDetails = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
+        $course = $this->app->make(Courses::class)->record($courseDetails->id);
         $this->assertInstanceOf(Course::class, $course);
         // The class asks nothing to be signed, so each check-in is made at once.
         DB::transaction(static function () use ($course): void {
             $course->agreements_asked = false;
             $course->save();
         });
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $courseFacts, $this->at(2));
+        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $courseDetails, $this->at(2));
         $admin = $this->people->withSignIn();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
         $this->assertInstanceOf(EventMeeting::class, $meeting);
@@ -165,7 +165,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
             $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Left the guard off.')));
         }
         $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(CourseInstructors::class)->add(null, $course, $people['teaches'])));
-        $agreement = $this->app->make(DocumentFixture::class)->document(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $courseFacts->id));
+        $agreement = $this->app->make(DocumentFixture::class)->document(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $courseDetails->id));
         $now = CarbonImmutable::now()->toDateTimeImmutable();
         $batch = $this->asked->ofEach(array_values($people), [$agreement]);
 

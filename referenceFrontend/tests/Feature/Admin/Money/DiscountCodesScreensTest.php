@@ -39,7 +39,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([
+        $this->api->respond('GET', '/api/v1/discountCodes', 200, A::list([
             B::discountCode('code'),
             B::discountCode('share', ['code' => 'QUARTER-OFF', 'amountOff' => null, 'shareOffMillionths' => 250000, 'lineType' => null, 'usesAllowed' => null, 'endedAt' => A::MOMENT]),
         ], 'nextCodes'));
@@ -58,10 +58,10 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_only_view_is_drawn_every_change_disabled(): void
     {
         $this->signInHolding(['money.discountCode.view', 'money.discountCodeClaim.view']);
-        $this->api->answer('GET', '/api/v1/affiliationTypes', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
-        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
-        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim')]));
+        $this->api->respond('GET', '/api/v1/affiliationTypes', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim')]));
 
         self::assertControlDisabled($this->get('/admin/discountCodes'), 'createCode');
         $code = $this->get('/admin/discountCodes/'.A::id('code'));
@@ -70,12 +70,12 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         }
         $code->assertDontSee('/admin/discountCodes/'.A::id('code').'/edit', false);
         $this->assertControlsDisabledNotLeftOut('/admin/discountCodes', [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
-            $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
+            $this->api->respond('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
         });
         $this->assertControlsDisabledNotLeftOut('/admin/discountCodes/'.A::id('code'), [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
-            $this->api->answer('GET', '/api/v1/affiliationTypes', 200, A::list([]));
-            $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
-            $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim')]));
+            $this->api->respond('GET', '/api/v1/affiliationTypes', 200, A::list([]));
+            $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
+            $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim')]));
         }, ['discard', 'discardItem']);
     }
 
@@ -83,8 +83,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"r65d8bb8b3c99ff3dcfd6649d492e7531"', ...B::discountCode('code', ['forPersonId' => A::id('member')]), 'claims' => [B::claim('claim')]]);
-        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"r65d8bb8b3c99ff3dcfd6649d492e7531"', ...B::discountCode('code', ['forPersonId' => A::id('member')]), 'claims' => [B::claim('claim')]]);
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([
             B::claim('claim'),
             B::claim('old', ['counts' => false, 'orderType' => 'eventRegistration', 'orderReference' => A::id('registration')]),
             B::claim('unknown', ['payerId' => null, 'orderReference' => A::id('open')]),
@@ -115,8 +115,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code').'/claims';
-        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
-        $this->api->answer('GET', $path, 200, A::list([
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
+        $this->api->respond('GET', $path, 200, A::list([
             B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
             B::claim('seat', ['payerId' => null, 'orderType' => 'eventRegistration', 'orderReference' => A::id('registration')]),
         ], 'nextClaims'));
@@ -149,8 +149,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code').'/claims';
-        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
-        $this->api->answer('GET', $path, 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
+        $this->api->respond('GET', $path, 200, A::list([]));
 
         $html = (string) $this->get('/admin/discountCodes/'.A::id('code'))->assertOk()->getContent();
         $this->get('/admin/discountCodes/'.A::id('code').'?orderReference=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
@@ -163,8 +163,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     public function test_a_refusal_of_the_claims_is_shown_above_the_rows_under_the_bar_and_the_summary_stands(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
-        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 404, A::refusal('notFound', 'There is no such discount code.'));
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 404, A::refusal('notFound', 'There is no such discount code.'));
 
         $page = $this->get('/admin/discountCodes/'.A::id('code'));
 
@@ -198,7 +198,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/discountCodes', 201, B::discountCode('new'));
+        $this->api->respond('POST', '/api/v1/discountCodes', 201, B::discountCode('new'));
 
         $form = $this->get('/admin/discountCodes/new');
         self::assertAdminPage($form);
@@ -220,9 +220,9 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     public function test_where_the_organizations_currency_cannot_be_read_the_form_is_refused_and_no_currency_is_assumed(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->forgetAnswers();
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, self::TREASURER, self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
-        $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.'));
+        $this->api->forgetResponses();
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, self::TREASURER, self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
+        $this->api->respond('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.'));
 
         $this->get('/admin/discountCodes/new')->assertStatus(503)->assertSee(OrganizationTime::NO_CURRENCY)->assertDontSee('data-testid="createCodeForm"', false);
     }
@@ -230,7 +230,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     public function test_a_code_with_a_share_off_sends_millionths_and_a_code_taken_is_refused_in_the_apis_words(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/discountCodes', 409, A::refusal('codeTaken', 'That code is taken. Choose another.'));
+        $this->api->respond('POST', '/api/v1/discountCodes', 409, A::refusal('codeTaken', 'That code is taken. Choose another.'));
 
         $this->assertBackWithRefusal($this->post('/admin/discountCodes', ['code' => 'QUARTER-OFF', 'words' => 'A quarter off', 'off' => 'share', 'shareOff' => '25']),
             '/admin/discountCodes/new', 'That code is taken. Choose another.');
@@ -243,8 +243,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code');
         $this->api->fallback('GET', $path, 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
-        $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
-        $this->api->answer('PATCH', $path, 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
+        $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
+        $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
 
         $this->get('/admin/discountCodes/'.A::id('code').'/edit')->assertNotFound();
         $this->patch('/admin/discountCodes/'.A::id('code'), ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])

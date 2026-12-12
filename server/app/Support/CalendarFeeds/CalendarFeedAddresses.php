@@ -12,9 +12,9 @@ namespace App\Support\CalendarFeeds;
 final readonly class CalendarFeedAddresses
 {
     /**
-     * @param  string  $serverAddress  The server's own address, as the environment gives it.
+     * @param  string  $serverUrl  The server's own address, as the environment gives it.
      */
-    public function __construct(private string $serverAddress) {}
+    public function __construct(private string $serverUrl) {}
 
     /**
      * The address of the public feed, which any calendar program subscribes to: every published event, or
@@ -22,7 +22,7 @@ final readonly class CalendarFeedAddresses
      */
     public function publicFeed(): string
     {
-        return rtrim($this->serverAddress, '/').'/api/v1/calendarFeed';
+        return rtrim($this->serverUrl, '/').'/api/v1/calendarFeed';
     }
 
     /**
@@ -33,6 +33,6 @@ final readonly class CalendarFeedAddresses
      */
     public function of(string $personId, CalendarFeedSecret $secret): string
     {
-        return rtrim($this->serverAddress, '/').'/api/v1/people/'.rawurlencode($personId).'/calendarFeed?secret='.rawurlencode($secret->text());
+        return rtrim($this->serverUrl, '/').'/api/v1/people/'.rawurlencode($personId).'/calendarFeed?secret='.rawurlencode($secret->text());
     }
 }

@@ -27,13 +27,13 @@ final class HostCheckTest extends TestCase
         $this->inProduction('https://members.example.org,https://door.example.org:8443');
 
         foreach (['GET', 'POST'] as $method) {
-            $answer = $this->call($method, 'https://forged.example.net/signIn');
+            $response = $this->call($method, 'https://forged.example.net/signIn');
 
-            $answer->assertNotFound();
-            $this->assertStringNotContainsString('forged.example.net', (string) $answer->getContent(), $method);
-            $this->assertNull($answer->headers->get('Location'), $method);
-            $this->assertSame([], $answer->headers->getCookies(), 'No session is opened for it.');
-            $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+            $response->assertNotFound();
+            $this->assertStringNotContainsString('forged.example.net', (string) $response->getContent(), $method);
+            $this->assertNull($response->headers->get('Location'), $method);
+            $this->assertSame([], $response->headers->getCookies(), 'No session is opened for it.');
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         }
         $this->call('GET', 'https://members.example.org.forged.example.net/')->assertNotFound();
         Http::assertNothingSent();
@@ -44,11 +44,11 @@ final class HostCheckTest extends TestCase
         Http::fake();
         $this->inProduction('https://members.example.org,https://door.example.org:8443');
 
-        foreach (['https://members.example.org/', 'https://MEMBERS.Example.org/', 'https://door.example.org:8443/', 'https://door.example.org/'] as $address) {
-            $answer = $this->get($address);
+        foreach (['https://members.example.org/', 'https://MEMBERS.Example.org/', 'https://door.example.org:8443/', 'https://door.example.org/'] as $url) {
+            $response = $this->get($url);
 
-            $answer->assertOk();
-            $answer->assertSee('href="'.strtolower(rtrim($address, '/')).'/signIn"', false);
+            $response->assertOk();
+            $response->assertSee('href="'.strtolower(rtrim($url, '/')).'/signIn"', false);
         }
     }
 
@@ -68,24 +68,24 @@ final class HostCheckTest extends TestCase
         $this->inProduction('https://members.example.org');
         $reached = false;
 
-        $answer = $this->app->make(CheckHost::class)->handle(Request::create('https://elsewhere.example.org/'), static function () use (&$reached): Response {
+        $response = $this->app->make(CheckHost::class)->handle(Request::create('https://elsewhere.example.org/'), static function () use (&$reached): Response {
             $reached = true;
 
             return new Response('');
         });
 
-        $this->assertSame(404, $answer->getStatusCode());
+        $this->assertSame(404, $response->getStatusCode());
         $this->assertFalse($reached, 'Nothing after it reads the request.');
     }
 
     /**
      * Run as production does, with the frontend served on these addresses.
      *
-     * @param  string  $addresses  MH_FRONTEND_ADDRESSES.
+     * @param  string  $urls  MH_FRONTEND_ADDRESSES.
      */
-    private function inProduction(string $addresses): void
+    private function inProduction(string $urls): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
-        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...config('frontend'), 'frontend_addresses' => $addresses]));
+        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...config('frontend'), 'frontend_addresses' => $urls]));
     }
 }

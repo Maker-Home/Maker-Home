@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ClassReviews\ListClassReviewsRequest;
-use App\Http\Resources\ClassReviews\ClassReview as ClassReviewAnswer;
+use App\Http\Resources\ClassReviews\ClassReview as ClassReviewResource;
 use App\Models\ClassReviews\ClassReview;
 use App\Services\ClassReviews\ClassReviewReader;
 use App\Services\ClassReviews\ClassReviewResources;
@@ -27,7 +27,7 @@ final readonly class ListClassReviews
 {
     /**
      * @param  ClassReviewReader  $reader  The reviews.
-     * @param  ClassReviewResources  $answers  The answer for each.
+     * @param  ClassReviewResources  $resources  The answer for each.
      * @param  DayRanges  $ranges  Resolves a preset of the moments answered.
      * @param  Authorizer  $permissions  Whether the caller sees every review's pictures.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
@@ -35,7 +35,7 @@ final readonly class ListClassReviews
      */
     public function __construct(
         private ClassReviewReader $reader,
-        private ClassReviewResources $answers,
+        private ClassReviewResources $resources,
         private DayRanges $ranges,
         private Authorizer $permissions,
         private RefusedPermissions $refusals,
@@ -46,10 +46,10 @@ final readonly class ListClassReviews
      * One page of the reviews.
      *
      * @param  ListClassReviewsRequest  $request  The filters and the page.
-     * @return Page<ClassReviewAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give;
-     *                                         `permissionMissing` for the filter on pictures from a caller who does
-     *                                         not see every review's pictures, or `secondFactorNeeded` where only
-     *                                         their roles would let them and those powers are not live.
+     * @return Page<ClassReviewResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give;
+     *                                           `permissionMissing` for the filter on pictures from a caller who does
+     *                                           not see every review's pictures, or `secondFactorNeeded` where only
+     *                                           their roles would let them and those powers are not live.
      */
     public function __invoke(ListClassReviewsRequest $request): Page|Refusal
     {
@@ -74,6 +74,6 @@ final readonly class ListClassReviews
         /** @var list<ClassReview> $items */
         $items = $page->items;
 
-        return $page->withItems($this->answers->many($items));
+        return $page->withItems($this->resources->many($items));
     }
 }

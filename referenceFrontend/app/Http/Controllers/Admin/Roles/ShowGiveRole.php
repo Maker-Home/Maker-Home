@@ -36,7 +36,7 @@ final readonly class ShowGiveRole
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $caller  Who is calling, read first.
      * @param  OrganizationTime  $organization  The organization the frame draws, read with the rest.
-     * @param  AdminResponses  $answers  The page when the API refuses the roles.
+     * @param  AdminResponses  $responses  The page when the API refuses the roles.
      * @param  RoleLimitChoices  $limits  The records a holding may be limited to.
      * @param  Factory  $views  Blade.
      */
@@ -44,7 +44,7 @@ final readonly class ShowGiveRole
         private ApiPool $pool,
         private CurrentPerson $caller,
         private OrganizationTime $organization,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private RoleLimitChoices $limits,
         private Factory $views,
     ) {}
@@ -64,11 +64,11 @@ final readonly class ShowGiveRole
         $this->pool->send();
         $roles = $rolesAsked->answer();
         if ($roles instanceof Refusal) {
-            return $this->answers->refusedPage($roles, 'listRoles', 'Give a role');
+            return $this->responses->refusedPage($roles, 'listRoles', 'Give a role');
         }
         $person = $personAsked->answer();
         if ($person instanceof Refusal && $person->error->code === RefusalCode::NotFound->value) {
-            return $this->answers->refusedPage($person, 'readPerson', 'Give a role');
+            return $this->responses->refusedPage($person, 'readPerson', 'Give a role');
         }
 
         return new Response($this->views->make('admin.roles.give', [

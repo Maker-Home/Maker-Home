@@ -88,7 +88,7 @@ final class CatalogueMarksTest extends RegistrationsTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->givePermissions($made['person'], [Permission::SystemRoleView]);
+        $this->grantRoleWithPermissions($made['person'], [Permission::SystemRoleView]);
         $items = [];
         $cursor = null;
         do {

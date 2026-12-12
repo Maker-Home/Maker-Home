@@ -109,7 +109,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
     {
         $admin = $this->callers->admin();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Marked '.$this->frontend->key->public_id, [Permission::SystemSignInPass]));
-        $this->app->make(RoleGrantService::class)->give($admin['person'], $role, null, ActedBy::system());
+        $this->app->make(RoleGrantService::class)->grantRole($admin['person'], $role, null, ActedBy::system());
         $unmarked = $this->app->make(IntegrationKeyService::class)->make('Unmarked', [Permission::SystemCallerAddressState], null, null, $admin['person']->publicId());
 
         $response = $this->callOperation('GET', FirstPartySampleOperations::READ_OWN, headers: $this->frontend->headers(more: [

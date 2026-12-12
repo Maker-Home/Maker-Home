@@ -56,7 +56,7 @@ final readonly class ItemWaitlists
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ItemWaitlistReader  $reader  Where each entry stands, and the units free.
-     * @param  MembershipStatuses  $standings  Whether a person joining is in good standing.
+     * @param  MembershipStatuses  $statuses  Whether a person joining is in good standing.
      * @param  HookAnnouncer  $hooks  Announces a unit offered.
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  SettingsReader  $settings  The length of an offer.
@@ -67,7 +67,7 @@ final readonly class ItemWaitlists
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ItemWaitlistReader $reader,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
         private SettingsReader $settings,
@@ -91,9 +91,9 @@ final readonly class ItemWaitlists
         try {
             return $this->connections->connection()->transaction(function () use ($item, $person): ItemWaitlistEntry|Refusal {
                 $locked = Item::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
-                $standing = $this->reader->standingOf($locked, $person);
-                if ($standing !== null) {
-                    return $standing;
+                $status = $this->reader->standingOf($locked, $person);
+                if ($status !== null) {
+                    return $status;
                 }
                 if (! $locked->offered || $locked->taken_by === ItemTakenBy::AdminsAssign) {
                     return new Refusal(RefusalCode::UnknownReference, 'That service is not offered.', 'The service is not offered now, or only admins give it.', ['itemId' => 'Not a service offered now.']);
@@ -101,7 +101,7 @@ final readonly class ItemWaitlists
                 if (! $locked->numbered) {
                     return new Refusal(RefusalCode::ItemNotNumbered, 'This service has no units to wait for. It can be taken at once.', 'The service hands out no numbered units, so it has no waitlist.');
                 }
-                if ($this->standings->getStatusNow($person)->standing !== Standing::Good) {
+                if ($this->statuses->getStatusNow($person)->standing !== Standing::Good) {
                     return new Refusal(RefusalCode::NotInGoodStanding, 'The waitlist is for members in good standing.', 'The person\'s standing is not good (SVC-1, SVC-10).');
                 }
                 if ($this->reader->freeFor($locked, null) > 0) {

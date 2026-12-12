@@ -44,9 +44,9 @@ final class LimitRequestTimeTest extends TestCase
         $limit = new RecordingRequestTimeLimit;
         $middleware = new LimitRequestTime($limit, new StaticSettings([LimitRequestTime::SETTING => $stored]));
 
-        $answer = $middleware->handle(Request::create('/api/v1/sample'), static fn (Request $request): Response => new Response('passed'));
+        $response = $middleware->handle(Request::create('/api/v1/sample'), static fn (Request $request): Response => new Response('passed'));
 
-        $this->assertSame('passed', (string) $answer->getContent());
+        $this->assertSame('passed', (string) $response->getContent());
 
         return $limit->given;
     }

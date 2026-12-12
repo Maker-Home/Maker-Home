@@ -72,12 +72,12 @@ final class PressSignInLinkTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $reset = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $withReset = $this->opened(self::secretOf($reset->address));
+        $withReset = $this->opened(self::secretOf($reset->url));
 
         foreach ([$this->press($withReset), $this->pass('linkPresses'), $this->press($this->frontends->handle($this->frontend))] as $answer) {
             $answer->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
         }
-        $this->assertNull($this->linkOf(self::secretOf($reset->address))->used_at);
+        $this->assertNull($this->linkOf(self::secretOf($reset->url))->used_at);
         $this->assertSame([], $this->openSessionsOf($person));
     }
 
@@ -85,12 +85,12 @@ final class PressSignInLinkTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
 
-        $this->pass('linkPresses', ['openingId' => $this->openings[$handle], 'secret' => self::secretOf($issued->address)], $handle)
+        $this->pass('linkPresses', ['openingId' => $this->openings[$handle], 'secret' => self::secretOf($issued->url)], $handle)
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['secret']]]);
 
-        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
+        $this->assertNull($this->linkOf(self::secretOf($issued->url))->used_at);
         $this->assertSame([], $this->openSessionsOf($person));
     }
 
@@ -98,14 +98,14 @@ final class PressSignInLinkTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
 
         foreach ([[], ['openingId' => 'not an opening']] as $body) {
             $this->callOperation('POST', self::BASE.'linkPresses', $body, $this->frontend->headers($handle, [TrustedCallerAddress::STATED_ADDRESS_HEADER => $this->statedAddress]))
                 ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['openingId']]]);
         }
 
-        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
+        $this->assertNull($this->linkOf(self::secretOf($issued->url))->used_at);
         $this->assertSame([], $this->openSessionsOf($person));
     }
 }

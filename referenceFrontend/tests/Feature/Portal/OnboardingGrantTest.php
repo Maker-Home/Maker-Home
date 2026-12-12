@@ -127,7 +127,7 @@ final class OnboardingGrantTest extends PortalTestCase
 
     public function test_a_caller_who_may_not_list_certifications_is_drawn_every_required_step_from_the_tools_read(): void
     {
-        $this->api->answer('GET', '/api/v1/certifications', 403, A::refusal('permissionMissing', 'You do not have permission to do that.'));
+        $this->api->respond('GET', '/api/v1/certifications', 403, A::refusal('permissionMissing', 'You do not have permission to do that.'));
         $this->scriptPage(self::STARTING_EMPLOYEE, requirements: [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)], keep: true);
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -174,9 +174,9 @@ final class OnboardingGrantTest extends PortalTestCase
 
     public function test_grant_is_drawn_disabled_where_what_is_required_cannot_be_read(): void
     {
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
         $this->scriptPage(requirements: [R::identityCheck(true)], refused: true, keep: true);
-        $this->api->answer('GET', self::PERSON.'/requirements', 503, A::refusal('unavailable', 'The member system is not answering.'));
+        $this->api->respond('GET', self::PERSON.'/requirements', 503, A::refusal('unavailable', 'The member system is not answering.'));
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
@@ -192,9 +192,9 @@ final class OnboardingGrantTest extends PortalTestCase
             'records ID checks and grants within one area' => ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.identityCheck.view', 'members.identityCheck.create', 'certifications.certificationHolding.create'],
             'sets a course\'s fields and grants through another course' => ['members.person.view', 'members.personPhoto.view', 'members.courseField.edit', 'certifications.certificationHolding.create'],
         ] as $who => $permissions) {
-            $this->api->forgetAnswers();
-            $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
-            $this->api->answer('GET', self::PERSON.'/requirements', 422, A::refusal('unknownReference', 'There is no such certification. Choose one from the list.'));
+            $this->api->forgetResponses();
+            $this->api->respond('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+            $this->api->respond('GET', self::PERSON.'/requirements', 422, A::refusal('unknownReference', 'There is no such certification. Choose one from the list.'));
             $this->scriptPage($permissions, requirements: [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)], keep: true);
 
             $page = $this->get(self::PAGE)->assertOk();
@@ -227,8 +227,8 @@ final class OnboardingGrantTest extends PortalTestCase
     public function test_the_confirm_names_what_entering_requires_and_is_not_held_in_the_lists_order_with_note_filled_in(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('safety', 'Shop safety', 'current'), $this->holding('tools', 'Hand tools', 'expired')]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('safety', 'Shop safety'), $this->certification('tools', 'Hand tools')]));
+        $this->api->respond('GET', self::PERSON, 200, $this->newMember([$this->holding('safety', 'Shop safety', 'current'), $this->holding('tools', 'Hand tools', 'expired')]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('safety', 'Shop safety'), $this->certification('tools', 'Hand tools')]));
 
         $form = $this->get(self::PAGE.'/grant');
 
@@ -244,8 +244,8 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->signInAsMember(permissions: self::ONBOARDS);
         $key = str_repeat('a', 32);
         $this->scriptReads([]);
-        $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
-        $this->api->answer('POST', self::GRANTS, 200, $this->holding('tools', 'Hand tools', 'current'));
+        $this->api->respond('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
+        $this->api->respond('POST', self::GRANTS, 200, $this->holding('tools', 'Hand tools', 'current'));
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Toured with the shop lead.', 'idempotencyKey' => $key], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding');
@@ -265,15 +265,15 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->scriptReads([]);
-        $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
-        $this->api->answer('POST', self::GRANTS, 409, A::refusal('certificationHeld', 'Sam already holds Hand tools.'));
+        $this->api->respond('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
+        $this->api->respond('POST', self::GRANTS, 409, A::refusal('certificationHeld', 'Sam already holds Hand tools.'));
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE.'/grant');
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('orientation', 'Orientation', 'current')]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
+        $this->api->respond('GET', self::PERSON, 200, $this->newMember([$this->holding('orientation', 'Orientation', 'current')]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
 
         $this->get(self::PAGE.'/grant')->assertOk()
             ->assertSeeInOrder(['This grants Hand tools.', 'Granted: Orientation. Sam already holds Hand tools.', 'Typed note.'], false)
@@ -285,7 +285,7 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->scriptReads([]);
-        $this->api->answer('POST', self::GRANTS, 422, ['error' => [
+        $this->api->respond('POST', self::GRANTS, 422, ['error' => [
             ...A::refusal('requirementsNotMet', 'You can\'t grant Orientation until this person has: an ID check, an access card.')['error'],
             'certifications' => [['id' => A::id('orientation'), 'name' => 'Orientation', 'unmetRequirements' => [
                 ['type' => 'identityCheck', 'document' => null, 'accepts' => null],
@@ -295,10 +295,10 @@ final class OnboardingGrantTest extends PortalTestCase
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE.'/grant');
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember([]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
+        $this->api->respond('GET', self::PERSON, 200, $this->newMember([]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
 
         $confirm = $this->get(self::PAGE.'/grant')->assertOk();
 
@@ -310,7 +310,7 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->scriptReads([]);
-        $this->api->answer('POST', self::GRANTS, 422, A::refusal('requirementsNotMet', 'You can\'t grant Orientation until this person has: an ID check.'));
+        $this->api->respond('POST', self::GRANTS, 422, A::refusal('requirementsNotMet', 'You can\'t grant Orientation until this person has: an ID check.'));
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('d', 32), 'overrideUnmetRequirements' => '1'], [], [], InPlace::fromModal('http://localhost'.self::PAGE));
 
@@ -324,8 +324,8 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->scriptReads([]);
-        $this->api->answer('POST', self::GRANTS, 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', self::GRANTS, 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $this->from(self::PAGE)->post(self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('c', 32)])
             ->assertRedirect(self::PAGE);
@@ -341,7 +341,7 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->scriptReads([$this->holding('tools', 'Hand tools', 'current')]);
-        $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
+        $this->api->respond('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
 
         $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('laser'), A::id('tools'), A::id('orientation')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent();
@@ -354,8 +354,8 @@ final class OnboardingGrantTest extends PortalTestCase
     public function test_the_confirm_with_nothing_left_to_grant_says_so_with_close_and_no_grant(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('orientation', 'Orientation', 'current')]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+        $this->api->respond('GET', self::PERSON, 200, $this->newMember([$this->holding('orientation', 'Orientation', 'current')]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
 
         $form = $this->get(self::PAGE.'/grant');
 
@@ -372,8 +372,8 @@ final class OnboardingGrantTest extends PortalTestCase
      */
     private function scriptReads(array $holdings): void
     {
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember($holdings));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
+        $this->api->respond('GET', self::PERSON, 200, $this->newMember($holdings));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
     }
 
     /**
@@ -392,7 +392,7 @@ final class OnboardingGrantTest extends PortalTestCase
     private function scriptPage(array $permissions = self::ONBOARDS, array $holdings = [], ?array $requirements = null, array $certifications = ['orientation' => 'Orientation'], ?array $checks = [], bool $refused = false, bool $keep = false): void
     {
         if (! $keep) {
-            $this->api->forgetAnswers();
+            $this->api->forgetResponses();
         }
         $this->signInAsMember(permissions: $permissions);
         $person = $this->newMember($holdings, $checks === [] ? [['id' => A::id('check'), 'etag' => '"r675a58b9a02f28f567866325f4d0069b"', 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense',
@@ -400,12 +400,12 @@ final class OnboardingGrantTest extends PortalTestCase
         if ($checks === null) {
             unset($person['included']['identityChecks']);
         }
-        $this->api->answer('GET', self::PERSON, 200, $person);
+        $this->api->respond('GET', self::PERSON, 200, $person);
         $summaries = array_map(static fn (string $word, string $name): array => ['id' => A::id($word), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => $name], array_keys($certifications), $certifications);
         if (! $keep) {
-            $this->api->answer('GET', '/api/v1/certifications', 200, A::list(array_map(fn (string $word, string $name): array => $this->certification($word, $name), array_keys($certifications), $certifications)));
+            $this->api->respond('GET', '/api/v1/certifications', 200, A::list(array_map(fn (string $word, string $name): array => $this->certification($word, $name), array_keys($certifications), $certifications)));
         }
-        $this->api->answer('GET', self::PERSON.'/requirements', ...($refused ? [503, A::refusal('unavailable', 'The member system is not answering.')] : [200, R::list(self::NEW_MEMBER, $requirements ?? [R::identityCheck(true)], $summaries)]));
+        $this->api->respond('GET', self::PERSON.'/requirements', ...($refused ? [503, A::refusal('unavailable', 'The member system is not answering.')] : [200, R::list(self::NEW_MEMBER, $requirements ?? [R::identityCheck(true)], $summaries)]));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }
 
@@ -418,7 +418,7 @@ final class OnboardingGrantTest extends PortalTestCase
      */
     private function newMember(array $holdings, array $checks = []): array
     {
-        return self::personAnswer(self::NEW_MEMBER, [
+        return self::personResponse(self::NEW_MEMBER, [
             'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => $checks !== [], 'privatePhoto' => null, 'standing' => 'good', 'guardians' => [],
             'included' => ['agreements' => A::list([]), 'identityChecks' => A::list($checks), 'certificationHoldings' => A::list($holdings), 'signatureRequests' => A::list([])],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'signatureRequests'],

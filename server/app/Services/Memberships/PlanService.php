@@ -60,7 +60,7 @@ final readonly class PlanService
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  HouseholdRepository  $households  Who is in a household a plan covers.
-     * @param  MembershipStatusService  $standings  Which memberships on a plan have ended.
+     * @param  MembershipStatusService  $statuses  Which memberships on a plan have ended.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
      * @param  PlanAccessLimits  $limits  Writes the areas a plan grants and its hours.
      * @param  Dispatcher  $jobs  Pushes the start of the first terms that waited for a course the plan no longer names.
@@ -70,7 +70,7 @@ final readonly class PlanService
         private CursorPager $pager,
         private MembershipDays $days,
         private HouseholdRepository $households,
-        private MembershipStatusService $standings,
+        private MembershipStatusService $statuses,
         private MembershipPlans $plans,
         private PlanAccessLimits $limits,
         private Dispatcher $jobs,
@@ -297,10 +297,10 @@ final readonly class PlanService
         $memberships = array_values(Membership::query()->whereNotNull('household_id')
             ->where(fn (Builder $onPlan): Builder => $this->plans->whereOnPlanNow($onPlan, [$plan->id])->orWhereIn('id', $this->plans->movingTo($plan)))
             ->orderBy('id')->get()->all());
-        $standings = $this->standings->getOwnStatusesAt($memberships, $this->days->now());
+        $statuses = $this->statuses->getOwnStatusesAt($memberships, $this->days->now());
         $largest = 0;
         foreach ($memberships as $membership) {
-            if ($standings[$membership->id] === Standing::Ended) {
+            if ($statuses[$membership->id] === Standing::Ended) {
                 continue;
             }
             $household = Household::query()->whereKey($membership->household_id)->first();

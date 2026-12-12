@@ -76,8 +76,8 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         $this->assertIsString($submitted->json('attendanceSubmittedAt'));
         $this->assertArrayHasKey('access', (array) $submitted->json());
         $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$byTeacher->public_id, headers: $asTeacher)->assertStatus(200)->json(), $taught->json(), 'The instructor is answered what the read answers them.');
-        foreach (['state', 'private', 'onlineLink', 'createdAt', 'publishedAt', 'access', 'payArrangement', 'taxClasses', 'listings'] as $fact) {
-            $taught->assertJsonMissingPath($fact);
+        foreach (['state', 'private', 'onlineLink', 'createdAt', 'publishedAt', 'access', 'payArrangement', 'taxClasses', 'listings'] as $detail) {
+            $taught->assertJsonMissingPath($detail);
         }
     }
 
@@ -86,16 +86,16 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         [$event] = $this->taughtEvent();
         $without = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyTaxTableView])->text->text()];
         $with = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [...self::everyPermissionOf([Area::Events]), Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyTaxTableView])->text->text()];
-        $facts = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
+        $details = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
 
         $given = (array) $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['access' => self::ACCESS], $with)->assertStatus(200)->json();
         $answer = (array) $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['access' => self::ACCESS], $without)->assertStatus(200)->json();
 
-        foreach (['state', 'access', 'payArrangement', 'taxClasses'] as $fact) {
-            $this->assertArrayHasKey($fact, $given, 'A key that reads every event is given '.$fact.'.');
+        foreach (['state', 'access', 'payArrangement', 'taxClasses'] as $detail) {
+            $this->assertArrayHasKey($detail, $given, 'A key that reads every event is given '.$detail.'.');
         }
-        foreach ($facts as $fact) {
-            $this->assertArrayNotHasKey($fact, $answer, 'A key that does not read every event is given no '.$fact.'.');
+        foreach ($details as $detail) {
+            $this->assertArrayNotHasKey($detail, $answer, 'A key that does not read every event is given no '.$detail.'.');
         }
     }
 }

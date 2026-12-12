@@ -21,7 +21,7 @@ final readonly class EventInput
     public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'pricingLevels', 'agreementsAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesHoursBefore', 'guestLimit', 'waitlistMode', 'pricingLevelChangeHoursBefore', 'itemIds', 'keepsMaterialsFee'];
 
     /** The facts of a general event's own, which a class reads from its course and is never sent. */
-    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'agreementsAsked', 'seats', 'pricingLevels', 'pricingLevelChangeHoursBefore', 'itemIds', 'keepsMaterialsFee'];
+    public const array COURSE_DETAILS = ['title', 'description', 'categoryIds', 'whoCanCome', 'agreementsAsked', 'seats', 'pricingLevels', 'pricingLevelChangeHoursBefore', 'itemIds', 'keepsMaterialsFee'];
 
     /**
      * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.
@@ -81,15 +81,15 @@ final readonly class EventInput
      *
      * @return list<string>
      */
-    public function courseFactsSent(): array
+    public function getCourseDetailsSent(): array
     {
-        return array_values(array_intersect(self::COURSE_FACTS, $this->sent));
+        return array_values(array_intersect(self::COURSE_DETAILS, $this->sent));
     }
 
     /**
      * Whether no fact was sent at all, as for a change of what an event's registrations open alone.
      */
-    public function sendsNoFact(): bool
+    public function hasNoDetail(): bool
     {
         return $this->sent === [];
     }

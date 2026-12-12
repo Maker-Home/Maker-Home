@@ -97,7 +97,7 @@ final class SignInSessionOperationsTest extends SignInTestCase
     {
         $signedIn = $this->callers->signedIn();
         $other = $this->callers->signedIn($signedIn['person']);
-        $this->browserAt($signedIn['session'])->get($this->authorizeAddress($signedIn['client'], $signedIn['client']->redirect_uris[0]))
+        $this->browserAt($signedIn['session'])->get($this->authorizeUrl($signedIn['client'], $signedIn['client']->redirect_uris[0]))
             ->assertStatus(302)->assertRedirectContains($signedIn['client']->redirect_uris[0].'?code=');
 
         $response = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/signInSessions/'.$signedIn['session']->public_id, headers: $signedIn['headers']);
@@ -111,7 +111,7 @@ final class SignInSessionOperationsTest extends SignInTestCase
             'client_secret' => $signedIn['secret'],
             'refresh_token' => $signedIn['refreshToken'],
         ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
-        $again = $this->browserAt($signedIn['session'])->get($this->authorizeAddress($signedIn['client'], $signedIn['client']->redirect_uris[0]));
+        $again = $this->browserAt($signedIn['session'])->get($this->authorizeUrl($signedIn['client'], $signedIn['client']->redirect_uris[0]));
         $again->assertStatus(302);
         $this->assertSame('/signIn', parse_url((string) $again->headers->get('Location'), PHP_URL_PATH), 'The browser is signed in no more.');
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $other['headers'])->assertStatus(200);
@@ -239,14 +239,14 @@ final class SignInSessionOperationsTest extends SignInTestCase
      * The authorization address a client sends a browser to, with an S256 challenge.
      *
      * @param  Client  $client  The client.
-     * @param  string  $returnAddress  Its registered return address.
+     * @param  string  $returnUrl  Its registered return address.
      */
-    private function authorizeAddress(Client $client, string $returnAddress): string
+    private function authorizeUrl(Client $client, string $returnUrl): string
     {
         return '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $client->public_id,
-            'redirect_uri' => $returnAddress,
+            'redirect_uri' => $returnUrl,
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => 'state-'.Str::random(16),

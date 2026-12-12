@@ -57,10 +57,10 @@ final class OrganizationLogoTest extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
         $member = $this->logo('logo')->assertOk();
 
-        foreach ([$visitor, $member] as $answer) {
-            $this->assertSame(self::BYTES, $answer->getContent());
-            $answer->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
-            $this->assertSame([], $answer->headers->getCookies(), 'The answer starts no session and sets no cookie.');
+        foreach ([$visitor, $member] as $response) {
+            $this->assertSame(self::BYTES, $response->getContent());
+            $response->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+            $this->assertSame([], $response->headers->getCookies(), 'The answer starts no session and sets no cookie.');
         }
         Http::assertSentCount(2);
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/api/v1/organization/logos/'.A::id('logo')));
@@ -71,9 +71,9 @@ final class OrganizationLogoTest extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
 
-        $answer = $this->logo('earlierLogo')->assertNotFound()->assertHeader('Cache-Control', 'no-store, private');
+        $response = $this->logo('earlierLogo')->assertNotFound()->assertHeader('Cache-Control', 'no-store, private');
 
-        $this->assertSame('', $answer->getContent());
+        $this->assertSame('', $response->getContent());
         Http::assertNotSent(static fn (SentRequest $sent): bool => $sent->hasHeader('Authorization'));
     }
 }

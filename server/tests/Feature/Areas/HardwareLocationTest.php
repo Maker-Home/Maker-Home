@@ -30,7 +30,7 @@ final class HardwareLocationTest extends AreasTestCase
         $keyBefore = $this->stored(IntegrationKey::class)->whereNull('revoked_at')->where('hardware_id', $this->pieceKey($reader['id']))->firstOrFail();
 
         $located = $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
-        $this->assertAnswersAsDeclared($located);
+        $this->assertRespondsAsDeclared($located);
         $this->assertSame(['tool', $toolId, true, null], [$located->json('location.type'), $located->json('location.id'), $located->json('inService'), $located->json('area')]);
         $before = $this->hardwareEntries($reader['id'], 'updated');
         $this->locate($admin['headers'], $reader['id'], 'tool', $toolId)->assertStatus(200);
@@ -52,7 +52,7 @@ final class HardwareLocationTest extends AreasTestCase
         $second = $this->area($admin['headers']);
         $toolId = $this->tool($admin['headers'], $first);
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser reader', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(201);
-        $this->assertAnswersAsDeclared($added);
+        $this->assertRespondsAsDeclared($added);
         $pieceId = (string) $added->json('id');
         $this->assertSame($first, $added->json('area.id'), 'The area its tool is in.');
         $this->assertNull($this->stored(Hardware::class)->where('public_id', $pieceId)->value('added_for_area_id'), 'No area is kept apart.');
@@ -111,7 +111,7 @@ final class HardwareLocationTest extends AreasTestCase
         }
         $ninth = $this->addReader($admin['headers']);
 
-        $this->assertAnswersAsDeclared($this->locate($admin['headers'], $ninth['id'], 'tool', $toolId)->assertStatus(422)->assertJsonPath('error.code', 'locationFull'));
+        $this->assertRespondsAsDeclared($this->locate($admin['headers'], $ninth['id'], 'tool', $toolId)->assertStatus(422)->assertJsonPath('error.code', 'locationFull'));
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader nine', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'locationFull');
         $read = $this->callOperation('GET', '/api/v1/tools/'.$toolId, headers: $admin['headers'])->assertStatus(200);
         $this->assertCount(8, (array) $read->json('hardware'));

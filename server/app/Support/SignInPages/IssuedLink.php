@@ -15,10 +15,10 @@ final readonly class IssuedLink
 {
     /**
      * @param  SignInLink  $link  The record.
-     * @param  string  $address  The link's full address, with its secret.
+     * @param  string  $url  The link's full address, with its secret.
      */
     public function __construct(
         public SignInLink $link,
-        #[\SensitiveParameter] public string $address,
+        #[\SensitiveParameter] public string $url,
     ) {}
 }

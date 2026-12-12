@@ -29,7 +29,7 @@ use App\Support\Refusal;
  * incoming calls is {@see WebhookReceiver}, which a plugin that receives calls implements beside this;
  * a plugin answers what those calls report in the {@see WebhookResult} its processing returns, and the
  * worker hands them to the core's {@see PaymentReports} and {@see SubscriptionReports}. A plugin is
- * handed neither seam, and one whose manifest names either is unfit.
+ * handed neither contract, and one whose manifest names either is unfit.
  *
  * A refusal says the plugin did nothing: it answers `unavailable` only when nothing was sent to the
  * payment company, or the company did nothing, and never when it cannot tell. A call it cannot tell the

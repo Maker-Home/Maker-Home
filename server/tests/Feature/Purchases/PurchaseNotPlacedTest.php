@@ -129,7 +129,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->getTakenAtProvider($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
@@ -188,7 +188,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->takenAtCompany($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->getTakenAtProvider($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $purchase = $this->stand($started);
@@ -259,7 +259,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
      */
     private function contradictedAndTaken(Charge $charge): TestResponse
     {
-        $providerReference = $this->takenAtCompany($charge);
+        $providerReference = $this->getTakenAtProvider($charge);
         DB::transaction(function () use ($charge, $providerReference): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, $providerReference, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
         });
@@ -275,15 +275,15 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
      *
      * @param  Charge  $charge  The charge.
      */
-    private function takenAtCompany(Charge $charge): string
+    private function getTakenAtProvider(Charge $charge): string
     {
-        $held = $this->company->charges[$charge->public_id];
+        $held = $this->provider->charges[$charge->public_id];
         if ($held->outcome === PaymentOutcome::Pending) {
-            $this->company->settle($charge->public_id, now()->toDateTimeImmutable());
+            $this->provider->settle($charge->public_id, now()->toDateTimeImmutable());
         } else {
-            $this->company->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
+            $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
         }
 
-        return (string) $this->company->charges[$charge->public_id]->providerReference;
+        return (string) $this->provider->charges[$charge->public_id]->providerReference;
     }
 }

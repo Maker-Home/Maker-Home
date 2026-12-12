@@ -50,8 +50,8 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['picture' => ['id' => self::PICTURE, 'etag' => '"r8185df34f56a01a91133834e14358c06"', 'url' => 'https://server.example.org/api/v1/events/'.self::EVENT.'/pictures/'.self::PICTURE, 'width' => 640, 'height' => 360]]));
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['picture' => ['id' => self::PICTURE, 'etag' => '"r8185df34f56a01a91133834e14358c06"', 'url' => 'https://server.example.org/api/v1/events/'.self::EVENT.'/pictures/'.self::PICTURE, 'width' => 640, 'height' => 360]]));
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
@@ -74,7 +74,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         self::assertControlDisabled($this->get('/admin/events/'.self::EVENT)->assertOk(), 'editClassCourse');
     }
@@ -83,7 +83,7 @@ final class ClassPictureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, self::pictured());
 
         self::assertTheCoursesOwn((string) $this->get('/admin/events/new?course='.self::COURSE)->assertOk()->getContent());
     }

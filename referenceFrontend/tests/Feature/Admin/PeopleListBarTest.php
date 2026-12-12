@@ -318,7 +318,7 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_the_servers_refusal_of_a_course_is_drawn_in_place_of_the_list(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
-        $this->api->answer('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You don\'t have permission to filter people by a course.'));
+        $this->api->respond('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You don\'t have permission to filter people by a course.'));
 
         $page = (string) $this->get('/admin/people?registeredForCourseId='.self::COURSE)->assertStatus(403)->getContent();
 
@@ -418,8 +418,8 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
 
-        foreach (['/admin/people', '/admin/people?standing=lapsed'] as $address) {
-            $bar = self::part((string) $this->get($address)->assertOk()->getContent(), 'bar');
+        foreach (['/admin/people', '/admin/people?standing=lapsed'] as $url) {
+            $bar = self::part((string) $this->get($url)->assertOk()->getContent(), 'bar');
 
             $this->assertMatchesRegularExpression('#<div class="mh-bar__filters">\s*<div class="mh-bar__pills" role="group"#', $bar, 'The pills stand in the bar, not behind a link.');
             $pills = self::between($bar, '<div class="mh-bar__pills"', '<button type="submit"');
@@ -455,7 +455,7 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_the_persons_page_steps_through_the_list_with_the_same_filters_and_order_and_shows_its_place_and_the_way_back(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'Before Sample'], null, 12, 143));
+        $this->api->respond('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'Before Sample'], null, 12, 143));
         $from = '/admin/people?standing=lapsed&sort=-displayName&cursor=pageTwo';
 
         $page = $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($from))->assertOk();
@@ -473,7 +473,7 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_the_persons_page_asks_the_neighbors_with_each_filter_on_a_course_and_a_coming_registration(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, null, 1, 1));
+        $this->api->respond('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, null, 1, 1));
         $from = '/admin/people?registeredForCourseId='.self::COURSE.'&completedCourseId='.self::COURSE.'&notCompletedCourseId='.self::COURSE_TWO.'&hasComingRegistration=no';
 
         $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($from))->assertOk();
@@ -484,8 +484,8 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_past_the_counts_limit_the_place_says_more_than_and_a_person_no_longer_in_the_list_says_so(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, ['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'After Sample'], 7, 10000, true));
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, ['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'After Sample'], 3, 9, false, false));
+        $this->api->respond('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, ['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'After Sample'], 7, 10000, true));
+        $this->api->respond('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, ['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'After Sample'], 3, 9, false, false));
 
         $many = (string) $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople')->getContent();
         $gone = (string) $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople%3Fsuspended%3Dno')->getContent();
@@ -513,11 +513,11 @@ final class PeopleListBarTest extends AdminTestCase
     }
 
     #[DataProvider('addressesNotChecked')]
-    public function test_a_carried_address_that_fails_a_check_draws_back_alone_and_calls_nothing(string $address): void
+    public function test_a_carried_address_that_fails_a_check_draws_back_alone_and_calls_nothing(string $url): void
     {
         $this->openablePerson();
 
-        $page = $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($address))->assertOk();
+        $page = $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($url))->assertOk();
 
         self::assertBackAlone((string) $page->getContent());
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors'));
@@ -526,7 +526,7 @@ final class PeopleListBarTest extends AdminTestCase
     public function test_a_person_opened_another_way_draws_back_alone_to_the_list_with_nothing_set(): void
     {
         $this->openablePerson();
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 403, self::refusal('permissionMissing', 'You may not list people.'));
+        $this->api->respond('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 403, self::refusal('permissionMissing', 'You may not list people.'));
 
         $plain = (string) $this->get('/admin/people/'.self::OTHER)->assertOk()->getContent();
         $refused = (string) $this->get('/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople')->assertOk()->getContent();
@@ -549,13 +549,13 @@ final class PeopleListBarTest extends AdminTestCase
     }
 
     #[DataProvider('otherAdminPages')]
-    public function test_a_carried_address_of_another_admin_page_draws_back_alone_there_and_calls_nothing(string $address): void
+    public function test_a_carried_address_of_another_admin_page_draws_back_alone_there_and_calls_nothing(string $url): void
     {
         $this->openablePerson();
 
-        $steps = self::part((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($address))->assertOk()->getContent(), 'stepping');
+        $steps = self::part((string) $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($url))->assertOk()->getContent(), 'stepping');
 
-        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="'.e($address).'" title="Back to the page you came from" data-testid="back">', $steps);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="'.e($url).'" title="Back to the page you came from" data-testid="back">', $steps);
         $this->assertSame(1, substr_count($steps, '<a '), 'Back is the one link.');
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors'));
     }

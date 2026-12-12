@@ -97,7 +97,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['hours' => [self::period('monday', '09:00', '17:00')]]));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
+        $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
 
         $this->patch(self::PAGE, [...$form, 'hours' => [0 => self::period('monday', '09:00', '17:00'), 2 => self::period('saturday', ' 10:00', '24:00')]])
@@ -112,7 +112,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
+        $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
 
         $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])
@@ -129,7 +129,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $course = ['id' => self::id('orientation'), 'etag' => CourseAnswers::ETAG, 'name' => 'Sample orientation'];
         $this->scriptPlan(self::plan(self::PLAN, ['firstTermStartsAfterCourse' => $course]));
         $this->api->always('GET', '/api/v1/courses', 200, self::page([CourseAnswers::course('orientation', ['name' => 'Sample orientation']), CourseAnswers::course('safety', ['name' => 'Safety class one'])]));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
+        $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
         $this->assertInOrder($html, ['<label', 'First term starts after', '<option value="">None</option>', '<option value="'.self::id('orientation').'" selected', 'Safety class one',
             'A new member&#039;s membership, and the day they are paid through, start on the day they complete this course. Until then their membership is pending: they take classes and events as a member, and nothing more is charged.', 'If they have not completed it within 60 days, the term starts then.']);
@@ -145,7 +145,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
+        $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
         unset($form['areaIds']);
 
@@ -158,7 +158,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')], 'hours' => [self::period('monday', '09:00', '17:00')]]));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
+        $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
         unset($form['areaIds'], $form['drawnAreas'], $form['hours'], $form['drawnHours']);
 
@@ -172,7 +172,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
+        $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
 
         $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('wood')], 'hours' => [
             0 => self::period('monday', '', ''),
@@ -197,7 +197,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
-        $this->api->answer('PATCH', self::PATH, 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.1' => 'This area is not one you can choose.']));
+        $this->api->respond('PATCH', self::PATH, 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.1' => 'This area is not one you can choose.']));
 
         $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser'), self::id('wood')], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])
             ->assertRedirect(self::EDIT);
@@ -236,7 +236,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
+        $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
 
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
         $form = self::fieldsOf($html);
@@ -274,7 +274,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
-        $this->api->answer('GET', self::PATH.'/neighbors', 200, [
+        $this->api->respond('GET', self::PATH.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => 'PlanPlanPlanPlanPlan00', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Day pass'],
             'next' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Family'],
@@ -302,7 +302,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $after = self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'hours' => [self::period('saturday', '10:00', '24:00')]]);
-        $this->api->answer('PATCH', self::PATH, 200, $after);
+        $this->api->respond('PATCH', self::PATH, 200, $after);
         $this->scriptPlan($after);
         $form = [...self::drawnForm(), 'hours' => [0 => self::period('saturday', '10:00', '24:00')]];
 
@@ -343,7 +343,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
-        $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
+        $this->api->respond('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
 
         $html = (string) $this->get('/admin/plans/new')->assertOk()->getContent();
         $this->assertInOrder($html, ['data-testid="save">Create</button>', 'name="name"', '<legend class="visually-hidden">Areas</legend>', 'Glass shop', '<legend class="visually-hidden">Hours</legend>', '+ Add hours']);
@@ -362,7 +362,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
-        $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
+        $this->api->respond('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
 
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14'])->assertRedirect(self::PAGE);
@@ -378,7 +378,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
-        $this->api->answer('POST', '/api/v1/plans', 400, self::refusal('invalidArgument', 'A period has to close after it opens.', ['hours.0.closes' => 'Give a time after it opens.']));
+        $this->api->respond('POST', '/api/v1/plans', 400, self::refusal('invalidArgument', 'A period has to close after it opens.', ['hours.0.closes' => 'Give a time after it opens.']));
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
 
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14',
@@ -394,8 +394,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
-        $this->api->answer('POST', '/api/v1/plans', 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.0' => 'This area is not one you can choose.']));
-        $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN, ['name' => 'Plan A']));
+        $this->api->respond('POST', '/api/v1/plans', 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.0' => 'This area is not one you can choose.']));
+        $this->api->respond('POST', '/api/v1/plans', 201, self::plan(self::PLAN, ['name' => 'Plan A']));
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
 
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14',
@@ -417,8 +417,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
         $made = self::plan(self::PLAN, ['name' => 'Plan A', 'areas' => [self::summary('laser', 'Glass shop')]]);
-        $this->api->answer('POST', '/api/v1/plans', 201, $made);
-        $this->api->answer('POST', '/api/v1/plans', 201, $made);
+        $this->api->respond('POST', '/api/v1/plans', 201, $made);
+        $this->api->respond('POST', '/api/v1/plans', 201, $made);
         $this->api->always('GET', self::PATH, 200, $made);
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
         $typed = [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14', 'areaIds' => [self::id('laser')]];
@@ -449,7 +449,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
-        $this->api->answer('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
 
         $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])->assertRedirect(self::EDIT);
 
@@ -460,7 +460,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     public function test_a_new_plans_areas_are_drawn_disabled_for_who_may_not_see_areas_and_never_sent(): void
     {
         $this->holding(PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit);
-        $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
+        $this->api->respond('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
 
         $html = (string) $this->get('/admin/plans/new')->assertOk()->getContent();
         $form = self::fieldsOf($html);
@@ -491,9 +491,9 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->scriptAreas();
-        $this->api->answer('GET', self::PATH, 200, $first);
+        $this->api->respond('GET', self::PATH, 200, $first);
         $this->api->always('GET', self::PATH, 200, $meanwhile);
-        $this->api->answer('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
 
         $this->patch(self::PAGE, [...$form, 'price' => ['amount' => 'abc', 'currency' => 'USD']])->assertRedirect(self::EDIT);
@@ -533,7 +533,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 503, self::refusal('unavailable', 'Try again in a moment.'));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
+        $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
 
         $this->patch(self::PAGE, [...self::drawnForm(), 'areaIds' => [self::id('wood')]])->assertRedirect(self::PAGE);
 
@@ -545,7 +545,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
         $this->api->always('GET', self::PATH, 200, self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
         $this->api->always('GET', '/api/v1/areas', 503, self::refusal('unavailable', 'The areas can\'t be read right now.'));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['name' => 'Renamed']));
+        $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['name' => 'Renamed']));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $group = self::element($html, 'fieldset[data-testid="planAreasGroup"]');
@@ -577,7 +577,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
      */
     private function scriptAreas(): void
     {
-        $this->api->answerFor('GET', '/api/v1/areas', ['retired' => 'true', 'limit' => '200'], 200, self::page([
+        $this->api->respondTo('GET', '/api/v1/areas', ['retired' => 'true', 'limit' => '200'], 200, self::page([
             ['retiredAt' => PlaceScreensTest::moment()] + PlaceScreensTest::area('old', 'Old shop'),
             ['retiredAt' => PlaceScreensTest::moment()] + PlaceScreensTest::area('gone', 'Gone shop'),
         ]));

@@ -31,7 +31,7 @@ final class RosterTypesTest extends CoursesTestCase
 
         $listed = $this->callOperation('GET', '/api/v1/rosterTypes', headers: $as)->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $this->assertSame(['items' => $declared], ApiTestCase::withoutTags($listed->json()));
         $this->assertContains(['key' => 'standard', 'name' => 'Standard roster'], ApiTestCase::withoutTags($declared));
         $this->assertContains(['key' => 'onboarding', 'name' => 'Onboarding'], ApiTestCase::withoutTags($declared));

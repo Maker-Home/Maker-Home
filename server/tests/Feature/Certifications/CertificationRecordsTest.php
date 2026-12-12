@@ -85,8 +85,8 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $mergedsOnly = (string) $this->grant($mergedAdmin['headers'], $merged, $only)->assertStatus(200)->json('id');
         $this->assertSame(2, $this->stored(CertificationGrant::class)->where('granted_by_person_id', $merged->id)->count());
 
-        $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged);
-        $this->assertInstanceOf(Person::class, $answer, $answer instanceof Person ? '' : $answer->devMessage);
+        $result = $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged);
+        $this->assertInstanceOf(Person::class, $result, $result instanceof Person ? '' : $result->devMessage);
 
         $holding = fn (string $publicId): CertificationHolding => $this->stored(CertificationHolding::class)->where('public_id', $publicId)->sole();
         $this->assertSame([$kept->id, $kept->id, $kept->id], [$holding($keptsOld)->person_id, $holding($mergedsNew)->person_id, $holding($mergedsOnly)->person_id]);

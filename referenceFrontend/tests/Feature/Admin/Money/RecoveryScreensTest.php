@@ -27,9 +27,9 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     public function test_the_account_page_lists_the_persons_cases_and_leads_to_their_billing(): void
     {
         $this->signInHolding(self::FOLLOWS);
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases', 200, A::list([B::recoveryCase('case', ['standing' => 'withAdmins'])], 'nextCases'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases', 200, A::list([B::recoveryCase('case', ['standing' => 'withAdmins'])], 'nextCases'));
 
         $page = $this->get('/admin/people/'.A::id('payer').'/account');
 
@@ -43,8 +43,8 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     public function test_the_account_page_draws_the_tabs_of_cases_and_payouts_disabled_for_a_person_who_may_not_view_them(): void
     {
         $this->signInHolding(['money.account.view', 'members.person.view', 'members.personPhoto.view']);
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
 
         $page = $this->get('/admin/people/'.A::id('payer').'/account');
 
@@ -59,7 +59,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-20T12:00:00Z'));
         $this->signInHolding(self::FOLLOWS);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true]));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true]));
 
         $page = $this->get('/admin/recoveryCases/'.A::id('case'));
 
@@ -75,24 +75,24 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     public function test_a_recovered_case_offers_no_close(): void
     {
         $this->signInHolding(self::FOLLOWS);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['standing' => 'recovered', 'nextRetryOn' => null]));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['standing' => 'recovered', 'nextRetryOn' => null]));
         $this->get('/admin/recoveryCases/'.A::id('case'))->assertSee('Recovered')->assertSee('None to come')->assertDontSee('data-testid="closeCase"', false);
     }
 
     public function test_an_open_case_draws_close_disabled_for_a_person_who_may_not_work_cases(): void
     {
         $this->signInHolding(['money.recoveryCase.view']);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
         self::assertControlDisabled($this->get('/admin/recoveryCases/'.A::id('case')), 'closeCase');
         $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases/'.A::id('case'), [PermissionKey::MoneyRecoveryCaseView], function (): void {
-            $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true, 'hold' => ['reason' => 'Pays Friday.', 'expectedPaymentOn' => null, 'heldAt' => A::MOMENT, 'heldBy' => null]]));
+            $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true, 'hold' => ['reason' => 'Pays Friday.', 'expectedPaymentOn' => null, 'heldAt' => A::MOMENT, 'heldBy' => null]]));
         });
     }
 
     public function test_a_case_of_another_is_answered_as_the_api_answers_it(): void
     {
         $this->signInHolding(self::FOLLOWS);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 404, A::refusal('notFound', 'There is no such case.'));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 404, A::refusal('notFound', 'There is no such case.'));
 
         $this->get('/admin/recoveryCases/'.A::id('case'))->assertStatus(404)->assertSee('There is no such case.');
     }
@@ -101,7 +101,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::FOLLOWS);
         $path = '/api/v1/recoveryCases/'.A::id('case').'/close';
-        $this->api->answer('POST', $path, 200, B::recoveryCase('case', ['standing' => 'ended', 'closedAt' => A::MOMENT]));
+        $this->api->respond('POST', $path, 200, B::recoveryCase('case', ['standing' => 'ended', 'closedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
         $form = $this->get('/admin/recoveryCases/'.A::id('case').'/close');
@@ -121,7 +121,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     public function test_closing_a_recovered_case_is_refused_in_the_apis_words(): void
     {
         $this->signInHolding(self::FOLLOWS);
-        $this->api->answer('POST', '/api/v1/recoveryCases/'.A::id('case').'/close', 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not closed.'));
+        $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/close', 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not closed.'));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
         $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Paid in cash.']),
@@ -131,7 +131,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     public function test_the_task_list_of_payments_to_recover_leads_each_case_to_its_page(): void
     {
         $this->signInHolding([...self::FOLLOWS, 'system.task.mine.edit', 'system.task.mine.release', 'system.task.mine.take', 'system.task.mine.view']);
-        $this->api->answer('GET', '/api/v1/taskLists/paymentsToRecover/tasks', 200, A::list([[
+        $this->api->respond('GET', '/api/v1/taskLists/paymentsToRecover/tasks', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"r8f2e07bbede710b45d3e02edac5b420e"', 'taskListKey' => 'paymentsToRecover', 'record' => ['type' => 'recoveryCase', 'id' => A::id('case'), 'etag' => '"rfac824d1565a64f5f4b4c55f243b081a"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],

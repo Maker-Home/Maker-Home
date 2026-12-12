@@ -92,15 +92,15 @@ final class ConcurrentPlanChange
         }
         $locks->releaseForSession($gate);
         if ($act === self::CANCEL) {
-            $answer = $app->make(MembershipRepository::class)->cancel($membership, ActedBy::person($payer));
-            fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'canceled');
+            $result = $app->make(MembershipRepository::class)->cancel($membership, ActedBy::person($payer));
+            fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'canceled');
 
             return;
         }
         if ($plan === null) {
             throw new \RuntimeException('No such plan.');
         }
-        $answer = $app->make(MembershipPlanChanges::class)->change($membership, $plan, PlanChangeTimeframe::TermEnd, $effectiveOn, null, ShownPlanChange::of($app->make(MembershipPlanChanges::class), $membership, $plan, PlanChangeTimeframe::TermEnd), ActedBy::person($payer), false, true);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'changed');
+        $result = $app->make(MembershipPlanChanges::class)->change($membership, $plan, PlanChangeTimeframe::TermEnd, $effectiveOn, null, ShownPlanChange::of($app->make(MembershipPlanChanges::class), $membership, $plan, PlanChangeTimeframe::TermEnd), ActedBy::person($payer), false, true);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'changed');
     }
 }

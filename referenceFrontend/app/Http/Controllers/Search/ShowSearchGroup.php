@@ -84,8 +84,8 @@ final readonly class ShowSearchGroup
         }
         $cursor = self::cursorOf($request);
         $before = self::cursorsBefore($request);
-        $answer = $this->api->listSearchResults($group, $words->text, $cursor, self::PAGE, returnTotalSize: true);
-        $refusal = $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listSearchResults') : null;
+        $result = $this->api->listSearchResults($group, $words->text, $cursor, self::PAGE, returnTotalSize: true);
+        $refusal = $result instanceof Refusal ? $this->refusals->forPerson($result, 'listSearchResults') : null;
         $at = fn (?string $pageCursor, array $pagesBefore, bool $absolute = true): string => $this->urls->route($area->groupRoute(), array_filter([
             'searchGroupKey' => SearchGroupAddress::of($group),
             TypedWords::FIELD => $words->text,
@@ -98,14 +98,14 @@ final readonly class ShowSearchGroup
             $last = array_pop($back);
             $previous = $at($last === null || $last === '' ? null : $last, $back);
         }
-        $next = $answer instanceof Refusal || $answer->nextCursor === null ? null : $at($answer->nextCursor, [...$before, $cursor ?? '']);
+        $next = $result instanceof Refusal || $result->nextCursor === null ? null : $at($result->nextCursor, [...$before, $cursor ?? '']);
 
         return new Response($this->views->make($area->groupView(), [
             'area' => $area,
             'group' => $group,
             'words' => $words,
-            'lines' => $answer instanceof Refusal ? [] : $answer->items,
-            'total' => $answer instanceof Refusal ? null : ListTotal::words(count($answer->items), $answer->totalSize, $answer->totalSizeIsMore),
+            'lines' => $result instanceof Refusal ? [] : $result->items,
+            'total' => $result instanceof Refusal ? null : ListTotal::words(count($result->items), $result->totalSize, $result->totalSizeIsMore),
             'refusal' => $refusal,
             'unavailable' => $refusal?->knownCode() === RefusalCode::Unavailable,
             'first' => $cursor === null ? null : $at(null, []),

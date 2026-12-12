@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Announcements;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Announcements\ChangeAnnouncementRequest;
-use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
+use App\Http\Resources\Announcements\Announcement as AnnouncementResource;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Services\Announcements\AnnouncementRepository;
@@ -31,13 +31,13 @@ final readonly class ChangeAnnouncement
 {
     /**
      * @param  AnnouncementRepository  $announcements  The announcements.
-     * @param  AnnouncementResources  $answers  The answer.
+     * @param  AnnouncementResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who changes it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may still send the broadcast, asked of it locked.
      */
     public function __construct(
         private AnnouncementRepository $announcements,
-        private AnnouncementResources $answers,
+        private AnnouncementResources $resources,
         private ActedByCaller $actors,
         private Authorizer $permissions,
     ) {}
@@ -47,15 +47,15 @@ final readonly class ChangeAnnouncement
      *
      * @param  ChangeAnnouncementRequest  $request  What changes.
      * @param  Announcement  $announcementId  The announcement the path names.
-     * @return AnnouncementAnswer|Refusal A refusal with code `announcementEnded` once it has ended; `invalidArgument`
-     *                                    for a start that may not change, an end not after the start or not
-     *                                    after now, or a title and body too long for a text the broadcast still
-     *                                    carries; and, for a broadcast ordered again, `settingsNeeded` naming each
-     *                                    setting an email needs that is empty, `channelUnsupported` for a channel
-     *                                    no transport in use carries now, and `permissionMissing` where the
-     *                                    caller may no longer send to every list.
+     * @return AnnouncementResource|Refusal A refusal with code `announcementEnded` once it has ended; `invalidArgument`
+     *                                      for a start that may not change, an end not after the start or not
+     *                                      after now, or a title and body too long for a text the broadcast still
+     *                                      carries; and, for a broadcast ordered again, `settingsNeeded` naming each
+     *                                      setting an email needs that is empty, `channelUnsupported` for a channel
+     *                                      no transport in use carries now, and `permissionMissing` where the
+     *                                      caller may no longer send to every list.
      */
-    public function __invoke(ChangeAnnouncementRequest $request, Announcement $announcementId): AnnouncementAnswer|Refusal
+    public function __invoke(ChangeAnnouncementRequest $request, Announcement $announcementId): AnnouncementResource|Refusal
     {
         $caller = Caller::of($request);
         $changer = $this->actors->of($caller);
@@ -68,6 +68,6 @@ final readonly class ChangeAnnouncement
             return $allowed instanceof Refusal ? $allowed : null;
         });
 
-        return $changed instanceof Refusal ? $changed : $this->answers->one($changed, $caller);
+        return $changed instanceof Refusal ? $changed : $this->resources->one($changed, $caller);
     }
 }

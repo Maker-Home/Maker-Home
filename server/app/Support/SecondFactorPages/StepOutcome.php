@@ -21,7 +21,7 @@ final readonly class StepOutcome
 {
     /**
      * @param  ?FrontendSignInState  $state  Where the sign-in stands, once the step is passed; null otherwise.
-     * @param  string  $address  The address on the sign-in pages the page sends the browser to.
+     * @param  string  $url  The address on the sign-in pages the page sends the browser to.
      * @param  ?Refusal  $refusal  Why the step was not passed; null when it was.
      * @param  bool  $answeredWrong  Whether the answer was wrong and the step is to be drawn again.
      * @param  ?string  $notice  The line the page shows at its address; null for none.
@@ -30,7 +30,7 @@ final readonly class StepOutcome
      */
     private function __construct(
         public ?FrontendSignInState $state,
-        public string $address,
+        public string $url,
         public ?Refusal $refusal,
         public bool $answeredWrong,
         public ?string $notice,
@@ -41,34 +41,34 @@ final readonly class StepOutcome
      * The step passed.
      *
      * @param  FrontendSignInState  $state  What comes next.
-     * @param  string  $address  Where the page sends the browser.
+     * @param  string  $url  Where the page sends the browser.
      */
-    public static function passed(FrontendSignInState $state, string $address): self
+    public static function passed(FrontendSignInState $state, string $url): self
     {
-        return new self($state, $address, null, false, null);
+        return new self($state, $url, null, false, null);
     }
 
     /**
      * The answer was wrong, or could not be checked now: the step is drawn again with the refusal.
      *
      * @param  Refusal  $refusal  The check's own refusal.
-     * @param  string  $address  The step's page.
+     * @param  string  $url  The step's page.
      * @param  int  $waitSeconds  For a refusal with code `overLimit`, the seconds its wait still runs; nought otherwise.
      */
-    public static function wrong(Refusal $refusal, string $address, int $waitSeconds = 0): self
+    public static function wrong(Refusal $refusal, string $url, int $waitSeconds = 0): self
     {
-        return new self(null, $address, $refusal, true, null, $waitSeconds);
+        return new self(null, $url, $refusal, true, null, $waitSeconds);
     }
 
     /**
      * The step can no longer be passed.
      *
      * @param  Refusal  $refusal  Why: a refusal with code `signInRanOut`.
-     * @param  string  $address  Where the page sends the browser instead.
+     * @param  string  $url  Where the page sends the browser instead.
      * @param  ?string  $notice  The line the page shows there; null for none.
      */
-    public static function ended(Refusal $refusal, string $address, ?string $notice): self
+    public static function ended(Refusal $refusal, string $url, ?string $notice): self
     {
-        return new self(null, $address, $refusal, false, $notice);
+        return new self(null, $url, $refusal, false, $notice);
     }
 }

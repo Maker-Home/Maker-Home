@@ -29,7 +29,7 @@
     table of releases on file, each with Delete behind its "are you sure". An upload and a Delete each
     redraw the card, the list and the head, and a Delete's refusal is drawn in the card. Add release is
     drawn disabled with the kit's sentence, and Delete and Install all updates with
-    ListHardware::MANAGE_NOT_HELD, where the person may not make the call each makes.
+    ListHardware::MANAGE_NOT_GRANTED, where the person may not make the call each makes.
 
     Plain HTTP for legacy hardware (SEC-68). $plainHttpOn is the setting as read, null where the person may not
     read settings: while it is true a red banner of words alone stands above the list, outside every part a
@@ -54,7 +54,7 @@
     <x-page-header title="Hardware" part="hardwareHead">
         Everything attached or placed here: readers, tablets, stations and screens.
         <x-slot:actions>
-            <x-permitted-action operation="installHardwareRelease" label="Install all updates" testid="updateAll" :words="ListHardware::MANAGE_NOT_HELD">
+            <x-permitted-action operation="installHardwareRelease" label="Install all updates" testid="updateAll" :words="ListHardware::MANAGE_NOT_GRANTED">
                 <x-permitted-action :when="$updateAllOffered" label="Install all updates" testid="updateAll" :words="ListHardware::UPDATE_ONE_FIRST">
                     <x-button :href="route('admin.hardware.updateAll')" modal target="hardwareList hardwareHead" testid="updateAll">Install all updates</x-button>
                 </x-permitted-action>
@@ -168,7 +168,7 @@
                         <td>{{ $moments->show($release->createdAt) }}</td>
                         <td>{{ HardwareWords::uploadedBy($release) }}</td>
                         <td>
-                            <x-permitted-action operation="removeHardwareRelease" label="Delete" testid="deleteRelease" small :words="ListHardware::MANAGE_NOT_HELD">
+                            <x-permitted-action operation="removeHardwareRelease" label="Delete" testid="deleteRelease" small :words="ListHardware::MANAGE_NOT_GRANTED">
                                 <x-confirm-action :id="'deleteRelease'.$loop->index" testid="deleteRelease" label="Delete" :title="'Delete release '.$release->version.'?'" confirm="Delete" method="delete" small target="hardwareReleases hardwareList hardwareHead"
                                                   :action="route('admin.hardware.deleteRelease', ['hardwareReleaseId' => $release->id])">
                                     <p class="mb-0">Its program is deleted, and an update ordered to it ends. A release a reader runs is kept. You may be asked to confirm it is you.</p>

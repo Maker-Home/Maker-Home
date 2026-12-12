@@ -74,7 +74,7 @@ final class PluginFolders
      * plugin whose manifest names none of them may still reach out another way (a library that opens
      * its own connection), so naming none proves nothing: {@see runsOnDevelopment()} asks more.
      */
-    public const array OUTSIDE_SERVICES = [
+    public const array EXTERNAL_SERVICES = [
         OutboundHttp::class,
         Factory::class,
         MailerFactory::class,
@@ -195,13 +195,13 @@ final class PluginFolders
     }
 
     /**
-     * Whether a plugin's manifest names a way out: a service of {@see OUTSIDE_SERVICES}.
+     * Whether a plugin's manifest names a way out: a service of {@see EXTERNAL_SERVICES}.
      *
      * @param  PluginManifest  $manifest  Its manifest.
      */
-    public static function reachesOutside(PluginManifest $manifest): bool
+    public static function hasExternalServices(PluginManifest $manifest): bool
     {
-        return array_intersect($manifest->services, self::OUTSIDE_SERVICES) !== [];
+        return array_intersect($manifest->services, self::EXTERNAL_SERVICES) !== [];
     }
 
     /**
@@ -213,7 +213,7 @@ final class PluginFolders
      */
     public static function runsOnDevelopment(FoundPlugin $found): bool
     {
-        return $found->development || ($found->manifest->local && ! self::reachesOutside($found->manifest));
+        return $found->development || ($found->manifest->local && ! self::hasExternalServices($found->manifest));
     }
 
     /**

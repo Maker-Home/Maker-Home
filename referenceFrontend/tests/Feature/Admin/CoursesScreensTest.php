@@ -226,8 +226,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_instructors_card_names_each_with_a_link_its_status_and_its_working_actions(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, self::MARK, 'certifications.certificationHolding.create', 'certifications.certificationHolding.revoke', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
         $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
 
@@ -244,8 +244,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_mark_add_and_remove_are_drawn_disabled_for_an_admin_without_each_permission(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
         $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
 
@@ -260,8 +260,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_an_instructor_without_the_permission_is_offered_mark_active_on_their_own_row_alone(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, A::list([
             ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true],
             ['etag' => '"re95beb2a9b36369f7acfb63310e1f09a"', 'person' => ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME], 'active' => false],
         ]));
@@ -275,8 +275,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_marking_works_with_only_its_own_permission_and_the_others_stay_disabled(): void
     {
         $this->signInHolding([self::VIEW, self::MARK]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
@@ -290,8 +290,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         // Schedule a class goes with the upcoming classes, a card the view permission alone is not shown;
         // Its Sync to button goes with a course's directory syncs shown to be none, which it does not see either.
         $this->assertControlsDisabledNotLeftOut('/admin/courses/'.A::id('members'), [PermissionKey::EventsCourseView], function (): void {
-            $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-            $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+            $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+            $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
             $this->api->fallback('GET', $this->coursePath('members').'/events', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
@@ -305,7 +305,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         foreach ([[self::course('members')], []] as $courses) {
             $this->assertControlsDisabledNotLeftOut('/admin/courses', [PermissionKey::EventsCourseView], function () use ($courses): void {
-                $this->api->answer('GET', '/api/v1/courses', 200, A::list($courses));
+                $this->api->respond('GET', '/api/v1/courses', 200, A::list($courses));
             }, ['findPerson-instructorId']);
         }
     }
@@ -313,8 +313,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_schedule_a_class_is_drawn_disabled_for_who_may_see_every_event_but_not_manage_them(): void
     {
         $this->signInHolding([self::VIEW, 'events.event.view', 'events.eventPublisher.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
         $this->api->fallback('GET', $this->coursePath('members').'/events', 200, A::list([]));
 
         self::assertControlDisabled($this->get('/admin/courses/'.A::id('members'))->assertOk(), 'scheduleClass');
@@ -323,8 +323,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_retired_course_draws_no_add_an_instructor(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certificationHolding.create', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'members.person.identify', 'members.personList.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+        $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
         $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('data-testid="needsMoreInstructors"', false)
             ->assertSee('mh-record-head__mark mh-record-head__mark--neutral"', false);
@@ -333,14 +333,14 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_header_says_needs_more_instructors_only_where_the_course_does(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['needsMoreInstructors' => true]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['needsMoreInstructors' => true]));
         $this->get('/admin/courses/'.A::id('members'))->assertOk()
             ->assertSee('<span class="badge bg-warning-lt" data-testid="needsMoreInstructors">Needs more instructors</span>', false)
             ->assertSee('mh-record-head__mark mh-record-head__mark--warning"', false)
             ->assertSee('data-mh-record-form="courseForm"', false);
 
-        $this->api->forgetAnswers();
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->forgetResponses();
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertDontSee('data-testid="needsMoreInstructors"', false);
     }
 
@@ -348,11 +348,11 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, self::MARK]);
         $path = $this->coursePath('members').'/instructors/'.A::id('avery');
-        $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
+        $url = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
         foreach (['0' => [false, 'Marked not active.'], '1' => [true, 'Marked active.']] as $sent => [$active, $words]) {
-            $this->api->answer('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => $active]);
+            $this->api->respond('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => $active]);
 
-            $this->patch($address, ['etag' => self::ROW_TAG, 'active' => (string) $sent])
+            $this->patch($url, ['etag' => self::ROW_TAG, 'active' => (string) $sent])
                 ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionMissing(AdminFeedback::DONE);
         }
 
@@ -362,20 +362,20 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_refused_mark_is_shown_in_the_servers_words_and_a_bad_active_is_refused_with_no_call(): void
     {
         $this->signInHolding([self::VIEW, self::MARK]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->fallback('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
         $path = $this->coursePath('members').'/instructors/'.A::id('avery');
-        $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
-        $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
+        $url = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
+        $this->api->respond('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
 
-        $sent = $this->from('/admin/courses/'.A::id('members'))->patch($address, ['etag' => self::ROW_TAG, 'active' => '0']);
+        $sent = $this->from('/admin/courses/'.A::id('members'))->patch($url, ['etag' => self::ROW_TAG, 'active' => '0']);
 
         $this->assertBackWithRefusal($sent, 'http://localhost/admin/courses/'.A::id('members'), 'There is no such instructor of this course.');
         foreach (['yes', '', 'true'] as $bad) {
-            $this->from('/admin/courses/'.A::id('members'))->patch($address, ['etag' => self::ROW_TAG, 'active' => $bad])
+            $this->from('/admin/courses/'.A::id('members'))->patch($url, ['etag' => self::ROW_TAG, 'active' => $bad])
                 ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionHas(AdminFeedback::REFUSAL);
         }
-        $this->from('/admin/courses/'.A::id('members'))->patch($address, ['etag' => self::ROW_TAG])->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->from('/admin/courses/'.A::id('members'))->patch($url, ['etag' => self::ROW_TAG])->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
     }
 
@@ -385,12 +385,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->api->fallback('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
         $path = $this->coursePath('members').'/instructors/'.A::id('avery');
-        $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
+        $url = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
         $page = 'http://localhost/admin/courses/'.A::id('members');
-        $this->api->answer('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => false]);
-        $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
+        $this->api->respond('PATCH', $path, 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => false]);
+        $this->api->respond('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
 
-        $this->call('PATCH', $address, ['etag' => self::ROW_TAG, 'active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page))
+        $this->call('PATCH', $url, ['etag' => self::ROW_TAG, 'active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->assertOk()->getContent();
 
@@ -398,7 +398,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-target="'.ShowCourse::INSTRUCTORS.'"', $parts['instructorsList']);
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
-        $this->call('PATCH', $address, ['etag' => self::ROW_TAG, 'active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page.'?instructors=next'))->assertRedirect($page.'?instructors=next');
+        $this->call('PATCH', $url, ['etag' => self::ROW_TAG, 'active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page.'?instructors=next'))->assertRedirect($page.'?instructors=next');
         $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->getContent(), 'instructorsList');
         $this->assertStringContainsString('data-testid="instructorsRefused"', $refused);
         $this->assertStringContainsString('There is no such instructor of this course.', $refused);
@@ -408,7 +408,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $page = 'http://localhost/admin/courses/'.A::id('members');
-        $this->api->answer('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+        $this->api->respond('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
 
         $this->call('DELETE', $page, ['etag' => self::COURSE_TAG], [], [], InPlace::pressed(ShowCourse::WHOLE, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
@@ -425,7 +425,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_course_with_no_instructors_says_so(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
 
         $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertSee('No instructors yet');
     }
@@ -433,21 +433,21 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_adding_an_instructor_finds_the_person_and_sends_the_addition_and_a_refusal_is_shown_in_the_servers_words(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certificationHolding.create', 'members.person.identify', 'members.personList.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
 
         $found = $this->get('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->assertOk();
         $found->assertSee('Avery Example')->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
 
-        $this->api->answer('POST', $this->coursePath('members').'/instructors', 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
-        $this->api->answer('POST', $this->coursePath('members').'/instructors', 422, A::refusal('renewalMethodNotAllowed', 'This certification is not renewed by a new grant.'));
+        $this->api->respond('POST', $this->coursePath('members').'/instructors', 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
+        $this->api->respond('POST', $this->coursePath('members').'/instructors', 422, A::refusal('renewalMethodNotAllowed', 'This certification is not renewed by a new grant.'));
         $this->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
         $this->assertSame([['personId' => A::id('avery')]], array_column($this->api->callsTo('POST', $this->coursePath('members').'/instructors'), 'body'));
 
         $found->assertSee('name="search" value="avery"', false);
         $this->from('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('blake'), ['search' => 'avery'])->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new?search=avery');
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('avery', 'Avery Example')]));
         $this->get('/admin/courses/'.A::id('members').'/instructors/new?search=avery')->assertSee('This certification is not renewed by a new grant.')->assertSee('Avery Example');
     }
 
@@ -455,8 +455,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certificationHolding.create', 'members.person.identify', 'members.personList.view']);
         $words = 'You can\'t grant Orientation instructor: it carries permissions you don\'t hold by a role. A person who holds them by a role, or a system admin, can grant it.';
-        $this->api->answer('POST', $this->coursePath('members').'/instructors', 422, A::refusal('permissionNotHeld', $words));
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('POST', $this->coursePath('members').'/instructors', 422, A::refusal('permissionNotHeld', $words));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
 
         $this->from('/admin/courses/'.A::id('members').'/instructors/new')->put('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))
             ->assertRedirect('/admin/courses/'.A::id('members').'/instructors/new');
@@ -469,9 +469,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, ...self::MANAGE, self::MARK, 'certifications.certificationHolding.create', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view']);
         $page = 'http://localhost/admin/courses/'.A::id('members');
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([]));
-        $this->api->answer('POST', $this->coursePath('members').'/instructors', 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
-        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, A::list([]));
+        $this->api->respond('POST', $this->coursePath('members').'/instructors', 200, ['etag' => '"r3a547113fdb903ba53964144693a9f4c"', 'person' => ['id' => A::id('avery'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Avery Example'], 'active' => true]);
+        $this->api->respond('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
 
         $opener = $this->get($page)->assertOk();
         $search = $this->get('/admin/courses/'.A::id('members').'/instructors/new', self::FROM_MODAL)->assertOk();
@@ -487,7 +487,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_removing_an_instructor_sends_the_removal(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certificationHolding.revoke']);
-        $this->api->answer('DELETE', $this->coursePath('members').'/instructors/'.A::id('avery'), 204);
+        $this->api->respond('DELETE', $this->coursePath('members').'/instructors/'.A::id('avery'), 204);
 
         $this->delete('/admin/courses/'.A::id('members').'/instructors/'.A::id('avery'))->assertRedirect('/admin/courses/'.A::id('members'));
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->coursePath('members').'/instructors/'.A::id('avery')));
@@ -496,7 +496,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_list_shows_each_course_with_its_defaults_and_courses_is_a_group_of_the_menu_of_its_own(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::course('members'), self::twoPrices('two')], 'coursesNext'));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([self::course('members'), self::twoPrices('two')], 'coursesNext'));
 
         $page = $this->get('/admin/courses');
 
@@ -524,7 +524,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $last = CarbonImmutable::now('UTC')->subDays(40)->setTime(12, 0);
         $next = CarbonImmutable::now('UTC')->addDays(9)->setTime(12, 0);
         $class = static fn (string $word, CarbonImmutable $at): array => ['id' => A::id($word), 'etag' => '"r0000000000000000000000000000c1a5"', 'title' => 'Make and take class', 'startsAt' => $at->format('Y-m-d\TH:i:s\Z')];
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([
             self::course('members', ['instructorCount' => 0]),
             ['etag' => '"r71f5fae0e14f14ec0b69fbd0a635ee2e"', ...self::twoPrices('one'), 'instructorCount' => 1, 'lastClass' => $class('last', $last), 'nextClass' => $class('next', $next)],
             ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'name' => 'Laser cutting', 'instructorCount' => 2],
@@ -546,7 +546,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $last = CarbonImmutable::now('UTC')->subDays(40)->setTime(12, 0);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([
             ['etag' => '"red0d4bb842c9e194e3cb73ce03e253ed"', ...self::course('members'), 'lastClass' => ['id' => A::id('last'), 'etag' => '"r0000000000000000000000000000c1a5"', 'title' => 'Safety class one', 'startsAt' => $last->format('Y-m-d\TH:i:s\Z')]],
         ]));
 
@@ -560,8 +560,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_only_see_courses_is_offered_no_way_to_change_one(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::course('members')]));
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([self::course('members')]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
 
         $list = $this->get('/admin/courses');
         $course = $this->get('/admin/courses/'.A::id('members'));
@@ -586,17 +586,17 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_an_empty_list_says_what_to_do_and_the_menu_lacks_courses_for_who_may_not_see_them(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
 
         $page = $this->get('/admin/courses');
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="noCourses"', false)->assertSee('No course yet. Create one, and its classes can then be created from it.');
 
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->app->forgetScopedInstances();
         $this->signInHolding(['system.setting.view']);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([]));
         $other = $this->get('/admin')->assertOk();
         self::assertMenuDisables($other, 'Courses');
     }
@@ -648,7 +648,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_new_course_sends_its_prices_in_minor_units_and_leaves_out_every_default_left_empty(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
 
         $sent = $this->from('/admin/courses/new')->post('/admin/courses', [
             'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
@@ -670,7 +670,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->assertStringContainsString('Keep the materials fee after this time', (string) $this->get('/admin/courses/new', self::FROM_MODAL)->getContent());
-        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
 
         $this->from('/admin/courses/new')->post('/admin/courses', [
             'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
@@ -686,8 +686,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_course_form_draws_its_class_terms_in_hours_or_days_and_sends_those_changed_in_whole_hours(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 48, 'registrationClosesHoursBefore' => 5]));
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 48, 'registrationClosesHoursBefore' => 5]));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
         $drawn = [...self::edited([])['drawn'], 'registrationClosesHoursBefore' => '5', 'cancelHoursBefore' => '48', 'refundPercentAfter' => ''];
 
         $page = $this->get('/admin/courses/'.A::id('members'));
@@ -721,7 +721,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_price_in_another_currency_is_refused_on_its_field_in_the_servers_words(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('POST', '/api/v1/courses', 422, A::refusal('currencyRefused', 'This is not in the currency the organization charges in.', ['pricingLevels.0.nonmemberPrice' => 'A price in EUR.']));
+        $this->api->respond('POST', '/api/v1/courses', 422, A::refusal('currencyRefused', 'This is not in the currency the organization charges in.', ['pricingLevels.0.nonmemberPrice' => 'A price in EUR.']));
 
         $sent = $this->from('/admin/courses/new')->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'pricingLevels' => [['nonmemberPrice' => '35']], 'idempotencyKey' => str_repeat('k', 20)]);
 
@@ -737,7 +737,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_course_page_is_its_form_filled_in_from_the_course_under_a_head_with_save_and_the_links_to_its_sections(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
 
         $page = $this->get('/admin/courses/'.A::id('members'));
 
@@ -784,7 +784,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'events.demand.view']);
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
         $path = $this->coursePath('members').'/neighbors';
-        $this->api->answer('GET', $path, 200, [
+        $this->api->respond('GET', $path, 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Lathe basics'], 'next' => null,
             'place' => 12, 'totalSize' => 143, 'totalSizeIsMore' => false, 'inList' => true,
@@ -811,7 +811,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_course_page_draws_what_it_grants_refreshes_and_requires_as_pills(): void
     {
         $this->signInHolding([self::VIEW, 'certifications.certification.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', [
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', [
             'grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']],
             'refreshedCertifications' => [['id' => A::id('engraver'), 'etag' => '"rf0c8ed556047309a13f4cd0623b4cbe6"', 'name' => 'Engraver']],
             'requiredCertifications' => [['id' => A::id('shop'), 'etag' => '"r21d9735606301833a353826007535430"', 'name' => 'Shop safety']],
@@ -833,7 +833,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_about_card_draws_its_four_lines_in_order_each_none_until_something_is_added(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view', 'certifications.certification.edit', 'documents.document.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
@@ -866,7 +866,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_edit_form_sends_a_line_of_certifications_only_where_its_pills_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
@@ -875,7 +875,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-pill-remove aria-label="Remove Laser engraver"', self::line($html, 'courseGrants'));
         $this->assertStringContainsString('value="remove grantedCertificationIds '.A::id('laser').'"', self::line($html, 'courseGrants'), 'With script off the remove mark is a button of the form.');
 
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
         $edited = self::edited([]);
         $edited['drawn'] = [...$edited['drawn'], 'grantedCertificationIds' => A::id('laser'), 'requiredCertificationIds' => ''];
         $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'grantedCertificationIds' => [A::id('laser')], 'requiredCertificationIds' => [A::id('shop')], Pills::NAMES => ['grantedCertificationIds' => [A::id('laser') => 'Laser engraver'], 'requiredCertificationIds' => [A::id('shop') => 'Shop safety']]]);
@@ -885,13 +885,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_refreshes_certifications_is_sent_where_its_pills_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['refreshedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['refreshedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
         $this->assertStringContainsString('name="drawn[refreshedCertificationIds]" value="'.A::id('laser').'"', $html);
         $this->assertStringContainsString('data-mh-pill-remove aria-label="Remove Laser engraver"', self::line($html, 'courseRefreshes'));
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
         $edited = self::edited([]);
         $edited['drawn'] = [...$edited['drawn'], 'refreshedCertificationIds' => A::id('laser')];
         $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'refreshedCertificationIds' => [A::id('laser'), A::id('shop')], Pills::NAMES => ['refreshedCertificationIds' => [A::id('laser') => 'Laser engraver', A::id('shop') => 'Shop safety']]]);
@@ -901,7 +901,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_refreshes_certifications_is_drawn_without_controls_for_an_admin_who_may_not_manage_certifications(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['refreshedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['refreshedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
         $closed = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
         $line = self::line($closed, 'courseRefreshes');
         $this->assertStringContainsString(NoPermission::WORDS, $line);
@@ -913,7 +913,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view']);
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['requiredCertifications' => [['id' => A::id('shop'), 'etag' => '"r21d9735606301833a353826007535430"', 'name' => 'Shop safety']]]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver')]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver')]));
         $page = 'http://localhost/admin/courses/'.A::id('members');
         $typed = [...self::edited(['name' => 'Typed name']), 'requiredCertificationIds' => [A::id('shop')], Pills::SHAPES => ['requiredCertificationIds' => json_encode(Pills::plainShape('requiredCertificationIds'))], Pills::NAMES => ['requiredCertificationIds' => [A::id('shop') => 'Shop safety']]];
 
@@ -940,7 +940,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_an_admin_who_may_see_no_certification_is_drawn_both_lines_with_no_pill_and_the_add_control_disabled(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
 
@@ -959,7 +959,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'certifications.certification.view']);
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']]]));
-        $this->api->answer('PATCH', $this->coursePath('members'), 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['requiredCertificationIds' => 'A course does not require a certification it grants.']));
+        $this->api->respond('PATCH', $this->coursePath('members'), 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['requiredCertificationIds' => 'A course does not require a certification it grants.']));
 
         $this->from('/admin/courses/'.A::id('members'))->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'requiredCertificationIds' => [A::id('shop')], 'drawn' => [...self::edited([])['drawn'], 'requiredCertificationIds' => '']]);
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
@@ -975,7 +975,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories_and_whether_agreements_are_required(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['categories' => [['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['categories' => [['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
 
@@ -1006,9 +1006,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_without_the_organizations_currency_no_price_can_be_typed_and_a_price_left_as_drawn_is_not_judged(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, [self::VIEW, ...self::MANAGE], self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
-        $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'The member system cannot answer now.'));
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, [self::VIEW, ...self::MANAGE], self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
+        $this->api->respond('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'The member system cannot answer now.'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $form = (string) $this->get('/admin/courses/new')->getContent();
         $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['name' => 'Renamed']), 'currency' => '']);
@@ -1025,7 +1025,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_who_can_come_the_categories_and_whether_agreements_are_required_are_saved_with_the_rest_of_the_form_and_only_where_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
         $drawn = 'members 0:notAtAll 13:withGuardian 18:alone';
         $group = ['audience' => 'members', 'ageLines' => [['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '13', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]];
         $kept = [...self::edited([]), 'whoCanCome' => $group, 'whoCanComeDrawn' => $drawn, 'agreementsAsked' => '1', 'categoryIds' => [A::id('sewing')]];
@@ -1044,8 +1044,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_ask_attendees_for_a_review_is_drawn_as_the_course_holds_it_and_sends_class_reviews_asked_where_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['classReviewsAsked' => false]));
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['classReviewsAsked' => false]));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
         $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'classReviewsAsked' => '0', 'drawn' => [...self::edited([])['drawn'], 'classReviewsAsked' => '0']])->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
@@ -1061,8 +1061,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_line_for_an_age_that_starts_no_band_is_refused_on_its_own_row_of_the_edit_form_in_the_servers_words(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('PATCH', $this->coursePath('members'), 422, A::refusal('ageBandUnknown', 'No age group starts at 13. The groups start at 0, 16.', ['whoCanCome.ageLines.1.fromAge' => 'No age group starts at 13.']));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('PATCH', $this->coursePath('members'), 422, A::refusal('ageBandUnknown', 'No age group starts at 13. The groups start at 0, 16.', ['whoCanCome.ageLines.1.fromAge' => 'No age group starts at 13.']));
 
         $this->from('/admin/courses/'.A::id('members'))->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'whoCanCome' => ['audience' => 'members', 'ageLines' => [
             ['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '13', 'line' => 'alone'], ['fromAge' => '18', 'line' => 'alone'],
@@ -1078,13 +1078,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_at_a_glance_column_leads_with_the_next_class_and_sums_up_the_course_each_line_a_link_to_its_tab(): void
     {
         $this->signInHolding([self::VIEW, 'events.event.view']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', [
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', [
             'nextClass' => ['id' => A::id('next'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'title' => 'Safety class one', 'startsAt' => '2030-02-14T15:00:00Z'],
             'lastClass' => ['id' => A::id('last'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'title' => 'Safety class one', 'startsAt' => '2030-01-10T15:00:00Z'],
             'instructorCount' => 1, 'pricingLevels' => PricingLevelAnswers::one(['amount' => 0, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null),
             'grantedCertifications' => [['id' => A::id('laser'), 'etag' => '"r3c04e98cfca96611055d87fdeb85e8b5"', 'name' => 'Laser engraver']],
         ]));
-        $this->api->answer('GET', $this->coursePath('members').'/events', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
+        $this->api->respond('GET', $this->coursePath('members').'/events', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
@@ -1104,8 +1104,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_course_page_lists_its_coming_classes_and_schedule_a_class_leads_to_the_new_events_page_with_the_course_chosen(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'events.event.view', 'events.eventPublisher.view', 'events.event.cancel', 'events.event.create', 'events.event.edit', 'events.event.edit', 'events.event.publish', 'events.event.repeat', 'events.eventArea.view', 'events.eventChangeRequestList.view', 'events.eventPublisher.edit']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('GET', $this->coursePath('members').'/events', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members').'/events', 200, A::list([EventsScreenTestCase::managed(['state' => 'published'], ['course' => ['id' => A::id('members'), 'etag' => '"rbb6b957ab1279369d9917122652aea8f"', 'name' => 'Safety class one']])]));
 
         $page = $this->get('/admin/courses/'.A::id('members'));
 
@@ -1127,8 +1127,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_edit_form_is_drawn_from_the_course_and_sends_only_what_was_typed_otherwise(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $page = 'http://localhost/admin/courses/'.A::id('two');
         $form = $this->get('/admin/courses/'.A::id('two'));
@@ -1149,8 +1149,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_course_with_two_pricing_levels_sends_them_whole_keeping_the_first_by_its_id(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $edited = self::edited([], ['name' => 'Regular']);
         $edited['pricingLevels'][] = [self::ROW_ID => '', 'name' => 'VIP', 'description' => 'With a kit to take home.', 'memberPrice' => '40', 'nonmemberPrice' => '', 'materialsFee' => '', 'limit' => '4'];
@@ -1195,7 +1195,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_only_the_seat_limit_chosen_is_sent_and_the_other_is_emptied(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
         $this->api->fallback('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
         $typed = ['seats' => '10'];
         $level = ['limit' => '5'];
@@ -1219,7 +1219,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD']),
         ];
         $this->api->fallback('GET', $this->coursePath('two'), 200, ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'pricingLevels' => $levels]);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'pricingLevels' => $levels]]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'pricingLevels' => $levels]]));
 
         $this->get('/admin/courses/'.A::id('two'))->assertOk()->assertSeeInOrder(['name="pricingLevels[0][name]" value="Regular"', 'name="pricingLevels[1][name]" value="VIP"'], false);
         $this->get('/admin/courses')->assertOk()->assertSee('From $20.00');
@@ -1228,13 +1228,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_an_edit_with_nothing_changed_calls_nothing_and_an_emptied_description_is_sent_empty(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $this->patch('/admin/courses/'.A::id('two'), self::edited(['description' => "How to use the sample machine safely.\r\nBring closed shoes.\r\n"]))
             ->assertRedirect('http://localhost/admin/courses/'.A::id('two'))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', $this->coursePath('two')));
 
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'description' => '']);
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'description' => '']);
         $this->patch('/admin/courses/'.A::id('two'), self::edited(['description' => '']))
             ->assertRedirect('http://localhost/admin/courses/'.A::id('two'));
 
@@ -1244,8 +1244,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_retiring_a_course_asks_first_and_its_page_then_says_it_is_retired(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+        $this->api->respond('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
 
         $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'), ['etag' => self::COURSE_TAG])
             ->assertRedirect('http://localhost/admin/courses/'.A::id('members'))->assertSessionMissing(AdminFeedback::DONE);
@@ -1259,7 +1259,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_course_the_api_does_not_give_is_its_refusal_in_the_servers_words(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('nobody'), 404, A::refusal('notFound', 'There is no such course.'));
+        $this->api->respond('GET', $this->coursePath('nobody'), 404, A::refusal('notFound', 'There is no such course.'));
 
         $page = $this->get('/admin/courses/'.A::id('nobody'));
 
@@ -1286,7 +1286,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, [self::VIEW]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course('members')]));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
 
         $refused = $this->get('/admin/courses');
 
@@ -1302,7 +1302,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, [self::VIEW, PermissionKey::EventsEventView->value, PermissionKey::EventsEventPublisherView->value]));
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
 
         $refused = $this->get('/admin/courses/'.A::id('members'));
 
@@ -1314,8 +1314,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_refusal_of_retiring_is_shown_at_the_top_of_the_course_page(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('DELETE', $this->coursePath('members'), 403, A::refusal('permissionMissing', 'You may not retire a course.', [], 'events.course.delete'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('DELETE', $this->coursePath('members'), 403, A::refusal('permissionMissing', 'You may not retire a course.', [], 'events.course.delete'));
 
         $sent = $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'), ['etag' => self::COURSE_TAG]);
 
@@ -1325,9 +1325,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_delete_sends_the_tag_the_page_was_drawn_with_and_a_change_made_since_is_drawn_with_the_course_as_it_stands(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->api->answer('DELETE', $this->coursePath('members'), 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'name' => 'Renamed since']));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('DELETE', $this->coursePath('members'), 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"', 'name' => 'Renamed since']));
         $page = '/admin/courses/'.A::id('members');
 
         $before = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'courseHead');
@@ -1345,8 +1345,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_course_form_offers_the_declared_roster_types_and_a_new_course_starts_on_the_standard_roster_and_sends_it_only_when_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
-        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made', ['rosterType' => 'onboarding']));
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made', ['rosterType' => 'onboarding']));
 
         $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
         $choice = self::rosterChoice($html);
@@ -1366,9 +1366,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_edit_form_sends_the_roster_type_only_when_it_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $this->get('/admin/courses/'.A::id('two'))->assertOk()->assertSee('name="drawn[rosterType]" value="standard"', false);
         $drawn = [...self::edited([])['drawn'], 'rosterType' => 'standard'];
@@ -1381,7 +1381,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_roster_choice_is_drawn_disabled_with_its_words_for_an_admin_who_may_not_manage_courses(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
         $choice = self::rosterChoice($html);
@@ -1393,11 +1393,11 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_course_page_chooses_its_roster_type_and_keeps_a_type_not_installed_marked(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['rosterType' => 'onboarding']));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['rosterType' => 'onboarding']));
         $this->assertMatchesRegularExpression('#name="rosterType" value="onboarding" checked\s*>\s*<span>Onboarding</span>#', (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent());
 
-        $this->api->forgetAnswers();
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['rosterType' => 'woodshop', 'rosterTypeDeclared' => false]));
+        $this->api->forgetResponses();
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['rosterType' => 'woodshop', 'rosterTypeDeclared' => false]));
         $form = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#name="rosterType" value="woodshop" checked\s*>\s*<span>woodshop \(not installed\)</span>#', $form);
         $this->assertMatchesRegularExpression('#name="rosterType" value="standard"\s*>\s*<span>Standard roster</span>#', $form);
@@ -1407,7 +1407,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->fallback('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $this->api->answer('PATCH', $this->coursePath('two'), 422, A::refusal('unknownReference', 'That is not a roster type of this system.', ['rosterType' => 'It is not a roster type of this system.']));
+        $this->api->respond('PATCH', $this->coursePath('two'), 422, A::refusal('unknownReference', 'That is not a roster type of this system.', ['rosterType' => 'It is not a roster type of this system.']));
 
         $this->from('/admin/courses/'.A::id('two'))->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterType' => 'woodshop']), 'drawn' => [...self::edited([])['drawn'], 'rosterType' => 'standard']]);
         $html = (string) $this->get('/admin/courses/'.A::id('two'))->assertOk()->getContent();
@@ -1420,7 +1420,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'members.privatePhoto.edit', 'members.dateOfBirth.edit', 'members.legalName.edit', 'members.person.edit', 'members.person.edit']);
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([self::profileField('skills', 'Skills')]));
-        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
 
         $html = (string) $this->get('/admin/courses/new')->assertOk()->getContent();
         $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
@@ -1442,7 +1442,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'members.privatePhoto.edit', 'members.dateOfBirth.edit', 'members.legalName.edit', 'members.person.edit', 'members.person.edit']);
         $listed = self::twoPrices('two');
         $listed['instructorEditableFields'] = [['field' => 'privatePhoto'], ['field' => 'dateOfBirth']];
-        $this->api->answer('GET', $this->coursePath('two'), 200, $listed);
+        $this->api->respond('GET', $this->coursePath('two'), 200, $listed);
         $this->api->fallback('PATCH', $this->coursePath('two'), 200, $listed);
 
         $html = (string) $this->get('/admin/courses/'.A::id('two'))->assertOk()->getContent();
@@ -1470,7 +1470,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_scope_and_the_list_are_drawn_disabled_for_an_admin_who_may_not_manage_courses_and_send_nothing(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
         $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
@@ -1484,7 +1484,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_a_field_whose_permission_the_admin_lacks_is_offered_disabled_with_the_kits_sentence(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'members.privatePhoto.edit']);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
 
         $fields = self::between((string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent(), 'data-testid="addEditableField"', 'id="courseDocumentsTitle"');
 
@@ -1497,8 +1497,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'members.privatePhoto.edit']);
         $this->api->fallback('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $this->api->answer('PATCH', $this->coursePath('two'), 422, A::refusal('courseGrantsNothing', 'A course that grants no certification can\'t show its instructors members who have not completed it.', ['rosterScope' => 'The course grants no certification.']));
-        $this->api->answer('PATCH', $this->coursePath('two'), 403, A::refusal('permissionMissing', 'You do not have permission to let instructors edit that field.', ['instructorEditableFields.0' => 'Needs the permission that sets this field for everyone.'], permission: 'members.privatePhoto.edit'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 422, A::refusal('courseGrantsNothing', 'A course that grants no certification can\'t show its instructors members who have not completed it.', ['rosterScope' => 'The course grants no certification.']));
+        $this->api->respond('PATCH', $this->coursePath('two'), 403, A::refusal('permissionMissing', 'You do not have permission to let instructors edit that field.', ['instructorEditableFields.0' => 'Needs the permission that sets this field for everyone.'], permission: 'members.privatePhoto.edit'));
         $drawn = [...self::edited([])['drawn'], 'rosterScope' => 'registered', 'instructorEditableFields' => ''];
 
         $this->from('/admin/courses/'.A::id('two'))->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'notCompleted']), 'editableFieldsSent' => '1', 'drawn' => $drawn]);
@@ -1515,14 +1515,14 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_course_page_chooses_its_roster_scope_and_lists_the_fields_its_instructors_can_edit_or_none(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
         $this->get('/admin/courses/'.A::id('members'))->assertOk()
             ->assertSee('name="rosterScope" value="registered" checked', false)
             ->assertSee('data-testid="noEditableFields">None. Instructors edit no field of their students.</p>', false);
 
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([self::profileField('skills', 'Skills')]));
-        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['rosterScope' => 'notCompleted', 'instructorEditableFields' => [['field' => 'dateOfBirth'], ['field' => 'profileField', 'profileFieldKey' => 'skills']]]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['rosterScope' => 'notCompleted', 'instructorEditableFields' => [['field' => 'dateOfBirth'], ['field' => 'profileField', 'profileFieldKey' => 'skills']]]));
         $this->get('/admin/courses/'.A::id('members'))->assertOk()
             ->assertSee('name="rosterScope" value="notCompleted" checked', false)
             ->assertSeeInOrder(['data-testid="editableField"', 'Date of birth', 'data-testid="editableField"', 'Skills'], false);

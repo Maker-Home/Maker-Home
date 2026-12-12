@@ -56,7 +56,7 @@ final class SlackPersistentPlacesTest extends TestCase
         $written = $this->harness->transport()->setDescription(RecordedSlack::CHANNEL, 'Tom & Jerry <b> > c');
 
         $this->assertSame('Tom & Jerry <b> > c', $written);
-        $this->assertSame([SlackApi::ADDRESS.'conversations.setPurpose', SlackApi::ADDRESS.'conversations.info'], array_map(static fn (Request $request): string => $request->url(), $this->harness->slack->requests()));
+        $this->assertSame([SlackApi::URL.'conversations.setPurpose', SlackApi::URL.'conversations.info'], array_map(static fn (Request $request): string => $request->url(), $this->harness->slack->requests()));
         $set = $this->harness->slack->requestsTo('conversations.setPurpose')[0];
         $this->assertTrue($set->isJson());
         $this->assertSame(['channel' => RecordedSlack::CHANNEL, 'purpose' => 'Tom &amp; Jerry &lt;b&gt; &gt; c'], $set->data());
@@ -90,11 +90,11 @@ final class SlackPersistentPlacesTest extends TestCase
         $this->harness->slack->methodErrors[$method] = $error;
         $transport = $this->harness->transport();
 
-        $answer = $method === 'conversations.info' ? $transport->getDescription(RecordedSlack::CHANNEL) : $transport->setDescription(RecordedSlack::CHANNEL, 'An announcement.');
+        $result = $method === 'conversations.info' ? $transport->getDescription(RecordedSlack::CHANNEL) : $transport->setDescription(RecordedSlack::CHANNEL, 'An announcement.');
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($expected, $answer->code);
-        $this->assertStringNotContainsString(RecordedSlack::TOKEN, print_r($answer, true));
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($expected, $result->code);
+        $this->assertStringNotContainsString(RecordedSlack::TOKEN, print_r($result, true));
     }
 
     /**

@@ -61,8 +61,8 @@ final readonly class CheckHost
     private function ownHosts(): array
     {
         $hosts = [];
-        foreach ($this->wiring->frontendAddresses() as $address) {
-            $host = parse_url($address, PHP_URL_HOST);
+        foreach ($this->wiring->frontendUrls() as $url) {
+            $host = parse_url($url, PHP_URL_HOST);
             if (is_string($host)) {
                 $hosts[] = $host;
             }

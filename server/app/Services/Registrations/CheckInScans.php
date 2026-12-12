@@ -59,7 +59,7 @@ final readonly class CheckInScans
      * @param  CredentialScan  $scan  Whose the text is, and its use.
      * @param  EventDays  $days  The moment now, and the organization's days.
      * @param  ClassPasses  $passes  The registration a pass is for.
-     * @param  RosterAuthorization  $reach  Whose people the caller is given.
+     * @param  RosterAuthorization  $authorization  Whose people the caller is given.
      * @param  Authorizer  $permissions  Whether the caller reads every event.
      * @param  EventRepository  $events  An event's seats, as its rules read them.
      * @param  SeatsTaken  $taken  The seats taken.
@@ -70,7 +70,7 @@ final readonly class CheckInScans
         private CredentialScan $scan,
         private EventDays $days,
         private ClassPasses $passes,
-        private RosterAuthorization $reach,
+        private RosterAuthorization $authorization,
         private Authorizer $permissions,
         private EventRepository $events,
         private SeatsTaken $taken,
@@ -113,7 +113,7 @@ final readonly class CheckInScans
                     return CheckIns::notValid('This person is on the waiting list for this class and holds no seat.');
                 }
             }
-            if ($registration === null || $this->reach->shown($caller, $event, [$registration]) === []) {
+            if ($registration === null || $this->authorization->shown($caller, $event, [$registration]) === []) {
                 return $this->notRegistered($event);
             }
 
@@ -132,7 +132,7 @@ final readonly class CheckInScans
     private function waiting(Caller $caller, Event $event, Person $person): bool
     {
         return EventWaitlistEntry::query()->where('event_id', $event->id)->where('person_id', $person->id)->whereNull('ended_at')->exists()
-            && $this->reach->givesPerson($caller, $event, $person);
+            && $this->authorization->givesPerson($caller, $event, $person);
     }
 
     /**

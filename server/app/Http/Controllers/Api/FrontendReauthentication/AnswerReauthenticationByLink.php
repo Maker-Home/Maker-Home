@@ -23,9 +23,9 @@ use Illuminate\Http\Request;
 final readonly class AnswerReauthenticationByLink
 {
     /**
-     * @param  Reauthenticating  $giving  Gives the reauthentication with the link.
+     * @param  Reauthenticating  $reauthenticating  Gives the reauthentication with the link.
      */
-    public function __construct(private Reauthenticating $giving) {}
+    public function __construct(private Reauthenticating $reauthenticating) {}
 
     /**
      * Press it.
@@ -37,12 +37,12 @@ final readonly class AnswerReauthenticationByLink
      */
     public function __invoke(Request $request): AnsweredReauthentication|Refusal
     {
-        $given = $this->giving->byLink($request);
-        $reauthentication = $given->answer;
+        $given = $this->reauthenticating->byLink($request);
+        $reauthentication = $given->result;
         if ($reauthentication instanceof Refusal) {
             return $reauthentication;
         }
-        if (! $given->isGiven()) {
+        if (! $given->isGranted()) {
             throw new \LogicException('Pressing a reauthentication\'s link answers it given or refused.');
         }
 

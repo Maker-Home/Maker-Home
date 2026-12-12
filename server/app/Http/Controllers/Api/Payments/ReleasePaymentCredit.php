@@ -31,13 +31,13 @@ final readonly class ReleasePaymentCredit
      * @param  Ledger  $ledger  Writes the release.
      * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
-     * @param  PaymentResources  $answers  The payment as answered.
+     * @param  PaymentResources  $resources  The payment as answered.
      */
     public function __construct(
         private Ledger $ledger,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PaymentResources $answers,
+        private PaymentResources $resources,
     ) {}
 
     /**
@@ -65,6 +65,6 @@ final readonly class ReleasePaymentCredit
             return $released;
         }
 
-        return $this->answers->read($paymentId);
+        return $this->resources->read($paymentId);
     }
 }

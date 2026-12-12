@@ -26,7 +26,7 @@ use Carbon\CarbonImmutable;
 /**
  * The cases of failed payments as the reports of failed payments read them at a moment (docs/design.md
  * PAY-31, REP-1, REP-2, REP-8): which were opened, where each stood then by the one decider
- * ({@see RecoveryReader::factsAt()}), and what each failed, was paid and lost. Every case a report needs is
+ * ({@see RecoveryReader::getDetailsAt()}), and what each failed, was paid and lost. Every case a report needs is
  * read in a fixed number of statements, however many there are: none is read alone. Nothing is stored.
  *
  * What a case failed is what its lines owed at the moment it opened. A case is recovered when its last
@@ -113,10 +113,10 @@ final readonly class RecoveryReportCases
         if ($cases === []) {
             return [];
         }
-        $facts = $this->reader->factsAt($cases, $at);
-        $standings = array_map($this->reader->standingFrom(...), $facts);
+        $details = $this->reader->getDetailsAt($cases, $at);
+        $standings = array_map($this->reader->standingFrom(...), $details);
         $lineKeys = [];
-        foreach ($facts as $one) {
+        foreach ($details as $one) {
             foreach ($one->lines as $line) {
                 $lineKeys[] = $line->id;
             }
@@ -129,8 +129,8 @@ final readonly class RecoveryReportCases
         $asked = [];
         $where = [];
         foreach ($cases as $case) {
-            $endedAt = $standings[$case->id] === RecoveryCaseStanding::Ended ? $facts[$case->id]->closure?->closed_at : null;
-            foreach ($facts[$case->id]->lines as $line) {
+            $endedAt = $standings[$case->id] === RecoveryCaseStanding::Ended ? $details[$case->id]->closure?->closed_at : null;
+            foreach ($details[$case->id]->lines as $line) {
                 $where[$case->id]['failed'][] = count($asked);
                 $asked[] = [$line->id, $case->opened_at];
                 if ($standings[$case->id] !== RecoveryCaseStanding::Ended) {
@@ -139,7 +139,7 @@ final readonly class RecoveryReportCases
                 $where[$case->id]['lost'][] = count($asked);
                 $asked[] = [$line->id, match (true) {
                     $endedAt !== null => $endedAt,
-                    $facts[$case->id]->allVoid && isset($lastVoids[$line->id]) => $lastVoids[$line->id]->modify('-1 microsecond'),
+                    $details[$case->id]->allVoid && isset($lastVoids[$line->id]) => $lastVoids[$line->id]->modify('-1 microsecond'),
                     default => $at,
                 }];
             }
@@ -147,14 +147,14 @@ final readonly class RecoveryReportCases
         $owed = $this->ledger->owedAtEach($asked);
         $recovered = [];
         foreach ($cases as $case) {
-            $recovered[$case->id] = $standings[$case->id] === RecoveryCaseStanding::Recovered ? $this->recoveredAt($facts[$case->id]->lines, $settled, $at) : null;
+            $recovered[$case->id] = $standings[$case->id] === RecoveryCaseStanding::Recovered ? $this->recoveredAt($details[$case->id]->lines, $settled, $at) : null;
         }
-        $steps = $this->steps($cases, $facts, $recovered);
+        $steps = $this->steps($cases, $details, $recovered);
 
         $read = [];
         foreach ($cases as $case) {
             $sum = static fn (string $which): int => array_sum(array_map(static fn (int $position): int => $owed[$position] ?? 0, $where[$case->id][$which] ?? []));
-            $read[] = new RecoveryReportCase($case, $facts[$case->id], $standings[$case->id], $sum('failed'), $recovered[$case->id], $sum('lost'), $steps[$case->id] ?? null);
+            $read[] = new RecoveryReportCase($case, $details[$case->id], $standings[$case->id], $sum('failed'), $recovered[$case->id], $sum('lost'), $steps[$case->id] ?? null);
         }
 
         return $read;
@@ -210,11 +210,11 @@ final readonly class RecoveryReportCases
      * contacts of every case are read in one statement each.
      *
      * @param  list<RecoveryCase>  $cases  The cases.
-     * @param  array<int, RecoveryCaseDetails>  $facts  What was read of each, by row key.
+     * @param  array<int, RecoveryCaseDetails>  $details  What was read of each, by row key.
      * @param  array<int, ?CarbonImmutable>  $recovered  When each was paid, by row key; null for one not recovered.
      * @return array<int, RecoveryFixStep> By row key, for each recovered case.
      */
-    private function steps(array $cases, array $facts, array $recovered): array
+    private function steps(array $cases, array $details, array $recovered): array
     {
         $paid = array_values(array_filter($cases, static fn (RecoveryCase $case): bool => $recovered[$case->id] !== null));
         if ($paid === []) {
@@ -229,7 +229,7 @@ final readonly class RecoveryReportCases
                 continue;
             }
             $payer = null;
-            foreach ($facts[$case->id]->charges as $charge) {
+            foreach ($details[$case->id]->charges as $charge) {
                 if ($charge->state === PaymentsChargeState::Succeeded && $charge->ordered_at <= $at) {
                     $payer = $charge;
                 }

@@ -261,7 +261,7 @@ final readonly class PersonEarnings
             $currency = $figure['amount']->currency;
             if (array_filter($theirs, static fn (PersonEarning $line): bool => $line->madeByHand()) !== []) {
                 $workedOut = array_values(array_filter($theirs, static fn (PersonEarning $line): bool => $line->worked_out));
-                $before = $workedOut === [] ? null : $workedOut[count($workedOut) - 1]->facts();
+                $before = $workedOut === [] ? null : $workedOut[count($workedOut) - 1]->getDetails();
                 if ($before !== null && EarningFigures::amountOf($before, $personKey, $percents, $currency)->amount === EarningFigures::amountOf($figure['facts'], $personKey, $percents, $currency)->amount) {
                     continue;
                 }
@@ -271,7 +271,7 @@ final readonly class PersonEarnings
                 continue;
             }
             $workedOut = array_values(array_filter($theirs, static fn (PersonEarning $line): bool => $line->worked_out));
-            $before = $workedOut === [] ? null : $workedOut[count($workedOut) - 1]->facts();
+            $before = $workedOut === [] ? null : $workedOut[count($workedOut) - 1]->getDetails();
             $total = array_sum(array_map(static fn (PersonEarning $line): int => $line->amount, $theirs));
             $difference = max(0, $figure['amount']->amount) - $total;
             if ($difference === 0) {

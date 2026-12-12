@@ -42,7 +42,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_the_list_asks_the_api_its_filters_with_each_day_as_its_moment_and_each_row_carries_the_lists_address(): void
     {
         $this->signInHolding(self::TREASURER, self::ZONE);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice', ['overdue' => true, 'state' => 'partPaid', 'owed' => M::money(500)])], 'nextInvoices'));
+        $this->api->respond('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice', ['overdue' => true, 'state' => 'partPaid', 'owed' => M::money(500)])], 'nextInvoices'));
 
         $page = $this->get('/admin/invoices?state=partPaid&type=byHand&overdue=yes&raisedFrom=2030-01-01&raisedBefore=2030-02-01&personId='.A::id('payer'));
 
@@ -65,7 +65,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_status_type_overdue_and_created_are_on_the_bar_from_the_start_not_set(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/invoices', 200, A::list([]));
 
         $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
 
@@ -95,7 +95,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_the_payer_set_elsewhere_has_no_pill_is_carried_by_apply_kept_by_clear_all_and_said_in_a_line_that_clears_it(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice')]));
+        $this->api->respond('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice')]));
         $payer = A::id('payer');
 
         $html = (string) $this->get('/admin/invoices?state=open&personId='.$payer)->assertOk()->getContent();
@@ -111,7 +111,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_each_built_in_view_is_a_link_and_the_button_names_the_view_open(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/invoices', 200, A::list([]));
 
         $plain = (string) $this->get('/admin/invoices')->assertOk()->getContent();
         $unpaid = (string) $this->get('/admin/invoices?state=open')->assertOk()->getContent();
@@ -142,7 +142,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_a_filter_on_a_field_the_caller_is_not_shown_is_dropped_from_the_address_and_drawn_disabled_on_the_bar(): void
     {
         $this->signInHolding(['money.invoice.view']);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/invoices', 200, A::list([]));
 
         $this->get('/admin/invoices?state=open&personId='.A::id('payer'))->assertStatus(303)->assertRedirect('http://localhost/admin/invoices');
         $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
@@ -164,7 +164,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $open = (string) $this->get('/admin/invoices?overdue=yes&raisedFrom=2030-01-01')->assertOk()->getContent();
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Unpaid and late<', $open);
 
-        $this->api->answer('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedFrom' => '2030-01-01T05:00:00Z']));
+        $this->api->respond('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedFrom' => '2030-01-01T05:00:00Z']));
         $this->post('/admin/listViews', ['name' => 'From the new year', 'shared' => '1', 'from' => '/admin/invoices?raisedFrom=2030-01-01&personId='.A::id('payer'), 'idempotencyKey' => str_repeat('v', 20)])->assertRedirect();
 
         $this->assertSame(['reportKey' => 'invoiceList', 'name' => 'From the new year', 'shared' => true, 'parameters' => ['raisedFrom' => '2030-01-01T05:00:00Z', 'personId' => A::id('payer')]], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body']);
@@ -173,21 +173,21 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_every_control_is_drawn_for_who_may_open_the_list_and_no_export(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/invoices', 200, A::list([]));
 
         $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The invoices are not exported from their page.');
         $this->assertMatchesRegularExpression('#<a class="dropdown-item" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
         $this->assertControlsDisabledNotLeftOut('/admin/invoices', [PermissionKey::MoneyInvoiceView, PermissionKey::MoneyAccountView], function (): void {
-            $this->api->answer('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice')]));
+            $this->api->respond('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice')]));
         });
     }
 
     public function test_the_money_group_of_the_menu_holds_the_invoices_the_payments_and_the_disputes_in_order(): void
     {
         $this->signInHolding([...self::TREASURER, 'money.charge.view', 'money.payment.view', 'money.refundOrder.view', 'money.dispute.view', 'members.person.identify', 'members.personList.view', 'members.plan.view', 'system.auditEntry.view', 'system.logEntry.view', 'messages.documentSigning.delete', 'messages.documentSigning.edit']);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/invoices', 200, A::list([]));
 
         $page = $this->get('/admin/invoices');
 
@@ -201,7 +201,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_shows_its_lines_payments_and_what_is_owed_as_money_and_offers_what_the_role_may(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
             'state' => 'partPaid', 'paid' => M::money(1000), 'owed' => M::money(500), 'tax' => M::money(105),
             'lines' => [M::invoiceLine('line', 1500, ['paid' => M::money(1000), 'owed' => M::money(500), 'state' => 'partPaid', 'adjusted' => M::money(0),
                 'taxes' => [['id' => A::id('tax'), 'etag' => '"r12cfac1f7545610d3b46fe9899f155cd"', 'name' => 'Sales tax', 'rateMillionths' => 70000, 'amount' => M::money(105)]],
@@ -223,7 +223,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_paid_offers_neither_a_payment_nor_a_charge_and_one_the_role_may_not_change_draws_adjust_disabled(): void
     {
         $this->signInHolding(['money.invoice.view']);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0)]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0)]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
@@ -234,14 +234,14 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_owed_draws_record_a_payment_and_the_charge_disabled_for_a_role_that_may_not(): void
     {
         $this->signInHolding(['money.invoice.view']);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500)]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500)]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
         self::assertControlDisabled($page, 'recordPayment');
         self::assertControlDisabled($page, 'chargeForm');
         $this->assertControlsDisabledNotLeftOut('/admin/invoices/'.A::id('invoice'), [PermissionKey::MoneyInvoiceView], function (): void {
-            $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500)]));
+            $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500)]));
         });
     }
 
@@ -249,7 +249,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['money.invoice.view']);
         $own = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME];
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500), 'payer' => $own]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500), 'payer' => $own]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'))->assertOk();
 
@@ -260,7 +260,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_that_passed_to_a_new_payer_says_who_it_was_raised_for_and_who_owes_it_now(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
             'reassigned' => true, 'raisedFor' => ['id' => A::id('former'), 'etag' => '"rb80302d638b6580683f9357cafd6ee14"', 'legalName' => 'Former Payer'],
         ]));
 
@@ -272,7 +272,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_that_passed_to_a_new_payer_and_owes_nothing_says_who_paid_it(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
             'reassigned' => true, 'raisedFor' => ['id' => A::id('former'), 'etag' => '"rb80302d638b6580683f9357cafd6ee14"', 'legalName' => 'Former Payer'], 'state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0),
         ]));
 
@@ -284,7 +284,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_that_passed_to_a_new_payer_says_another_person_where_the_name_is_not_given(): void
     {
         $this->signInHolding(['money.invoice.view', 'members.person.view']);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['reassigned' => true]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['reassigned' => true]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
@@ -294,7 +294,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_that_did_not_pass_to_a_new_payer_says_nothing_of_it(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Payer']]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Payer']]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
@@ -304,8 +304,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Legal Payer']]));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('other'), 200, M::invoice('other'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Legal Payer']]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('other'), 200, M::invoice('other'));
 
         $named = $this->get('/admin/invoices/'.A::id('invoice'));
         $unnamed = $this->get('/admin/invoices/'.A::id('other'));
@@ -318,13 +318,13 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_the_at_a_glance_column_leads_with_the_amount_due_and_holds_the_details_and_the_corrections_the_document_does_not(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
             'state' => 'partPaid', 'overdue' => true, 'paid' => M::money(1000), 'owed' => M::money(500), 'tax' => M::money(105), 'creditApplied' => M::money(0), 'amountDue' => M::money(500),
             'raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Legal Payer'],
             'lines' => [M::invoiceLine('line', 1500, ['adjustments' => [['id' => A::id('adjust'), 'etag' => '"r076d36eaab9888adf59c4efd946edf82"', 'invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'type' => 'waive', 'amount' => M::money(200), 'reason' => 'Already cracked.', 'createdAt' => A::MOMENT]]])],
             'payments' => [['paymentId' => A::id('payment'), 'reference' => 'P-PAYMEN', 'method' => 'cash', 'receivedOn' => M::DAY, 'amount' => M::money(1000)]],
         ]));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('other'), 200, M::invoice('other', ['state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0)]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('other'), 200, M::invoice('other', ['state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0)]));
 
         $html = (string) $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->getContent();
         $paid = (string) $this->get('/admin/invoices/'.A::id('other'))->assertOk()->getContent();
@@ -358,7 +358,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER, self::ZONE);
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
             'etag' => '"r5e60bd7bdb58f0dcdacfb596dd0b09fe"',
             'previous' => ['id' => A::id('before'), 'etag' => '"rda7bc929732e02dc8155fc071769aad8"', 'name' => 'I-BEFORE'], 'next' => null,
             'place' => 3, 'totalSize' => 12, 'totalSizeIsMore' => false, 'inList' => true,
@@ -382,8 +382,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_worked_out_of_its_list_says_so(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'owed' => M::money(0)]));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, ['etag' => '"r1e506f3e688e160b702937aaab4cc2ed"', 'previous' => null, 'next' => null, 'place' => null, 'totalSize' => 4, 'totalSizeIsMore' => false, 'inList' => false]);
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'owed' => M::money(0)]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, ['etag' => '"r1e506f3e688e160b702937aaab4cc2ed"', 'previous' => null, 'next' => null, 'place' => null, 'totalSize' => 4, 'totalSizeIsMore' => false, 'inList' => false]);
 
         $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode('/admin/invoices?state=open'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
     }
@@ -404,7 +404,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_opened_from_another_page_of_the_admin_screens_back_alone_leads_there_its_address_kept(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $account = '/admin/people/'.A::id('payer').'/account';
 
         $this->withHeader('Referer', 'http://localhost'.$account.'?cursor=abc')->get('/admin/invoices/'.A::id('invoice'))
@@ -421,7 +421,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_opened_another_way_it_draws_back_alone_to_the_list_with_nothing_set(string $query): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
         $html = (string) $this->get('/admin/invoices/'.A::id('invoice').$query)->assertOk()->getContent();
 
@@ -436,7 +436,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_raising_an_invoice_names_the_person_sends_the_lines_typed_and_goes_on_to_the_invoice(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $form = $this->get('/admin/people/'.A::id('payer').'/invoices/new');
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Create an invoice for Sample Payer', 'Lines', 'Type', 'Description', 'Amount before tax, in USD', 'Remove', '+ Add line', 'Reason', 'Due on', 'Create the invoice']);
@@ -473,7 +473,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="lines\[3\]\[words\]"\s+value="Acrylic sheet"/', $redrawn);
         $this->assertStringContainsString('id="raiseInvoice-lines-4-words"', $redrawn);
 
-        $this->api->answer('POST', '/api/v1/invoices', 201, M::invoice('raised'));
+        $this->api->respond('POST', '/api/v1/invoices', 201, M::invoice('raised'));
         $this->post('/admin/people/'.A::id('payer').'/invoices', $form)->assertRedirect('http://localhost/admin/invoices/'.A::id('raised').'?from='.urlencode('/admin/people/'.A::id('payer').'/account'));
 
         $this->assertSame([['type' => 'fee', 'words' => 'Blade', 'amount' => ['amount' => 300, 'currency' => 'USD']], ['type' => 'materialsFee', 'words' => 'Acrylic sheet', 'amount' => ['amount' => 1250, 'currency' => 'USD']]],
@@ -483,7 +483,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_due_today_sends_no_day(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/invoices', 201, M::invoice('raised'));
+        $this->api->respond('POST', '/api/v1/invoices', 201, M::invoice('raised'));
 
         $this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => '10']], 'reason' => 'A blade broken in use.', 'dueOn' => '', 'currency' => 'USD'])
             ->assertRedirect('http://localhost/admin/invoices/'.A::id('raised').'?from='.urlencode('/admin/people/'.A::id('payer').'/account'));
@@ -504,7 +504,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             'Nothing was sent. Correct the fields marked.', 'raiseInvoice-lines-0-words');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices'));
 
-        $this->api->answer('POST', '/api/v1/invoices', 403, A::refusal('permissionMissing', 'Your role raises invoices for events only. Ask the treasurer.', permission: 'money.invoice.create'));
+        $this->api->respond('POST', '/api/v1/invoices', 403, A::refusal('permissionMissing', 'Your role raises invoices for events only. Ask the treasurer.', permission: 'money.invoice.create'));
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'Dues', 'amount' => '50']], 'reason' => 'x', 'currency' => 'USD']), $form,
             'Your role raises invoices for events only. Ask the treasurer.');
     }
@@ -526,7 +526,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_the_box_names_what_the_card_is_charged_once_the_credit_comes_off_and_sends_it_back(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['creditApplied' => M::money(500), 'amountDue' => M::money(1000)]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['creditApplied' => M::money(500), 'amountDue' => M::money(1000)]));
 
         $page = (string) $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->getContent();
 
@@ -538,10 +538,10 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_an_invoice_the_credit_pays_in_full_is_paid_with_it_and_the_page_says_so(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['creditApplied' => M::money(1500), 'amountDue' => M::money(0)]));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['creditApplied' => M::money(1500), 'amountDue' => M::money(0)]));
         $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->assertSee('Pay with their credit');
         $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
-        $this->api->answer('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+        $this->api->respond('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
 
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '0 USD'])
             ->assertRedirect('http://localhost/admin/invoices/'.A::id('invoice'));
@@ -553,8 +553,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
-        $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'Your role charges saved cards for membership only.', permission: 'money.invoice.pay'));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $this->api->respond('POST', $path, 403, A::refusal('permissionMissing', 'Your role charges saved cards for membership only.', permission: 'money.invoice.pay'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
         $this->from('/admin/invoices/'.A::id('invoice'))->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32), ChargeInvoice::SHOWN => '1800 USD']);
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
@@ -568,7 +568,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_adjusting_a_line_sends_the_type_the_amount_in_minor_units_and_the_reason(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $form = $this->get('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust');
         $form->assertSee('Adjust A replaced saw blade')->assertSee('It charges $15.00, and $15.00 is still owed.')->assertSeeInOrder(['Waive it', 'Void it', 'Amount, in USD', 'Reason', 'Adjust the line']);
 
@@ -586,7 +586,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->get('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('nothing').'/adjust')->assertNotFound();
 
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/adjustments', 409, A::refusal('refundUnderWay', 'A refund of this line is under way. Adjust it once the refund is settled.'));
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/adjustments', 409, A::refusal('refundUnderWay', 'A refund of this line is under way. Adjust it once the refund is settled.'));
         $this->assertBackWithRefusal($this->post('/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjustments', ['type' => 'void', 'amount' => '1', 'reason' => 'x', 'currency' => 'USD']),
             '/admin/invoices/'.A::id('invoice').'/lines/'.A::id('line').'/adjust', 'A refund of this line is under way. Adjust it once the refund is settled.');
     }
@@ -594,7 +594,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     public function test_a_payment_made_outside_is_recorded_with_its_method_day_and_note(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $form = $this->get('/admin/invoices/'.A::id('invoice').'/payment');
         $form->assertSeeInOrder(['Record a payment on invoice I-INVOIC', '$15.00 is owed', 'Cash', 'Check', 'Bank transfer', 'Amount, in USD', 'The day it was received', 'Note', 'Record the payment'])->assertSee('value="15.00"', false);
 

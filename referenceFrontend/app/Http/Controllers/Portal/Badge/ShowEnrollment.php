@@ -60,14 +60,14 @@ final readonly class ShowEnrollment
             }
             foreach ($list->items as $enrollment) {
                 if ($enrollment->id === $badgeEnrollmentId) {
-                    return self::answer($token->person->id, $enrollment->revokedAt === null);
+                    return self::respond($token->person->id, $enrollment->revokedAt === null);
                 }
             }
             $cursor = $list->nextCursor;
             $pages++;
         } while ($cursor !== null && $pages < self::MOST_PAGES);
 
-        return self::answer($token->person->id, false);
+        return self::respond($token->person->id, false);
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class ShowEnrollment
      * @param  string  $personId  The signed-in person's id.
      * @param  bool  $enrolled  Whether the phone is enrolled.
      */
-    private static function answer(string $personId, bool $enrolled): JsonResponse
+    private static function respond(string $personId, bool $enrolled): JsonResponse
     {
         return new JsonResponse(['personId' => $personId, 'enrolled' => $enrolled], 200, ['Cache-Control' => 'no-store']);
     }

@@ -20,13 +20,13 @@ final class PortalShellTest extends TestCase
             touch($folder.'/'.$file, 1000);
         }
         $shell = new PortalShell($folder.'/public', $folder.'/views');
-        $before = $shell->workerAddress('/portal/serviceWorker.js');
+        $before = $shell->workerUrl('/portal/serviceWorker.js');
 
         touch($folder.'/views/features/badge/badge-notices.blade.php', 2000);
         clearstatcache();
 
         $this->assertSame('/portal/serviceWorker.js?v=1000', $before);
-        $this->assertSame('/portal/serviceWorker.js?v=2000', $shell->workerAddress('/portal/serviceWorker.js'));
+        $this->assertSame('/portal/serviceWorker.js?v=2000', $shell->workerUrl('/portal/serviceWorker.js'));
     }
 
     public function test_the_worker_address_changes_when_a_file_of_the_badge_page_changes(): void
@@ -57,7 +57,7 @@ final class PortalShellTest extends TestCase
         mkdir($folder.'/public/assets/portal', 0777, true);
         touch($folder.'/public/'.PortalShell::SCRIPT, 1234);
 
-        $this->assertSame('/'.PortalShell::SCRIPT.'?v=1234', (new PortalShell($folder.'/public', $folder.'/views'))->addressOf(PortalShell::SCRIPT));
+        $this->assertSame('/'.PortalShell::SCRIPT.'?v=1234', (new PortalShell($folder.'/public', $folder.'/views'))->urlOf(PortalShell::SCRIPT));
     }
 
     public function test_the_manifest_lists_each_icon_with_its_size_and_type(): void

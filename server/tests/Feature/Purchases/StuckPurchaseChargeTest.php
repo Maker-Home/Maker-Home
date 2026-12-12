@@ -41,7 +41,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $answer = $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'providerReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $response = $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'providerReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertJsonPath('purchaseId', $started->view->purchase->public_id);
 
         $purchase = $this->stand($started);
@@ -49,7 +49,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
         $this->assertSame([1, 1], [$this->type->places, $this->type->placedTold], 'What it bought is made, and its type told.');
         $this->assertNotNull($purchase->buyer_person_id);
         $this->assertSame($purchase->buyer_person_id, $this->stored(Charge::class)->whereKey($charge->id)->sole()->person_id);
-        $this->assertNotNull($answer->json('payer.id'), 'Settled, it names its payer.');
+        $this->assertNotNull($response->json('payer.id'), 'Settled, it names its payer.');
     }
 
     public function test_a_stuck_charge_with_no_payer_settled_as_not_taken_fails_and_the_purchase_runs_out(): void

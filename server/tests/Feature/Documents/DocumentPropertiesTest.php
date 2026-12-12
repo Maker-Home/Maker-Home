@@ -75,7 +75,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
     {
         $role = $this->role();
         [$holder, $asHolder] = $this->signedIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));

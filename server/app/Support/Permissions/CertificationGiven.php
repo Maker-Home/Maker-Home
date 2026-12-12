@@ -28,13 +28,13 @@ final readonly class CertificationGiven
      * The certifications of some givings of one permission, each once, in the order first met, with where
      * each gives it: everywhere where any of its givings is for every record.
      *
-     * @param  list<array{0: Certification, 1: int, 2: ?GrantLimit}>  $givings  Each certification, its holding's row key and the limit it gives under, null for none.
+     * @param  list<array{0: Certification, 1: int, 2: ?GrantLimit}>  $grants  Each certification, its holding's row key and the limit it gives under, null for none.
      * @return list<self>
      */
-    public static function gathered(array $givings): array
+    public static function gathered(array $grants): array
     {
         $kept = [];
-        foreach ($givings as [$certification, $holdingKey, $limit]) {
+        foreach ($grants as [$certification, $holdingKey, $limit]) {
             $within = GivenWithin::of($limit);
             $already = $kept[$certification->id] ?? null;
             if ($already === null) {

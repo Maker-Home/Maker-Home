@@ -64,7 +64,7 @@ final readonly class ViolationInput
      */
     public static function rows(?array $links): array
     {
-        return array_map(static fn (string $address): array => ['address' => $address], $links ?? []);
+        return array_map(static fn (string $url): array => ['address' => $url], $links ?? []);
     }
 
     /**
@@ -77,9 +77,9 @@ final readonly class ViolationInput
     {
         $links = [];
         foreach (FormInput::group($request, self::LINKS) as $row) {
-            $address = is_array($row) && is_string($row['address'] ?? null) ? trim($row['address']) : '';
-            if ($address !== '') {
-                $links[] = $address;
+            $url = is_array($row) && is_string($row['address'] ?? null) ? trim($row['address']) : '';
+            if ($url !== '') {
+                $links[] = $url;
             }
         }
 

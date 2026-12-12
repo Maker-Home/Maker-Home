@@ -91,7 +91,7 @@ final class ConcurrentSubscriptionReports
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $database->transaction(static fn (): true|Refusal => $taker->record($plugin, $report));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'taken');
+        $result = $database->transaction(static fn (): true|Refusal => $taker->record($plugin, $report));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'taken');
     }
 }

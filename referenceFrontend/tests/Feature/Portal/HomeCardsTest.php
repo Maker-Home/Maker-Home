@@ -48,10 +48,10 @@ final class HomeCardsTest extends PortalTestCase
     public function test_on_a_phone_the_standing_and_what_is_left_come_before_the_calendar_and_the_rest_after(): void
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, [
             'emailConfirmed' => false,
             'guardianOf' => [A::personSummary('child', 'Sample Child')],
-            'memberships' => [self::membershipAnswer('good')],
+            'memberships' => [self::membershipResponse('good')],
         ]));
         View::addNamespace('portalTest', __DIR__.'/views');
         $this->app->afterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
@@ -66,7 +66,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_the_badge_tile_stands_first_on_the_page_in_utilities_and_leads_to_the_badge_page(): void
     {
-        $this->signInAsMember(['emailConfirmed' => false], [self::membershipAnswer('good')]);
+        $this->signInAsMember(['emailConfirmed' => false], [self::membershipResponse('good')]);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -95,8 +95,8 @@ final class HomeCardsTest extends PortalTestCase
     public function test_the_link_is_sent_again_and_a_press_after_an_unsure_answer_repeats_the_first_sending(): void
     {
         $this->signInAsMember(['emailConfirmed' => false]);
-        $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
-        $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 202);
+        $this->api->respond('POST', $this->path('sendEmailConfirmationLink'), 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->respond('POST', $this->path('sendEmailConfirmationLink'), 202);
 
         $page = $this->get('/portal')->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $found));
@@ -117,7 +117,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_send_the_link_again_acts_in_place_redrawing_to_finish_and_saying_so(): void
     {
         $this->signInAsMember(['emailConfirmed' => false]);
-        $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 202);
+        $this->api->respond('POST', $this->path('sendEmailConfirmationLink'), 202);
 
         $this->call('POST', '/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
@@ -130,7 +130,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_refused_link_is_told_in_the_card_in_the_apis_words(): void
     {
         $this->signInAsMember(['emailConfirmed' => false]);
-        $this->api->answer('POST', $this->path('sendEmailConfirmationLink'), 429, A::refusal('overLimit', 'You have asked for that link too often today.'));
+        $this->api->respond('POST', $this->path('sendEmailConfirmationLink'), 429, A::refusal('overLimit', 'You have asked for that link too often today.'));
 
         $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('http://localhost/portal');
         $response = $this->get('/portal');
@@ -150,7 +150,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_person_with_a_role_and_no_second_factor_is_led_to_set_one_up(): void
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => false]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['secondFactorSetUp' => false]));
 
         $response = $this->get('/portal');
 
@@ -161,7 +161,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_second_factor_is_not_asked_again_of_a_person_who_has_one(): void
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['secondFactorSetUp' => true]));
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="setUpSecondFactor"', false);
     }
@@ -176,8 +176,8 @@ final class HomeCardsTest extends PortalTestCase
     public function test_only_an_agreement_the_person_is_not_current_in_is_left_to_finish(): void
     {
         $this->signInAsMember(self::agreementsIncluded([
-            self::agreementAnswer('liabilityWaiverxxxxxxx', 'the liability waiver', true),
-            self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', false),
+            self::agreementResponse('liabilityWaiverxxxxxxx', 'the liability waiver', true),
+            self::agreementResponse('codeOfConductxxxxxxxxx', 'the code of conduct', false),
         ]));
 
         $response = $this->get('/portal');
@@ -191,8 +191,8 @@ final class HomeCardsTest extends PortalTestCase
     public function test_each_agreement_left_to_sign_leads_to_its_signing_page_which_comes_back_home(): void
     {
         $this->signInAsMember(self::agreementsIncluded([
-            [...self::agreementAnswer('liabilityWaiverxxxxxxx', 'the liability waiver', false), 'currentVersionNumber' => 4],
-            self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', false),
+            [...self::agreementResponse('liabilityWaiverxxxxxxx', 'the liability waiver', false), 'currentVersionNumber' => 4],
+            self::agreementResponse('codeOfConductxxxxxxxxx', 'the code of conduct', false),
         ]));
 
         $response = $this->get('/portal');
@@ -205,17 +205,17 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_sign_now_opens_the_signing_page_in_the_modal_and_signing_closes_it_into_to_finish_redrawn(): void
     {
-        $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', false)]));
+        $this->signInAsMember(self::agreementsIncluded([self::agreementResponse('codeOfConductxxxxxxxxx', 'the code of conduct', false)]));
         $home = (string) $this->get('/portal')->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="agreementDueSign"', InPlace::part($home, ShowHome::TO_FINISH));
         $this->assertStringContainsString('?from=home" data-mh-modal data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="agreementDueSign">Sign now</a>', $home);
         $page = '/portal/agreements/codeOfConductxxxxxxxxx/versions/1';
-        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'etag' => '"r6febe8b3312a3b2d2368116792301914"', 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
+        $this->api->respond('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'etag' => '"r6febe8b3312a3b2d2368116792301914"', 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
 
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $this->drawAfresh();
-        $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConductxxxxxxxxx', 'the code of conduct', true)]));
+        $this->signInAsMember(self::agreementsIncluded([self::agreementResponse('codeOfConductxxxxxxxxx', 'the code of conduct', true)]));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
         $this->assertSame('', trim(strip_tags(InPlace::part($html, ShowHome::TO_FINISH))), 'Nothing is left to finish, and the part is drawn empty.');
@@ -224,7 +224,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_member_who_holds_only_what_their_standing_gives_is_told_of_no_role_and_shown_no_switch(): void
     {
-        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersReferralCodeMineEdit->value]);
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipResponse('good')], [PermissionKey::MembersReferralCodeMineEdit->value]);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -234,7 +234,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_person_who_holds_a_role_beside_what_their_standing_gives_is_told_of_it_and_shown_the_switch(): void
     {
-        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonIdentify->value, PermissionKey::MembersPersonListView->value, PermissionKey::MembersReferralCodeMineEdit->value]);
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipResponse('good')], [PermissionKey::MembersPersonIdentify->value, PermissionKey::MembersPersonListView->value, PermissionKey::MembersReferralCodeMineEdit->value]);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -255,7 +255,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_the_home_never_tells_what_the_person_owes_which_billing_does(): void
     {
-        $this->signInAsMember(['balance' => self::balanceAnswer(4500, 2000, 1250)]);
+        $this->signInAsMember(['balance' => self::balanceResponse(4500, 2000, 1250)]);
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="balance"', false)->assertDontSee('What you owe');
         $this->assertSame([], $this->api->callsTo('GET', $this->path('balance')), 'Nothing of the balance is asked for the home.');
@@ -282,7 +282,7 @@ final class HomeCardsTest extends PortalTestCase
     public function test_a_refused_record_reads_nothing_else_of_the_person(): void
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
 
         $this->get('/portal')->assertStatus(200)->assertSee('The member system is busy. Try again soon.');
 
@@ -308,7 +308,7 @@ final class HomeCardsTest extends PortalTestCase
      * @param  bool  $current  Whether the person is current in it.
      * @return array<string, mixed>
      */
-    private static function agreementAnswer(string $key, string $name, bool $current): array
+    private static function agreementResponse(string $key, string $name, bool $current): array
     {
         return ['etag' => '"r3b448abb5751fa9bc23af81edfe89c49"', 'personId' => A::id('signedIn'), 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 1, 'asked' => true, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => []];
     }

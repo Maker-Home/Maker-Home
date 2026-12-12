@@ -198,7 +198,7 @@ final class MailingListReadersTest extends MailingListsTestCase
         [$holder, $asHolder] = $this->signedIn([Permission::MessagesMailingListView]);
         [$member] = $this->knownMember();
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [Permission::MessagesMailingListView]);
+        $this->grantPermissionsTo($lapsed['person'], [Permission::MessagesMailingListView]);
 
         return [
             'nobody' => [],

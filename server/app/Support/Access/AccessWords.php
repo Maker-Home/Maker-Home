@@ -56,7 +56,7 @@ final readonly class AccessWords
     /**
      * The two lines of an answer.
      *
-     * @param  AccessResult  $answer  The decider's answer.
+     * @param  AccessResult  $result  The decider's answer.
      * @param  string  $name  The display name of the person it is about; read only when it allows.
      * @param  string  $outOfServiceReason  The reason given with the mark of the place; read only for a refusal that it is out of service.
      * @param  ?AccessNotice  $credentialNotice  What using the credential also tells, read only when it allows; null for nothing.
@@ -68,13 +68,13 @@ final readonly class AccessWords
      *                         with when the place opens, with no moment of the check, and for
      *                         a scan off, worded with its length by {@see sessionEnded()}.
      */
-    public static function of(AccessResult $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
+    public static function of(AccessResult $result, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
     {
-        if (! $answer->allowed) {
-            return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled, $answer->shortfalls[0] ?? null, $answer->birthDateMissing, $answer->oldEnoughFrom, $answer->noGuardianOnRecord || $answer->noReaderToScan, $answer->registrationRefunded);
+        if (! $result->allowed) {
+            return self::refusal($result->reason(), $outOfServiceReason, $result->opensAt, $now, $result->eventCanceled, $result->shortfalls[0] ?? null, $result->birthDateMissing, $result->oldEnoughFrom, $result->noGuardianOnRecord || $result->noReaderToScan, $result->registrationRefunded);
         }
 
-        return new AccessLines(self::shortName($name), match ($credentialNotice ?? $answer->notice) {
+        return new AccessLines(self::shortName($name), match ($credentialNotice ?? $result->notice) {
             AccessNotice::PaymentOverdue => 'Payment overdue',
             AccessNotice::NewPhoneEnrolled => 'New phone enrolled',
             AccessNotice::CertificationExpiresSoon => 'Cert expires soon',

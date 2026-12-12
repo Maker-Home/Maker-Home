@@ -67,7 +67,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
      * @param  ClockInterface  $clock  When the address was confirmed.
      * @param  NamedLock  $locks  Holds an address while it is given.
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
-     * @param  RoleGrantReader  $holdings  Whether the person holds a role now.
+     * @param  RoleGrantReader  $grants  Whether the person holds a role now.
      * @param  SettingsReader  $settings  How long an ID check holds.
      * @param  KeyColumns  $keyColumns  Writes who saw the ID: an admin, or an integration key.
      * @param  ResponsiblePerson  $responsible  Whether the one who saw it is the person, or a key's maker is.
@@ -81,7 +81,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
         private ClockInterface $clock,
         private NamedLock $locks,
         private StandingPeople $standing,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private SettingsReader $settings,
         private KeyColumns $keyColumns,
         private ResponsiblePerson $responsible,
@@ -277,7 +277,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
     #[\Override]
     public function checkChangeForAnother(Person $person, bool $bySystemAdmin): ?Refusal
     {
-        if ($bySystemAdmin || ! $this->holdings->of($person->id)->holdsAnySource()) {
+        if ($bySystemAdmin || ! $this->grants->of($person->id)->hasAnySource()) {
             return null;
         }
 

@@ -200,7 +200,7 @@ func (a *API) check(w http.ResponseWriter, camera *Camera, body []byte) {
 		Action     string `json:"action"`
 	}
 	if err := json.Unmarshal(body, &asked); err != nil || strings.TrimSpace(asked.Credential) == "" || asked.Action != "start" {
-		refuse(w, http.StatusBadRequest, "malformed")
+		refuse(w, http.StatusBadRequest, "invalidArgument")
 		return
 	}
 	found, ok := a.Answers[asked.Credential]
@@ -242,7 +242,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request, key string, body []
 		HookPort *int                `json:"hookPort"`
 	}
 	if err := json.Unmarshal(body, &report); err != nil || report.Version == "" || report.Faults == nil || report.HookPort != nil && (*report.HookPort < 1024 || *report.HookPort > 65535) {
-		refuse(w, http.StatusBadRequest, "malformed")
+		refuse(w, http.StatusBadRequest, "invalidArgument")
 		return
 	}
 	if report.HookPort != nil && a.RefuseHookAddress {
@@ -253,7 +253,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request, key string, body []
 	if report.HookPort != nil {
 		host, _, err := net.SplitHostPort(r.RemoteAddr)
 		if err != nil {
-			refuse(w, http.StatusBadRequest, "malformed")
+			refuse(w, http.StatusBadRequest, "invalidArgument")
 			return
 		}
 		a.hookAddress[key] = "http://" + net.JoinHostPort(host, strconv.Itoa(*report.HookPort)) + hooks.Path

@@ -41,7 +41,7 @@
     <x-tab-panel>
     <div id="{{ \App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity::SET_UP_DUE }}" data-mh-part>
         @if ($factors->setUpDue)
-            @if (app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission())
+            @if (app(\App\Services\Admin\CurrentPerson::class)->hasRolePermission())
                 <x-alert tone="warning" data-testid="setUpDue">You have an admin role. Your admin access starts once you set up a second factor: add an authenticator app or a passkey or security key below.</x-alert>
             @else
                 <x-alert tone="warning" data-testid="setUpDue">You teach a class. You need a second factor to take its attendance: add an authenticator app or a passkey or security key below.</x-alert>

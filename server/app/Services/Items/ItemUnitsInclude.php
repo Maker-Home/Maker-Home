@@ -40,12 +40,12 @@ final readonly class ItemUnitsInclude implements RecordInclude
 
     /**
      * @param  ItemUnits  $units  The units.
-     * @param  ItemResources  $answers  The answer for each.
+     * @param  ItemResources  $resources  The answer for each.
      * @param  UnitStates  $states  Where each unit stands today.
      */
     public function __construct(
         private ItemUnits $units,
-        private ItemResources $answers,
+        private ItemResources $resources,
         private UnitStates $states,
     ) {}
 
@@ -66,7 +66,7 @@ final readonly class ItemUnitsInclude implements RecordInclude
             return $found;
         }
 
-        return new ItemUnitList($this->answers->units($item, $found->items, $states, $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
+        return new ItemUnitList($this->resources->units($item, $found->items, $states, $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
     }
 
     /**

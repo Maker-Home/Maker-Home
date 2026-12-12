@@ -158,15 +158,15 @@ final readonly class Caller
      * the address of the visitor it calls for (a frontend's key, {@see AddressVoucher::FrontendKey}), which
      * stands for that visitor.
      *
-     * @param  AddressDetails  $facts  Where the call came from, and who vouched for its address.
+     * @param  AddressDetails  $details  Where the call came from, and who vouched for its address.
      */
-    public function isSomebody(AddressDetails $facts): bool
+    public function isSomebody(AddressDetails $details): bool
     {
         if ($this->signedInPersonId() !== null) {
             return true;
         }
 
-        return $this->credential === CredentialType::IntegrationKey && $this->integrationKeyId !== null && $facts->vouchedBy !== AddressVoucher::FrontendKey;
+        return $this->credential === CredentialType::IntegrationKey && $this->integrationKeyId !== null && $details->vouchedBy !== AddressVoucher::FrontendKey;
     }
 
     /**

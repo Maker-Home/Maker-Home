@@ -17,9 +17,9 @@ use Illuminate\Http\Request;
 final readonly class ReadHardware
 {
     /**
-     * @param  HardwareResources  $answers  The piece's answer.
+     * @param  HardwareResources  $resources  The piece's answer.
      */
-    public function __construct(private HardwareResources $answers) {}
+    public function __construct(private HardwareResources $resources) {}
 
     /**
      * The piece.
@@ -29,6 +29,6 @@ final readonly class ReadHardware
      */
     public function __invoke(Request $request, HardwareRecord $hardwareId): Hardware
     {
-        return $this->answers->one($hardwareId, Caller::of($request));
+        return $this->resources->one($hardwareId, Caller::of($request));
     }
 }

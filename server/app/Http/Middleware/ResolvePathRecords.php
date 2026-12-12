@@ -99,7 +99,7 @@ final readonly class ResolvePathRecords
                 // it, the caller's own person beside it, and any other caller, or any other record beside it, is
                 // answered as an id that names nothing (EVT-48).
                 $own = is_string($value) && $caller->signedInPersonId()?->value === $value;
-                if (PracticeCall::names($value) && ! $this->beside($records, $caller) && $this->practice->reaches($caller)) {
+                if (PracticeCall::names($value) && ! $this->beside($records, $caller) && $this->practice->isAuthorized($caller)) {
                     $practice ??= $name;
 
                     continue;

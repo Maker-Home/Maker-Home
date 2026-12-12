@@ -37,7 +37,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->personWithEveryDetail();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
         $tie = '/api/v1/people/'.$person->public_id.'/chatAccounts';
 
@@ -62,7 +62,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
         $tie = '/api/v1/people/'.$person->public_id.'/chatAccounts';
         $this->callOperation('POST', $tie, ['pluginId' => $chat->id->value, 'account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
@@ -81,7 +81,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
         $this->tieChat($person, $chat);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
         $tie = '/api/v1/people/'.$person->public_id.'/chatAccounts';
@@ -99,7 +99,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         [, $plain] = $this->signedIn();
         $person = $this->people->person();
         $stranger = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
 
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $email->id->value, 'account' => 'U1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $this->unknownId()->value, 'account' => 'U1'], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -121,7 +121,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $holder = $this->people->person();
         $person = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
         $account = $this->tieChat($holder, $chat);
 
         $refused = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => $account], $as);
@@ -219,7 +219,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->changeState($chat, PluginState::Off);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
 
         $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U1WINDING'], $as);
 
@@ -300,7 +300,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->assertNotNull($unfit->unfit);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
 
         $listed = $this->callOperation('GET', '/api/v1/chatTransports?limit=200', headers: $as)->assertStatus(200);
         $tie = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => 'U'.strtoupper(bin2hex(random_bytes(5)))], $as);

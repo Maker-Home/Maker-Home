@@ -89,7 +89,7 @@ final readonly class SignInGrantingPurchases
         $others = Purchase::query()->whereKeyNot($purchase->id)->whereNull('buyer_person_id')->where('email_digest', $purchase->email_digest)
             ->whereNull('completed_at')->whereNull('canceled_at')->whereNull('unfulfilled_reason')->orderBy('id')->get();
         foreach ($others as $other) {
-            if ($this->purchases->chargeUnderWay($other) && $this->types->of($other->type)->grantsSignIn($this->purchases->facts($other))) {
+            if ($this->purchases->chargeUnderWay($other) && $this->types->of($other->type)->grantsSignIn($this->purchases->getDetails($other))) {
                 return true;
             }
         }

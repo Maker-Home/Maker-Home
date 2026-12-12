@@ -112,7 +112,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
 
         $response = $this->runReport('accessCardUse', ['from' => $this->day(-2), 'to' => $this->day(0)], $admin)->assertStatus(202);
 
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $rows = $this->rowsByPlace($response);
         $names = [$lathe['name'], $shop['name']];
         sort($names);
@@ -145,7 +145,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
 
         $response = $this->runReport('membersWithoutBadge', ['on' => $this->day(0)], $admin)->assertStatus(202);
 
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $rows = $this->rowsByPerson($response);
         $this->assertSame(['displayName' => $cardOnly->display_name, 'lastCardEntry' => $this->day(-2)], ApiTestCase::withoutTags($rows[$cardOnly->public_id] ?? null), 'A refused check is no entry, by card or by badge, and an ask is none either.');
         $this->assertSame(['displayName' => $neverCame->display_name, 'lastCardEntry' => null], ApiTestCase::withoutTags($rows[$neverCame->public_id] ?? null), 'A member with no entry at all is listed, with none.');
@@ -296,9 +296,9 @@ final class AccessCardUseReportsTest extends AreasTestCase
         $grants = $this->app->make(RoleGrantService::class);
         $roles = $this->app->make(RoleService::class);
         $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, [Permission::AccessAccessCardView, Permission::AccessAccessRecordView]));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($signedIn['person'], $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
         $viewer = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, [Permission::MembersPersonView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersMembershipView]));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($signedIn['person'], $viewer, null, ActedBy::system()));
 
         return $signedIn['headers'];
     }

@@ -27,13 +27,13 @@ final readonly class ListPersonRecoveryCases
 {
     /**
      * @param  RecoveryCaseListing  $listing  The cases, kept to standings.
-     * @param  RecoveryCaseResources  $answers  Each as it stands.
-     * @param  PayerVisibility  $sight  Whether the caller may be given the payer.
+     * @param  RecoveryCaseResources  $resources  Each as it stands.
+     * @param  PayerVisibility  $visibility  Whether the caller may be given the payer.
      */
     public function __construct(
         private RecoveryCaseListing $listing,
-        private RecoveryCaseResources $answers,
-        private PayerVisibility $sight,
+        private RecoveryCaseResources $resources,
+        private PayerVisibility $visibility,
     ) {}
 
     /**
@@ -48,7 +48,7 @@ final readonly class ListPersonRecoveryCases
     public function __invoke(ListPersonRecoveryCasesRequest $request, Person $personId): Page|Refusal
     {
         $caller = Caller::of($request);
-        $shown = $this->sight->forPayersList($request, $personId);
+        $shown = $this->visibility->forPayersList($request, $personId);
         if ($shown instanceof Refusal) {
             return $shown;
         }
@@ -57,6 +57,6 @@ final readonly class ListPersonRecoveryCases
             return $page;
         }
 
-        return $page->withItems($this->answers->rows($page->items, $caller));
+        return $page->withItems($this->resources->rows($page->items, $caller));
     }
 }

@@ -124,18 +124,18 @@ final readonly class ClassRequestSamples implements SampleChapter
         $made = 0;
         $place = 0;
         $askable = [];
-        foreach (array_values($context->courses) as $index => $facts) {
-            $course = $this->courses->record($facts->id);
-            if ($course === null || $course->retired_at !== null || $course->audience !== EventAudience::Everyone || $this->hasClassFromToday($context, $facts->id)) {
+        foreach (array_values($context->courses) as $index => $details) {
+            $course = $this->courses->record($details->id);
+            if ($course === null || $course->retired_at !== null || $course->audience !== EventAudience::Everyone || $this->hasClassFromToday($context, $details->id)) {
                 continue;
             }
-            $askable[] = [$course, $facts->id];
+            $askable[] = [$course, $details->id];
             for ($asker = 0; $asker < 2 + ($index % 4); $asker++) {
                 $person = $people[$place++ % count($people)];
                 if ($this->reader->openFor($person->id, $course->id) !== null) {
                     continue;
                 }
-                $asked = $this->requests->request($person, new ClassRequestAsk($facts->id, null, null, self::days($place), self::times($place)), null);
+                $asked = $this->requests->request($person, new ClassRequestAsk($details->id, null, null, self::days($place), self::times($place)), null);
                 $made += $asked instanceof ClassRequest ? 1 : 0;
             }
         }

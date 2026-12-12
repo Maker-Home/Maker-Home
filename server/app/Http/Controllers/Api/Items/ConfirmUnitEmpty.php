@@ -29,13 +29,13 @@ final readonly class ConfirmUnitEmpty
 {
     /**
      * @param  RecurringItems  $holdings  Records the confirming.
-     * @param  RecurringItemResources  $answers  The answer.
+     * @param  RecurringItemResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who confirms it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private RecurringItems $holdings,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -60,6 +60,6 @@ final readonly class ConfirmUnitEmpty
         }
         $release = $this->holdings->confirmEmpty($itemUnitId, $by, $request->note());
 
-        return $release instanceof Refusal ? $release : $this->answers->unit($itemUnitId, Caller::of($request));
+        return $release instanceof Refusal ? $release : $this->resources->unit($itemUnitId, Caller::of($request));
     }
 }

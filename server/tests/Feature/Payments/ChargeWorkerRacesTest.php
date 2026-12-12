@@ -45,13 +45,13 @@ final class ChargeWorkerRacesTest extends PaymentsTestCase
         $this->travelBack();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             ['carryOut', [$charge->public_id, $token]],
             ['carryOut', [$charge->public_id, $token]],
         ]);
 
-        sort($answers);
-        $this->assertSame(['taken 0', 'taken 1'], $answers, 'One worker sent it; the other found it settled.');
+        sort($responses);
+        $this->assertSame(['taken 0', 'taken 1'], $responses, 'One worker sent it; the other found it settled.');
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
     }
@@ -66,10 +66,10 @@ final class ChargeWorkerRacesTest extends PaymentsTestCase
         $reference = 'charge.'.$this->unknownId()->value;
         $record = ['recordCharge', [$payer->public_id, $reference, '1700', $line->public_id, '1700']];
 
-        $answers = $this->runTogether([$record, $record]);
+        $responses = $this->runTogether([$record, $record]);
 
         $payment = $this->stored(Payment::class)->where('reference', $reference)->sole();
-        $this->assertSame([$payment->public_id, $payment->public_id], $answers, 'Both are answered with the one payment.');
+        $this->assertSame([$payment->public_id, $payment->public_id], $responses, 'Both are answered with the one payment.');
         $credit = $this->stored(Credit::class)->where('from_payment_id', $payment->id)->sole();
         $this->assertSame([1700, true], [$credit->amount, $credit->awaiting_decision]);
         $this->assertSame([LedgerNotices::PAYMENT_UNAPPLIED], $this->noticesQueued($payment->public_id), 'One message, and no receipt.');
@@ -123,7 +123,7 @@ final class ChargeWorkerRacesTest extends PaymentsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -131,9 +131,9 @@ final class ChargeWorkerRacesTest extends PaymentsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

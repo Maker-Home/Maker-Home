@@ -68,8 +68,8 @@ final class StoreIncludedTest extends CheckoutTestCase
      */
     private function scriptHolding(?array $renewal, bool $withCard = true, array $fields = []): void
     {
-        $this->api->answer('GET', '/api/v1/recurringItems/'.A::id('holding'), 200, self::noLongerIncluded(['yours' => ['mayEnd' => true, 'renewal' => $renewal], ...$fields]));
-        $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list($withCard ? [$this->method()] : []));
+        $this->api->respond('GET', '/api/v1/recurringItems/'.A::id('holding'), 200, self::noLongerIncluded(['yours' => ['mayEnd' => true, 'renewal' => $renewal], ...$fields]));
+        $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list($withCard ? [$this->method()] : []));
     }
 
     /**
@@ -100,9 +100,9 @@ final class StoreIncludedTest extends CheckoutTestCase
      */
     private function scriptStore(array $recurring): void
     {
-        $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list($recurring));
-        $this->api->answer('GET', '/api/v1/items', 200, A::list([]));
-        $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 200, A::list([]));
+        $this->api->respond('GET', $this->person().'/recurringItems', 200, A::list($recurring));
+        $this->api->respond('GET', '/api/v1/items', 200, A::list([]));
+        $this->api->respond('GET', $this->person().'/itemWaitlistEntries', 200, A::list([]));
     }
 
     /**
@@ -132,9 +132,9 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_the_page_that_buys_says_a_unit_included_with_the_plan_charges_nothing_and_draws_nothing_of_a_card(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWithPlan('supporting', 'Supporting')] + S::preview(0));
-        $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWithPlan('supporting', 'Supporting')] + S::preview(0));
+        $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
         $page = $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'));
 
@@ -145,10 +145,10 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_the_page_that_buys_says_a_unit_included_with_a_role_or_a_certification_charges_nothing(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('role', 'steward', 'Shop steward')] + S::preview(0));
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('certification', 'laser', 'Laser engraver')] + S::preview(0));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('role', 'steward', 'Shop steward')] + S::preview(0));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('POST', $this->person().'/recurringItems/previewTake', 200, ['includedWith' => S::includedWith('certification', 'laser', 'Laser engraver')] + S::preview(0));
         $this->api->fallback('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
         $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSee('data-testid="buyIncluded">Included with your role Shop steward. No charge.<', false);
@@ -158,9 +158,9 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_the_page_that_buys_without_included_with_shows_the_charge_as_before(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
-        $this->api->answer('POST', $this->person().'/recurringItems/previewTake', 200, S::preview(250));
-        $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
+        $this->api->respond('POST', $this->person().'/recurringItems/previewTake', 200, S::preview(250));
+        $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
         $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'))->assertSeeInOrder(['Charged now', '$2.50', 'Add card'])->assertDontSee('data-testid="buyIncluded"', false);
     }
@@ -183,9 +183,9 @@ final class StoreIncludedTest extends CheckoutTestCase
 
     public function test_the_card_on_the_billing_page_keeps_it_back_to_the_billing_page_with_its_parts(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
         $this->givePaymentsReads();
-        $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list([self::noLongerIncluded()]));
+        $this->api->respond('GET', $this->person().'/recurringItems', 200, A::list([self::noLongerIncluded()]));
 
         $card = InPlace::part((string) $this->get('/portal/payments')->assertOk()->getContent(), RecurringPage::PART);
 
@@ -204,7 +204,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $page->assertSee('name="shownTotal" value="250 USD"', false)->assertSee('name="from" value="store"', false)->assertSee('action="'.url(self::keepPress()).'"', false);
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $drawn), 'The form carries its own key.');
         $key = $drawn[1] ?? '';
-        $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
+        $this->api->respond('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
 
         $this->call('POST', self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/portal/store/charges/'.A::id('charge'));
@@ -223,7 +223,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->get(self::keepPage())->assertSee('>Keep it</button>', false)->assertDontSee('Keep it for')->assertDontSee('Charged to your')->assertSee('name="shownTotal" value="0 USD"', false);
         $this->assertSame([], $this->api->callsTo('GET', $this->person().'/paymentMethods'), 'Nothing charged, no card read.');
         $kept = S::holding('holding', 'signedIn', 'Sample Member', ['includedWith' => S::includedWithPlan('supporting', 'Supporting'), 'paidThrough' => S::day('+12 days')]);
-        $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => $kept, 'charge' => null]);
+        $this->api->respond('POST', self::renewals(), 202, ['recurringItem' => $kept, 'charge' => null]);
 
         $this->call('POST', self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(0), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/portal/store');
@@ -255,7 +255,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_a_free_keep_sends_a_total_of_nothing(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(['state' => 'active']), 'charge' => null]);
+        $this->api->respond('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(['state' => 'active']), 'charge' => null]);
 
         $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(0), 'etag' => self::TAG])->assertRedirect('/portal/store');
 
@@ -277,7 +277,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $this->signInAsMember();
         $changed = A::refusal('priceChanged', 'This costs $3.00. Check the amount and try again.');
         $changed['error']['total'] = S::money(300);
-        $this->api->answer('POST', self::renewals(), 409, $changed);
+        $this->api->respond('POST', self::renewals(), 409, $changed);
 
         $this->call('POST', self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
             ->assertRedirect(self::keepPage());
@@ -298,8 +298,8 @@ final class StoreIncludedTest extends CheckoutTestCase
 
         $page->assertSee('You have no saved card. Save one, then come back here.')->assertSee('for $2.50.')->assertDontSee('Keep it for')
             ->assertSee('action="'.url('/portal/store/recurring/'.A::id('holding').'/methodSaves').'"', false)->assertSee('data-mh-page data-testid="keepSaveCardForm"', false);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0));
 
         $this->post('/portal/store/recurring/'.A::id('holding').'/methodSaves', ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments'])->assertRedirect('/checkout/'.$this->checkoutId);
 
@@ -314,12 +314,12 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_a_charge_begun_on_the_billing_page_goes_back_there_once_paid(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
+        $this->api->respond('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
         $chargeId = A::id('charge');
 
         $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments', 'shownTotal' => self::shown(250), 'etag' => self::TAG])
             ->assertRedirect('/portal/store/charges/'.$chargeId.'?from=payments');
-        $this->api->answer('GET', '/api/v1/charges/'.$chargeId, 200, S::charge('succeeded', 'signedIn'));
+        $this->api->respond('GET', '/api/v1/charges/'.$chargeId, 200, S::charge('succeeded', 'signedIn'));
 
         $this->get('/portal/store/charges/'.$chargeId.'?from=payments')->assertRedirect('/portal/payments');
     }
@@ -338,7 +338,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_keep_it_from_the_billing_page_goes_back_there(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(['state' => 'active', 'paidThrough' => S::day('+12 days')]), 'charge' => null]);
+        $this->api->respond('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(['state' => 'active', 'paidThrough' => S::day('+12 days')]), 'charge' => null]);
 
         $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments', 'shownTotal' => self::shown(0), 'etag' => self::TAG])->assertRedirect('/portal/payments');
     }
@@ -368,7 +368,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_a_refusal_is_drawn_in_the_modal_in_the_servers_words_and_a_new_key_is_drawn(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', self::renewals(), 422, A::refusal('noSavedMethod', 'Add card first, then keep it.'));
+        $this->api->respond('POST', self::renewals(), 422, A::refusal('noSavedMethod', 'Add card first, then keep it.'));
         $first = str_repeat('ab', 16);
 
         $this->call('POST', self::keepPress(), ['idempotencyKey' => $first, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG], [], [], InPlace::fromModal(url('/portal/store')))
@@ -384,8 +384,8 @@ final class StoreIncludedTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $key = str_repeat('ef', 16);
-        $this->api->answer('POST', self::renewals(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
-        $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
+        $this->api->respond('POST', self::renewals(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
+        $this->api->respond('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
 
         $this->post(self::keepPress(), ['idempotencyKey' => $key, 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG])->assertRedirect(self::keepPage());
         $this->scriptHolding(self::renewal(250));
@@ -401,7 +401,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_a_key_that_is_not_one_of_the_forms_own_is_never_sent_and_a_fresh_one_is(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
+        $this->api->respond('POST', self::renewals(), 202, ['recurringItem' => self::noLongerIncluded(), 'charge' => S::charge('ordered', 'signedIn')]);
 
         $this->post(self::keepPress(), ['idempotencyKey' => 'not-a-key', 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG])->assertRedirect('/portal/store/charges/'.A::id('charge'));
 
@@ -413,8 +413,8 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_a_recurring_item_of_someone_elses_is_answered_as_one_that_does_not_exist(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/recurringItems/'.A::id('holding'), 404, A::refusal('notFound', 'There is no such recurring item.'));
-        $this->api->answer('POST', self::renewals(), 404, A::refusal('notFound', 'There is no such recurring item.'));
+        $this->api->respond('GET', '/api/v1/recurringItems/'.A::id('holding'), 404, A::refusal('notFound', 'There is no such recurring item.'));
+        $this->api->respond('POST', self::renewals(), 404, A::refusal('notFound', 'There is no such recurring item.'));
 
         $this->get(self::keepPage())->assertNotFound()->assertSee('There is no such recurring item.')->assertDontSee('Keep it for');
         $this->post(self::keepPress(), ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'store', 'shownTotal' => self::shown(250), 'etag' => self::TAG])->assertRedirect(self::keepPage());

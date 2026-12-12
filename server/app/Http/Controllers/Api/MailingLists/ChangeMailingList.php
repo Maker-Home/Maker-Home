@@ -21,11 +21,11 @@ final readonly class ChangeMailingList
 {
     /**
      * @param  MailingListRepository  $lists  The lists.
-     * @param  MailingListResources  $answers  The answer.
+     * @param  MailingListResources  $resources  The answer.
      */
     public function __construct(
         private MailingListRepository $lists,
-        private MailingListResources $answers,
+        private MailingListResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class ChangeMailingList
     {
         $list = $this->lists->change($mailingListId, $request->change());
 
-        return $list instanceof Refusal ? $list : $this->answers->view($list);
+        return $list instanceof Refusal ? $list : $this->resources->view($list);
     }
 }

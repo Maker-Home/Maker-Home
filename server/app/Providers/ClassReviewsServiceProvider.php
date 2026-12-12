@@ -9,7 +9,7 @@ use App\Contracts\PathRecordResource;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\ClassReviews\ReadClassReviewPicture;
-use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureAnswer;
+use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureResource;
 use App\Listeners\ClassReviews\AskForClassReviews;
 use App\Models\ClassReviews\ClassReviewPicture;
 use App\Services\ClassReviews\ClassReviewAskedReceivers;
@@ -103,7 +103,7 @@ final class ClassReviewsServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register(ClassReviewPicturePathResolver::PARAMETER, fn (): PathRecordResolver => $this->app->make(ClassReviewPicturePathResolver::class));
         $this->app->make(PathRecords::class)->registerResource(ClassReviewPicturePathResolver::PARAMETER, fn (): PathRecordResource => new LockedRowResource(
             $this->app->make(ReadPermission::class), ClassReviewPicturePathResolver::PARAMETER, ClassReviewPicture::class, ReadClassReviewPicture::class,
-            fn (ClassReviewPicture $picture): ClassReviewPictureAnswer => $this->app->make(ClassReviewResources::class)->pictureOf($picture),
+            fn (ClassReviewPicture $picture): ClassReviewPictureResource => $this->app->make(ClassReviewResources::class)->pictureOf($picture),
         ));
         $this->app->make(FilePurposes::class)->declare(ClassReviewPictures::purpose());
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::ClassReview, fn (string $id): ?LinkSubject => $this->app->make(ClassReviewLinks::class)->subject($id));

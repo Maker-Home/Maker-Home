@@ -275,10 +275,10 @@ final readonly class ChangeCourse
     /**
      * The version tag an answer carries, or its refusal.
      *
-     * @param  Course|Refusal  $answer  The API's answer.
+     * @param  Course|Refusal  $result  The API's answer.
      */
-    private static function tagOf(Course|Refusal $answer): Refusal|string
+    private static function tagOf(Course|Refusal $result): Refusal|string
     {
-        return $answer instanceof Refusal ? $answer : $answer->etag;
+        return $result instanceof Refusal ? $result : $result->etag;
     }
 }

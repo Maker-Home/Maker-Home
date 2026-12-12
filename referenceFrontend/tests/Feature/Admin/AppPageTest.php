@@ -42,9 +42,9 @@ final class AppPageTest extends AdminScreenTestCase
     public function test_the_list_leads_to_each_app_with_its_address_and_the_page_steps_through_it(): void
     {
         $this->signInHolding(self::MANAGES);
-        $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
-        $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
-        $this->api->answer('GET', '/api/v1/clients/'.A::id('app').'/neighbors', 200, self::neighbors());
+        $this->api->respond('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
+        $this->api->respond('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
+        $this->api->respond('GET', '/api/v1/clients/'.A::id('app').'/neighbors', 200, self::neighbors());
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/clients');
 
         $list = (string) $this->get('/admin/clients')->assertOk()->getContent();
@@ -64,13 +64,13 @@ final class AppPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $clientId = A::id('app');
-        $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
+        $this->api->respond('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app', ['https://app.example.org/a', 'https://app.example.org/b']));
         $drawn = self::fieldsOf((string) $this->get('/admin/clients/'.$clientId)->assertOk()->getContent());
 
         $this->patch('/admin/clients/'.$clientId, $drawn)->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertCount(0, $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId));
 
-        $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'));
+        $this->api->respond('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'));
         $this->patch('/admin/clients/'.$clientId, ['name' => 'Renamed app', 'secret' => 'chosen', 'grantTypes' => 'password'] + $drawn)->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'App saved');
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId);
@@ -83,8 +83,8 @@ final class AppPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $clientId = A::id('app');
-        $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
-        $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 400, A::refusal('invalidArgument', 'The client could not be changed.', ['returnAddresses.0' => 'This is not an https address.']));
+        $this->api->respond('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
+        $this->api->respond('PATCH', '/api/v1/clients/'.$clientId, 400, A::refusal('invalidArgument', 'The client could not be changed.', ['returnAddresses.0' => 'This is not an https address.']));
 
         $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/back', 'etag' => self::SAMPLE_TAG, 'drawnName' => 'Sample app'])
             ->assertRedirect('/admin/clients/'.$clientId);
@@ -99,13 +99,13 @@ final class AppPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $clientId = A::id('app');
         $page = '/admin/clients/'.$clientId.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/clients');
-        $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
+        $this->api->respond('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
         $this->api->fallback('GET', '/api/v1/clients/'.$clientId.'/neighbors', 200, self::neighbors());
         $drawn = self::fieldsOf((string) $this->get($page)->assertOk()->getContent());
-        $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond('PATCH', '/api/v1/clients/'.$clientId, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from(url($page))->patch($page, ['name' => 'Renamed app'] + $drawn)->assertRedirect(url($page));
         $dialog = app(Reauthentications::class)->dialogFor('/admin/clients/'.$clientId);
@@ -123,8 +123,8 @@ final class AppPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $clientId = A::id('app');
-        $this->api->answer('DELETE', '/api/v1/clients/'.$clientId, 204, null);
-        $this->api->answer('DELETE', '/api/v1/clients/'.$clientId, 204, null);
+        $this->api->respond('DELETE', '/api/v1/clients/'.$clientId, 204, null);
+        $this->api->respond('DELETE', '/api/v1/clients/'.$clientId, 204, null);
 
         $this->delete('/admin/clients/'.$clientId.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/clients?cursor=abc'), ['etag' => self::SAMPLE_TAG])
             ->assertRedirect(url('/admin/clients?cursor=abc'))->assertSessionMissing(AdminFeedback::DONE);

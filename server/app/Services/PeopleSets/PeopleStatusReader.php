@@ -22,9 +22,9 @@ final readonly class PeopleStatusReader
     private const int PAGE = 500;
 
     /**
-     * @param  MembershipStatuses  $standings  Where people stand.
+     * @param  MembershipStatuses  $statuses  Where people stand.
      */
-    public function __construct(private MembershipStatuses $standings) {}
+    public function __construct(private MembershipStatuses $statuses) {}
 
     /**
      * Where a person stands at a moment.
@@ -34,7 +34,7 @@ final readonly class PeopleStatusReader
      */
     public function at(Person $person, \DateTimeImmutable $at): PersonStatus
     {
-        return $this->standings->getStatusAt($person, $at);
+        return $this->statuses->getStatusAt($person, $at);
     }
 
     /**
@@ -55,16 +55,16 @@ final readonly class PeopleStatusReader
      * @param  Closure(PersonStatus): bool  $in  Whether a person's standing is in.
      * @return list<Person>
      */
-    public function everyoneStandingNow(Closure $in): array
+    public function listEveryoneByStatusNow(Closure $in): array
     {
         $found = [];
         Person::query()->whereNull('merged_into_person_id')->orderBy('id')->chunkById(self::PAGE, function (Collection $people) use (&$found, $in): void {
             /** @var list<Person> $page */
             $page = array_values($people->all());
-            $standings = $this->standings->getPersonStatusesNow($page);
+            $statuses = $this->statuses->getPersonStatusesNow($page);
             foreach ($page as $person) {
-                $standing = $standings[$person->id] ?? null;
-                if ($standing !== null && $in($standing)) {
+                $status = $statuses[$person->id] ?? null;
+                if ($status !== null && $in($status)) {
                     $found[] = $person;
                 }
             }
@@ -88,9 +88,9 @@ final readonly class PeopleStatusReader
         Person::query()->whereNull('merged_into_person_id')->where('id', '>', $afterKey)->where('id', '<=', $throughKey)->orderBy('id')->chunkById(self::PAGE, function (Collection $people) use (&$found, $in): void {
             /** @var list<Person> $page */
             $page = array_values($people->all());
-            $standings = $this->standings->getStatusesNow($page);
+            $statuses = $this->statuses->getStatusesNow($page);
             foreach ($page as $person) {
-                if ($in($standings[$person->id] ?? null)) {
+                if ($in($statuses[$person->id] ?? null)) {
                     $found[] = $person;
                 }
             }

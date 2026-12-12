@@ -52,9 +52,9 @@ trait CarriedPermissions
      * @param  list<Permission>  $permissions  What the role gives.
      * @param  GrantLimit  $limit  The limit it is held with.
      */
-    protected function giveWithin(Person $person, array $permissions, GrantLimit $limit): void
+    protected function grantWithin(Person $person, array $permissions, GrantLimit $limit): void
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited role '.bin2hex(random_bytes(6)), $permissions));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), $limit));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), $limit));
     }
 }

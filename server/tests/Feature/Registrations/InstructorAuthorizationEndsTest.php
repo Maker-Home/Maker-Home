@@ -166,7 +166,7 @@ final class InstructorAuthorizationEndsTest extends AttendanceTestCase
     {
         $meetings = $this->meetings($event);
 
-        return $this->app->make(EventInstructors::class)->reachEndsAt($meetings[count($meetings) - 1]->ends_at);
+        return $this->app->make(EventInstructors::class)->getAuthorizationEndsAt($meetings[count($meetings) - 1]->ends_at);
     }
 
     /**

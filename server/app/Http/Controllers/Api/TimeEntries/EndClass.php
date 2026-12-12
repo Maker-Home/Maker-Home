@@ -26,12 +26,12 @@ final readonly class EndClass
 {
     /**
      * @param  TimeEntries  $entries  Records the press.
-     * @param  TimeEntryResources  $answers  The answer.
+     * @param  TimeEntryResources  $resources  The answer.
      * @param  RecordPermissions  $records  Refuses another person's entry as one that does not exist.
      */
     public function __construct(
         private TimeEntries $entries,
-        private TimeEntryResources $answers,
+        private TimeEntryResources $resources,
         private RecordPermissions $records,
     ) {}
 
@@ -55,6 +55,6 @@ final readonly class EndClass
             return $entry;
         }
 
-        return $this->answers->one($meetingId, $personId, $entry);
+        return $this->resources->one($meetingId, $personId, $entry);
     }
 }

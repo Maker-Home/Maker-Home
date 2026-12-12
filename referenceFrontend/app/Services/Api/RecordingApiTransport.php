@@ -60,24 +60,24 @@ final readonly class RecordingApiTransport implements ApiTransport
     public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
     {
         $started = hrtime(true);
-        $answer = $this->inner->send($method, $path, $query, $body, $headers);
+        $response = $this->inner->send($method, $path, $query, $body, $headers);
         $milliseconds = intdiv(hrtime(true) - $started, 1_000_000);
-        $requestId = $answer->header(TraceRequest::HEADER);
+        $requestId = $response->header(TraceRequest::HEADER);
         $operation = self::operation();
         $this->log->record(new ApiCallRecord(
             $operation,
             $method,
             $path,
             array_map(strval(...), array_keys($query)),
-            $answer->status(),
-            self::refusalCode($answer),
+            $response->status(),
+            self::refusalCode($response),
             $milliseconds,
             $requestId === '' ? null : $requestId,
-        )->timedBy(ServerTiming::read($answer->header(ServerTiming::HEADER))), $this->log->keeping()
-            ? ApiCallMasking::detail($operation, $method, $path, $query, $body, $headers, $answer, $milliseconds, $this->log->bodyMostBytes())
+        )->timedBy(ServerTiming::read($response->header(ServerTiming::HEADER))), $this->log->keeping()
+            ? ApiCallMasking::detail($operation, $method, $path, $query, $body, $headers, $response, $milliseconds, $this->log->bodyMostBytes())
             : null);
 
-        return $answer;
+        return $response;
     }
 
     /**
@@ -92,32 +92,32 @@ final readonly class RecordingApiTransport implements ApiTransport
     public function sendTogether(array $calls): array
     {
         $started = hrtime(true);
-        $answers = $this->inner->sendTogether($calls);
+        $responses = $this->inner->sendTogether($calls);
         $waited = intdiv(hrtime(true) - $started, 1_000_000);
         $round = $this->log->nextRound();
         foreach ($calls as $key => $call) {
-            $answer = $answers[$key] ?? throw new \LogicException("The transport gave no answer for the call {$call->operationId}.");
-            $transfer = $answer->transferStats?->getTransferTime();
+            $response = $responses[$key] ?? throw new \LogicException("The transport gave no answer for the call {$call->operationId}.");
+            $transfer = $response->transferStats?->getTransferTime();
             $milliseconds = $transfer === null ? 0 : (int) round($transfer * 1000);
-            $requestId = $answer->header(TraceRequest::HEADER);
+            $requestId = $response->header(TraceRequest::HEADER);
             $this->log->record(new ApiCallRecord(
                 $call->operationId,
                 'GET',
                 $call->path,
                 array_map(strval(...), array_keys($call->query)),
-                $answer->status(),
-                self::refusalCode($answer),
+                $response->status(),
+                self::refusalCode($response),
                 $milliseconds,
                 $requestId === '' ? null : $requestId,
                 round: $round,
                 roundSize: count($calls),
                 roundMilliseconds: $waited,
-            )->timedBy(ServerTiming::read($answer->header(ServerTiming::HEADER))), $this->log->keeping()
-                ? ApiCallMasking::detail($call->operationId, 'GET', $call->path, $call->query, null, $call->headers, $answer, $milliseconds, $this->log->bodyMostBytes())
+            )->timedBy(ServerTiming::read($response->header(ServerTiming::HEADER))), $this->log->keeping()
+                ? ApiCallMasking::detail($call->operationId, 'GET', $call->path, $call->query, null, $call->headers, $response, $milliseconds, $this->log->bodyMostBytes())
                 : null);
         }
 
-        return $answers;
+        return $responses;
     }
 
     /**
@@ -146,15 +146,15 @@ final readonly class RecordingApiTransport implements ApiTransport
     /**
      * The refusal's code of an answer in the API's envelope.
      *
-     * @param  Response  $answer  The answer.
+     * @param  Response  $response  The answer.
      * @return ?string Null for a success, or an answer that is not the envelope.
      */
-    private static function refusalCode(Response $answer): ?string
+    private static function refusalCode(Response $response): ?string
     {
-        if ($answer->successful()) {
+        if ($response->successful()) {
             return null;
         }
-        $body = json_decode($answer->body(), true);
+        $body = json_decode($response->body(), true);
         $code = is_array($body) && is_array($body['error'] ?? null) ? ($body['error']['code'] ?? null) : null;
 
         return is_string($code) ? $code : null;

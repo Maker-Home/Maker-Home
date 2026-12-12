@@ -111,7 +111,7 @@ final readonly class RecurringItemDues implements DueItemSource
                 if (! $this->dueOn($view, $onDay, $biller, $open)) {
                     continue;
                 }
-                $from = (string) $view->facts->nextDueOn();
+                $from = (string) $view->details->nextDueOn();
                 $term = new Term(new BillingDay($view->holding->counted_from), $view->term->recurringTerm(), $from);
                 $items[$payerPersonId][$onDay][] = new DueItem($view->lineType(), $view->holding->public_id, $view->words(), $view->amount(), new LineTerm($from, $term->lastDay), $view->item->donation ? null : $view->item->tax_class_key);
             }
@@ -154,8 +154,8 @@ final readonly class RecurringItemDues implements DueItemSource
             if ($state === RecurringItemState::Ended) {
                 continue;
             }
-            $paidThrough = $view->facts->paidThrough;
-            $nextDueOn = $this->included->isIncluded($view) ? null : $view->facts->nextDueOn();
+            $paidThrough = $view->details->paidThrough;
+            $nextDueOn = $this->included->isIncluded($view) ? null : $view->details->nextDueOn();
             $things[$payers[$view->holding->payer_person_id]][] = new BilledThing(
                 $view->lineType(),
                 $view->holding->public_id,
@@ -239,8 +239,8 @@ final readonly class RecurringItemDues implements DueItemSource
      */
     private static function fallsDueOn(RecurringItemView $view, string $onDay, array $open): bool
     {
-        $next = $view->facts->nextDueOn();
-        if ($next === null || $next > $onDay || MembershipDetails::addDays($next, $view->facts->graceDays) < $onDay) {
+        $next = $view->details->nextDueOn();
+        if ($next === null || $next > $onDay || MembershipDetails::addDays($next, $view->details->graceDays) < $onDay) {
             return false;
         }
 

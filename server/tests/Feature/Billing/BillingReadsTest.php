@@ -258,7 +258,7 @@ final class BillingReadsTest extends BillingTestCase
             $this->plugin,
             new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
         ))));
-        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
         $this->assertGreaterThan($today, $paidThrough);
 
         return [$payer, $membership, MembershipTermDays::after($paidThrough, 1)];

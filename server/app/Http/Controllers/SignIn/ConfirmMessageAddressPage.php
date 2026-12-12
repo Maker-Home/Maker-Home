@@ -46,12 +46,12 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $facts = $this->flows->openedFacts($request, LinkType::MessageAddress);
-        if (! $facts instanceof LinkDetails) {
+        $details = $this->flows->getOpenedDetails($request, LinkType::MessageAddress);
+        if (! $details instanceof LinkDetails) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 
-        return $this->page('signIn.confirmMessageAddress', ['address' => (string) $facts->address]);
+        return $this->page('signIn.confirmMessageAddress', ['address' => (string) $details->url]);
     }
 
     /**

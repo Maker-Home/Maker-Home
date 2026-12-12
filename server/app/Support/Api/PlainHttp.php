@@ -57,12 +57,12 @@ final readonly class PlainHttp
      * query string is none of them.
      *
      * @param  string  $method  The method as sent.
-     * @param  string  $address  The request's address as sent, whole, its query string included.
+     * @param  string  $url  The request's address as sent, whole, its query string included.
      */
-    public static function isOne(string $method, string $address): bool
+    public static function isOne(string $method, string $url): bool
     {
         foreach (self::CALLS as [$taken, $path]) {
-            if ($method === $taken && $address === $path) {
+            if ($method === $taken && $url === $path) {
                 return true;
             }
         }

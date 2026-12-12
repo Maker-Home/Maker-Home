@@ -314,7 +314,7 @@ func TestAPermissionTakenAwayForOneCheckComesBackByItself(t *testing.T) {
 func TestTheCallersRefusalsAreEachShownAndNeverSwitchTheLatch(t *testing.T) {
 	for code, want := range map[string]string{
 		"caller-addressBlocked":  "The server has blocked this reader: tell a volunteer",
-		"caller-malformed":       "The reader needs a look: tell a volunteer",
+		"caller-invalidArgument": "The reader needs a look: tell a volunteer",
 		"caller-requestTooLarge": "The reader needs a look: tell a volunteer",
 		"caller-overLimit":       "Try again in a minute",
 	} {

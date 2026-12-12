@@ -7,8 +7,8 @@ namespace App\Services\LegacySubscriptions;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
-use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
-use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
+use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Http\Resources\Reference;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
@@ -39,7 +39,7 @@ final readonly class LegacySubscriptionResources
      * @param  LegacySubscriptionsNotPaid  $notPaid  The day its next payment is expected.
      * @param  LegacySubscriptionEnds  $ends  The saved method the schedule can charge now.
      * @param  MembershipDueItems  $dueItems  The membership's payer.
-     * @param  MembershipStatuses  $standings  The membership's paid-through day.
+     * @param  MembershipStatuses  $statuses  The membership's paid-through day.
      * @param  PaymentMethods  $methods  The plugin, by its record.
      * @param  MembershipDays  $days  Today, and the day of a moment.
      * @param  SettingsReader  $settings  How many days late a payment is late.
@@ -49,7 +49,7 @@ final readonly class LegacySubscriptionResources
         private LegacySubscriptionsNotPaid $notPaid,
         private LegacySubscriptionEnds $ends,
         private MembershipDueItems $dueItems,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private PaymentMethods $methods,
         private MembershipDays $days,
         private SettingsReader $settings,
@@ -60,33 +60,33 @@ final readonly class LegacySubscriptionResources
      *
      * @param  LegacySubscription  $subscription  The subscription.
      */
-    public function of(LegacySubscription $subscription): LegacySubscriptionAnswer
+    public function of(LegacySubscription $subscription): LegacySubscriptionResource
     {
         $person = Person::query()->whereKey($subscription->person_id)->first() ?? throw new \LogicException('A subscription\'s person is always on file.');
         $membership = Membership::query()->whereKey($subscription->membership_id)->first() ?? throw new \LogicException('A subscription\'s membership is always on file.');
-        $facts = $this->subscriptions->getDetails($subscription);
+        $details = $this->subscriptions->getDetails($subscription);
         $active = $subscription->status() === LegacySubscriptionStatus::Active;
         $expected = $active ? $this->notPaid->expectedOn($subscription) : null;
         $late = $this->lateAfter($expected);
         $method = $this->ends->chargeableMethodOf($this->dueItems->payerOf($membership));
         $savedAt = $method?->saved_at;
         $canceledOn = $subscription->ended_at === null ? null : ($subscription->ended_on ?? $this->days->dayOf($subscription->ended_at));
-        $paidThrough = $canceledOn === null ? null : $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+        $paidThrough = $canceledOn === null ? null : $this->statuses->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
         $plugin = $this->methods->installedPlugin($subscription->plugin_id);
 
-        return new LegacySubscriptionAnswer(
+        return new LegacySubscriptionResource(
             $subscription->publicId(),
             self::idOf((string) $this->methods->pluginIdOf($subscription->plugin_id)),
             $subscription->company_reference,
             $subscription->payer_email,
             Reference::of($person),
             $membership->publicId(),
-            $facts->amount === null ? null : MoneyAnswer::of($facts->amount),
-            $facts->intervalMonths,
+            $details->amount === null ? null : MoneyResource::of($details->amount),
+            $details->intervalMonths,
             $subscription->status(),
             $late,
             $subscription->linked_by,
-            $facts->lastPaymentOn,
+            $details->lastPaymentOn,
             $expected,
             $subscription->ended_at,
             $savedAt === null ? null : $this->days->dayOf($savedAt),
@@ -124,7 +124,7 @@ final readonly class LegacySubscriptionResources
      * first, as the account's answer lists them.
      *
      * @param  list<int>  $membershipKeys  The memberships' row keys.
-     * @return list<LegacySubscriptionAnswer>
+     * @return list<LegacySubscriptionResource>
      */
     public function forMemberships(array $membershipKeys): array
     {
@@ -133,7 +133,7 @@ final readonly class LegacySubscriptionResources
         }
 
         return array_values(array_map(
-            fn (LegacySubscription $subscription): LegacySubscriptionAnswer => $this->of($subscription),
+            fn (LegacySubscription $subscription): LegacySubscriptionResource => $this->of($subscription),
             LegacySubscription::query()->whereIn('membership_id', $membershipKeys)->orderBy('id')->get()->all(),
         ));
     }

@@ -12,7 +12,7 @@ use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Tasks\Facts\GuardianMissing;
+use App\Services\Tasks\Details\GuardianMissing;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;

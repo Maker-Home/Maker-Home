@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Closures;
 
-use App\Http\Resources\Closures\Closure as ClosureAnswer;
+use App\Http\Resources\Closures\Closure as ClosureResource;
 use App\Http\Resources\Reference;
 use App\Models\Announcements\Announcement;
 use App\Models\Closures\Closure;
@@ -31,7 +31,7 @@ final readonly class ClosureResources
      * The answers for closures, in the order given.
      *
      * @param  list<Closure>  $closures  The closures.
-     * @return list<ClosureAnswer>
+     * @return list<ClosureResource>
      */
     public function of(array $closures): array
     {
@@ -58,11 +58,11 @@ final readonly class ClosureResources
         $announcements = Announcement::query()->whereKey($announcementKeys)->get()->keyBy('id');
         $keyIds = $this->keys->referencesOf(array_merge(...array_map(static fn (Closure $closure): array => [$closure->declared_by_integration_key_id, $closure->lifted_by_integration_key_id], $closures)));
 
-        return array_map(function (Closure $closure) use ($people, $keyIds, $announcements): ClosureAnswer {
+        return array_map(function (Closure $closure) use ($people, $keyIds, $announcements): ClosureResource {
             $declarer = $closure->declared_by_person_id === null ? null : $people->get($closure->declared_by_person_id);
             $lifter = $closure->lifted_by_person_id === null ? null : $people->get($closure->lifted_by_person_id);
 
-            return new ClosureAnswer(
+            return new ClosureResource(
                 $closure->publicId(),
                 $closure->starts_at,
                 $closure->ends_at,

@@ -34,9 +34,9 @@ final class AffiliationDiscountJoinTest extends JoiningTestCase
 
         $this->callOperationFromRead('PUT', $path, ['secret' => $secret, 'code' => $smaller->code])->assertStatus(200)
             ->assertJsonPath('price.lines.0.adjustments.0.reason', 'Student price');
-        $answer = $this->callOperationFromRead('PUT', $path, ['secret' => $secret, 'code' => $bigger->code])->assertStatus(200)
+        $response = $this->callOperationFromRead('PUT', $path, ['secret' => $secret, 'code' => $bigger->code])->assertStatus(200)
             ->assertJsonPath('price.lines.0.adjustments.0.reason', 'A sample discount');
-        $this->assertCount(1, (array) $answer->json('price.lines.0.adjustments'), 'Never both.');
-        $this->assertSame(-intdiv($plan->price()->amount, 2), $answer->json('price.lines.0.adjustments.0.amount.amount'));
+        $this->assertCount(1, (array) $response->json('price.lines.0.adjustments'), 'Never both.');
+        $this->assertSame(-intdiv($plan->price()->amount, 2), $response->json('price.lines.0.adjustments.0.amount.amount'));
     }
 }

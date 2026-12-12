@@ -158,7 +158,7 @@ final class RecordedSquare
     public function __construct(private readonly MovingClock $clock)
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): mixed => $this->answer($request));
+        $this->http->fake(fn (Request $request): mixed => $this->respond($request));
     }
 
     /**
@@ -610,7 +610,7 @@ final class RecordedSquare
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): PromiseInterface
+    private function respond(Request $request): PromiseInterface
     {
         $asked = $request->header('Square-Version')[0] ?? null;
         $version = is_string($asked) ? $asked : null;
@@ -620,7 +620,7 @@ final class RecordedSquare
         $bare = in_array($endpoint, $this->answersBare, true);
         $this->losesNext = array_values(array_diff($this->losesNext, [$endpoint]));
         $this->answersBare = array_values(array_diff($this->answersBare, [$endpoint]));
-        $answer = $this->answerOf($request);
+        $answer = $this->respondTo($request);
         if ($loses) {
             return Factory::failedConnection()($request);
         }
@@ -636,7 +636,7 @@ final class RecordedSquare
      *
      * @param  Request  $request  The request.
      */
-    private function answerOf(Request $request): PromiseInterface
+    private function respondTo(Request $request): PromiseInterface
     {
         if ($this->overLimit) {
             return self::json(['errors' => [['category' => 'RATE_LIMIT_ERROR', 'code' => 'RATE_LIMITED']]], 429);

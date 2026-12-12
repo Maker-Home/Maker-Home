@@ -51,14 +51,14 @@ final readonly class ShowAddRegistration
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API does not find the person.
+     * @param  AdminResponses  $responses  The page when the API does not find the person.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $access  Who the admin is, and whether they may see a person's certifications.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private IdempotencyKeys $keys,
         private Factory $views,
         private CurrentPerson $access,
@@ -78,7 +78,7 @@ final readonly class ShowAddRegistration
         $askedEvent = $this->pool->readEvent($eventId);
         $person = $askedPerson->answer();
         if ($person instanceof Refusal && $person->error->code === RefusalCode::NotFound->value) {
-            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
 
         $event = $askedEvent->answer();

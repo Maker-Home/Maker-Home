@@ -55,9 +55,9 @@ final class TeachingForMembersTest extends PortalTestCase
     private function signIn(bool $teaching = false, ?string $aboutTeaching = null): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, ['aboutTeaching' => $aboutTeaching] + A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, ['aboutTeaching' => $aboutTeaching] + A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
@@ -118,11 +118,11 @@ final class TeachingForMembersTest extends PortalTestCase
      */
     private function scriptPage(array $needed, array $applications = []): void
     {
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', self::COURSES, 200, A::list([]));
-        $this->api->answer('GET', self::COURSES, 200, A::list($needed));
-        $this->api->answer('GET', $this->applicationsPath(), 200, A::list($applications));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 200, A::list($needed));
+        $this->api->respond('GET', $this->applicationsPath(), 200, A::list($applications));
     }
 
     /**
@@ -212,10 +212,10 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->assertStringContainsString('Withdraw your application?', $card);
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawApplication0".*?action="http://localhost/portal/teaching/applications/'.A::id('mine').'" data-mh-target="'.ShowClasses::BOARD.'"\s*>.*?name="_method" value="DELETE"#s', $card);
 
-        $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, ['etag' => '"r5ea500f109929702cfff4322a9b998c0"', ...$this->application('mine', 'laser', 'Laser cutting'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
+        $this->api->respond('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, ['etag' => '"r5ea500f109929702cfff4322a9b998c0"', ...$this->application('mine', 'laser', 'Laser cutting'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
         $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/classes'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine')));
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->asANewRequest();
         $this->signIn();
         $this->scriptPage([]);
@@ -229,10 +229,10 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->signIn();
         $this->scriptPage([], [[...$this->application('mine', 'laser', 'Laser cutting'), 'etag' => $drawn]]);
         $first = self::cardOf($this->get('/portal/classes')->assertOk(), 'instructorApplications');
-        $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => $drawn, WithdrawInstructorApplication::APPLICATION => A::id('mine')])->assertRedirect(url('/portal/classes'));
         $sent = $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine'))[0]['headers']['If-Match'] ?? null;
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->signIn();
         $this->scriptPage([], [[...$this->application('mine', 'laser', 'Laser cutting'), 'etag' => '"r0000000000000000000000000000beef"']]);
         $page = $this->get('/portal/classes')->assertOk();
@@ -247,8 +247,8 @@ final class TeachingForMembersTest extends PortalTestCase
     {
         $this->signIn();
         $class = C::event('betaNight', 'Beta night', $this->now->modify('+2 days')->setTime(18, 0), ['course' => ['id' => A::id('beta'), 'etag' => '"r720f057087c5599ade5e7f179d64c706"', 'name' => 'Beta course'], 'instructors' => []]);
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([$class]));
-        $this->api->answer('GET', self::COURSES, 200, A::list([
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([$class]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([
             self::course('zebra', 'Zebra course'),
             self::course('wood', 'woodshop extra', [], ['needsMoreInstructors' => false]),
             self::course('taught', 'Taught course', ['instructor' => ['active' => false], 'mayApply' => false], ['needsMoreInstructors' => false]),
@@ -256,8 +256,8 @@ final class TeachingForMembersTest extends PortalTestCase
             self::course('alpha', 'Alpha extra', [], ['needsMoreInstructors' => false]),
             self::course('closed', 'Closed extra', ['mayApply' => false], ['needsMoreInstructors' => false]),
         ], A::id('next')));
-        $this->api->answer('GET', self::COURSES, 200, A::list([self::course('beta', 'Beta course', [], ['needsMoreInstructors' => false])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/teachingOffers', 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('beta', 'Beta course', [], ['needsMoreInstructors' => false])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/teachingOffers', 200, A::list([]));
 
         $form = $this->get('/portal/teaching/applications/new?courseId='.A::id('alpha'))->assertOk();
 
@@ -279,7 +279,7 @@ final class TeachingForMembersTest extends PortalTestCase
     public function test_where_no_course_can_be_chosen_the_dropdown_is_disabled_and_says_so(): void
     {
         $this->signIn();
-        $this->api->answer('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics', ['mayApply' => false])]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics', ['mayApply' => false])]));
 
         $form = $this->get('/portal/teaching/applications/new')->assertOk();
 
@@ -290,7 +290,7 @@ final class TeachingForMembersTest extends PortalTestCase
     public function test_interested_in_teaching_sends_the_course_and_what_you_know_with_the_key_working_with_script_off(): void
     {
         $this->signIn();
-        $this->api->answer('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics')]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics')]));
 
         $form = $this->get('/portal/teaching/applications/new')->assertOk();
 
@@ -299,14 +299,14 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<select[^>]*name="pick"[^>]*required#s', $content);
         $this->assertMatchesRegularExpression('#<textarea[^>]*name="note"[^>]*required#s', $content);
 
-        $this->api->answer('POST', $this->applicationsPath(), 201, $this->application('made', 'wood', 'Woodshop basics'));
+        $this->api->respond('POST', $this->applicationsPath(), 201, $this->application('made', 'wood', 'Woodshop basics'));
         $this->post('/portal/teaching/applications', ['idempotencyKey' => str_repeat('a', 32), 'pick' => 'apply-'.A::id('wood'), 'note' => ' I build furniture at home. '])
             ->assertStatus(303)->assertRedirect(url('/portal/classes'));
 
         $call = $this->api->callsTo('POST', $this->applicationsPath())[0];
         $this->assertSame(['courseId' => A::id('wood'), 'note' => 'I build furniture at home.'], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key']);
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->signIn();
         $this->scriptPage([]);
         $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Application sent</div>', false);
@@ -320,10 +320,10 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->post('/portal/teaching/applications', ['idempotencyKey' => str_repeat('a', 32), 'pick' => '', 'note' => 'Chairs.'])->assertRedirect($back);
         $this->post('/portal/teaching/applications', ['idempotencyKey' => str_repeat('a', 32), 'pick' => 'apply-'.A::id('wood'), 'note' => '  '])->assertRedirect($back);
         $this->assertCount(0, $this->api->callsTo('POST', $this->applicationsPath()));
-        $this->api->answer('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics')]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics')]));
         $this->get('/portal/teaching/applications/new')->assertOk()->assertSeeText('Say what you know about it.');
 
-        $this->api->answer('POST', $this->applicationsPath(), 409, A::refusal('alreadyApplied', 'You already applied to teach this course.', ['courseId' => 'Your application is waiting for an answer.']));
+        $this->api->respond('POST', $this->applicationsPath(), 409, A::refusal('alreadyApplied', 'You already applied to teach this course.', ['courseId' => 'Your application is waiting for an answer.']));
         $this->post('/portal/teaching/applications', ['idempotencyKey' => str_repeat('a', 32), 'pick' => 'apply-'.A::id('wood'), 'note' => 'Chairs and tables.'])->assertRedirect($back);
 
         $form = $this->get('/portal/teaching/applications/new')->assertOk();
@@ -336,13 +336,13 @@ final class TeachingForMembersTest extends PortalTestCase
     public function test_a_teacher_sees_teaching_first_then_the_courses_with_the_courses_that_need_teachers_at_the_foot_and_no_about_teaching(): void
     {
         $this->signIn(true, "Share what you know.\n");
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::practice(CarbonImmutable::now()->modify('-10 minutes'))]));
-        $this->api->answer('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics', ['instructor' => ['active' => true], 'mayApply' => false])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/teachingOffers', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics', ['instructor' => ['active' => true], 'mayApply' => false]), self::course('laser', 'Laser cutting')]));
-        $this->api->answer('GET', $this->applicationsPath(), 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::practice(CarbonImmutable::now()->modify('-10 minutes'))]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics', ['instructor' => ['active' => true], 'mayApply' => false])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/teachingOffers', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics', ['instructor' => ['active' => true], 'mayApply' => false]), self::course('laser', 'Laser cutting')]));
+        $this->api->respond('GET', $this->applicationsPath(), 200, A::list([]));
 
         $page = $this->get('/portal/classes')->assertOk();
 
@@ -358,11 +358,11 @@ final class TeachingForMembersTest extends PortalTestCase
     public function test_each_read_refused_is_shown_in_its_card(): void
     {
         $this->signIn();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', self::COURSES, 200, A::list([]));
-        $this->api->answer('GET', self::COURSES, 503, A::refusal('unavailable', 'The courses could not be read. Try again in a minute.'));
-        $this->api->answer('GET', $this->applicationsPath(), 503, A::refusal('unavailable', 'Your applications could not be read. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 503, A::refusal('unavailable', 'The courses could not be read. Try again in a minute.'));
+        $this->api->respond('GET', $this->applicationsPath(), 503, A::refusal('unavailable', 'Your applications could not be read. Try again in a minute.'));
 
         $page = $this->get('/portal/classes')->assertOk();
 

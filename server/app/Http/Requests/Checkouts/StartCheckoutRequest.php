@@ -36,7 +36,7 @@ final class StartCheckoutRequest extends ApiRequest
     public const string ID_PATTERN = 'regex:/^[0-9A-Za-z]{22}$/';
 
     /** The most characters an address has. */
-    public const int ADDRESS_MAX_LENGTH = 2000;
+    public const int URL_MAX_LENGTH = 2000;
 
     /** The most characters a challenge's answer has. */
     public const int CHALLENGE_MAX_LENGTH = 4000;
@@ -68,8 +68,8 @@ final class StartCheckoutRequest extends ApiRequest
     {
         return [
             'redirect' => ['sometimes', 'array', 'min:1'],
-            'redirect.returnAddress' => ['required_with:redirect', 'string', 'max:'.self::ADDRESS_MAX_LENGTH],
-            'redirect.cancelAddress' => ['required_with:redirect', 'string', 'max:'.self::ADDRESS_MAX_LENGTH],
+            'redirect.returnAddress' => ['required_with:redirect', 'string', 'max:'.self::URL_MAX_LENGTH],
+            'redirect.cancelAddress' => ['required_with:redirect', 'string', 'max:'.self::URL_MAX_LENGTH],
             'redirect.state' => ['required_with:redirect', 'string', 'regex:/^[A-Za-z0-9_-]{'.PaymentCheckoutRequest::STATE_MIN_LENGTH.','.PaymentCheckoutRequest::STATE_MAX_LENGTH.'}$/'],
         ];
     }

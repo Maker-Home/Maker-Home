@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Http\Requests\People\SendAdminMessageRequest;
-use App\Http\Resources\People\AdminMessage as MessageAnswer;
+use App\Http\Resources\People\AdminMessage as MessageResource;
 use App\Http\Resources\Reference;
 use App\Models\Notifications\AdminMessage;
 use App\Models\People\Person;
@@ -41,11 +41,11 @@ final readonly class SendAdminMessage
      *
      * @param  SendAdminMessageRequest  $request  What to say, and whom it is sent as.
      * @param  Person  $personId  The person the path names.
-     * @return MessageAnswer|Refusal The message written. A refusal: `noCredential` for a caller who is neither a
-     *                               person on file nor a key; `channelUnsupported` for a person with no email
-     *                               address and no chat account that works.
+     * @return MessageResource|Refusal The message written. A refusal: `noCredential` for a caller who is neither a
+     *                                 person on file nor a key; `channelUnsupported` for a person with no email
+     *                                 address and no chat account that works.
      */
-    public function __invoke(SendAdminMessageRequest $request, Person $personId): MessageAnswer|Refusal
+    public function __invoke(SendAdminMessageRequest $request, Person $personId): MessageResource|Refusal
     {
         $by = $this->actors->of(Caller::of($request));
         if ($by === null) {
@@ -57,7 +57,7 @@ final readonly class SendAdminMessage
         }
 
         // The writer is the caller, who is given their own name and their own key.
-        return new MessageAnswer(
+        return new MessageResource(
             $written->publicId(),
             $personId->publicId(),
             $by->person === null ? null : Reference::of($by->person),

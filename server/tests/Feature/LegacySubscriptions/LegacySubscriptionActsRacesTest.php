@@ -38,13 +38,13 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
         [$first, $firstSession] = $this->admin([Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         [$second, $secondSession] = $this->admin([Permission::MoneyHeldPaymentAssign, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             ['assign', $held->public_id, $membership->public_id, $first->public_id, $firstSession],
             ['assign', $held->public_id, $membership->public_id, $second->public_id, $secondSession],
         ]);
 
-        sort($answers);
-        $this->assertSame(['alreadyAssigned', 'done'], $answers);
+        sort($responses);
+        $this->assertSame(['alreadyAssigned', 'done'], $responses);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-ASSIGN'))->count());
         $this->assertFalse($this->stored(HeldPayment::class)->whereKey($held->id)->sole()->isHeld());
     }
@@ -58,12 +58,12 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
         [$admin] = $this->admin([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $yesterday = MembershipTermDays::after($this->app->make(MembershipDays::class)->today(), -1);
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             ['end', $subscription->public_id, $yesterday, 'Seen canceled at the company.', $admin->public_id],
             ['report', $this->plugin->id->value, 'I-SUB-RACE-HANDEND', $email, (string) $now->getTimestamp()],
         ]);
 
-        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame(['done', 'done'], $responses);
         $this->assertSame(LegacySubscriptionStatus::Ended, $this->subscription('I-SUB-RACE-HANDEND')->status());
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'legacySubscription')->where('record_public_id', $subscription->public_id)->where('action', 'updated')->count(), 'It ends once.');
     }
@@ -78,7 +78,7 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], $permissions);
+        $this->grantPermissionsTo($made['person'], $permissions);
 
         return [$made['person'], $made['session']->public_id];
     }
@@ -109,7 +109,7 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -117,9 +117,9 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

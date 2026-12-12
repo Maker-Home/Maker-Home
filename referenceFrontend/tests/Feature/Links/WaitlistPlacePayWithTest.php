@@ -47,7 +47,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
     public function test_take_the_seat_draws_pay_with_above_its_button_with_both_plugins_in_order(): void
     {
         $this->scriptPlace();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $take = $this->take();
 
@@ -58,7 +58,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
 
     public function test_the_press_sends_the_plugin_chosen_to_the_checkout_of_the_seat(): void
     {
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('e', 32), 'name' => 'Sample Visitor', ...self::chose()])
@@ -70,11 +70,11 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
 
     public function test_a_choice_no_longer_offered_takes_nothing_and_the_place_says_so_with_the_choice_offered_now(): void
     {
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->plugins());
         // Nothing is taken, so the place is read again as the server answers it then: the seat still offered.
         $this->scriptPlace();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('e', 32), 'name' => 'Sample Visitor', ...self::chose()])
             ->assertRedirect('/waitlist/'.$this->entryId);
@@ -99,7 +99,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
     public function test_one_plugin_offered_draws_no_choice(): void
     {
         $this->scriptPlace();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->assertStringNotContainsString('pluginId[', $this->take());
     }
@@ -120,7 +120,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
      */
     private function scriptPlace(bool $names = true, ?array $prices = null): void
     {
-        $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, [
+        $this->api->respond('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, [
             'id' => $this->entryId,
             'etag' => '"r72ea550f27ad7180f468be481fe36acb"', 'event' => ['id' => $this->eventId, 'etag' => '"rd0e1bf7d0f605637a8f41a45468e17fb"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'offered', 'position' => 1,
             'offerExpiresAt' => CarbonImmutable::now('UTC')->addMinutes(30)->format(C::MOMENT), 'offerShared' => false, 'createdAt' => A::MOMENT,
@@ -136,7 +136,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
      */
     private function scriptEvent(bool $names, ?array $prices = null): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0),
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0),
             ['dateOfBirthAsked' => false, ...($names ? ['checkoutUse' => 'singlePayments', 'savesMethod' => false] : []), ...($prices === null ? [] : ['pricingLevels' => PricingLevelAnswers::one($prices['member'] ?? null, $prices['nonmember'] ?? null, $prices['materialsFee'] ?? null)])]));
     }
 
@@ -159,8 +159,8 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
     private function scriptCheckout(array $plugins): void
     {
         $this->api->fallback('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $plugins);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, ['checkout' => [
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $plugins);
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, ['checkout' => [
             'etag' => '"rc47ebe36fdc9d1952bb347085a68c5e8"', ...$this->checkout('open', null, self::fields(), false, 3500), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId,
         ], 'secret' => self::SECRET]);
     }

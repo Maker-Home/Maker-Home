@@ -19,7 +19,7 @@
                   :back="url()->previous(route('public.home'))">
         <section class="mh-devcall__part" aria-labelledby="devCallRequest" data-testid="devCallRequest">
             <h2 class="mh-devcall__heading" id="devCallRequest">Request</h2>
-            <p class="mh-devcall__line"><code>{{ $call->method }} {{ $call->address }}</code></p>
+            <p class="mh-devcall__line"><code>{{ $call->method }} {{ $call->url }}</code></p>
             @include('devBar.callPart', ['part' => 'devCallRequest', 'headers' => $call->requestHeaders, 'body' => $call->requestBody])
         </section>
         <section @class(['mh-devcall__part', 'mh-devcall__part--failed' => $call->failed()]) aria-labelledby="devCallResponse" data-testid="devCallResponse">

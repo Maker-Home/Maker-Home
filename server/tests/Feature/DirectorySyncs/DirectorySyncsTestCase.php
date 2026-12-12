@@ -159,9 +159,9 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
      * @param  Person  $person  The person.
      * @param  Role  $role  The role.
      */
-    protected function give(Person $person, Role $role): RoleGrant
+    protected function grantRoleTo(Person $person, Role $role): RoleGrant
     {
-        $grant = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system())));
+        $grant = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system())));
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;
@@ -235,7 +235,7 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     {
         $person = $this->knownPerson();
         $role = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->whereNull('retired_at')->firstOrFail();
-        $this->give($person, $role);
+        $this->grantRoleTo($person, $role);
 
         return $person;
     }

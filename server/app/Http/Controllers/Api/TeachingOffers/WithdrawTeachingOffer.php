@@ -22,13 +22,13 @@ final readonly class WithdrawTeachingOffer
 {
     /**
      * @param  TeachingOffers  $offers  Withdraws it.
-     * @param  TeachingOfferResources  $answers  The answer.
+     * @param  TeachingOfferResources  $resources  The answer.
      * @param  PersonRepository  $people  Who withdraws it.
      * @param  RecordPermissions  $records  Refuses another person's offer as one that does not exist.
      */
     public function __construct(
         private TeachingOffers $offers,
-        private TeachingOfferResources $answers,
+        private TeachingOfferResources $resources,
         private PersonRepository $people,
         private RecordPermissions $records,
     ) {}
@@ -52,6 +52,6 @@ final readonly class WithdrawTeachingOffer
             return $this->records->asMissing($request, 'teachingOfferId');
         }
 
-        return $this->answers->of([$this->offers->withdraw($teachingOfferId, $by)])[0];
+        return $this->resources->of([$this->offers->withdraw($teachingOfferId, $by)])[0];
     }
 }

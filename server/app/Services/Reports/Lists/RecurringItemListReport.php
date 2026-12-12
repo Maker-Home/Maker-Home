@@ -107,7 +107,7 @@ final readonly class RecurringItemListReport implements ListReport
     public function parameters(): array
     {
         return [
-            new ReportParameter('search', 'Words each found in the holder\'s display name, legal name or email address, two characters or more.', filters: VisibilityClass::Account, asks: VisibilityClass::Profile->seenWith()),
+            new ReportParameter('search', 'Words each found in the holder\'s display name, legal name or email address, two characters or more.', filters: VisibilityClass::Account, asks: VisibilityClass::Profile->getVisibilityPermission()),
             new ReportParameter('itemId', 'Only holdings of this service, by its id.', filters: VisibilityClass::Account),
             new ReportParameter('state', 'Only holdings that stand so today.', array_map(static fn (RecurringItemState $state): string => $state->value, RecurringItemState::cases()), filters: VisibilityClass::Account),
             new ReportParameter('expiringBefore', 'Only holdings active or in grace today whose last paid day is before this day, in the organization\'s days.', filters: VisibilityClass::Account),
@@ -248,8 +248,8 @@ final readonly class RecurringItemListReport implements ListReport
                 'state' => $view->stateOn($today)->value,
                 'amount' => $view->amount(),
                 'startedOn' => $view->holding->started_on,
-                'paidThrough' => $view->facts->paidThrough,
-                'nextDueOn' => $view->facts->nextDueOn(),
+                'paidThrough' => $view->details->paidThrough,
+                'nextDueOn' => $view->details->nextDueOn(),
             ]);
             if (count($rows) > $limit) {
                 return $rows;

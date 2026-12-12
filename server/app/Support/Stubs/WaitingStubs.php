@@ -35,7 +35,7 @@ use App\Support\SignIn\LinkSubjects;
 use App\Support\Tasks\TaskListDeclarations;
 
 /**
- * What still waits for the part that fulfils it: each seam still answered by its default
+ * What still waits for the part that fulfils it: each contract still answered by its stub
  * ({@see StubBinding}), each default made that still answers behind a class that wraps it, each type of
  * line the schedule bills that no source answers, each reason a renewal is held that no hold is
  * registered for, each type of link nobody owns, each type of link whose records no part finds, each
@@ -43,22 +43,22 @@ use App\Support\Tasks\TaskListDeclarations;
  * declares, each type of record a holding can be limited to that no part answers for, each group of
  * search no part offers a source for, and each notice
  * of the phase in hand that may go by text and that no notification declares with the text channel. It is
- * given every seam as the container binds it, so what it reads is what every caller is handed; and since
- * every seam is resolved before it is made, every default made by then is in the record it reads. `mh
+ * given every contract as the container binds it, so what it reads is what every caller is handed; and since
+ * every contract is resolved before it is made, every default made by then is in the record it reads. `mh
  * stubs waiting` prints it and fails while anything is listed.
  *
  * What must be there is named, never counted: a registry with one entry still lacks the others. Every
  * class that carries the mark of a default answers a contract this reads, and a test fails one that does
  * not.
  *
- * While the phase is being built most seams wait, and that is no fault. The change that closes the phase
+ * While the phase is being built most stubs wait, and that is no fault. The change that closes the phase
  * sets {@see self::PHASE_WHOLE}, and from then on a test fails while anything is listed, naming it, and
  * `mh update` shows the list: a fulfilling part that never bound its class, or bound it under another
  * contract, is caught there and does not leave a default serving for good.
  */
 final readonly class WaitingStubs
 {
-    /** Whether the tree declares its phase whole, so that no seam may wait any longer. */
+    /** Whether the tree declares its phase whole, so that no stub may wait any longer. */
     public const bool PHASE_WHOLE = true;
 
     /**
@@ -130,8 +130,8 @@ final readonly class WaitingStubs
     }
 
     /**
-     * Each thing still waiting, one line each, in a fixed order: the seams by their contract, the defaults
-     * behind a wrapper, then the registries and the task lists. Empty when every seam is fulfilled and every
+     * Each thing still waiting, one line each, in a fixed order: the stubs by their contract, the defaults
+     * behind a wrapper, then the registries and the task lists. Empty when no contract is at its stub and every
      * registry and task list holds what it is for.
      *
      * @return list<string>
@@ -152,9 +152,9 @@ final readonly class WaitingStubs
             SubscriptionReports::class => $this->subscriptionReports,
             ScopeSubjectResolver::class => $this->scopeSubjects,
             UnitOccupancy::class => $this->units,
-        ] as $seam => $bound) {
+        ] as $contract => $bound) {
             if ($bound instanceof StubBinding) {
-                $waiting[] = "The seam {$seam} is still answered by its default, ".$bound::class.'.';
+                $waiting[] = "The contract {$contract} is still answered by its stub, ".$bound::class.'.';
                 $named[] = $bound::class;
             }
         }

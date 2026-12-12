@@ -37,17 +37,17 @@ final readonly class SetRegistrationCompletion
 {
     /**
      * @param  Completions  $completions  Marks it.
-     * @param  RegistrationResources  $answers  The roster's row.
+     * @param  RegistrationResources  $resources  The roster's row.
      * @param  CheckIns  $checkIns  The event of the registration.
-     * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
+     * @param  RosterAuthorization  $authorization  Whether the caller manages events, and reads the roster whole.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a grant keeps the key yet.
      */
     public function __construct(
         private Completions $completions,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private CheckIns $checkIns,
-        private RosterAuthorization $reach,
+        private RosterAuthorization $authorization,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -76,15 +76,15 @@ final readonly class SetRegistrationCompletion
             return $pending;
         }
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
-        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
+        $withheld = $this->authorization->withheld($request, $event, $eventRegistrationId);
         if ($withheld !== null) {
             return $withheld;
         }
-        $manages = $this->reach->manages($caller, $event);
+        $manages = $this->authorization->manages($caller, $event);
         $marked = $request->status() === CompletionStatus::Incomplete
             ? $this->completions->setIncomplete($eventRegistrationId, $request->note(), $by, $manages)
             : $this->completions->set($eventRegistrationId, $request->certificationIds(), $by, $manages);
 
-        return $marked instanceof Refusal ? $marked : $this->answers->registrants($event, [$marked], $this->reach->whole($caller), $caller)[0];
+        return $marked instanceof Refusal ? $marked : $this->resources->registrants($event, [$marked], $this->authorization->whole($caller), $caller)[0];
     }
 }

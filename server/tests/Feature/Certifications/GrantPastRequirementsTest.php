@@ -139,9 +139,9 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         $other = $fixture->area('Override other');
         $certification = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)], area: $this->stored(Area::class)->where('public_id', $shop->id)->sole());
         [$there, $asThere] = $this->signedIn([Permission::MembersPersonView]);
-        $this->giveWithin($there, [Permission::CertificationsCertificationHoldingCreate], new GrantLimit(HoldingLimitType::Area, $shop->id));
+        $this->grantWithin($there, [Permission::CertificationsCertificationHoldingCreate], new GrantLimit(HoldingLimitType::Area, $shop->id));
         [$elsewhere, $asElsewhere] = $this->signedIn([Permission::MembersPersonView]);
-        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingCreate], new GrantLimit(HoldingLimitType::Area, $other->id));
+        $this->grantWithin($elsewhere, [Permission::CertificationsCertificationHoldingCreate], new GrantLimit(HoldingLimitType::Area, $other->id));
         $this->grantTo($elsewhere, $this->carrying([Permission::CertificationsCertificationHoldingCreate]));
         $refusedTo = $this->people->person();
 

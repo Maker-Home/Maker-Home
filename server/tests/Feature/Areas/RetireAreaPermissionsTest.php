@@ -30,7 +30,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
         $room = $this->area($admin['headers'], $shop);
 
         $this->retire($key, $empty, $target)->assertStatus(200);
-        $this->assertAnswersAsDeclared($this->retire($key, $shop, $target)->assertStatus(200));
+        $this->assertRespondsAsDeclared($this->retire($key, $shop, $target)->assertStatus(200));
         $this->assertSame($target, $this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->json('parent.id'));
     }
 
@@ -44,7 +44,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
         $tool = $this->tool($admin['headers'], $shop);
 
         $refused = $this->retire($key, $shop, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.tool.edit');
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertNothingMoved($admin['headers'], $shop, $room, $tool);
     }
 
@@ -95,7 +95,7 @@ final class RetireAreaPermissionsTest extends AreasTestCase
 
         $this->reauthentications->given = false;
         $refused = $this->retire($admin['headers'], $shop, $target)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertNothingMoved($admin['headers'], $shop, $room, $tool);
         $this->retire($admin['headers'], $toolsOnly, $target)->assertStatus(200);
         $this->assertSame($target, $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $admin['headers'])->json('area.id'));

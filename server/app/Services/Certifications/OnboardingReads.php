@@ -93,13 +93,13 @@ final readonly class OnboardingReads
             if ($this->tokenRefusal($caller, $permission) !== null) {
                 continue;
             }
-            $answer = $this->permissions->checkRecord($caller, $permission, $person);
-            if ($answer === true) {
+            $result = $this->permissions->checkRecord($caller, $permission, $person);
+            if ($result === true) {
                 $opens = true;
                 break;
             }
-            if ($answer->code === RefusalCode::SecondFactorNeeded) {
-                $secondFactor ??= $answer;
+            if ($result->code === RefusalCode::SecondFactorNeeded) {
+                $secondFactor ??= $result;
             }
         }
         if (! $opens) {
@@ -184,7 +184,7 @@ final readonly class OnboardingReads
     public function tokenRefusal(Caller $caller, Permission $permission): ?Refusal
     {
         $refusal = TokenChoice::refusal($caller, $permission, false);
-        if ($refusal !== null && TokenChoice::givenToStudents($permission) && $this->studentAuthorization->getStudents($caller) !== null) {
+        if ($refusal !== null && TokenChoice::isGrantedToStudents($permission) && $this->studentAuthorization->getStudents($caller) !== null) {
             $refusal = TokenChoice::refusal($caller, $permission, false, true);
         }
 

@@ -32,7 +32,7 @@ final class OnboardingPhotoNotArrivedTest extends PortalTestCase
             ->assertRedirect(self::PAGE.'/privatePhoto/edit');
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/people/'.self::NEW_MEMBER.'/privatePhoto'));
-        $this->api->answer('GET', '/api/v1/people/'.self::NEW_MEMBER, 200, self::personAnswer(self::NEW_MEMBER));
+        $this->api->respond('GET', '/api/v1/people/'.self::NEW_MEMBER, 200, self::personResponse(self::NEW_MEMBER));
         $html = (string) $this->get(self::PAGE.'/privatePhoto/edit')->assertOk()->getContent();
         $this->assertStringContainsString('<div class="invalid-feedback" id="privatePhoto-file-error">'.e($words).'</div>', $html);
         $this->assertStringNotContainsString('Take a photo, or choose one.', $html);

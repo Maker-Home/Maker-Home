@@ -28,57 +28,57 @@ final class FrontendReturnAddresses
      * The address a frontend's reauthentication comes back to: the reauthentication's path on the host of its
      * sign-in's return address.
      *
-     * @param  string  $returnAddress  The address its sign-in comes back to.
+     * @param  string  $returnUrl  The address its sign-in comes back to.
      *
      * @throws \InvalidArgumentException When it is not an absolute address.
      */
-    public static function reauthentication(string $returnAddress): string
+    public static function reauthentication(string $returnUrl): string
     {
-        return self::onHostOf($returnAddress, self::REAUTHENTICATION_PATH);
+        return self::onHostOf($returnUrl, self::REAUTHENTICATION_PATH);
     }
 
     /**
      * The address a frontend's payer comes back to from a payment company's page after going through with
      * it: the checkout's return path on the host of its sign-in's return address.
      *
-     * @param  string  $returnAddress  The address its sign-in comes back to.
+     * @param  string  $returnUrl  The address its sign-in comes back to.
      *
      * @throws \InvalidArgumentException When it is not an absolute address.
      */
-    public static function checkoutReturn(string $returnAddress): string
+    public static function checkoutReturn(string $returnUrl): string
     {
-        return self::onHostOf($returnAddress, self::CHECKOUT_RETURN_PATH);
+        return self::onHostOf($returnUrl, self::CHECKOUT_RETURN_PATH);
     }
 
     /**
      * The address a frontend's payer comes back to from a payment company's page after turning back.
      *
-     * @param  string  $returnAddress  The address its sign-in comes back to.
+     * @param  string  $returnUrl  The address its sign-in comes back to.
      *
      * @throws \InvalidArgumentException When it is not an absolute address.
      */
-    public static function checkoutCancel(string $returnAddress): string
+    public static function checkoutCancel(string $returnUrl): string
     {
-        return self::onHostOf($returnAddress, self::CHECKOUT_CANCEL_PATH);
+        return self::onHostOf($returnUrl, self::CHECKOUT_CANCEL_PATH);
     }
 
     /**
      * The addresses given, each followed by its host's reauthentication address and its two checkout addresses
      * where they are not given already, every address once, in order.
      *
-     * @param  list<string>  $returnAddresses  The absolute addresses given.
+     * @param  list<string>  $returnUrls  The absolute addresses given.
      * @return list<string>
      *
      * @throws \InvalidArgumentException When one is not an absolute address.
      */
-    public static function withReauthentications(array $returnAddresses): array
+    public static function withReauthentications(array $returnUrls): array
     {
         $all = [];
-        foreach ($returnAddresses as $address) {
-            $all[] = $address;
-            $all[] = self::reauthentication($address);
-            $all[] = self::checkoutReturn($address);
-            $all[] = self::checkoutCancel($address);
+        foreach ($returnUrls as $url) {
+            $all[] = $url;
+            $all[] = self::reauthentication($url);
+            $all[] = self::checkoutReturn($url);
+            $all[] = self::checkoutCancel($url);
         }
 
         return array_values(array_unique($all));
@@ -87,16 +87,16 @@ final class FrontendReturnAddresses
     /**
      * A fixed path on the host of an address: its scheme, host and port, and the path.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $path  The path, from its first slash.
      *
      * @throws \InvalidArgumentException When it is not an absolute address.
      */
-    private static function onHostOf(string $address, string $path): string
+    private static function onHostOf(string $url, string $path): string
     {
-        $scheme = parse_url($address, PHP_URL_SCHEME);
-        $host = parse_url($address, PHP_URL_HOST);
-        $port = parse_url($address, PHP_URL_PORT);
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+        $host = parse_url($url, PHP_URL_HOST);
+        $port = parse_url($url, PHP_URL_PORT);
         if (! is_string($scheme) || ! is_string($host)) {
             throw new \InvalidArgumentException('A frontend\'s return address is an absolute address.');
         }

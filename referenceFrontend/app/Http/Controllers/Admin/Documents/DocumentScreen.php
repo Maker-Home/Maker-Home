@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * every document, and a person whose role manages agreements, since an agreement is a document that must be
  * signed and these screens are the one place it is written. The list and the reads answer anyone what
  * they may read, so a screen opens only through a role whose powers count now
- * ({@see AdminResponses::unlessRoleGives()}); a person who manages agreements and reads no document as an
+ * ({@see AdminResponses::unlessRoleGrants()}); a person who manages agreements and reads no document as an
  * admin is read what everyone is, the agreements among it.
  *
  * One document's page, its Edit, its files and its versions open as well to a person the document itself
@@ -61,7 +61,7 @@ final readonly class DocumentScreen
      */
     public function unopened(string $title): ?Response
     {
-        return $this->pages->unlessRoleGives(! $this->readsEvery() && $this->person->mayCall('setDocumentSigning') ? 'setDocumentSigning' : self::READS_EVERY, $title);
+        return $this->pages->unlessRoleGrants(! $this->readsEvery() && $this->person->mayCall('setDocumentSigning') ? 'setDocumentSigning' : self::READS_EVERY, $title);
     }
 
     /**
@@ -119,7 +119,7 @@ final readonly class DocumentScreen
      */
     public function openedToWriters(string $documentId, string $title): Document|Response
     {
-        return $this->read($documentId, $title, $this->pages->unlessRoleGives(self::READS_EVERY, $title));
+        return $this->read($documentId, $title, $this->pages->unlessRoleGrants(self::READS_EVERY, $title));
     }
 
     /**
@@ -131,7 +131,7 @@ final readonly class DocumentScreen
      */
     public function unopenedFile(string $documentId, string $title): ?Response
     {
-        $unopened = $this->pages->unlessRoleGives(self::READS_EVERY, $title);
+        $unopened = $this->pages->unlessRoleGrants(self::READS_EVERY, $title);
         if ($unopened === null) {
             return null;
         }
@@ -255,7 +255,7 @@ final readonly class DocumentScreen
             }
 
             // A role whose powers do not count now writes nothing: the person is asked for the second factor, as the server asks it of their writes.
-            return $this->pages->unlessRoleGives($this->writingPermission(), $title) ?? $unopened;
+            return $this->pages->unlessRoleGrants($this->writingPermission(), $title) ?? $unopened;
         }
 
         return $document instanceof Refusal ? $this->pages->refusedPage($document, 'readDocument', $title) : $document;

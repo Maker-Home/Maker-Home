@@ -99,7 +99,7 @@ trait OwnMembershipToEnd
         $payment = null;
         if ($paidBy === 'card') {
             $charge = $this->payments->charge($invoice);
-            $this->company->refundsEnd[$charge->public_id] = $refunds;
+            $this->provider->refundsEnd[$charge->public_id] = $refunds;
             $this->work();
             $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
             $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();

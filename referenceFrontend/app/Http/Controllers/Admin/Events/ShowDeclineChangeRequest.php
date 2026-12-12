@@ -28,14 +28,14 @@ final readonly class ShowDeclineChangeRequest
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private IdempotencyKeys $keys,
         private Factory $views,
     ) {}
@@ -54,7 +54,7 @@ final readonly class ShowDeclineChangeRequest
         $this->access->token();
         $asked = $this->pool->readEventChangeRequest($eventChangeRequestId)->answer();
         if ($asked instanceof Refusal) {
-            return $this->answers->refusedPage($asked, 'readEventChangeRequest', self::TITLE);
+            return $this->responses->refusedPage($asked, 'readEventChangeRequest', self::TITLE);
         }
         if ($asked->event->id !== $eventId) {
             throw new NotFoundHttpException('The class has no such request.');

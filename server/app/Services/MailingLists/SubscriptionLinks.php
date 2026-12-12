@@ -60,7 +60,7 @@ final readonly class SubscriptionLinks
     {
         $secret = $this->issue(SinglePurposeLinkType::ConfirmSubscription, $request->public_id);
 
-        return $secret === null ? null : $this->pageAddress(self::CONFIRM_PATH, $secret);
+        return $secret === null ? null : $this->pageUrl(self::CONFIRM_PATH, $secret);
     }
 
     /**
@@ -78,7 +78,7 @@ final readonly class SubscriptionLinks
         }
         $secret = $this->issue(SinglePurposeLinkType::ManageSubscriptions, $this->subscriptions->address($address)->public_id);
 
-        return $secret === null ? null : ['secret' => $secret, 'page' => $this->pageAddress(self::MANAGE_PATH, $secret)];
+        return $secret === null ? null : ['secret' => $secret, 'page' => $this->pageUrl(self::MANAGE_PATH, $secret)];
     }
 
     /**
@@ -158,7 +158,7 @@ final readonly class SubscriptionLinks
      * @param  string  $path  The page's path.
      * @param  string  $secret  The secret.
      */
-    private function pageAddress(string $path, #[\SensitiveParameter] string $secret): string
+    private function pageUrl(string $path, #[\SensitiveParameter] string $secret): string
     {
         return $this->frontend().$path.'?secret='.rawurlencode($secret);
     }

@@ -26,15 +26,15 @@ final readonly class ChangeViolation
 {
     /**
      * @param  Violations  $violations  Changes it.
-     * @param  ViolationAuthorization  $reach  Whether a new place is in a limited caller's reach.
-     * @param  ViolationResources  $answers  The answer.
+     * @param  ViolationAuthorization  $authorization  Whether a new place is in a limited caller's reach.
+     * @param  ViolationResources  $resources  The answer.
      * @param  ViolationOwnRecord  $own  Whether the violation is the caller's own, or a key's maker's.
      */
     public function __construct(
         private ViolationOwnRecord $own,
         private Violations $violations,
-        private ViolationAuthorization $reach,
-        private ViolationResources $answers,
+        private ViolationAuthorization $authorization,
+        private ViolationResources $resources,
     ) {}
 
     /**
@@ -57,12 +57,12 @@ final readonly class ChangeViolation
                 return StandardRefusals::invalidArgument(['toolId' => 'Choose an area or a tool, not both.'], 'Both areaId and toolId were sent; a violation names one place at most.');
             }
             $place = $request->place();
-            if ($request->placeUnknown() || ! $this->reach->reachesPlace(Caller::of($request), Permission::MembersViolationEdit, $place)) {
+            if ($request->placeUnknown() || ! $this->authorization->isAuthorizedForPlace(Caller::of($request), Permission::MembersViolationEdit, $place)) {
                 return RecordViolation::placeRefused();
             }
         }
         $changed = $this->violations->change($violationId, $request->text(), $place);
 
-        return $changed instanceof Refusal ? $changed : $this->answers->one($changed);
+        return $changed instanceof Refusal ? $changed : $this->resources->one($changed);
     }
 }

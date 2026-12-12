@@ -79,7 +79,7 @@ final readonly class ShowIntegrationKey
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  Whether the person may change keys.
      * @param  FrontendWiring  $wiring  This site's own key, by its public id.
@@ -91,7 +91,7 @@ final readonly class ShowIntegrationKey
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private AdminFeedback $feedback,
         private CurrentPerson $access,
         private FrontendWiring $wiring,
@@ -117,7 +117,7 @@ final readonly class ShowIntegrationKey
         $this->access->token();
         $key = $this->pool->readIntegrationKey($integrationKeyId)->answer();
         if ($key instanceof Refusal) {
-            return $this->answers->refusedPage($key, 'readIntegrationKey', 'API key');
+            return $this->responses->refusedPage($key, 'readIntegrationKey', 'API key');
         }
 
         $grid = $this->catalogue->grid();

@@ -344,12 +344,12 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
      */
     private function ownRecord(Membership $membership, Person $person, string $paidThrough, bool $inForce): void
     {
-        $outsideId = 'member-of-'.$person->public_id;
+        $externalId = 'member-of-'.$person->public_id;
         $personReference = 'contact-'.$person->public_id;
-        $this->asImport(function () use ($membership, $outsideId, $personReference, $paidThrough, $inForce): bool {
-            DB::transaction(fn (): mixed => $this->app->make(ImportLinks::class)->linkMembership($this->sourceKey(), $outsideId, $membership->id, $personReference));
+        $this->asImport(function () use ($membership, $externalId, $personReference, $paidThrough, $inForce): bool {
+            DB::transaction(fn (): mixed => $this->app->make(ImportLinks::class)->linkMembership($this->sourceKey(), $externalId, $membership->id, $personReference));
 
-            return $this->app->make(ImportedMembershipRecords::class)->keep($this->sourceKey(), new ImportedMembership($outsideId, $personReference, 'level-1', null, $paidThrough, null, true, $inForce, null, false));
+            return $this->app->make(ImportedMembershipRecords::class)->keep($this->sourceKey(), new ImportedMembership($externalId, $personReference, 'level-1', null, $paidThrough, null, true, $inForce, null, false));
         });
     }
 
@@ -405,7 +405,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
      */
     private function itemIds(): array
     {
-        return array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $this->reader()->list());
+        return array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $this->reader()->list());
     }
 
     /**
@@ -447,7 +447,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
     {
         $response = $this->callOperation('GET', '/api/v1/taskLists/'.$taskList->value.'/tasks?limit=200', headers: $as);
         $response->assertStatus(200);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         foreach ((array) $response->json('items') as $item) {
             if (is_array($item) && $item['id'] === $id) {
                 return $item;

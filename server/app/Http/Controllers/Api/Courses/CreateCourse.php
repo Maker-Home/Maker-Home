@@ -25,12 +25,12 @@ final readonly class CreateCourse
 {
     /**
      * @param  CourseCertifications  $courses  Makes or changes the course with its certifications.
-     * @param  CourseResources  $answers  The answer.
+     * @param  CourseResources  $resources  The answer.
      * @param  EventAccessPlaces  $places  The places a class's registrations open, each found and reached.
      */
     public function __construct(
         private CourseCertifications $courses,
-        private CourseResources $answers,
+        private CourseResources $resources,
         private EventAccessPlaces $places,
     ) {}
 
@@ -56,6 +56,6 @@ final readonly class CreateCourse
         }
         $course = $this->courses->create(Caller::of($request), $request->course(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->itemIds(), $request->refreshedCertificationIds());
 
-        return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
+        return $course instanceof Refusal ? $course : $this->resources->course($course, Caller::of($request));
     }
 }

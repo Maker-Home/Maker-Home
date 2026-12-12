@@ -37,8 +37,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_an_agreements_page_draws_the_whole_text_a_required_tick_and_the_full_name_to_type(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(), self::asked('codeOfConductxxxxxxxxx', false, 'Code of conduct')]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(), self::asked('codeOfConductxxxxxxxxx', false, 'Code of conduct')]));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
 
         $page = $this->get($this->agreementPath());
 
@@ -56,9 +56,9 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_an_agreements_page_draws_its_version_as_typed_reading_no_mark_or_with_the_marks(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# not a heading\n- not a list\n*not emphasis*"));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# A heading\n- An item\n*emphasis*", 'marks'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# not a heading\n- not a list\n*not emphasis*"));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# A heading\n- An item\n*emphasis*", 'marks'));
 
         $plain = (string) $this->get($this->agreementPath())->assertOk()->getContent();
         $marks = (string) $this->get($this->agreementPath())->assertOk()->getContent();
@@ -71,8 +71,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_an_agreements_page_of_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_form(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
 
         $html = (string) $this->get($this->agreementPath())->assertOk()->getContent();
 
@@ -83,7 +83,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_an_agreement_signed_already_goes_on_and_one_not_asked_is_not_found(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
 
         $this->get($this->agreementPath())->assertStatus(303)->assertRedirect($this->purchasePath());
         $this->get($this->purchasePath().'/agreements/codeOfConductxxxxxxxxx/versions/3')->assertNotFound();
@@ -92,10 +92,10 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_an_agreements_version_the_server_refuses_or_does_not_have_is_not_found(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'content.document.view'));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 404, A::refusal('notFound', 'There is no such version.'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'content.document.view'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 404, A::refusal('notFound', 'There is no such version.'));
 
         $this->get($this->agreementPath())->assertNotFound()->assertDontSee('You can&#039;t do that', false);
         $this->get($this->agreementPath())->assertNotFound();
@@ -104,7 +104,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_visitor_signs_on_the_purchase_once_and_goes_on_to_pay(): void
     {
         $this->keepPurchase();
-        $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->respond('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true)]));
         $key = str_repeat('ef', 16);
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => $key, AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Visitor'])
@@ -118,7 +118,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_after_one_agreement_the_next_still_to_sign_is_opened(): void
     {
         $this->keepPurchase();
-        $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true), self::asked('codeOfConductxxxxxxxxx', false, 'Code of conduct')]));
+        $this->api->respond('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true), self::asked('codeOfConductxxxxxxxxx', false, 'Code of conduct')]));
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Visitor'])
             ->assertRedirect($this->purchasePath().'/agreements/codeOfConductxxxxxxxxx/versions/3');
@@ -128,8 +128,8 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->signInAsMember();
         $this->keepPurchase(true);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'etag' => '"r41195321785351420e1b85bda88be1d7"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, ['id' => A::id('signature'), 'etag' => '"r41195321785351420e1b85bda88be1d7"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])->assertRedirect($this->purchasePath());
 
@@ -142,7 +142,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->signInAsMember();
         $this->keepPurchase(true);
         $words = 'This is no longer asked of you. Nothing was signed.';
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])
             ->assertRedirect($this->purchasePath())->assertSessionMissing('admin.done');
@@ -162,9 +162,9 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_refused_signature_comes_back_to_the_page_in_the_servers_words(): void
     {
         $this->keepPurchase();
-        $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
+        $this->api->respond('POST', $this->purchaseApi().'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Visitor'])->assertRedirect($this->agreementPath());
 
@@ -174,8 +174,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_signature_sent_without_the_box_ticked_is_not_made_and_the_page_says_so(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Visitor'])->assertStatus(303)->assertRedirect($this->agreementPath());
 
@@ -187,7 +187,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_the_open_purchase_shows_what_is_paid_and_asks_the_agreements_signed_before_any_button(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
 
@@ -202,8 +202,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_purchase_that_asks_no_agreement_draws_no_step_of_signing(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', []));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', []));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
@@ -214,8 +214,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_once_signed_the_purchase_has_one_button_that_pays(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
@@ -226,8 +226,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_buyers_credit_is_shown_below_the_total_and_pay_carries_what_is_due(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 1200, 'currency' => 'USD'], 'amountDue' => ['amount' => 3800, 'currency' => 'USD']]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 1200, 'currency' => 'USD'], 'amountDue' => ['amount' => 3800, 'currency' => 'USD']]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
         $this->assertInOrder($html, ['Total', '$50.00', 'Credit', '−$12.00', 'You pay', '$38.00', 'name="shownTotal" value="3800 USD"', 'Pay $38.00</button>']);
@@ -236,8 +236,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_joining_the_buyers_credit_covers_is_finished_with_no_payment(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 5000, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 5000, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
         $covered = (string) $this->get($this->purchasePath())->assertOk()->getContent();
         $this->assertInOrder($covered, ['Credit', '−$50.00', 'You pay', '$0.00', 'Your credit covers it, so there is nothing to pay.', 'Finish joining']);
         $this->assertStringNotContainsString('name="shownTotal"', $covered);
@@ -246,7 +246,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_joining_paid_with_credit_says_so_and_that_its_receipt_is_on_its_way(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 5000, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)], 5000, ['creditApplied' => ['amount' => 5000, 'currency' => 'USD'], 'amountDue' => ['amount' => 0, 'currency' => 'USD']]));
 
         $this->get($this->purchasePath())->assertOk()->assertSee('It was paid with your credit, and your receipt is on its way.');
     }
@@ -254,7 +254,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_free_joining_promises_no_receipt(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)], 0));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)], 0));
 
         $this->get($this->purchasePath())->assertOk()->assertSee('Welcome. Your membership has started.')->assertDontSee('receipt is on its way');
     }
@@ -262,10 +262,10 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_total_changed_since_the_page_was_drawn_draws_it_again_with_the_servers_words_and_a_press_without_the_total_calls_nothing(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 409, A::refusal('priceChanged', 'This costs $60.00. Check the amount and try again.'));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', $this->purchaseApi().'/checkouts', 409, A::refusal('priceChanged', 'This costs $60.00. Check the amount and try again.'));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
         $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
         $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/checkouts'), 'A press without the total sends nothing.');
@@ -277,8 +277,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_while_payments_cannot_be_taken_the_purchase_says_so_and_draws_no_button(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc51b21e119f41b0c4171227f2c8891c8"', 'state' => 'paused', 'challenge' => null, 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc51b21e119f41b0c4171227f2c8891c8"', 'state' => 'paused', 'challenge' => null, 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
 
         $this->get($this->purchasePath())->assertOk()->assertSee('Payments cannot be accepted here just now.')->assertDontSee('data-testid="joinPayForm"', false);
     }
@@ -286,12 +286,12 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_while_a_check_is_asked_the_pay_form_draws_it_with_pay_disabled_and_the_press_sends_its_answer(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5243e8aa2932f6b0dabe890d2ec2b254"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5243e8aa2932f6b0dabe890d2ec2b254"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
 
         $page = $this->get($this->purchasePath())->assertOk();
         $this->post($this->purchasePath().'/checkouts', ['shownTotal' => '5000 USD', 'challengeAnswer' => 'aChallengeId.aToken'])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -305,9 +305,9 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_while_a_check_is_asked_with_none_for_this_caller_the_pay_form_is_drawn_as_ever(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5243e8aa2932f6b0dabe890d2ec2b254"', 'state' => 'challenged', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r5243e8aa2932f6b0dabe890d2ec2b254"', 'state' => 'challenged', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $page = $this->get($this->purchasePath())->assertOk()->assertSee('data-testid="joinPayForm"', false)
             ->assertDontSee('data-mh-challenge', false)->assertDontSee(CheckoutWords::CHALLENGED);
@@ -319,12 +319,12 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_the_press_starts_the_purchases_checkout_with_a_plugin_that_saves_the_card_and_hands_over_to_the_checkout_page(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [
             ['id' => A::id('noSaving'), 'etag' => '"r2c902cfef5acb51b7b6cab066862e0ce"', 'name' => 'Sample payments that save nothing', 'presents' => 'fields', 'savesMethod' => false],
             ['id' => $this->pluginId, 'etag' => '"rc432850ebde5bbea2d605d12dc74c0e8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true],
         ]]);
-        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
+        $this->api->respond('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
         $key = str_repeat('ab', 16);
 
         $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => $key, 'shownTotal' => '5000 USD'])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
@@ -340,10 +340,10 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_the_checkout_page_a_purchase_leads_to_allows_the_hosts_its_plugin_names(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $checkout = ['etag' => '"rb97146b82b647a20df25fe0593132740"', ...$this->checkout('open', null, self::fieldsWithHosts(), true, 5000), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId];
-        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, ['checkout' => $checkout, 'secret' => self::SECRET]);
+        $this->api->respond('POST', $this->purchaseApi().'/checkouts', 201, ['checkout' => $checkout, 'secret' => self::SECRET]);
 
         $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '5000 USD'])->assertRedirect('/checkout/'.$this->checkoutId);
 
@@ -353,10 +353,10 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_refused_start_of_the_checkout_comes_back_in_the_servers_words_with_the_way_to_sign_in(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', $this->purchaseApi().'/checkouts', 409, A::refusal('accountExists', 'An account with this email address exists already. Sign in and join as yourself.'));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
         $this->post($this->purchasePath().'/checkouts', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '5000 USD'])->assertRedirect($this->purchasePath());
 
@@ -366,8 +366,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_with_nothing_to_pay_one_press_finishes_joining(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
-        $this->api->answer('POST', $this->purchaseApi().'/complete', 200, $this->purchase('completed', [], 0));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
+        $this->api->respond('POST', $this->purchaseApi().'/complete', 200, $this->purchase('completed', [], 0));
 
         $this->get($this->purchasePath())->assertSeeInOrder(['There is nothing to pay.', 'Finish joining</button>'], false)->assertDontSee('data-testid="joinPayForm"', false);
         $this->post($this->purchasePath().'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
@@ -379,7 +379,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_once_paid_a_visitor_is_told_they_are_a_member_and_what_comes_next(): void
     {
         $this->keepPurchase(email: 'visitor@example.org');
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)]));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('completed', [self::asked(signed: true)]));
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
@@ -390,8 +390,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_choose_another_plan_lets_the_joining_go_and_goes_to_the_plans(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
-        $this->api->answer('POST', $this->purchaseApi().'/cancel', 200, $this->purchase('canceled', [], 0));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
+        $this->api->respond('POST', $this->purchaseApi().'/cancel', 200, $this->purchase('canceled', [], 0));
 
         $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['action="/join/purchases/'.$this->purchaseId.'/cancellation"', 'Choose another plan</button>'], false);
         $this->post($this->purchasePath().'/cancellation', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/join');
@@ -402,8 +402,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_refused_choice_of_another_plan_comes_back_in_the_servers_words(): void
     {
         $this->keepPurchase();
-        $this->api->answer('POST', $this->purchaseApi().'/cancel', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
+        $this->api->respond('POST', $this->purchaseApi().'/cancel', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
 
         $this->post($this->purchasePath().'/cancellation', ['etag' => '"rTestTag"'])->assertRedirect($this->purchasePath());
 
@@ -414,7 +414,7 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->signInAsMember();
         $this->keepPurchase(true);
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('completed'));
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
 
@@ -434,7 +434,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_purchase_that_ran_out_or_was_stopped_says_nothing_was_charged_and_starts_again(string $state, string $title): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase($state));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase($state));
 
         $this->get($this->purchasePath())->assertOk()->assertSeeInOrder([$title, 'Nothing was charged', 'href="/join/plans/'.$this->planId.'"', 'Start again'], false)
             ->assertDontSee('data-testid="joinPayForm"', false);
@@ -444,7 +444,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_purchase_paid_and_not_given_says_where_the_money_is_as_the_server_says(string $state, string $words): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled', fields: ['refund' => RefundStates::refund($state)]));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled', fields: ['refund' => RefundStates::refund($state)]));
 
         $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['Your membership could not be started', 'You were charged', 'The plan was withdrawn while the payment went through.', $words])
             ->assertDontSee('An admin will be in touch')->assertDontSee('The money is kept for you');
@@ -453,7 +453,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_purchase_paid_and_not_given_with_no_refund_answered_says_the_reason_alone(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled'));
 
         $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['You were charged', 'The plan was withdrawn while the payment went through.'])
             ->assertDontSee('data-testid="joinRefund"', false)->assertDontSee('Do not pay again.');
@@ -473,7 +473,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_joining_the_server_no_longer_has_is_the_same_page(): void
     {
         $this->keepPurchase();
-        $this->api->answer('GET', $this->purchaseApi(), 404, A::refusal('notFound', 'There is no such purchase.'));
+        $this->api->respond('GET', $this->purchaseApi(), 404, A::refusal('notFound', 'There is no such purchase.'));
 
         $this->get($this->purchasePath())->assertNotFound()->assertSee('This joining cannot be found here');
     }
@@ -481,10 +481,10 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_visitors_joining_shows_the_address_back_and_the_press_asks_no_tick(): void
     {
         $this->keepPurchase(email: 'visitor@example.org');
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r3d4c2b2ecd9d65560205c7db00d220d6"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', $this->purchaseApi().'/checkouts', 201, $this->purchaseStarted());
 
         $html = (string) $this->get($this->purchasePath())->assertOk()->getContent();
         $this->assertInOrder($html, ['Your email address', 'We will send your confirmation to', 'visitor@example.org', 'It is the only way to reach your new account.',
@@ -500,8 +500,8 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_change_it_lets_the_joining_go_and_draws_the_form_with_the_address_put_back(): void
     {
         $this->keepPurchase(email: 'mistyped@example.org');
-        $this->api->answer('POST', $this->purchaseApi().'/cancel', 200, $this->purchase('canceled'));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('POST', $this->purchaseApi().'/cancel', 200, $this->purchase('canceled'));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $this->post($this->purchasePath().'/address', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
 
@@ -514,7 +514,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_paid_joining_is_drawn_for_half_an_hour_and_then_forgotten_with_its_checkouts(): void
     {
         $this->keepPurchase(email: 'visitor@example.org', more: [CheckoutSessions::SESSION => [$this->checkoutId => (new KeptCheckout($this->checkoutId, self::SECRET, null, null, $this->purchasePath(), JoinSteps::BACK_LABEL))->toArray()]]);
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('completed'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('completed'));
 
         $this->get($this->purchasePath())->assertOk()->assertSee('Welcome. Your membership has started')->assertSee('data-testid="joinDoneButton"', false);
         $this->travel(29)->minutes();
@@ -529,7 +529,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_done_leaves_a_joining_still_open(): void
     {
         $this->keepPurchase(email: 'visitor@example.org');
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
 
         $this->post($this->purchasePath().'/done')->assertStatus(303)->assertRedirect($this->purchasePath());
 
@@ -539,7 +539,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_done_forgets_a_joining_paid_and_not_given_at_once(): void
     {
         $this->keepPurchase(email: 'visitor@example.org');
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled'));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('unfulfilled'));
 
         $this->post($this->purchasePath().'/done')->assertStatus(303)->assertRedirect('/join');
 

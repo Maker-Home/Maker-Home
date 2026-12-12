@@ -20,8 +20,8 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\People\PersonInclude;
 use App\Http\Controllers\Api\Certifications\ReadCertification;
 use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
-use App\Http\Resources\Certifications\Certification as CertificationAnswer;
-use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
+use App\Http\Resources\Certifications\Certification as CertificationResource;
+use App\Http\Resources\Certifications\CertificationHolding as HoldingResource;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
@@ -150,8 +150,8 @@ final class CertificationsServiceProvider extends ServiceProvider
         foreach (['certificationId', 'certificationHoldingId'] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(CertificationPathResolver::class, ['parameter' => $parameter]));
         }
-        $paths->registerResource('certificationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'certificationId', Certification::class, ReadCertification::class, fn (Certification $certification, Caller $caller): CertificationAnswer => $this->app->make(CertificationResources::class)->certification($certification, $caller, true)));
-        $paths->registerResource('certificationHoldingId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'certificationHoldingId', CertificationHolding::class, ReadCertificationHolding::class, fn (CertificationHolding $holding, Caller $caller): HoldingAnswer => $this->app->make(CertificationResources::class)->holding($holding, $caller)));
+        $paths->registerResource('certificationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'certificationId', Certification::class, ReadCertification::class, fn (Certification $certification, Caller $caller): CertificationResource => $this->app->make(CertificationResources::class)->certification($certification, $caller, true)));
+        $paths->registerResource('certificationHoldingId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'certificationHoldingId', CertificationHolding::class, ReadCertificationHolding::class, fn (CertificationHolding $holding, Caller $caller): HoldingResource => $this->app->make(CertificationResources::class)->holding($holding, $caller)));
         $this->app->make(RecordNames::class)->add('certificationId', fn (string $id): ?string => $this->app->make(Certifications::class)->record($id)?->name);
         $this->app->make(GrantLimitRecords::class)->add(HoldingLimitType::Course, fn (string $id): bool => $this->app->make(Courses::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CertificationReferenceHolder::class));

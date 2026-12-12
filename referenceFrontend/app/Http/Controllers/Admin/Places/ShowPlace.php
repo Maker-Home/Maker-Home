@@ -213,7 +213,7 @@ final readonly class ShowPlace
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'fieldsOpen' => $fieldsOpen,
             'saveWhyOff' => $fieldsOpen || $place->retired ? null : NoPermission::WORDS,
-            'drawnFacts' => $drawn(ChangePlace::DRAWN_FACTS, ChangePlace::facts($place, $type)),
+            'drawnFacts' => $drawn(ChangePlace::DRAWN_DETAILS, ChangePlace::getDetails($place, $type)),
             'drawnAgeLines' => $place->ageLines === null ? null : $drawn(ChangePlace::DRAWN_AGE_LINES, ChangePlace::ageLinesDrawn($place)),
             'drawnHours' => $place->hours === null ? null : $drawn(ChangePlace::DRAWN_HOURS, HoursInput::drawn($place->hours)),
             'drawnRequirements' => ! $area || $place->areaRequirements === null || $agreementsRefused !== null ? null : $drawn(ChangePlace::DRAWN_REQUIREMENTS, ChangePlace::requirementsDrawn($place)),

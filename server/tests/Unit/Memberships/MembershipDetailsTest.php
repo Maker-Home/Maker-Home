@@ -42,17 +42,17 @@ final class MembershipDetailsTest extends TestCase
     #[DataProvider('boundaries')]
     public function test_standing_on_each_side_of_every_boundary(int $day, Standing $expected): void
     {
-        $facts = new MembershipDetails([$this->span()], GracePeriods::always(14));
+        $details = new MembershipDetails([$this->span()], GracePeriods::always(14));
 
-        $this->assertSame($expected, $facts->standingOn($this->day($day), false));
+        $this->assertSame($expected, $details->getStatusOn($this->day($day), false));
     }
 
     public function test_with_no_grace_period_the_day_after_the_last_paid_day_is_lapsed(): void
     {
-        $facts = new MembershipDetails([$this->span()], GracePeriods::always(0));
+        $details = new MembershipDetails([$this->span()], GracePeriods::always(0));
 
-        $this->assertSame(Standing::Good, $facts->standingOn($this->day(self::LAST), false));
-        $this->assertSame(Standing::Lapsed, $facts->standingOn($this->day(self::LAST + 1), false));
+        $this->assertSame(Standing::Good, $details->getStatusOn($this->day(self::LAST), false));
+        $this->assertSame(Standing::Lapsed, $details->getStatusOn($this->day(self::LAST + 1), false));
     }
 
     public function test_the_last_day_is_the_end_set_or_for_one_canceled_the_later_of_its_last_paid_day_and_the_day_canceled(): void
@@ -64,102 +64,102 @@ final class MembershipDetailsTest extends TestCase
         $this->assertSame($this->day(self::LAST + 3), (new MembershipDetails([$this->span()], $grace, canceledOn: $this->day(self::LAST + 3)))->lastDay(), 'Canceled in grace, it runs to the day it was canceled.');
         $this->assertSame($this->day(10), (new MembershipDetails([$this->span()], $grace, $this->day(10), $this->day(5)))->lastDay(), 'An end set earlier stands.');
         $this->assertSame($this->day(12), (new MembershipDetails([], $grace, $this->day(12)))->lastDay());
-        $this->assertSame(Standing::Ended, (new MembershipDetails([$this->span()], $grace, canceledOn: $this->day(self::LAST + 3)))->standingOn($this->day(self::LAST + 4), false));
+        $this->assertSame(Standing::Ended, (new MembershipDetails([$this->span()], $grace, canceledOn: $this->day(self::LAST + 3)))->getStatusOn($this->day(self::LAST + 4), false));
     }
 
     public function test_a_membership_with_no_span_is_pending_and_has_no_dates(): void
     {
-        $facts = new MembershipDetails([], GracePeriods::always(14));
+        $details = new MembershipDetails([], GracePeriods::always(14));
 
-        $this->assertSame(Standing::Pending, $facts->standingOn($this->day(0), false));
-        $this->assertNull($facts->startedOn());
-        $this->assertNull($facts->paidThrough());
+        $this->assertSame(Standing::Pending, $details->getStatusOn($this->day(0), false));
+        $this->assertNull($details->startedOn());
+        $this->assertNull($details->paidThrough());
     }
 
     public function test_a_suspended_holder_is_suspended_whatever_the_span_says(): void
     {
-        $facts = new MembershipDetails([$this->span()], GracePeriods::always(14));
+        $details = new MembershipDetails([$this->span()], GracePeriods::always(14));
 
-        $this->assertSame(Standing::Suspended, $facts->standingOn($this->day(4), true));
-        $this->assertSame(Standing::Suspended, $facts->standingOn($this->day(14), true));
-        $this->assertSame(Standing::Good, $facts->standingOn($this->day(4), false));
+        $this->assertSame(Standing::Suspended, $details->getStatusOn($this->day(4), true));
+        $this->assertSame(Standing::Suspended, $details->getStatusOn($this->day(14), true));
+        $this->assertSame(Standing::Good, $details->getStatusOn($this->day(4), false));
     }
 
     public function test_past_its_end_it_is_ended_and_not_in_grace(): void
     {
-        $facts = new MembershipDetails([$this->span()], GracePeriods::always(14), $this->day(self::LAST));
+        $details = new MembershipDetails([$this->span()], GracePeriods::always(14), $this->day(self::LAST));
 
-        $this->assertSame(Standing::Good, $facts->standingOn($this->day(self::LAST), false));
-        $this->assertSame(Standing::Ended, $facts->standingOn($this->day(self::LAST + 1), false));
+        $this->assertSame(Standing::Good, $details->getStatusOn($this->day(self::LAST), false));
+        $this->assertSame(Standing::Ended, $details->getStatusOn($this->day(self::LAST + 1), false));
     }
 
     public function test_canceled_it_runs_to_its_last_paid_day_and_then_ends(): void
     {
-        $facts = new MembershipDetails([$this->span()], GracePeriods::always(14), null, $this->day(4));
+        $details = new MembershipDetails([$this->span()], GracePeriods::always(14), null, $this->day(4));
 
-        $this->assertSame(Standing::Good, $facts->standingOn($this->day(self::LAST), false));
-        $this->assertSame(Standing::Ended, $facts->standingOn($this->day(self::LAST + 1), false));
+        $this->assertSame(Standing::Good, $details->getStatusOn($this->day(self::LAST), false));
+        $this->assertSame(Standing::Ended, $details->getStatusOn($this->day(self::LAST + 1), false));
     }
 
     public function test_a_span_with_no_end_covers_every_day_from_its_first(): void
     {
-        $facts = new MembershipDetails([new PaidSpan($this->day(0), null)], GracePeriods::always(14));
+        $details = new MembershipDetails([new PaidSpan($this->day(0), null)], GracePeriods::always(14));
 
-        $this->assertSame(Standing::Pending, $facts->standingOn($this->day(-1), false));
-        $this->assertSame(Standing::Good, $facts->standingOn($this->day(10000), false));
-        $this->assertSame($this->day(0), $facts->startedOn());
-        $this->assertNull($facts->paidThrough());
+        $this->assertSame(Standing::Pending, $details->getStatusOn($this->day(-1), false));
+        $this->assertSame(Standing::Good, $details->getStatusOn($this->day(10000), false));
+        $this->assertSame($this->day(0), $details->startedOn());
+        $this->assertNull($details->paidThrough());
     }
 
     public function test_a_first_term_that_waits_is_good_every_day_paid_through_none_and_then_reads_as_its_correction_gives_it(): void
     {
         $waiting = new MembershipDetails([new PaidSpan($this->day(0), null)], GracePeriods::always(14));
         foreach ([0, 59, 60, 400] as $day) {
-            $this->assertSame(Standing::Good, $waiting->standingOn($this->day($day), false));
+            $this->assertSame(Standing::Good, $waiting->getStatusOn($this->day($day), false));
         }
         $this->assertNull($waiting->paidThrough());
         $this->assertNull($waiting->lastDay(), 'It ends on no day.');
 
         // Started on day 60, the correction ends the span a month on.
         $started = new MembershipDetails([new PaidSpan($this->day(0), $this->day(90))], GracePeriods::always(14));
-        $this->assertSame(Standing::Good, $started->standingOn($this->day(90), false));
-        $this->assertSame(Standing::Grace, $started->standingOn($this->day(91), false));
+        $this->assertSame(Standing::Good, $started->getStatusOn($this->day(90), false));
+        $this->assertSame(Standing::Grace, $started->getStatusOn($this->day(91), false));
         $this->assertSame([$this->day(0), $this->day(90)], [$started->startedOn(), $started->paidThrough()]);
     }
 
     public function test_a_later_span_after_a_gap_is_good_again_and_the_gap_follows_the_earlier_span(): void
     {
-        $facts = new MembershipDetails([new PaidSpan($this->day(61), $this->day(91)), $this->span()], GracePeriods::always(14));
+        $details = new MembershipDetails([new PaidSpan($this->day(61), $this->day(91)), $this->span()], GracePeriods::always(14));
 
-        $this->assertSame(Standing::Grace, $facts->standingOn($this->day(self::LAST + 14), false));
-        $this->assertSame(Standing::Lapsed, $facts->standingOn($this->day(60), false));
-        $this->assertSame(Standing::Good, $facts->standingOn($this->day(61), false));
-        $this->assertSame($this->day(0), $facts->startedOn());
-        $this->assertSame($this->day(91), $facts->paidThrough());
+        $this->assertSame(Standing::Grace, $details->getStatusOn($this->day(self::LAST + 14), false));
+        $this->assertSame(Standing::Lapsed, $details->getStatusOn($this->day(60), false));
+        $this->assertSame(Standing::Good, $details->getStatusOn($this->day(61), false));
+        $this->assertSame($this->day(0), $details->startedOn());
+        $this->assertSame($this->day(91), $details->paidThrough());
     }
 
     public function test_the_grace_that_held_on_a_day_is_the_one_read_for_that_day(): void
     {
         $grace = new GracePeriods([['from' => $this->day(-100), 'days' => 14], ['from' => $this->day(self::LAST + 10), 'days' => 3]]);
-        $facts = new MembershipDetails([$this->span()], $grace);
+        $details = new MembershipDetails([$this->span()], $grace);
 
-        $this->assertSame(Standing::Grace, $facts->standingOn($this->day(self::LAST + 9), false), 'Fourteen days held on the ninth day after.');
-        $this->assertSame(Standing::Lapsed, $facts->standingOn($this->day(self::LAST + 10), false), 'Three days held from the tenth.');
+        $this->assertSame(Standing::Grace, $details->getStatusOn($this->day(self::LAST + 9), false), 'Fourteen days held on the ninth day after.');
+        $this->assertSame(Standing::Lapsed, $details->getStatusOn($this->day(self::LAST + 10), false), 'Three days held from the tenth.');
         $this->assertSame(14, $grace->on($this->day(-200)), 'A day before every grace on file reads the first.');
-        $this->assertContains($this->day(self::LAST + 10), $facts->boundaryDays());
+        $this->assertContains($this->day(self::LAST + 10), $details->boundaryDays());
     }
 
     public function test_every_change_of_standing_falls_on_a_boundary_day(): void
     {
-        $facts = new MembershipDetails(
+        $details = new MembershipDetails(
             [$this->span(), new PaidSpan($this->day(70), $this->day(90))],
             new GracePeriods([['from' => $this->day(-10), 'days' => 14], ['from' => $this->day(50), 'days' => 2]]),
             $this->day(120),
         );
-        $boundaries = $facts->boundaryDays();
+        $boundaries = $details->boundaryDays();
 
         for ($offset = -5; $offset <= 130; $offset++) {
-            if ($facts->standingOn($this->day($offset - 1), false) !== $facts->standingOn($this->day($offset), false)) {
+            if ($details->getStatusOn($this->day($offset - 1), false) !== $details->getStatusOn($this->day($offset), false)) {
                 $this->assertContains($this->day($offset), $boundaries, "The change on day {$offset} is on a boundary.");
             }
         }

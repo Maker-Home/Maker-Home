@@ -161,7 +161,7 @@ final readonly class PendingReauthentication
     /**
      * Where a page that waited is opened again: its path with its query.
      */
-    public function pageAddress(): string
+    public function pageUrl(): string
     {
         return $this->input === [] ? $this->path : $this->path.'?'.http_build_query($this->input);
     }

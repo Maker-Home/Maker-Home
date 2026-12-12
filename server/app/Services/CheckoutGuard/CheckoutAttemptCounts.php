@@ -211,10 +211,10 @@ final readonly class CheckoutAttemptCounts
         $query = $this->store->table(WorkingTable::CheckoutAttemptCounts)->newQuery()->fromSub($grouped, 'sources')
             ->orderByDesc('last_at')->orderByDesc('source_type')->orderByDesc('source_key');
 
-        /** @var Page<\stdClass>|Refusal|null $answer */
-        $answer = $this->read(fn (): Page|Refusal => $this->pager->page($query, $page));
+        /** @var Page<\stdClass>|Refusal|null $result */
+        $result = $this->read(fn (): Page|Refusal => $this->pager->page($query, $page));
 
-        return $answer ?? Page::empty($page);
+        return $result ?? Page::empty($page);
     }
 
     /**

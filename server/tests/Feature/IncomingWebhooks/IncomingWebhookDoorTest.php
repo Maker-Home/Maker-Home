@@ -79,8 +79,8 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 
         $answers = [$this->signed($refuses, ['record' => 'r', 'id' => 'a']), $this->signed($throws, ['record' => 'r', 'id' => 'b'])];
 
-        foreach ($answers as $answer) {
-            $answer->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        foreach ($answers as $response) {
+            $response->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         }
         $this->assertSame([[], []], [$this->rows($refuses), $this->rows($throws)]);
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$refuses->id->value.'%')->count(), 'No job is pushed for a call not stored.');
@@ -124,9 +124,9 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 
         $answers = [$this->signed($refuses, ['record' => 'r', 'id' => 'a']), $this->signed($throws, ['record' => 'r', 'id' => 'b'])];
 
-        foreach ($answers as $answer) {
-            $answer->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-            $this->assertStringNotContainsString('Scripted', (string) $answer->getContent());
+        foreach ($answers as $response) {
+            $response->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+            $this->assertStringNotContainsString('Scripted', (string) $response->getContent());
         }
         $this->assertSame($answers[0]->json('error'), $answers[1]->json('error'), 'One fixed answer, whatever the plugin said.');
         $this->assertSame([], $this->rows($refuses));
@@ -162,10 +162,10 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $call = new IncomingWebhook($body, 'application/json', [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)], CarbonImmutable::now());
 
         // The plugin as the door read it before the change committed: still in use.
-        $answer = DB::transaction(fn (): mixed => $this->app->make(IncomingWebhookDoor::class)->receive($plugin, $call, '2001:db8:2:9::1'));
+        $response = DB::transaction(fn (): mixed => $this->app->make(IncomingWebhookDoor::class)->receive($plugin, $call, '2001:db8:2:9::1'));
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::NotFound, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $response);
+        $this->assertSame(RefusalCode::NotFound, $response->code);
         $this->assertSame([], $this->rows($plugin), 'Nothing waits for a plugin that is off, where nothing would work it.');
     }
 

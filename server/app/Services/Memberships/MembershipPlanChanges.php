@@ -121,7 +121,7 @@ final readonly class MembershipPlanChanges
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Locks the people a write names.
-     * @param  MembershipStatusService  $standings  The membership's own standing and its facts.
+     * @param  MembershipStatusService  $statuses  The membership's own standing and its facts.
      * @param  MembershipPlans  $plans  The plan on a day, and the change waiting.
      * @param  HouseholdRepository  $households  Who pays for a household, and who is on it.
      * @param  BillingDays  $billingDays  The billing day of the membership's account, moved by a change of term length.
@@ -143,7 +143,7 @@ final readonly class MembershipPlanChanges
     public function __construct(
         private ConnectionResolverInterface $connections,
         private StandingPeople $people,
-        private MembershipStatusService $standings,
+        private MembershipStatusService $statuses,
         private MembershipPlans $plans,
         private HouseholdRepository $households,
         private BillingDays $billingDays,
@@ -256,7 +256,7 @@ final readonly class MembershipPlanChanges
             if ($held->isInChargeElsewhere()) {
                 return self::inChargeElsewhere();
             }
-            if ($this->standings->getOwnStatusesAt([$held], $this->days->now())[$held->id] === Standing::Ended) {
+            if ($this->statuses->getOwnStatusesAt([$held], $this->days->now())[$held->id] === Standing::Ended) {
                 return self::ended();
             }
             $stored = MembershipPlanChange::query()->whereKey($change->id)->lockForUpdate()->firstOrFail();
@@ -546,7 +546,7 @@ final readonly class MembershipPlanChanges
             throw new \RuntimeException("The billing day of a change of term length was refused: {$day->code->value}.");
         }
         $last = $line->term_ends_on;
-        $paidThrough = $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+        $paidThrough = $this->statuses->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
         if ($paidThrough === null || $paidThrough < $last) {
             $period = $this->memberships->recordPeriod($membership, $line->term_starts_on, $last, MembershipWriter::Payment);
             if ($period instanceof Refusal) {
@@ -581,7 +581,7 @@ final readonly class MembershipPlanChanges
             return self::inChargeElsewhere();
         }
         $today = $this->days->today();
-        $standing = $this->standings->getOwnStatusesAt([$membership], $this->days->now())[$membership->id];
+        $standing = $this->statuses->getOwnStatusesAt([$membership], $this->days->now())[$membership->id];
         if ($standing === Standing::Ended) {
             return self::ended();
         }
@@ -657,7 +657,7 @@ final readonly class MembershipPlanChanges
         $today = $this->days->today();
         $from = $this->plans->on($membership, $today);
         $payer = $this->payerOf($membership);
-        $paidThrough = $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough() ?? $today;
+        $paidThrough = $this->statuses->getDetailsByMembership([$membership])[$membership->id]->paidThrough() ?? $today;
         $termEnd = MembershipDetails::addDays($paidThrough < $today ? $today : $paidThrough, 1);
         $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($today);
         $line = $this->terms->line($membership, $today);

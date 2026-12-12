@@ -50,7 +50,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             ->assertStatus(201)->assertJsonPath('state', 'awaitingConfirmation')->assertJsonPath('payer.name', 'Refund Payer')
             ->assertJsonPath('lines.0.amount.amount', 1070)->assertJsonPath('orderedByPersonId', $admin->public_id)->assertHeader('Cache-Control', 'no-store');
         $orderId = (string) $ordered->json('id');
-        $this->assertSame([], $this->company->givenBack, 'Nothing moves at the order.');
+        $this->assertSame([], $this->provider->givenBack, 'Nothing moves at the order.');
         $this->assertSame(0, $this->waiting());
 
         $headers = [...$as, ...$this->key()];
@@ -61,7 +61,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
 
         $this->callOperation('GET', '/api/v1/refundOrders/'.$orderId, headers: $as)->assertStatus(200)->assertJsonPath('state', 'succeeded')
             ->assertJsonPath('givenBackOn', $this->ledgerRows->day(0))->assertHeader('Cache-Control', 'no-store');
-        $this->assertSame([$orderId => 1], $this->company->givenBack, 'The company gave the money back once.');
+        $this->assertSame([$orderId => 1], $this->provider->givenBack, 'The company gave the money back once.');
         $refund = $this->stored(Refund::class)->where('reference', $orderId)->sole();
         $this->assertSame([$paid['payment']->id, $admin->id], [$refund->payment_id, $refund->made_by_person_id]);
         $lines = $this->stored(RefundLine::class)->where('refund_id', $refund->id)->orderBy('id')->get();
@@ -207,7 +207,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($order)->state);
         $this->assertSame(0, $this->waiting());
         $this->work();
-        $this->assertSame([], $this->company->givenBack);
+        $this->assertSame([], $this->provider->givenBack);
     }
 
     public function test_a_member_a_key_an_unknown_payment_an_undeclared_field_and_a_missing_key_are_refused(): void
@@ -241,11 +241,11 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             $confirm = $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, [...$as, ...$this->key()]);
             $unknownConfirm = $this->callOperationFromRead('POST', $this->confirmPath($this->unknownId()->value), null, [...$as, ...$this->key()]);
 
-            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->getVisibilityPermission()->value);
             $this->assertSame($read->getContent(), $unknownRead->getContent(), $class->value);
-            $orderIt->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $orderIt->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->getVisibilityPermission()->value);
             $this->assertSame($orderIt->getContent(), $unknownOrder->getContent(), $class->value);
-            $confirm->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $confirm->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->getVisibilityPermission()->value);
             $this->assertSame($confirm->getContent(), $unknownConfirm->getContent(), $class->value);
             $this->assertSame(PaymentReportsRefundState::AwaitingConfirmation, $this->fresh($order)->state);
         }
@@ -325,6 +325,6 @@ final class RefundOperationsTest extends PaymentReportsTestCase
      */
     private function blindTo(VisibilityClass $class): array
     {
-        return $this->signedIn(array_values(array_filter([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
+        return $this->signedIn(array_values(array_filter([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], static fn (Permission $granted): bool => $granted !== $class->getVisibilityPermission())));
     }
 }

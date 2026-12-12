@@ -433,13 +433,13 @@ final class EventRangesTest extends EventsTestCase
         $first = $this->events->event('Range evening', [$this->ground->category()], self::elsewhere(), $this->at(2), ['registration' => EventRegistration::None], publish: false);
         $book = $this->app->make(EventRepository::class);
         DB::transaction(function () use ($book, $first): void {
-            $facts = $book->getDetails($first);
+            $details = $book->getDetails($first);
             $access = $book->accessOf([$first])[$first->id];
             $place = EventRepository::storedPlace($first);
             $start = $this->at(2);
             for ($index = 1; $index <= 400; $index++) {
                 $begins = $start->modify('+'.(15 * $index).' minutes');
-                $book->make($facts, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+10 minutes')))], $first->id, false, $access);
+                $book->make($details, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+10 minutes')))], $first->id, false, $access);
             }
         });
 
@@ -458,12 +458,12 @@ final class EventRangesTest extends EventsTestCase
         $book = $this->app->make(EventRepository::class);
         $later = [];
         DB::transaction(function () use ($book, $first, &$later): void {
-            $facts = $book->getDetails($first);
+            $details = $book->getDetails($first);
             $access = $book->accessOf([$first])[$first->id];
             $place = EventRepository::storedPlace($first);
             foreach ([400, 401, 402] as $day) {
                 $begins = $this->at(2 + $day);
-                $later[] = $book->make($facts, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+2 hours')))], $first->id, true, $access);
+                $later[] = $book->make($details, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+2 hours')))], $first->id, true, $access);
             }
         });
         $this->travelTo($this->at(398));

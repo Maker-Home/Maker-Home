@@ -10,7 +10,7 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\HardwareType;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
-use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
+use App\Http\Resources\Hardware\Hardware as HardwareResource;
 use App\Models\Hardware\Hardware;
 use App\Services\Files\StoredFiles;
 use App\Services\Hardware\AccessCardReaders;
@@ -126,7 +126,7 @@ final class HardwareServiceProvider extends ServiceProvider
     {
         $paths = $this->app->make(PathRecords::class);
         $paths->register('hardwareId', fn (): PathRecordResolver => $this->app->make(HardwarePathResolver::class));
-        $paths->registerResource('hardwareId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'hardwareId', Hardware::class, ReadHardware::class, fn (Hardware $hardware, Caller $caller): HardwareAnswer => $this->app->make(HardwareResources::class)->one($hardware, $caller)));
+        $paths->registerResource('hardwareId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'hardwareId', Hardware::class, ReadHardware::class, fn (Hardware $hardware, Caller $caller): HardwareResource => $this->app->make(HardwareResources::class)->one($hardware, $caller)));
         $paths->register('hardwareType', fn (): PathRecordResolver => $this->app->make(HardwareTypePathResolver::class));
         $paths->register('releaseVersion', fn (): PathRecordResolver => $this->app->make(ReleaseVersionPathResolver::class));
         $paths->register('hardwareReleaseId', fn (): PathRecordResolver => $this->app->make(HardwareReleasePathResolver::class));

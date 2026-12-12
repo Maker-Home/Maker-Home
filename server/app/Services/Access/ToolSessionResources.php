@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
-use App\Http\Resources\Access\ToolSession as ToolSessionAnswer;
+use App\Http\Resources\Access\ToolSession as ToolSessionResource;
 use App\Http\Resources\Reference;
 use App\Models\Access\ToolSession;
 use App\Models\Hardware\Hardware;
@@ -34,7 +34,7 @@ final readonly class ToolSessionResources
      * The answers for some sessions, in their order.
      *
      * @param  list<ToolSession>  $sessions  The sessions, saved.
-     * @return list<ToolSessionAnswer>
+     * @return list<ToolSessionResource>
      */
     public function of(array $sessions): array
     {
@@ -43,14 +43,14 @@ final readonly class ToolSessionResources
         $keys = AccessRecords::byKey(IntegrationKey::query(), array_map(static fn (ToolSession $session): int => $session->integration_key_id, $sessions));
         $hardware = AccessRecords::byKey(Hardware::query(), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
         $now = $this->clock->now();
-        $answers = [];
+        $resources = [];
         foreach ($sessions as $session) {
             $person = $people[$session->person_id] ?? null;
             $tool = $tools[$session->tool_id] ?? null;
             $key = $keys[$session->integration_key_id] ?? null;
             $piece = $key?->hardware_id === null ? null : $hardware[$key->hardware_id] ?? null;
             $state = ToolSessionState::of($session, $now);
-            $answers[] = new ToolSessionAnswer(
+            $resources[] = new ToolSessionResource(
                 $session->publicId(),
                 $tool === null ? null : Reference::of($tool),
                 $person === null ? null : Reference::of($person),
@@ -66,6 +66,6 @@ final readonly class ToolSessionResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 }

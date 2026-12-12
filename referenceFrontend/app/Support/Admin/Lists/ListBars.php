@@ -161,7 +161,7 @@ final readonly class ListBars
             $namedBuiltIn !== null => [ListDeclaration::VIEW => $namedBuiltIn->key()],
             default => [],
         };
-        $address = fn (array $changes): string => $route([...$query->with($changes), ...$hint]);
+        $url = fn (array $changes): string => $route([...$query->with($changes), ...$hint]);
         $here = $route([...$query->withoutPage(), ...$hint], false, false);
         $pills = [];
         $more = [];
@@ -205,12 +205,12 @@ final readonly class ListBars
             if ($filter->elsewhere) {
                 $value = $query->get($filter->field);
                 if ($value !== null) {
-                    $elsewhere[] = new BarSetElsewhere($filter->field, $filter->label, $value, $address([$filter->field => null]));
+                    $elsewhere[] = new BarSetElsewhere($filter->field, $filter->label, $value, $url([$filter->field => null]));
                 }
 
                 continue;
             }
-            $pill = $this->pill($filter, $query, $address, $here, $records);
+            $pill = $this->pill($filter, $query, $url, $here, $records);
             if ($filter->shown || $pill->set) {
                 $pills[] = $pill;
             } else {
@@ -407,7 +407,7 @@ final readonly class ListBars
      * @param  ListQuery  $query  The query as kept.
      * @param  ?string  $view  The open view's id or key; null for none.
      */
-    public function address(ListDeclaration $list, ListQuery $query, ?string $view): string
+    public function url(ListDeclaration $list, ListQuery $query, ?string $view): string
     {
         return $this->urls->route($list->routeName, self::kept($query, $view));
     }
@@ -478,15 +478,15 @@ final readonly class ListBars
      *
      * @param  ListFilter  $filter  The filter.
      * @param  ListQuery  $query  The list's query.
-     * @param  \Closure(array<string, ?string>): string  $address  The list's address with some fields changed.
+     * @param  \Closure(array<string, ?string>): string  $url  The list's address with some fields changed.
      * @param  string  $here  The list's address as it stands, its path and query without the page, which the search of the roll is given.
      * @param  \Closure(ListFilter): ?array<string, string>  $records  The choices of a record's filter, read once for the bar for each reader where the address sets a filter it reads for; null where none is set.
      */
-    private function pill(ListFilter $filter, ListQuery $query, \Closure $address, string $here, \Closure $records): BarPill
+    private function pill(ListFilter $filter, ListQuery $query, \Closure $url, string $here, \Closure $records): BarPill
     {
         $values = array_map($query->get(...), $filter->fields());
         $set = array_filter($values, static fn (?string $value): bool => $value !== null) !== [];
-        $remove = ! $filter->shown && $set ? $address(array_fill_keys($filter->fields(), null)) : null;
+        $remove = ! $filter->shown && $set ? $url(array_fill_keys($filter->fields(), null)) : null;
         if ($filter->type === ListFilterType::Days) {
             return self::rangePill($filter, $query, $remove, $this->days->now()->setTime(0, 0));
         }

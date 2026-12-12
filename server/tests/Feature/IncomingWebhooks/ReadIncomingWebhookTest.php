@@ -19,7 +19,7 @@ final class ReadIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r1', 'id' => 'read-me'])->assertStatus(204);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView]);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $response = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$id->value, headers: $as);
 
@@ -35,7 +35,7 @@ final class ReadIncomingWebhookTest extends IncomingWebhooksTestCase
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView]);
         [, $other] = $this->person([Permission::SystemIncomingWebhookView]);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $notTheirs = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$id->value, headers: $other);
         $missing = $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$this->ids->next()->value, headers: $other);

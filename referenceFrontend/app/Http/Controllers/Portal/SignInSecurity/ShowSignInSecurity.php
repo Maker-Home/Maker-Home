@@ -52,14 +52,14 @@ final readonly class ShowSignInSecurity
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sign-in it is.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private Factory $views,
     ) {}
@@ -73,15 +73,15 @@ final readonly class ShowSignInSecurity
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $security = $this->api->readSignInSecurity($token->person->id);
         if ($security instanceof Refusal) {
-            return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
+            return $this->responses->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
         $factors = $this->api->readSecondFactors($token->person->id);
         if ($factors instanceof Refusal) {
-            return $this->answers->refusedPage($factors, 'readSecondFactors', self::TITLE);
+            return $this->responses->refusedPage($factors, 'readSecondFactors', self::TITLE);
         }
 
         return new Response($this->views->make('portal.signInSecurity.show', [

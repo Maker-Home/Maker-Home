@@ -34,11 +34,11 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class ContinuousStatus
 {
     /**
-     * @param  MembershipStatuses  $standings  The facts of the memberships, as standing reads them.
+     * @param  MembershipStatuses  $statuses  The facts of the memberships, as standing reads them.
      * @param  MembershipDays  $days  The organization's days, and the moment a day is asked about at.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
     ) {}
 
@@ -54,18 +54,18 @@ final readonly class ContinuousStatus
     {
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->orderBy('id')->get()->all());
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $details = $this->statuses->getDetailsByMembership($memberships);
         $households = [];
         $own = [];
         foreach ($memberships as $membership) {
-            $standing = $facts[$membership->id]->standingOn($day, false);
-            if (! $standing->isMember()) {
+            $status = $details[$membership->id]->getStatusOn($day, false);
+            if (! $status->isMember()) {
                 continue;
             }
             if ($membership->household_id === null) {
-                $own[$membership->person_id][] = [$membership, $standing->rank()];
+                $own[$membership->person_id][] = [$membership, $status->rank()];
             } else {
-                $households[$membership->household_id][] = [$membership, $standing->rank()];
+                $households[$membership->household_id][] = [$membership, $status->rank()];
             }
         }
         $covering = $own;
@@ -179,10 +179,10 @@ final readonly class ContinuousStatus
                 }
             })
             ->orderBy('id')->get()->all());
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $details = $this->statuses->getDetailsByMembership($memberships);
         $days = [];
         foreach ($memberships as $membership) {
-            $spans = $counted($facts[$membership->id]);
+            $spans = $counted($details[$membership->id]);
             if ($membership->household_id === null) {
                 foreach ($spans as $span) {
                     $days[$membership->person_id][] = $span;
@@ -214,14 +214,14 @@ final readonly class ContinuousStatus
     /**
      * The days a membership's periods cover, each period cut at the last day the membership runs.
      *
-     * @param  MembershipDetails  $facts  The membership's facts.
+     * @param  MembershipDetails  $details  The membership's facts.
      * @return list<array{0: string, 1: ?string}> Each period's first and last day, null for one with no end.
      */
-    private static function paidDays(MembershipDetails $facts): array
+    private static function paidDays(MembershipDetails $details): array
     {
-        $lastDay = $facts->lastDay();
+        $lastDay = $details->lastDay();
         $days = [];
-        foreach ($facts->spans as $span) {
+        foreach ($details->spans as $span) {
             $last = $span->paidThrough === null ? $lastDay : ($lastDay === null ? $span->paidThrough : min($span->paidThrough, $lastDay));
             if ($last === null || $span->startsOn <= $last) {
                 $days[] = [$span->startsOn, $last];
@@ -235,15 +235,15 @@ final readonly class ContinuousStatus
      * The days a membership's own standing is good or grace, as runs, the earliest first: its standing
      * changes only on its boundary days, so each run is read from them.
      *
-     * @param  MembershipDetails  $facts  The membership's facts.
+     * @param  MembershipDetails  $details  The membership's facts.
      * @return list<array{0: string, 1: ?string}> Each run's first and last day, null for one with no end.
      */
-    private static function memberDays(MembershipDetails $facts): array
+    private static function memberDays(MembershipDetails $details): array
     {
         $days = [];
-        $boundaries = $facts->boundaryDays();
+        $boundaries = $details->boundaryDays();
         foreach ($boundaries as $index => $from) {
-            if ($facts->standingOn($from, false)->isMember()) {
+            if ($details->getStatusOn($from, false)->isMember()) {
                 $next = $boundaries[$index + 1] ?? null;
                 $days[] = [$from, $next === null ? null : MembershipDetails::addDays($next, -1)];
             }

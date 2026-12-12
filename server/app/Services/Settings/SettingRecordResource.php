@@ -41,7 +41,7 @@ final readonly class SettingRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?Setting
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof SettingDeclaration || ! $this->reads->holds($caller, ReadSetting::class)) {
+        if (! $named instanceof SettingDeclaration || ! $this->reads->isGranted($caller, ReadSetting::class)) {
             return null;
         }
 

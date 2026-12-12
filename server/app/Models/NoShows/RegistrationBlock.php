@@ -9,7 +9,7 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\NoShows\RegistrationBlockState;
-use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockAnswer;
+use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -111,8 +111,8 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
     {
         return new PersonFields(
             [
-                'decline_reason' => [new PersonField(RegistrationBlockAnswer::class, 'declineReason', readAs: VisibilityClass::Profile)],
-                'end_reason' => [new PersonField(RegistrationBlockAnswer::class, 'endReason', readAs: VisibilityClass::Profile)],
+                'decline_reason' => [new PersonField(RegistrationBlockResource::class, 'declineReason', readAs: VisibilityClass::Profile)],
+                'end_reason' => [new PersonField(RegistrationBlockResource::class, 'endReason', readAs: VisibilityClass::Profile)],
             ],
             'person_id',
         );

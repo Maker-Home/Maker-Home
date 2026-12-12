@@ -30,11 +30,11 @@ final readonly class ReadPlanNeighbors
 {
     /**
      * @param  PlanService  $plans  The list.
-     * @param  PlanListVisibility  $sight  Which plans the caller is given.
+     * @param  PlanListVisibility  $visibility  Which plans the caller is given.
      */
     public function __construct(
         private PlanService $plans,
-        private PlanListVisibility $sight,
+        private PlanListVisibility $visibility,
     ) {}
 
     /**
@@ -47,11 +47,11 @@ final readonly class ReadPlanNeighbors
      */
     public function __invoke(Request $request, Plan $planId): ListNeighbors|Refusal
     {
-        $refused = $this->sight->refusalToRead($request, $planId);
+        $refused = $this->visibility->refusalToRead($request, $planId);
         if ($refused !== null) {
             return $refused;
         }
-        $neighbors = $this->plans->neighbors($planId, ! $this->sight->everyPlan(Caller::of($request)));
+        $neighbors = $this->plans->neighbors($planId, ! $this->visibility->everyPlan(Caller::of($request)));
 
         return ListNeighbors::of($neighbors->map(static fn (Plan $plan): ListNeighbor => new ListNeighbor($plan->publicId(), $plan->name)));
     }

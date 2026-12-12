@@ -18,12 +18,12 @@ final class WholeCallKeepingSuite extends FakePaymentPluginTest
      * A company whose plugin keeps its calls whole.
      */
     #[\Override]
-    protected function company(): FakePaymentGateway
+    protected function createProvider(): FakePaymentGateway
     {
-        $company = new FakePaymentGateway;
-        $company->keepsWhole = true;
+        $provider = new FakePaymentGateway;
+        $provider->keepsWhole = true;
 
-        return $company;
+        return $provider;
     }
 
     /**

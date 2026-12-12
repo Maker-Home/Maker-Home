@@ -85,9 +85,9 @@ final readonly class DescriptionText
             }
             $inner = self::textOf($child);
             if ($name === 'a') {
-                $address = trim((string) $child->getAttribute('href'));
-                if (preg_match('#^https?://[^\s]+$#i', $address) === 1) {
-                    $inner = trim($inner) === '' ? $address : rtrim($inner).' ('.$address.')';
+                $url = trim((string) $child->getAttribute('href'));
+                if (preg_match('#^https?://[^\s]+$#i', $url) === 1) {
+                    $inner = trim($inner) === '' ? $url : rtrim($inner).' ('.$url.')';
                 }
             }
             $break = match (true) {

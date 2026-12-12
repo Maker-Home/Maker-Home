@@ -11,7 +11,7 @@ use App\Support\PublicIdGenerator;
 
 /**
  * What a record model needs from the system, reached through the guarded connection it is saved on:
- * the audit path, the chain writer that writes its entries at commit, the seam that tells listeners which
+ * the audit path, the chain writer that writes its entries at commit, the listener point that tells listeners which
  * records a transaction changed, and the source of its public id.
  * A model cannot take these by constructor, since Eloquent makes models.
  */

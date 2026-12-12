@@ -104,7 +104,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         if ($last === null || $last->public_id !== $grantId) {
             return [];
         }
-        $standing = $this->holdings->standingOf($holding, $holding->certification, $last, $this->holdings->today());
+        $standing = $this->holdings->getStatus($holding, $holding->certification, $last, $this->holdings->today());
         $stands = $hook->name === HookName::CertificationExpired ? CertificationState::Expired : CertificationState::DueForRenewal;
         if ($standing->state !== $stands || $standing->validUntil === null || $standing->renewableUntil === null) {
             return [];
@@ -133,8 +133,8 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     private function carriesWords(Certification $certification, CertificationState $stands): string
     {
         $carried = [];
-        foreach ($this->sources->givingsOfEach([$certification])[$certification->id] ?? [] as $giving) {
-            $carried[$giving->permission->value] = $giving->permission;
+        foreach ($this->sources->listGrantsByCertification([$certification])[$certification->id] ?? [] as $grant) {
+            $carried[$grant->permission->value] = $grant->permission;
         }
         $lines = array_values(array_map(static fn (Permission $permission): string => $permission->words(), array_filter(Permission::cases(), static fn (Permission $permission): bool => isset($carried[$permission->value]))));
         if ($lines === []) {

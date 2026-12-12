@@ -44,13 +44,13 @@ final readonly class RequirementOverrides
     public function refusal(ActedBy $by, Certification $certification): ?Refusal
     {
         if ($by->key !== null) {
-            return CarriedPermissionGrants::keyHolds(Permission::CertificationsCertificationHoldingCreate, $this->keys->listGranted($by->key->publicId())) ? null : self::notHeld();
+            return CarriedPermissionGrants::isKeyGranted(Permission::CertificationsCertificationHoldingCreate, $this->keys->listGranted($by->key->publicId())) ? null : self::notHeld();
         }
         if ($by->person === null) {
             return self::notHeld();
         }
-        foreach ($this->roles->listGrantedByRoles($by->person->id) as $giving) {
-            if ($giving->permission === Permission::CertificationsCertificationHoldingCreate && ($giving->limit === null || $certification->isUnderLimits([$giving->limit]))) {
+        foreach ($this->roles->listGrantedByRoles($by->person->id) as $grant) {
+            if ($grant->permission === Permission::CertificationsCertificationHoldingCreate && ($grant->limit === null || $certification->isUnderLimits([$grant->limit]))) {
                 return null;
             }
         }

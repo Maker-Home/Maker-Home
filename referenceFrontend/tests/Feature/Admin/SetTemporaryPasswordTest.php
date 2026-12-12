@@ -22,13 +22,13 @@ final class SetTemporaryPasswordTest extends AdminScreenTestCase
         $this->signInHolding(['members.person.setTemporaryPassword', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('sam');
         $page = '/admin/people/'.$personId;
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sam Sample'));
+        $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sam Sample'));
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/setTemporaryPassword', 200, ['password' => self::PASSWORD, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 7 * 86_400)], $page, 'POST', '/admin/sessions/temporaryPasswords/'.$personId, [], 'setTemporaryPassword', ['personId' => $personId]);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/setTemporaryPassword', 200, ['password' => self::PASSWORD, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 7 * 86_400)], $page, 'POST', '/admin/sessions/temporaryPasswords/'.$personId, [], 'setTemporaryPassword', ['personId' => $personId]);
 
-        $answer->assertOk()->assertSee('Temporary password')->assertSee('Sam Sample')->assertSee('It is shown this once and never again.')
+        $response->assertOk()->assertSee('Temporary password')->assertSee('Sam Sample')->assertSee('It is shown this once and never again.')
             ->assertSee('value="'.self::PASSWORD.'"', false)->assertSee('data-testid="passwordEnds"', false)->assertSee('Back to the person');
-        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringNotContainsString(self::PASSWORD, (string) json_encode($this->app->make(Session::class)->all()), 'The password is kept nowhere.');
     }
 
@@ -36,7 +36,7 @@ final class SetTemporaryPasswordTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.person.setTemporaryPassword', 'members.person.view']);
         $personId = A::id('sam');
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/setTemporaryPassword', 403, A::refusal('roleHolder', 'This person has admin permissions, so a system admin sets their temporary password.'));
+        $this->api->respond('POST', '/api/v1/people/'.$personId.'/setTemporaryPassword', 403, A::refusal('roleHolder', 'This person has admin permissions, so a system admin sets their temporary password.'));
         $page = '/admin/people/'.$personId;
 
         $this->from($page)->post('/admin/sessions/temporaryPasswords/'.$personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);

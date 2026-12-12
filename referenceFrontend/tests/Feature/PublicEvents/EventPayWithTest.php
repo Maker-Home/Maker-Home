@@ -47,7 +47,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_the_members_register_draws_pay_with_under_another_card_shown_while_it_is_chosen(): void
     {
         $this->memberRegistering();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $side = $this->part('eventRegisterMember');
 
@@ -60,7 +60,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_another_card_sends_the_plugin_chosen_to_the_checkout_of_the_seat(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
 
         $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another', ...self::chose(A::id('secondPlugin'))])
@@ -71,10 +71,10 @@ final class EventPayWithTest extends CheckoutTestCase
 
     public function test_another_card_with_a_choice_no_longer_offered_opens_nothing_and_the_side_says_so_with_the_choice_offered_now(): void
     {
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->plugins());
         $this->memberRegistering();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another', ...self::chose(A::id('secondPlugin'))])
             ->assertRedirect('http://localhost/events/'.$this->eventId);
@@ -87,10 +87,10 @@ final class EventPayWithTest extends CheckoutTestCase
 
     public function test_another_card_with_no_choice_while_two_are_offered_opens_nothing_and_asks_for_one(): void
     {
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
         $this->memberRegistering();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         // The page was drawn while one plugin was offered, so it sent no choice; a second is offered by the press.
         $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another', 'pluginUse' => ['pay' => 'singlePayments']])
@@ -103,7 +103,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_another_card_with_no_choice_while_one_is_offered_sends_that_one(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->plugins());
 
         $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => 'another', 'pluginUse' => ['pay' => 'singlePayments']])
@@ -115,7 +115,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_the_members_register_with_one_plugin_draws_no_choice(): void
     {
         $this->memberRegistering();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->assertStringNotContainsString('pluginId[', $this->part('eventRegisterMember'));
     }
@@ -131,7 +131,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_the_visitors_first_step_draws_pay_with_above_its_button(): void
     {
         $this->scriptEvent();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $side = $this->part('eventRegisterNonmember');
 
@@ -144,7 +144,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_the_visitors_press_sends_the_plugin_chosen_to_the_checkout_of_the_seats(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
 
         $this->post('/events/'.$this->eventId.'/purchases', [...self::visitor(), ...self::chose(A::id('secondPlugin'))])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -154,10 +154,10 @@ final class EventPayWithTest extends CheckoutTestCase
 
     public function test_the_visitors_press_with_a_choice_no_longer_offered_holds_nothing_and_the_first_step_says_so_with_the_choice_offered_now(): void
     {
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->plugins());
         $this->scriptEvent();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->post('/events/'.$this->eventId.'/purchases', [...self::visitor(), ...self::chose(A::id('secondPlugin'))])->assertRedirect('http://localhost/events/'.$this->eventId);
 
@@ -169,10 +169,10 @@ final class EventPayWithTest extends CheckoutTestCase
 
     public function test_the_visitors_press_with_no_choice_while_two_are_offered_holds_nothing_and_asks_for_one(): void
     {
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
         $this->scriptEvent();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $this->post('/events/'.$this->eventId.'/purchases', [...self::visitor(), 'pluginUse' => ['pay' => 'singlePayments']])->assertRedirect('http://localhost/events/'.$this->eventId);
 
@@ -182,7 +182,7 @@ final class EventPayWithTest extends CheckoutTestCase
 
     public function test_the_visitors_press_with_no_choice_while_one_is_offered_sends_that_one(): void
     {
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->plugins());
 
         $this->post('/events/'.$this->eventId.'/purchases', [...self::visitor(), 'pluginUse' => ['pay' => 'singlePayments']])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -193,7 +193,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_the_visitors_first_step_with_one_plugin_draws_no_choice(): void
     {
         $this->scriptEvent();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->assertStringNotContainsString('pluginId[', $this->part('eventRegisterNonmember'));
     }
@@ -209,7 +209,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_take_the_seat_on_the_panel_draws_pay_with_above_its_button(): void
     {
         $this->memberOffered();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $form = $this->part('eventTakeSeat');
 
@@ -222,7 +222,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_take_the_seat_sends_the_plugin_chosen_to_the_checkout_of_the_seat(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
 
         $this->post('/events/'.$this->eventId.'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('f', 32), ...self::chose(A::id('secondPlugin'))])
@@ -235,10 +235,10 @@ final class EventPayWithTest extends CheckoutTestCase
     {
         // Were the offer taken, the server would end the place and hold the seat in an unpaid purchase. Nothing
         // is taken, so the event is read again as the server answers it then: the seat still offered.
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->plugins());
         $this->memberOffered();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->post('/events/'.$this->eventId.'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('f', 32), ...self::chose(A::id('secondPlugin'))])
             ->assertRedirect('http://localhost/events/'.$this->eventId);
@@ -263,7 +263,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_take_the_seat_on_the_panel_with_one_plugin_draws_no_choice(): void
     {
         $this->memberOffered();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->assertStringNotContainsString('pluginId[', $this->part('eventTakeSeat'));
     }
@@ -279,7 +279,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_the_page_of_registrations_draws_pay_with_in_each_take_the_seat_each_use_read_once_for_the_page(): void
     {
         $this->registrationsOffering();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -295,9 +295,9 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_take_the_seat_on_the_page_of_registrations_sends_the_plugin_chosen(): void
     {
         $this->registrationsOffering();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
         [$action, $key] = $this->firstTakeSeat();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.A::id('one').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.A::id('one').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
 
         $this->post($action, ['idempotencyKey' => $key, ...self::chose(A::id('secondPlugin'))])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -309,10 +309,10 @@ final class EventPayWithTest extends CheckoutTestCase
     {
         $this->registrationsOffering();
         // The page is drawn with two offered; by the press, the payment settings offer one.
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         [$action, $key] = $this->firstTakeSeat();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.A::id('one').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.A::id('one').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->plugins());
 
         $response = $this->post($action, ['idempotencyKey' => $key, ...self::chose(A::id('secondPlugin'))]);
@@ -344,7 +344,7 @@ final class EventPayWithTest extends CheckoutTestCase
     public function test_the_page_of_registrations_with_one_plugin_draws_no_choice(): void
     {
         $this->registrationsOffering();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->assertStringNotContainsString('pluginId[', (string) $this->get('/portal/registrations')->assertOk()->getContent());
     }
@@ -366,12 +366,12 @@ final class EventPayWithTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent($names, ['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null), 'yours' => self::yours(true)]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
             'id' => A::id('method'), 'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'plugin' => ['id' => 'samplePayments', 'etag' => '"r09d061d5849c65cbc3be16211ac9afa2"', 'name' => 'samplePayments'], 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT, 'expiresBeforeNextRenewal' => false,
         ]]));
         $money = C::money(16000);
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [
             'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
             'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
         ]));
@@ -404,14 +404,14 @@ final class EventPayWithTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([
             self::entry(A::id('one'), A::id('oneclass'), 'One class'),
             self::entry(A::id('two'), A::id('twoclass'), 'Two class'),
         ]));
         $uses = [...($names ? ['checkoutUse' => 'singlePayments', 'savesMethod' => false] : []), ...$fields];
-        $this->api->answer('GET', '/api/v1/events/'.A::id('oneclass'), 200, C::event('oneclass', 'One class', $starts, $uses));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('twoclass'), 200, C::event('twoclass', 'Two class', $starts->addDays(1), $uses));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('oneclass'), 200, C::event('oneclass', 'One class', $starts, $uses));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('twoclass'), 200, C::event('twoclass', 'Two class', $starts->addDays(1), $uses));
     }
 
     /**
@@ -438,7 +438,7 @@ final class EventPayWithTest extends CheckoutTestCase
     private function scriptEvent(bool $names = true, array $fields = []): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'dateOfBirthAsked' => false, ...($names ? ['checkoutUse' => 'singlePayments', 'savesMethod' => false] : []), ...$fields,
         ]));
     }
@@ -452,8 +452,8 @@ final class EventPayWithTest extends CheckoutTestCase
     private function scriptCheckout(array $plugins): void
     {
         $this->api->fallback('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $plugins);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, ['checkout' => [
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $plugins);
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, ['checkout' => [
             'etag' => '"rc47ebe36fdc9d1952bb347085a68c5e8"', ...$this->checkout('open', null, self::fields(), false, 16000), 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId,
         ], 'secret' => self::SECRET]);
     }

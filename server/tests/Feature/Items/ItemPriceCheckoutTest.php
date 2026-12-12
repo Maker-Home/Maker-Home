@@ -208,14 +208,14 @@ final class ItemPriceCheckoutTest extends ItemPurchasesTestCase
      * What an answer says of one price's checkout: its use and whether it saves the card, null for each
      * left out.
      *
-     * @param  TestResponse<Response>  $answer  A read of an item, or a list of items.
+     * @param  TestResponse<Response>  $response  A read of an item, or a list of items.
      * @param  string  $priceId  The price.
      * @param  ?string  $list  The key of the list of items, where the answer is a list.
      * @return array{0: mixed, 1: mixed}
      */
-    private function priceCheckoutOf(TestResponse $answer, string $priceId, ?string $list = null): array
+    private function priceCheckoutOf(TestResponse $response, string $priceId, ?string $list = null): array
     {
-        $items = $list === null ? [(array) $answer->json()] : (array) $answer->json(rtrim($list, '.'));
+        $items = $list === null ? [(array) $response->json()] : (array) $response->json(rtrim($list, '.'));
         foreach ($items as $item) {
             foreach ((array) ($item['prices'] ?? []) as $price) {
                 if (is_array($price) && ($price['id'] ?? null) === $priceId) {

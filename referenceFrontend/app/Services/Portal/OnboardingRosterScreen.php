@@ -54,7 +54,7 @@ final readonly class OnboardingRosterScreen implements RosterScreen
                 OnboardingFrom::CLASS_ => $event->id,
                 OnboardingFrom::MEETING => $meeting->id,
             ]),
-            'permitted' => OnboardingPermissions::anyHeld($this->caller),
+            'permitted' => OnboardingPermissions::canCallAny($this->caller),
             'onboarded' => $onboarded,
         ];
 

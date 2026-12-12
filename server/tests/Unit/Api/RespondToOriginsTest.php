@@ -33,16 +33,16 @@ final class RespondToOriginsTest extends TestCase
     {
         $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];
 
-        $this->assertSame('*', $this->answer($public)->headers->get(RespondToOrigins::HEADER));
-        $this->assertNull($this->answer([...$public, OperationDeclarations::FIRST_PARTY_ONLY])->headers->get(RespondToOrigins::HEADER));
-        $this->assertNull($this->answer([...$public, OperationDeclarations::FIRST_PARTY_ONLY], alreadySaid: '*')->headers->get(RespondToOrigins::HEADER), 'Whatever the code behind it said.');
+        $this->assertSame('*', $this->respond($public)->headers->get(RespondToOrigins::HEADER));
+        $this->assertNull($this->respond([...$public, OperationDeclarations::FIRST_PARTY_ONLY])->headers->get(RespondToOrigins::HEADER));
+        $this->assertNull($this->respond([...$public, OperationDeclarations::FIRST_PARTY_ONLY], alreadySaid: '*')->headers->get(RespondToOrigins::HEADER), 'Whatever the code behind it said.');
     }
 
     public function test_a_first_party_operation_beside_the_persons_token_is_readable_by_no_origin(): void
     {
         $signedIn = [CheckPermission::allPermissions(), RateLimit::using(RateLimitClass::SignIn), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything), OperationDeclarations::FIRST_PARTY_ONLY];
 
-        $this->assertNull($this->answer($signedIn, alreadySaid: '*')->headers->get(RespondToOrigins::HEADER));
+        $this->assertNull($this->respond($signedIn, alreadySaid: '*')->headers->get(RespondToOrigins::HEADER));
     }
 
     /**
@@ -51,7 +51,7 @@ final class RespondToOriginsTest extends TestCase
      * @param  list<string>  $middleware  The operation's declarations.
      * @param  ?string  $alreadySaid  Who may read it, as the rest of the layer answered; null for nothing.
      */
-    private function answer(array $middleware, ?string $alreadySaid = null): Response
+    private function respond(array $middleware, ?string $alreadySaid = null): Response
     {
         $route = new Route(['POST'], 'api/v1/sampleSignIns', ['uses' => SignInWithSample::class.'@__invoke', 'middleware' => [OperationDeclarations::GROUP, ...$middleware]]);
         $request = Request::create('/api/v1/sampleSignIns', 'POST', server: ['HTTP_ORIGIN' => 'https://another-site.example.org']);

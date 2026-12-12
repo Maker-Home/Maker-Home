@@ -32,8 +32,8 @@ final class HouseholdSuspensionStandingTest extends MembershipsTestCase
         $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($left['payer'], 'For the test.', ActedBy::person($admin)));
         $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($paying['adult'], 'For the test.', ActedBy::person($admin)));
 
-        $this->assertSame('good', $this->standingOf($left['membership'], $as), 'The first holder who left and is suspended does not suspend the household.');
-        $this->assertSame('suspended', $this->standingOf($paying['membership'], $as), 'The payer it is answered as is suspended.');
+        $this->assertSame('good', $this->getStatus($left['membership'], $as), 'The first holder who left and is suspended does not suspend the household.');
+        $this->assertSame('suspended', $this->getStatus($paying['membership'], $as), 'The payer it is answered as is suspended.');
         $listed = [];
         foreach ([$left, $paying] as $family) {
             $page = $this->callOperation('GET', '/api/v1/memberships?standing=suspended&householdId='.$family['household']->public_id, headers: $as)->assertStatus(200);
@@ -48,7 +48,7 @@ final class HouseholdSuspensionStandingTest extends MembershipsTestCase
      * @param  Membership  $membership  The membership.
      * @param  array<string, string>  $as  The caller's header.
      */
-    private function standingOf(Membership $membership, array $as): string
+    private function getStatus(Membership $membership, array $as): string
     {
         return (string) $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->json('standing');
     }

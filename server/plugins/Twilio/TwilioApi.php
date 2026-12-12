@@ -28,10 +28,10 @@ use Psr\Http\Message\ResponseInterface;
 final readonly class TwilioApi
 {
     /** The address of the accounts of the REST API; an account's id and `/Messages.json` follow it. */
-    public const string API_ADDRESS = 'https://api.twilio.com/2010-04-01/Accounts/';
+    public const string API_URL = 'https://api.twilio.com/2010-04-01/Accounts/';
 
     /** The address of the Messaging Services; a service's id follows it. */
-    public const string MESSAGING_ADDRESS = 'https://messaging.twilio.com/v1/Services/';
+    public const string MESSAGING_URL = 'https://messaging.twilio.com/v1/Services/';
 
     /** The most seconds one request may take, inside the registry's limit on one plugin call. */
     public const int TIMEOUT_SECONDS = 10;
@@ -44,15 +44,15 @@ final readonly class TwilioApi
      * calls a listener of its own, names them.
      *
      * @param  Factory  $http  Laravel's HTTP client.
-     * @param  string  $apiAddress  {@see API_ADDRESS} in use.
-     * @param  string  $messagingAddress  {@see MESSAGING_ADDRESS} in use.
+     * @param  string  $apiUrl  {@see API_URL} in use.
+     * @param  string  $messagingUrl  {@see MESSAGING_URL} in use.
      * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null for
      *                                the system's own. A certificate is verified either way.
      */
     public function __construct(
         private Factory $http,
-        private string $apiAddress = self::API_ADDRESS,
-        private string $messagingAddress = self::MESSAGING_ADDRESS,
+        private string $apiUrl = self::API_URL,
+        private string $messagingUrl = self::MESSAGING_URL,
         private ?string $authorities = null,
     ) {}
 
@@ -75,7 +75,7 @@ final readonly class TwilioApi
             throw new \LogicException('An account\'s id begins AC and has 32 hexadecimal characters.');
         }
 
-        return $this->answerOf($this->send('creating a message', fn (array $options): Response => $this->http->withOptions($options)->withBasicAuth($keySid, $keySecret)->acceptJson()->asForm()->post($this->apiAddress.$accountSid.'/Messages.json', $fields)));
+        return $this->readResponse($this->send('creating a message', fn (array $options): Response => $this->http->withOptions($options)->withBasicAuth($keySid, $keySecret)->acceptJson()->asForm()->post($this->apiUrl.$accountSid.'/Messages.json', $fields)));
     }
 
     /**
@@ -96,7 +96,7 @@ final readonly class TwilioApi
             throw new \LogicException('A Messaging Service\'s id begins MG and has 32 hexadecimal characters.');
         }
 
-        return $this->answerOf($this->send('reading the Messaging Service', fn (array $options): Response => $this->http->withOptions($options)->withBasicAuth($keySid, $keySecret)->acceptJson()->get($this->messagingAddress.$serviceSid)));
+        return $this->readResponse($this->send('reading the Messaging Service', fn (array $options): Response => $this->http->withOptions($options)->withBasicAuth($keySid, $keySecret)->acceptJson()->get($this->messagingUrl.$serviceSid)));
     }
 
     /**
@@ -157,7 +157,7 @@ final readonly class TwilioApi
      * @param  Response  $response  The answer.
      * @return array{0: int, 1: ?array<array-key, mixed>}
      */
-    private function answerOf(Response $response): array
+    private function readResponse(Response $response): array
     {
         $body = $response->body();
         if (strlen($body) > self::MAXIMUM_BYTES) {

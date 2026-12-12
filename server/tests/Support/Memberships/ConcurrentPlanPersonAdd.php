@@ -65,7 +65,7 @@ final class ConcurrentPlanPersonAdd
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $app->make(PlanPeople::class)->add($membership, new PlanPersonAsk('Robin Example', $email === '' ? null : $email, 0), ActedBy::person($payer));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'added');
+        $result = $app->make(PlanPeople::class)->add($membership, new PlanPersonAsk('Robin Example', $email === '' ? null : $email, 0), ActedBy::person($payer));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'added');
     }
 }

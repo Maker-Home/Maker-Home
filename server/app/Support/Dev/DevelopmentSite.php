@@ -58,10 +58,10 @@ final readonly class DevelopmentSite
      *
      * @return ?string Null when the server's address is a name, or not an address at all.
      */
-    public function address(): ?string
+    public function url(): ?string
     {
-        $address = $this->config->get('app.url');
-        $host = is_string($address) ? parse_url($address, PHP_URL_HOST) : null;
+        $url = $this->config->get('app.url');
+        $host = is_string($url) ? parse_url($url, PHP_URL_HOST) : null;
 
         return is_string($host) && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false ? $host : null;
     }
@@ -76,7 +76,7 @@ final readonly class DevelopmentSite
     public function secondAddress(): ?string
     {
         $second = $this->givenSecondAddress();
-        $first = $this->address();
+        $first = $this->url();
 
         return $second !== null && $first !== null && self::isAddress($second) && $second !== $first ? $second : null;
     }
@@ -89,7 +89,7 @@ final readonly class DevelopmentSite
      */
     public function signInAddress(): ?string
     {
-        return self::signInAllowed($this->address());
+        return self::signInAllowed($this->url());
     }
 
     /**
@@ -100,7 +100,7 @@ final readonly class DevelopmentSite
      */
     public function signInAddresses(): array
     {
-        return array_values(array_filter([$this->signInAddress(), self::signInAllowed($this->secondAddress())], static fn (?string $address): bool => $address !== null));
+        return array_values(array_filter([$this->signInAddress(), self::signInAllowed($this->secondAddress())], static fn (?string $url): bool => $url !== null));
     }
 
     /**
@@ -140,7 +140,7 @@ final readonly class DevelopmentSite
      *
      * @param  string  $host  A name or an IPv4 address.
      */
-    public static function frontendReturnAddress(string $host): string
+    public static function frontendReturnUrl(string $host): string
     {
         return self::frontendOriginAt($host).self::SIGN_IN_RETURN_PATH;
     }
@@ -155,13 +155,13 @@ final readonly class DevelopmentSite
      */
     public function notices(): array
     {
-        $first = $this->address();
+        $first = $this->url();
         $given = $this->givenSecondAddress();
         $second = $this->secondAddress();
-        $reached = array_filter([self::FIRST => $this->signInAddress(), self::SECOND => self::signInAllowed($second)], static fn (?string $address): bool => $address !== null);
+        $reached = array_filter([self::FIRST => $this->signInAddress(), self::SECOND => self::signInAllowed($second)], static fn (?string $url): bool => $url !== null);
         $lines = [];
         if ($reached !== []) {
-            $named = implode(' and ', array_map(static fn (string $name, string $address): string => "{$name} is {$address}", array_keys($reached), $reached));
+            $named = implode(' and ', array_map(static fn (string $name, string $url): string => "{$name} is {$url}", array_keys($reached), $reached));
             $lines[] = "The development site is reached from other machines ({$named}), and the sample admin's password is known to everyone.";
         }
         if ($first !== null && $this->signInAddress() === null) {
@@ -205,22 +205,22 @@ final readonly class DevelopmentSite
     /**
      * An address, where a sign-in can return to it.
      *
-     * @param  ?string  $address  An IPv4 address, or null.
+     * @param  ?string  $url  An IPv4 address, or null.
      * @return ?string Null when it is null or the server's rule for a return address refuses it.
      */
-    private static function signInAllowed(?string $address): ?string
+    private static function signInAllowed(?string $url): ?string
     {
-        return $address !== null && ReturnAddress::refusal(self::frontendReturnAddress($address)) === null ? $address : null;
+        return $url !== null && ReturnAddress::refusal(self::frontendReturnUrl($url)) === null ? $url : null;
     }
 
     /**
      * The line that says an address is a loopback one.
      *
      * @param  string  $variable  The variable that names it.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    private static function loopback(string $variable, string $address): string
+    private static function loopback(string $variable, string $url): string
     {
-        return "{$variable} is {$address}, a loopback address, which cannot be used for signing in.";
+        return "{$variable} is {$url}, a loopback address, which cannot be used for signing in.";
     }
 }

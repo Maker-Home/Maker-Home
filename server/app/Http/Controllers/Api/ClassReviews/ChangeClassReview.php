@@ -19,11 +19,11 @@ final readonly class ChangeClassReview
 {
     /**
      * @param  ClassReviews  $reviews  Withdraws the leave.
-     * @param  ClassReviewResources  $answers  The answer.
+     * @param  ClassReviewResources  $resources  The answer.
      */
     public function __construct(
         private ClassReviews $reviews,
-        private ClassReviewResources $answers,
+        private ClassReviewResources $resources,
     ) {}
 
     /**
@@ -34,6 +34,6 @@ final readonly class ChangeClassReview
      */
     public function __invoke(ChangeClassReviewRequest $request, ClassReviewRecord $classReviewId): ClassReview
     {
-        return $this->answers->of($request->withdrawsQuote() ? $this->reviews->withdrawQuote($classReviewId) : $classReviewId);
+        return $this->resources->of($request->withdrawsQuote() ? $this->reviews->withdrawQuote($classReviewId) : $classReviewId);
     }
 }

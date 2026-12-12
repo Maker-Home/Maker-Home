@@ -129,7 +129,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
     public function test_a_person_the_path_names_is_refused_alike_whether_real_or_none_to_a_caller_who_does_not_read_people(): void
     {
         $askers = $this->operationAskers();
-        $givable = array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGiven());
+        $givable = array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGranted());
         $kept = RouteWalk::notNamingPerson();
         $readsPeople = [Permission::MembersPersonView->value, Permission::MembersPersonMineView->value];
         $unasked = [];
@@ -153,7 +153,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
             $asked++;
             $keys = [(string) $permission, ...array_map('strval', (array) ($operation['x-alsoAsks'] ?? []))];
             foreach ((array) $operation['x-namesPerson'] as $class) {
-                $keys[] = VisibilityClass::from((string) $class)->seenWith()->value;
+                $keys[] = VisibilityClass::from((string) $class)->getVisibilityPermission()->value;
             }
             $token = $this->holding(array_values(array_diff(array_intersect(array_unique($keys), $givable), $readsPeople)));
             $real = $this->answerAs($asker, $token, $values);
@@ -174,7 +174,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
         $unasked = [];
         $wrong = [];
         $asked = 0;
-        $admin = $this->holding(array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGiven()));
+        $admin = $this->holding(array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGranted()));
         foreach ($askers as $operationId => $asker) {
             $body = $asker->body;
             if ($body === null || $asker->method === 'GET') {
@@ -301,10 +301,10 @@ final class AddressedWalkTest extends HolderWorldTestCase
                             continue;
                         }
                         $asked++;
-                        $this->reauthenticationsGiven($defect !== 'reauthentication');
+                        $this->reauthenticationsGranted($defect !== 'reauthentication');
                         $realAnswer = $this->answerAs(self::withBody($real, $set), $token, $path, null, [...$leaveOut, ...$without]);
                         $noneAnswer = $this->answerAs(self::withBody($none, $set), $token, $path, null, [...$leaveOut, ...$without]);
-                        $this->reauthenticationsGiven(true);
+                        $this->reauthenticationsGranted(true);
                         if (! self::comparable($realAnswer, $field) || ($realAnswer['answer'] === $noneAnswer['answer'] && self::withoutRequestId($realAnswer['error']) === self::withoutRequestId($noneAnswer['error']))) {
                             continue;
                         }
@@ -335,7 +335,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
         if ($form === null || ! isset(ResolveInputIds::checkedByOperation($form)[$field]) || isset($operation['x-namesPerson']) || ($this->operationAskers()[$operationId] ?? null)?->ifMatch === true) {
             return null;
         }
-        $givable = array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGiven());
+        $givable = array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGranted());
 
         return $this->holding(array_values(array_intersect(array_unique([(string) ($operation['x-permission'] ?? ''), ...array_map('strval', (array) ($operation['x-alsoAsks'] ?? []))]), $givable)));
     }
@@ -350,7 +350,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
      */
     private function everyCallerType(): array
     {
-        $admin = $this->holding(array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGiven()));
+        $admin = $this->holding(array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGranted()));
         $callers = ['admin' => [$admin, [], false], 'notReadingPeople' => [$this->notReadingPeople(), [], true], 'memberWithNoRole' => [$this->callers()->tokenOf('nobody'), [], false], 'key' => [$this->callers()->tokenOf('key:listTools'), [], false]];
         foreach (self::HARDWARE as $hardware) {
             $callers[$hardware] = [$this->callers()->tokenOf($hardware), [], false];
@@ -608,7 +608,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
     {
         if ($this->notReadingPeople === null) {
             $readsPeople = [Permission::MembersPersonView->value, Permission::MembersPersonMineView->value];
-            $keys = array_values(array_diff(array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGiven()), $readsPeople));
+            $keys = array_values(array_diff(array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGranted()), $readsPeople));
             [$this->notReadingPeople, $this->ownId] = $this->callers()->holdingWithId($keys);
         }
 

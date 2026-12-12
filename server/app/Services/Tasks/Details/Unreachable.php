@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Tasks\Facts;
+namespace App\Services\Tasks\Details;
 
 use App\Contracts\People\PersonRepository;
 use App\Contracts\Tasks\TaskListReader;

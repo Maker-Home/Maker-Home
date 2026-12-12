@@ -34,7 +34,7 @@ final readonly class ReadInvoiceNeighbors
     /**
      * @param  LedgerReader  $reader  The ledger.
      * @param  PersonRepository  $people  The payer asked for.
-     * @param  PayerVisibility  $sight  Whether the caller may see every payer's money and name.
+     * @param  PayerVisibility  $visibility  Whether the caller may see every payer's money and name.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      * @param  DayRanges  $ranges  Resolves a preset of days.
@@ -42,7 +42,7 @@ final readonly class ReadInvoiceNeighbors
     public function __construct(
         private LedgerReader $reader,
         private PersonRepository $people,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
         private DayRanges $ranges,
@@ -60,7 +60,7 @@ final readonly class ReadInvoiceNeighbors
     public function __invoke(ReadInvoiceNeighborsRequest $request, Invoice $invoiceId): ListNeighbors|Refusal
     {
         $caller = Caller::of($request);
-        $everyone = $this->sight->forEveryone($caller);
+        $everyone = $this->visibility->forEveryone($caller);
         if ($everyone !== true) {
             $this->after->run(function () use ($caller): void {
                 $this->refusals->countPermissionRefusal($caller->logName());

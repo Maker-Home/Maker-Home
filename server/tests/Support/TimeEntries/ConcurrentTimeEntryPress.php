@@ -77,8 +77,8 @@ final class ConcurrentTimeEntryPress
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $press === 'start' ? $entries->start($meeting, $person) : $entries->end($meeting, $person);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value
-            : ($answer->started_at?->getTimestamp() ?? '-').' '.($answer->stopped_at?->getTimestamp() ?? '-'));
+        $result = $press === 'start' ? $entries->start($meeting, $person) : $entries->end($meeting, $person);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value
+            : ($result->started_at?->getTimestamp() ?? '-').' '.($result->stopped_at?->getTimestamp() ?? '-'));
     }
 }

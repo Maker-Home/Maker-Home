@@ -134,7 +134,7 @@ final class TaskOperationsTest extends TasksTestCase
         $reassigned = $this->callOperationFromRead('PUT', $item.'/assignee', ['personId' => $second['person']->public_id], $first['headers']);
 
         $mine->assertStatus(200);
-        $this->assertAnswersAsDeclared($mine);
+        $this->assertRespondsAsDeclared($mine);
         $this->assertSame('no-store', $mine->headers->get('Cache-Control'));
         $this->assertSame([$first['person']->public_id, $first['person']->display_name], [$mine->json('assignee.id'), $mine->json('assignee.name')]);
         $this->assertNotNull($mine->json('assignedAt'));
@@ -157,7 +157,7 @@ final class TaskOperationsTest extends TasksTestCase
         $cleared = $this->callOperationFromRead('DELETE', $item.'/assignee', headers: $second['headers']);
 
         $cleared->assertStatus(200);
-        $this->assertAnswersAsDeclared($cleared);
+        $this->assertRespondsAsDeclared($cleared);
         $this->assertSame([null, null], [$cleared->json('assignee'), $cleared->json('assignedAt')]);
         $this->assertIsString($cleared->json('etag'), 'An unassignment answers the item with its new tag.');
         $this->assertNull($this->itemsOf(TaskListKey::GuardianMissing, $first['headers'])[$minor->public_id]['assignee']);
@@ -177,7 +177,7 @@ final class TaskOperationsTest extends TasksTestCase
         $nobody = $this->callOperationFromRead('PUT', '/api/v1/taskLists/guardianMissing/tasks/'.$minor->public_id.'/assignee', ['personId' => $this->ids->next()->value], $worker['headers']);
 
         $refused->assertStatus(422)->assertJsonPath('error.code', 'personDoesNotWorkTaskList');
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertSame(self::withoutRequestId((array) $refused->json('error')), self::withoutRequestId((array) $nobody->json('error')), 'An id of nobody is answered exactly alike.');
         $this->assertNull($this->itemsOf(TaskListKey::GuardianMissing, $worker['headers'])[$minor->public_id]['assignee']);
     }
@@ -210,7 +210,7 @@ final class TaskOperationsTest extends TasksTestCase
         $refused = $this->callOperationFromRead('POST', '/api/v1/taskLists/guardianMissing/tasks/'.$minor->public_id.'/resolve', headers: $worker['headers']);
 
         $refused->assertStatus(422)->assertJsonPath('error.code', 'taskLeavesByFact');
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertArrayHasKey($minor->public_id, $this->itemsOf(TaskListKey::GuardianMissing, $worker['headers']));
         $this->assertSame(0, DB::table('task_resolutions')->where('record_reference', $minor->public_id)->count());
     }
@@ -270,7 +270,7 @@ final class TaskOperationsTest extends TasksTestCase
         $second = $this->callOperation('POST', $notes, ['text' => 'They will come in with the form.'], $worker['headers']);
 
         $first->assertStatus(201);
-        $this->assertAnswersAsDeclared($first);
+        $this->assertRespondsAsDeclared($first);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
         $this->assertSame(['Left a message for the family.', 'They will come in with the form.'], array_column((array) $second->json('notes'), 'text'));
         $this->assertSame($worker['person']->public_id, $second->json('notes.1.by.id'));

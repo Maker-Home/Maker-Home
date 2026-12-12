@@ -89,9 +89,9 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
             $term = $this->yearly($this->items->item(numbered: false));
             $this->take($member, $term, $as)->assertStatus(202);
             if ($state !== PaymentsChargeState::Ordered) {
-                $this->company->actsWithoutAnswering = $state === PaymentsChargeState::Sending ? ['chargePaymentMethod'] : [];
+                $this->provider->actsWithoutAnswering = $state === PaymentsChargeState::Sending ? ['chargePaymentMethod'] : [];
                 $this->work();
-                $this->company->actsWithoutAnswering = [];
+                $this->provider->actsWithoutAnswering = [];
             }
             $this->assertSame($state, $this->stored(Charge::class)->where('person_id', $member->id)->sole()->state);
 

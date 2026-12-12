@@ -40,7 +40,7 @@ final class PaymentsCollectedListTest extends MetricsTestCase
     {
         $person = $this->people->withSignIn();
         $this->callers->signedIn($person);
-        $this->give($person, [Permission::ReportsMetricView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
+        $this->grantPermissionsTo($person, [Permission::ReportsMetricView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
 
         $whole = $this->callers->withPersonalToken($person)['headers'];
         $withMoney = $this->callers->withPersonalToken($person, [TokenScope::ReportsRead, TokenScope::MoneyRead, TokenScope::RolePowers])['headers'];

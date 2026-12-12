@@ -71,9 +71,9 @@ final class OutlivedMarkedKeyTest extends FirstPartyTestCase
      */
     private function assertOutlivedAndPasses(): void
     {
-        $standing = $this->app->make(IntegrationKeyService::class)->standingOf($this->frontend->key->refresh());
+        $standing = $this->app->make(IntegrationKeyService::class)->getStatus($this->frontend->key->refresh());
         $this->assertTrue($standing->outlivesMaker);
-        $this->assertContains(Permission::SystemSignInPass, $standing->held);
+        $this->assertContains(Permission::SystemSignInPass, $standing->granted);
 
         $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers())->assertStatus(200);
     }

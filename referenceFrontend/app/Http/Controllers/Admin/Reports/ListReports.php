@@ -27,13 +27,13 @@ final readonly class ListReports
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The refused page.
+     * @param  AdminResponses  $responses  The refused page.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $pages,
     ) {}
 
@@ -45,7 +45,7 @@ final readonly class ListReports
         $this->access->token();
         $reports = $this->pool->listReports()->answer();
         if ($reports instanceof Refusal) {
-            return $this->answers->refusedPage($reports, 'listReports', self::TITLE);
+            return $this->responses->refusedPage($reports, 'listReports', self::TITLE);
         }
 
         return new Response($this->pages->make('admin.reports.index', [

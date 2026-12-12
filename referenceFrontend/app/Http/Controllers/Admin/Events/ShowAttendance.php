@@ -87,7 +87,7 @@ final readonly class ShowAttendance
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterReader  $roster  The roster at the meeting.
      * @param  ClassTimeCard  $classTime  The Class time card.
-     * @param  AdminResponses  $answers  The page when the event cannot be read.
+     * @param  AdminResponses  $responses  The page when the event cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage events.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
@@ -103,7 +103,7 @@ final readonly class ShowAttendance
         private ApiPool $pool,
         private RosterReader $roster,
         private ClassTimeCard $classTime,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private CurrentPerson $person,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
@@ -127,14 +127,14 @@ final readonly class ShowAttendance
      */
     public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
     {
-        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', self::TITLE);
+        $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
         $this->person->token();
         $managed = $this->pool->readEvent($eventId)->answer();
         if ($managed instanceof Refusal) {
-            return $this->answers->refusedPage($managed, 'readEvent', self::TITLE);
+            return $this->responses->refusedPage($managed, 'readEvent', self::TITLE);
         }
         $event = $managed;
         $zone = $this->organization->zone();
@@ -165,7 +165,7 @@ final readonly class ShowAttendance
 
         return new Response($this->views->make('admin.events.attendance', [
             'event' => $event,
-            'facts' => self::facts($event, $meeting, $zone),
+            'facts' => self::getDetails($event, $meeting, $zone),
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
             'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $signing['rows'][$line->checkInId ?? ''] ?? null), $lines) : [],
             'signing' => $signing,
@@ -237,26 +237,26 @@ final readonly class ShowAttendance
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return list<array{label: string, value: string|list<string>}>
      */
-    private static function facts(CalendarEvent $event, ?CalendarMeeting $meeting, \DateTimeZone $zone): array
+    private static function getDetails(CalendarEvent $event, ?CalendarMeeting $meeting, \DateTimeZone $zone): array
     {
-        $facts = [];
+        $details = [];
         if ($meeting !== null) {
             $starts = $meeting->startsAt->setTimezone($zone);
-            $facts[] = ['label' => 'When', 'value' => [$starts->format('D j F'), $starts->format('g:i a').' to '.$meeting->endsAt->setTimezone($zone)->format('g:i a')]];
+            $details[] = ['label' => 'When', 'value' => [$starts->format('D j F'), $starts->format('g:i a').' to '.$meeting->endsAt->setTimezone($zone)->format('g:i a')]];
         }
         $where = TeachingClasses::where($event);
         if ($where !== null && $where !== '') {
-            $facts[] = ['label' => 'Where', 'value' => $where];
+            $details[] = ['label' => 'Where', 'value' => $where];
         }
         $guests = $event->registeredGuestCount;
         if ($event->registeredCount !== null) {
-            $facts[] = ['label' => 'Registered', 'value' => GuestWords::fact($event->registeredCount, GuestWords::apart($guests, $guests))];
+            $details[] = ['label' => 'Registered', 'value' => GuestWords::formatDetail($event->registeredCount, GuestWords::apart($guests, $guests))];
         }
         if ($meeting?->checkedInCount !== null) {
-            $facts[] = ['label' => 'Checked in', 'value' => GuestWords::fact($meeting->checkedInCount, GuestWords::apart($guests, $meeting->guestsCheckedInCount))];
+            $details[] = ['label' => 'Checked in', 'value' => GuestWords::formatDetail($meeting->checkedInCount, GuestWords::apart($guests, $meeting->guestsCheckedInCount))];
         }
 
-        return $facts;
+        return $details;
     }
 
     /**

@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  *
  * A page of the admin's whose read the API also answers to people who hold no role, such as the
  * courses, which a person reads where they can come to them, is opened only by a person whose role gives
- * its permission ({@see unlessRoleGives()}), as the API's answer to who is calling says: anyone else is
+ * its permission ({@see unlessRoleGrants()}), as the API's answer to who is calling says: anyone else is
  * shown the refused page, and a person whose role's powers do not count now is led to the second factor.
  */
 final readonly class AdminResponses
@@ -74,7 +74,7 @@ final readonly class AdminResponses
      * @param  string|PermissionKey  $operation  The operation the page stands on, by its id; or, where no operation asks it, the permission the contract says the page's read also asks.
      * @param  string  $title  The page's title.
      */
-    public function unlessRoleGives(string|PermissionKey $operation, string $title): ?Response
+    public function unlessRoleGrants(string|PermissionKey $operation, string $title): ?Response
     {
         $refusal = $this->unlessRoleRefusal($operation);
 
@@ -83,7 +83,7 @@ final readonly class AdminResponses
 
     /**
      * The refusal of a part of a page that only a role shows, where the API's read of it is also open to
-     * people who hold no role, as {@see unlessRoleGives()} words it for a whole page: null where the person
+     * people who hold no role, as {@see unlessRoleGrants()} words it for a whole page: null where the person
      * may make the call through a role whose powers count now.
      *
      * @param  string|PermissionKey  $operation  The operation the part stands on, by its id; or, where no operation asks it, the permission the contract says the part's read also asks.
@@ -168,35 +168,35 @@ final readonly class AdminResponses
     /**
      * On to a page once an action was done, with the line that says so ({@see FormOutcome::done()}).
      *
-     * @param  string  $address  The page.
+     * @param  string  $url  The page.
      * @param  string  $sentence  What was done, as "Item saved".
      */
-    public function done(string $address, string $sentence): RedirectResponse
+    public function done(string $url, string $sentence): RedirectResponse
     {
-        return $this->outcome->done($this->request, $address, $sentence);
+        return $this->outcome->done($this->request, $url, $sentence);
     }
 
     /**
      * Back to the page once an action was done whose result the parts drawn again show, with nothing said
      * ({@see FormOutcome::shown()}).
      *
-     * @param  string  $address  The page the press was made on.
+     * @param  string  $url  The page the press was made on.
      * @param  string  $parts  The parts drawn again, as the press names them, one of them holding the control pressed.
      */
-    public function shown(string $address, string $parts): RedirectResponse
+    public function shown(string $url, string $parts): RedirectResponse
     {
-        return $this->outcome->shown($this->request, $address, $parts);
+        return $this->outcome->shown($this->request, $url, $parts);
     }
 
     /**
      * On to another page that is the whole answer, with nothing said, as the list after a Delete
      * ({@see FormOutcome::to()}).
      *
-     * @param  string  $address  The page.
+     * @param  string  $url  The page.
      */
-    public function to(string $address): RedirectResponse
+    public function to(string $url): RedirectResponse
     {
-        return $this->outcome->to($address);
+        return $this->outcome->to($url);
     }
 
     /**

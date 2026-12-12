@@ -236,8 +236,8 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
         $this->send($this->paymentReport('I-SUB-ORDER', 'PAY-ORDER-OLD', 2400, $email, $now->modify('-40 days')));
 
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-ORDER-OLD'))->count(), 'An older payment arriving late is recorded.');
-        $facts = $this->app->make(LegacySubscriptions::class)->getDetails($this->subscription('I-SUB-ORDER'));
-        $this->assertSame([2600, 1, $this->app->make(MembershipDays::class)->dayOf($now)], [$facts->amount?->amount, $facts->intervalMonths, $facts->lastPaymentOn], 'What is last seen is the newest report\'s, by the company\'s own time.');
+        $details = $this->app->make(LegacySubscriptions::class)->getDetails($this->subscription('I-SUB-ORDER'));
+        $this->assertSame([2600, 1, $this->app->make(MembershipDays::class)->dayOf($now)], [$details->amount?->amount, $details->intervalMonths, $details->lastPaymentOn], 'What is last seen is the newest report\'s, by the company\'s own time.');
         $this->assertSame($membership->id, $this->subscription('I-SUB-ORDER')->membership_id);
     }
 }

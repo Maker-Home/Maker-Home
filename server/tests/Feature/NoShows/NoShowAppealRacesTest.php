@@ -27,9 +27,9 @@ final class NoShowAppealRacesTest extends NoShowAppealsTestCase
     {
         [$person, $missed] = $this->missedOne();
 
-        $answers = $this->together([['appeal', $missed, $person], ['appeal', $missed, $person]]);
+        $responses = $this->together([['appeal', $missed, $person], ['appeal', $missed, $person]]);
 
-        $this->assertSame(['appealClosed', 'appealed'], $answers);
+        $this->assertSame(['appealClosed', 'appealed'], $responses);
         $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->count());
         $this->assertSame(1, DB::table('hook_outbox')->where('name', 'noShow.appealed')->whereRaw("ids->>'eventRegistrationId' = ?", [$missed->public_id])->count());
     }
@@ -41,10 +41,10 @@ final class NoShowAppealRacesTest extends NoShowAppealsTestCase
         $appeal = $this->appealOf($missed);
         $admin = $this->people->person();
 
-        $answers = $this->together([['decline', $missed, $admin], ['excuse', $missed, $admin]]);
+        $responses = $this->together([['decline', $missed, $admin], ['excuse', $missed, $admin]]);
 
         $declined = $this->appealOf($missed)->declined_at !== null;
-        $this->assertSame($declined ? ['declined', 'excused'] : ['appealClosed', 'excused'], $answers);
+        $this->assertSame($declined ? ['declined', 'excused'] : ['appealClosed', 'excused'], $responses);
         $this->assertSame([$declined ? 1 : 0, $declined ? 0 : 1], [$this->noticeJobs('events.noShowAppealDeclined', $appeal), $this->noticeJobs('events.noShowAppealGranted', $appeal)], 'Declined or granted, and told once.');
     }
 
@@ -53,10 +53,10 @@ final class NoShowAppealRacesTest extends NoShowAppealsTestCase
         [$person, $missed] = $this->missedOne();
         $admin = $this->people->person();
 
-        $answers = $this->together([['appeal', $missed, $person], ['excuse', $missed, $admin]]);
+        $responses = $this->together([['appeal', $missed, $person], ['excuse', $missed, $admin]]);
 
         $appeal = $this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->first();
-        $this->assertSame($appeal !== null ? ['appealed', 'excused'] : ['appealClosed', 'excused'], $answers);
+        $this->assertSame($appeal !== null ? ['appealed', 'excused'] : ['appealClosed', 'excused'], $responses);
         $this->assertSame($appeal !== null ? 1 : 0, $appeal === null ? 0 : $this->noticeJobs('events.noShowAppealGranted', $appeal), 'An appeal made first is granted by the excuse, and told once.');
     }
 
@@ -86,7 +86,7 @@ final class NoShowAppealRacesTest extends NoShowAppealsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'An act did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($running as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -94,11 +94,11 @@ final class NoShowAppealRacesTest extends NoShowAppealsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "An act failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
-        sort($answers);
+        sort($responses);
 
-        return $answers;
+        return $responses;
     }
 
     /**

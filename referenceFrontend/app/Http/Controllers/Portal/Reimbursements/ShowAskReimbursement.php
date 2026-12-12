@@ -36,7 +36,7 @@ final readonly class ShowAskReimbursement
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $responses  The page when the class cannot be read.
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -46,7 +46,7 @@ final readonly class ShowAskReimbursement
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
@@ -65,7 +65,7 @@ final readonly class ShowAskReimbursement
         $this->access->token();
         $event = $eventId === null ? null : $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
+            return $this->responses->refusedPage($event, 'readEvent', self::TITLE);
         }
         // Where the organization's currency cannot be read, the form says so and its Send request is drawn disabled.
         $currency = $this->organization->currency();

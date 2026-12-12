@@ -71,7 +71,7 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
         $factors = $this->app->make(SecondFactorService::class);
         $secret = $factors->newAuthenticator($person)->secret;
         $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Phone', $secret, $this->app->make(Google2FA::class)->getCurrentOtp($secret)));
-        $this->give($person, $permissions);
+        $this->grantPermissionsTo($person, $permissions);
         $reportsAlone = $this->callers->withPersonalToken($person, [TokenScope::ReportsChange])['headers'];
         $withCertifications = $this->callers->withPersonalToken($person, [TokenScope::ReportsChange, TokenScope::CertificationsRead, TokenScope::RolePowers])['headers'];
 

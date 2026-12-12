@@ -21,7 +21,7 @@ use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\GuardedAccessRule;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginRegistry;
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Stubs\RuleCalls;
@@ -177,7 +177,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     public function test_a_rule_is_handed_its_request_and_its_verdict_passes_through(): void
     {
         $plugin = $this->enable($this->placeRule());
-        $this->script->answerAccess($plugin->name(), static fn (AccessRuleRequest $request): AccessRuleVerdict => $request->placeType === HardwareLocationType::Tool ? AccessRuleVerdict::deny('twoPeopleNeeded', 'Nobody else is at the tool.') : AccessRuleVerdict::allow());
+        $this->script->respondToAccess($plugin->name(), static fn (AccessRuleRequest $request): AccessRuleVerdict => $request->placeType === HardwareLocationType::Tool ? AccessRuleVerdict::deny('twoPeopleNeeded', 'Nobody else is at the tool.') : AccessRuleVerdict::allow());
         $request = $this->request();
 
         $denied = $this->rule($plugin)->check($request, IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS);
@@ -217,7 +217,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     public function test_a_rule_that_answers_something_that_is_not_a_verdict_has_failed(): void
     {
         $plugin = $this->enable($this->placeRule());
-        $this->script->answerAccess($plugin->name(), static fn (): string => 'allow');
+        $this->script->respondToAccess($plugin->name(), static fn (): string => 'allow');
 
         $verdict = $this->rule($plugin)->check($this->request(), IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS);
 
@@ -229,9 +229,9 @@ final class AccessRulePluginTest extends IntegrationsTestCase
         $badCode = $this->enable($this->placeRule());
         $longWords = $this->enable($this->placeRule());
         $brokenWords = $this->enable($this->placeRule());
-        $this->script->answerAccess($brokenWords->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('twoPeopleNeeded', "Two are needed.\nAsk at the desk."));
-        $this->script->answerAccess($badCode->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('2 people', 'Two are needed.'));
-        $this->script->answerAccess($longWords->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('twoPeopleNeeded', str_repeat('x', AccessRuleVerdict::WORDS_MAX_LENGTH + 1)));
+        $this->script->respondToAccess($brokenWords->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('twoPeopleNeeded', "Two are needed.\nAsk at the desk."));
+        $this->script->respondToAccess($badCode->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('2 people', 'Two are needed.'));
+        $this->script->respondToAccess($longWords->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::deny('twoPeopleNeeded', str_repeat('x', AccessRuleVerdict::WORDS_MAX_LENGTH + 1)));
 
         $this->assertFailed($badCode, $this->rule($badCode)->check($this->request(), IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS), 'nonsense', 'App\\Contracts\\Capabilities\\PluginNonsense');
         $this->assertFailed($longWords, $this->rule($longWords)->check($this->request(), IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS), 'nonsense', 'App\\Contracts\\Capabilities\\PluginNonsense');
@@ -242,12 +242,12 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     {
         $opens = $this->enable($this->placeRule());
         $closes = $this->enable($this->placeRule());
-        $this->script->answerAccess($opens->name(), static function (): AccessRuleVerdict {
+        $this->script->respondToAccess($opens->name(), static function (): AccessRuleVerdict {
             DB::beginTransaction();
 
             return AccessRuleVerdict::allow();
         });
-        $this->script->answerAccess($closes->name(), static function (): AccessRuleVerdict {
+        $this->script->respondToAccess($closes->name(), static function (): AccessRuleVerdict {
             DB::commit();
 
             return AccessRuleVerdict::allow();
@@ -266,7 +266,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     public function test_a_rule_that_answers_failed_itself_has_failed_with_the_cores_words(): void
     {
         $plugin = $this->enable($this->placeRule());
-        $this->script->answerAccess($plugin->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::failed('A rule saying it failed.'));
+        $this->script->respondToAccess($plugin->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::failed('A rule saying it failed.'));
 
         $verdict = $this->rule($plugin)->check($this->request(), IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS);
 
@@ -277,7 +277,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     public function test_a_rule_that_writes_inside_a_callers_transaction_is_refused_the_write_and_has_failed(): void
     {
         $plugin = $this->enable($this->placeRule());
-        $this->script->answerAccess($plugin->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
+        $this->script->respondToAccess($plugin->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
             $store->put('lastPerson', $request->personId);
 
             return AccessRuleVerdict::allow();
@@ -295,12 +295,12 @@ final class AccessRulePluginTest extends IntegrationsTestCase
         $writes = $this->enable($this->placeRule());
         $commitsOut = $this->enable($this->placeRule());
         $hidesRefusal = $this->enable($this->placeRule());
-        $this->script->answerAccess($writes->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
+        $this->script->respondToAccess($writes->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
             $store->put('lastPerson', $request->personId);
 
             return AccessRuleVerdict::allow();
         });
-        $this->script->answerAccess($commitsOut->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
+        $this->script->respondToAccess($commitsOut->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
             while (DB::transactionLevel() > 0) {
                 DB::commit();
             }
@@ -308,7 +308,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
 
             return AccessRuleVerdict::allow();
         });
-        $this->script->answerAccess($hidesRefusal->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
+        $this->script->respondToAccess($hidesRefusal->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
             try {
                 $store->put('lastPerson', $request->personId);
             } catch (\Throwable) {
@@ -336,7 +336,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     public function test_a_rule_that_commits_out_and_opens_its_own_back_up_has_failed_and_leaves_the_connection_writable(): void
     {
         $plugin = $this->enable($this->placeRule());
-        $this->script->answerAccess($plugin->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
+        $this->script->respondToAccess($plugin->name(), static function (AccessRuleRequest $request, PluginStore $store): AccessRuleVerdict {
             $found = DB::transactionLevel();
             while (DB::transactionLevel() > 0) {
                 DB::commit();
@@ -398,7 +398,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
         $throws = $this->enable($this->placeRule());
         $saysFailed = $this->enable($this->placeRule());
         $this->script->misbehave($throws->name(), 'check', 'throw');
-        $this->script->answerAccess($saysFailed->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::failed('A rule saying it failed.'));
+        $this->script->respondToAccess($saysFailed->name(), static fn (): AccessRuleVerdict => AccessRuleVerdict::failed('A rule saying it failed.'));
 
         DB::beginTransaction();
         $this->rule($throws)->check($this->request(), IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS);
@@ -413,7 +413,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placeRule(), PluginState::Off);
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
 

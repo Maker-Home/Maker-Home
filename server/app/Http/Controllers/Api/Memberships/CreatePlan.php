@@ -20,11 +20,11 @@ final readonly class CreatePlan
 {
     /**
      * @param  PlanService  $plans  The plans.
-     * @param  PlanResources  $answers  The plan's answer.
+     * @param  PlanResources  $resources  The plan's answer.
      */
     public function __construct(
         private PlanService $plans,
-        private PlanResources $answers,
+        private PlanResources $resources,
     ) {}
 
     /**
@@ -46,6 +46,6 @@ final readonly class CreatePlan
         }
         $plan = $this->plans->create($made);
 
-        return $plan instanceof Refusal ? $plan : $this->answers->one($plan);
+        return $plan instanceof Refusal ? $plan : $this->resources->one($plan);
     }
 }

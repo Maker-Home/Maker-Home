@@ -18,7 +18,7 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
         $name = $this->placePlugin();
         $plugin = $this->plugin($name);
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $this->script->misbehave($name, 'selfTest', 'throw');
         $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: $as)->assertStatus(200);
         $this->script->misbehave($name, 'selfTest', 'nonsenseValue');
@@ -41,7 +41,7 @@ final class ListPluginFaultsTest extends IntegrationsTestCase
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         [, $other] = $this->person([Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults', headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value.'/faults?type=threw', headers: $as)

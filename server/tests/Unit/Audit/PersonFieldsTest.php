@@ -6,7 +6,7 @@ namespace Tests\Unit\Audit;
 
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Models\People\Person;
 use App\Support\Audit\PersonField;
 use App\Support\Audit\PersonFieldRecords;
@@ -205,7 +205,7 @@ final class PersonFieldsTest extends TestCase
     public function test_an_answer_field_with_no_visibility_class_is_refused(): void
     {
         $this->expectException(\LogicException::class);
-        (new PersonFields(['name' => [new PersonField(PersonAnswer::class, 'nothingHere')]]))->classesOf('name');
+        (new PersonFields(['name' => [new PersonField(PersonResource::class, 'nothingHere')]]))->classesOf('name');
     }
 
     public function test_a_model_that_declares_no_person_fields_cannot_be_registered(): void

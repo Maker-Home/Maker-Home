@@ -66,7 +66,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
      * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
      * @param  AuthenticatorSetUpFlows  $authenticators  Begins an authenticator app's set-up, as the first-party operations do.
-     * @param  RoleGrantReader  $holdings  Whether a person led to set one up holds a role, or only teaches a class.
+     * @param  RoleGrantReader  $grants  Whether a person led to set one up holds a role, or only teaches a class.
      * @param  FrontendHome  $frontendHome  Where Done on a first set-up's recovery codes leads when nothing kept leads on.
      */
     public function __construct(
@@ -80,7 +80,7 @@ final readonly class FactorsPage extends SignInPageController
         private IntegrationKeyService $keys,
         private PasskeySetUpFlows $passkeys,
         private AuthenticatorSetUpFlows $authenticators,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private FrontendHome $frontendHome,
     ) {
         parent::__construct($views, $redirect);
@@ -100,7 +100,7 @@ final readonly class FactorsPage extends SignInPageController
         $person = $session->signedInPerson();
         $setUp = $this->factors->isSetUp($person);
         $led = $this->step->getSetUpStep($person) !== null;
-        $forRole = $led && $this->holdings->of($person->id)->holdsAnySource();
+        $forRole = $led && $this->grants->of($person->id)->hasAnySource();
 
         return $this->page('signIn.secondFactor.factors', [
             'authenticators' => $this->factors->authenticatorsOf($person),
@@ -221,7 +221,7 @@ final readonly class FactorsPage extends SignInPageController
             if ($done === null && $ranOut) {
                 $status = AgainReturn::LAPSED;
             } elseif ($done === null && $shown['firstSetUp']) {
-                $done = $toSetUp ?? $this->frontendHome->address();
+                $done = $toSetUp ?? $this->frontendHome->url();
             }
             $done ??= SecondFactorPagesAddresses::FACTORS;
             KeptInBrowser::shownRecoveryCodes($browser, $done, $status, $this->now());
@@ -296,7 +296,7 @@ final readonly class FactorsPage extends SignInPageController
         $person = $session->signedInPerson();
         $status = match (true) {
             $this->factors->isSetUp($person) => 'It is removed.',
-            $this->step->getSetUpStep($person) !== null && ! $this->holdings->of($person->id)->holdsAnySource() => 'It is removed. You have no second factor now, so you cannot take attendance for a class you teach until you set one up.',
+            $this->step->getSetUpStep($person) !== null && ! $this->grants->of($person->id)->hasAnySource() => 'It is removed. You have no second factor now, so you cannot take attendance for a class you teach until you set one up.',
             $this->step->getSetUpStep($person) !== null => 'It is removed. You have no second factor now, so your role\'s permissions are off until you set one up.',
             default => 'It is removed. You have no second factor now, so you sign in with one factor.',
         };

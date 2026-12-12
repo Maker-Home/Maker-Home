@@ -24,7 +24,7 @@ use App\Enums\Pricing\ClaimingOrderType;
 final class ClaimingOrders
 {
     /** @var array<string, \Closure(list<string>): list<string>> By the type's value. */
-    private array $answers = [];
+    private array $results = [];
 
     /** @var array<string, true> The values of the types whose orders claim again. */
     private array $claimingAgain = [];
@@ -46,10 +46,10 @@ final class ClaimingOrders
      */
     public function register(ClaimingOrderType $type, \Closure $live, bool $claimsAgain = false): void
     {
-        if (isset($this->answers[$type->value])) {
+        if (isset($this->results[$type->value])) {
             throw new \LogicException("The type of claiming order {$type->value} is registered already.");
         }
-        $this->answers[$type->value] = $live;
+        $this->results[$type->value] = $live;
         if ($claimsAgain) {
             $this->claimingAgain[$type->value] = true;
         }
@@ -72,7 +72,7 @@ final class ClaimingOrders
      */
     public function isRegistered(ClaimingOrderType $type): bool
     {
-        return isset($this->answers[$type->value]);
+        return isset($this->results[$type->value]);
     }
 
     /**
@@ -84,7 +84,7 @@ final class ClaimingOrders
      */
     public function live(ClaimingOrderType $type, array $references): array
     {
-        $answer = $this->answers[$type->value] ?? null;
+        $answer = $this->results[$type->value] ?? null;
         if ($answer === null || $references === []) {
             return $references;
         }

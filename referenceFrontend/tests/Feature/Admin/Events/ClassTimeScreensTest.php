@@ -63,12 +63,12 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
      */
     private function scriptPage(?array $entries, bool $started = true): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true, 'maySubmitAttendance' => true], $started ? self::startedMeeting() : []));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true, 'maySubmitAttendance' => true], $started ? self::startedMeeting() : []));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes', 200, A::list([]));
         if ($entries !== null) {
-            $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list($entries));
+            $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list($entries));
         }
     }
 
@@ -172,7 +172,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
             ->assertSee('href="'.self::form('cara').'" data-mh-modal="" data-mh-target="classTime" data-testid="editClassTime">Edit</a>', false)
             ->assertSee('href="'.self::form('nell').'" data-mh-modal="" data-mh-target="classTime" data-testid="editClassTime">Edit</a>', false);
 
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::corrected(), self::entry('nell', 'Nell Never')]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::corrected(), self::entry('nell', 'Nell Never')]));
         $form = $this->get(self::form('cara'));
 
         self::assertAdminPage($form);
@@ -183,7 +183,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $form->assertSee('name="stoppedAt" value="'.self::typed(self::after('+2 hours +10 minutes +15 seconds')).'"', false);
         $form->assertSee('action="'.self::form('cara').'"', false);
 
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::entry('nell', 'Nell Never')]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::entry('nell', 'Nell Never')]));
         $empty = $this->get(self::form('nell'))->assertOk();
         $empty->assertSee('name="startedAt" value=""', false)->assertSee('name="stoppedAt" value=""', false);
         $empty->assertDontSeeText('Started on time');
@@ -217,7 +217,7 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $stopped = self::after('+2 hours +10 minutes +15 seconds');
         $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correct';
-        $this->api->answer('POST', $path, 200, self::entry('cara', 'Cara Corrected', ['stoppedAt' => $stopped]));
+        $this->api->respond('POST', $path, 200, self::entry('cara', 'Cara Corrected', ['stoppedAt' => $stopped]));
 
         $this->call('PUT', self::form('cara'), ['etag' => self::ROW_TAG, 'stoppedAt' => self::typed($stopped), 'reason' => 'Pressed late.'], [], [], InPlace::fromModal(self::roster()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::roster());
@@ -232,11 +232,11 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect);
         $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correct';
-        $this->api->answer('POST', $path, 400, self::refused('invalidArgument', 'Nothing was changed: the end is before the start.', ['stoppedAt' => 'Give an end after the start.']));
+        $this->api->respond('POST', $path, 400, self::refused('invalidArgument', 'Nothing was changed: the end is before the start.', ['stoppedAt' => 'Give an end after the start.']));
 
         $answer = $this->from(self::form('cara'))->put(self::form('cara'), ['etag' => self::ROW_TAG, 'startedAt' => self::typed(self::after('+1 hour')), 'stoppedAt' => self::typed(self::after('+0 minutes')), 'reason' => 'Swapped.']);
 
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::corrected()]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::corrected()]));
         $this->assertBackWithRefusal($answer, self::form('cara'), 'Nothing was changed: the end is before the start.', 'correctTimeEnded');
     }
 
@@ -245,9 +245,9 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsTimeEntryView, PermissionKey::EventsTimeEntryMineView, PermissionKey::MoneyTimeEntryCorrect);
         $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correct';
         $drawn = self::entry('cara', 'Cara Corrected');
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([$drawn]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([[...self::corrected(), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']]));
-        $this->api->answer('POST', $path, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([$drawn]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([[...self::corrected(), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']]));
+        $this->api->respond('POST', $path, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
 
         $before = (string) $this->get(self::form('cara'))->assertOk()->getContent();
         $this->from(self::form('cara'))->put(self::form('cara'), ['etag' => $drawn['etag'], 'startedAt' => self::typed(self::after('+0 minutes')), 'stoppedAt' => self::typed(self::after('+2 hours')), 'reason' => 'Pressed late.'])

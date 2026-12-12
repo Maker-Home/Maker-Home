@@ -67,9 +67,9 @@ final class AffiliationDiscountRacesTest extends PurchasesTestCase
         }
 
         $gate = 'test.gate:affiliationClaim-'.bin2hex(random_bytes(4));
-        $answers = $this->runTogether($gate, array_map(static fn (StartedPurchase $started): string => ConcurrentPurchaseClaim::command($started->view->purchase->public_id, $gate), $purchases));
+        $responses = $this->runTogether($gate, array_map(static fn (StartedPurchase $started): string => ConcurrentPurchaseClaim::command($started->view->purchase->public_id, $gate), $purchases));
 
-        $this->assertSame(['claimed', 'claimed'], $answers);
+        $this->assertSame(['claimed', 'claimed'], $responses);
         $this->assertSame([1, 0], [
             DB::table('discount_redemptions')->where('discount_code_id', $code->id)->whereNull('released_at')->count(),
             DB::table('discount_redemptions')->where('discount_code_id', $code->id)->where('order_reference', $purchases[0]->view->purchase->public_id)->count(),

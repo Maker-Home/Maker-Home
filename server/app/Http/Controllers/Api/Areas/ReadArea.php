@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 final readonly class ReadArea
 {
     /**
-     * @param  PlaceResources  $answers  The area's answer.
+     * @param  PlaceResources  $resources  The area's answer.
      */
-    public function __construct(private PlaceResources $answers) {}
+    public function __construct(private PlaceResources $resources) {}
 
     /**
      * The area.
@@ -30,6 +30,6 @@ final readonly class ReadArea
      */
     public function __invoke(Request $request, AreaRecord $areaId): AccessArea
     {
-        return $this->answers->area($areaId, Caller::of($request));
+        return $this->resources->area($areaId, Caller::of($request));
     }
 }

@@ -29,11 +29,11 @@ final readonly class AccountPaymentsInclude implements RecordInclude
 {
     /**
      * @param  LedgerReader  $reader  The ledger.
-     * @param  PaymentResources  $answers  The payment as answered.
+     * @param  PaymentResources  $resources  The payment as answered.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PaymentResources $answers,
+        private PaymentResources $resources,
     ) {}
 
     /**
@@ -50,7 +50,7 @@ final readonly class AccountPaymentsInclude implements RecordInclude
             return $found;
         }
 
-        return $found->withItems($this->answers->rows($found->items));
+        return $found->withItems($this->resources->rows($found->items));
     }
 
     /**

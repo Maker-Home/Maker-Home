@@ -26,7 +26,7 @@ final class CourseListBarTest extends AdminScreenTestCase
     public function test_the_bar_offers_the_search_the_filters_and_the_sort_and_sends_nothing_unset(): void
     {
         $this->signInHolding(self::SEES_ALL);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
 
         $html = (string) $this->get('/admin/courses')->assertOk()->getContent();
 
@@ -49,7 +49,7 @@ final class CourseListBarTest extends AdminScreenTestCase
     public function test_the_search_each_filter_and_the_order_are_sent_by_their_names_from_the_address(): void
     {
         $this->signInHolding(self::SEES_ALL);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
 
         $html = (string) $this->get('/admin/courses?search=laser&scheduled=yes&needsTeacher=no&notMeetingDemand=yes&needsMoreInstructors=yes&sort=-lastClass')->assertOk()->getContent();
 
@@ -72,7 +72,7 @@ final class CourseListBarTest extends AdminScreenTestCase
     public function test_apply_redraws_the_bar_and_the_results_in_place(): void
     {
         $this->signInHolding(self::SEES_ALL);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([], 'coursesNext'));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([], 'coursesNext'));
 
         $html = (string) $this->get('/admin/courses?scheduled=yes', InPlace::read(ListBar::TARGET))->assertOk()->getContent();
 

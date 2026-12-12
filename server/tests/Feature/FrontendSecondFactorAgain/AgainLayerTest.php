@@ -81,10 +81,10 @@ final class AgainLayerTest extends AgainTestCase
             $this->begin($browser),
             $this->give($browser, ['way' => 'authenticatorCode', 'answer' => $this->wrongCode($browser['secret'])]),
             $this->give($browser, ['way' => 'authenticatorCode', 'answer' => $this->nextCode($browser['secret'])]),
-        ] as $answer) {
-            $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
-            $this->assertNull($answer->headers->get('Access-Control-Allow-Origin'), 'Never readable by any origin.');
-            $this->assertSame($browser['handle'], $this->handleOf($answer));
+        ] as $response) {
+            $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+            $this->assertNull($response->headers->get('Access-Control-Allow-Origin'), 'Never readable by any origin.');
+            $this->assertSame($browser['handle'], $this->handleOf($response));
         }
     }
 }

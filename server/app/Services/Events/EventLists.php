@@ -53,7 +53,7 @@ final readonly class EventLists implements ComingEventCounts
     /**
      * @param  ConnectionResolverInterface  $connections  The records. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the lists.
-     * @param  EventRepository  $book  The events a page names.
+     * @param  EventRepository  $repository  The events a page names.
      * @param  EventDays  $days  The organization's days.
      * @param  EventCategoryRepository  $categories  A category asked for by its id.
      * @param  CourseRepository  $courses  A course asked for by its id.
@@ -64,7 +64,7 @@ final readonly class EventLists implements ComingEventCounts
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventDays $days,
         private EventCategoryRepository $categories,
         private CourseRepository $courses,
@@ -195,7 +195,7 @@ final readonly class EventLists implements ComingEventCounts
             }
         }
         $events = [];
-        foreach ($this->book->byKeys($keys) as $found) {
+        foreach ($this->repository->byKeys($keys) as $found) {
             $events[$found->id] = $found;
         }
 
@@ -368,7 +368,7 @@ final readonly class EventLists implements ComingEventCounts
      */
     private function ofRun(QueryBuilder $inner, string $firstOfRunId): bool
     {
-        $first = $this->book->find($firstOfRunId);
+        $first = $this->repository->find($firstOfRunId);
         if ($first === null) {
             return false;
         }
@@ -413,7 +413,7 @@ final readonly class EventLists implements ComingEventCounts
             $keys[] = (int) $row->event_id;
         }
 
-        return $page->withItems($this->book->byKeys($keys));
+        return $page->withItems($this->repository->byKeys($keys));
     }
 
     /**

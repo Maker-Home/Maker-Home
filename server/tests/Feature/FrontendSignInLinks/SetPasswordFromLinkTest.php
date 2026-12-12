@@ -68,14 +68,14 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
 
         $refused = $this->pass('newPasswords', ['password' => 'short'], $handle);
 
         $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['password']]]);
         $this->assertStringContainsString('at least', (string) $refused->json('error.fields.password'));
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD), 'Nothing changed.');
-        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
+        $this->assertNull($this->linkOf(self::secretOf($issued->url))->used_at);
         $this->pass('newPasswords', ['password' => 'a long enough new password'], $this->handleOf($refused))->assertStatus(200)->assertJsonPath('state', 'signedIn');
     }
 
@@ -84,7 +84,7 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $signIn = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
-        $withSignIn = $this->opened(self::secretOf($signIn->address));
+        $withSignIn = $this->opened(self::secretOf($signIn->url));
 
         foreach ([$this->pass('newPasswords', ['password' => 'a long enough new password'], $withSignIn), $this->pass('newPasswords', ['password' => 'a long enough new password'])] as $answer) {
             $answer->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
@@ -98,12 +98,12 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
 
         $this->pass('newPasswords', ['password' => 'a long enough new password', 'passwordAgain' => 'a long enough new password'], $handle)
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['passwordAgain']]]);
 
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD));
-        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
+        $this->assertNull($this->linkOf(self::secretOf($issued->url))->used_at);
     }
 }

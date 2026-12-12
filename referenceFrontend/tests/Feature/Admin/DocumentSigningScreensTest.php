@@ -93,7 +93,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_the_menu_has_documents_and_no_agreements_for_a_person_who_manages_agreements_alone(): void
     {
         $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
 
         $page = $this->get('/admin/documents');
 
@@ -114,12 +114,12 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_the_list_says_which_documents_must_be_signed_and_its_filter_sends_signing_and_is_redrawn_in_place(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([
             self::heading('rulesxxxxxxxxxxxxxxxxx', 'Sample shop rules', null),
             self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]),
         ]));
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('rulesxxxxxxxxxxxxxxxxx', 'Sample shop rules', null)]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('rulesxxxxxxxxxxxxxxxxx', 'Sample shop rules', null)]));
 
         $page = $this->get('/admin/documents');
         $signed = (string) $this->get('/admin/documents?signing=true', InPlace::read('listBar listResults'))->assertOk()->getContent();
@@ -138,7 +138,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_a_document_that_need_not_be_signed_draws_its_signing_tick_off_and_open_and_its_text_in_the_editor(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => null, 'bodyFormat' => 'marks', 'body' => "# Rules\n- one\n"]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => null, 'bodyFormat' => 'marks', 'body' => "# Rules\n- one\n"]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
@@ -153,7 +153,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_an_agreement_draws_its_terms_as_fields_its_text_as_typed_with_publish_version_and_who_can_read_it_and_add_file_open(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
@@ -172,7 +172,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_one_holding_no_membership_whose_signatures_never_run_out_draws_both_so(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
 
         $form = InPlace::part((string) $this->get(self::page())->getContent(), ShowDocument::FORM_PART);
 
@@ -184,7 +184,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_one_that_holds_memberships_and_is_for_a_set_says_it_holds_nobody_while_it_is(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['audience' => ['set' => 'goodStanding', 'record' => null], 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['audience' => ['set' => 'goodStanding', 'record' => null], 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => false]]));
 
         $form = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowDocument::FORM_PART);
 
@@ -196,7 +196,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_a_deleted_agreement_draws_its_signing_terms_disabled(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['retiredAt' => A::MOMENT]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['retiredAt' => A::MOMENT]));
 
         $form = InPlace::part((string) $this->get(self::page())->getContent(), ShowDocument::FORM_PART);
 
@@ -208,7 +208,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_not_manage_agreements_is_shown_the_signing_group_disabled_and_publish_version_disabled(): void
     {
         $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
@@ -217,17 +217,17 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="signingNoPermission">'.NoPermission::WORDS.'</div>', $form);
         InPlace::assertDisabledIn($form, 'publishVersion');
         $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::MessagesDocumentView], function (): void {
-            $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+            $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
         }, ['discard', 'discardItem']);
         $this->assertControlsDisabledNotLeftOut(self::page(), [PermissionKey::MessagesDocumentView], function (): void {
-            $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => null]));
+            $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => null]));
         }, ['discard', 'discardItem']);
     }
 
     public function test_an_admin_who_manages_agreements_and_not_documents_is_shown_create_document_disabled_and_why(): void
     {
         $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([]));
 
         $page = $this->get('/admin/documents');
 
@@ -251,7 +251,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-15T03:00:00Z'));
         $this->signInHolding(self::MANAGER, 'America/New_York');
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
 
         $form = $this->get(self::page().'/versions/new');
 
@@ -271,7 +271,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_the_publish_form_of_an_agreement_written_in_markdown_says_nothing_of_an_older_format(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('release'), 200, self::document(['bodyFormat' => 'markdown']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('release'), 200, self::document(['bodyFormat' => 'markdown']));
 
         $this->get(self::page().'/versions/new')->assertOk()->assertSee('Publish version 4')->assertDontSee(DocumentForm::OLDER_FORMAT);
     }
@@ -279,8 +279,8 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_publishing_unticked_sends_no_day_and_says_everyone_stays_current(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 201, self::document(['version' => 4]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 201, self::document(['version' => 4]));
 
         $this->post(self::page().'/versions', ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgainBy' => '2030-02-01', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect(self::page());
@@ -294,8 +294,8 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_publishing_ticked_with_a_day_sends_it_and_says_by_when_everyone_must_sign(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 201, self::document(['version' => 4]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 201, self::document(['version' => 4]));
 
         $this->post(self::page().'/versions', ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-02-01', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect(self::page());
@@ -307,16 +307,16 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_publishing_ticked_with_no_day_sends_nothing_and_asks_for_the_day_and_a_refused_day_is_drawn_at_its_field_with_the_tick_put_back(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
 
         $this->assertBackWithRefusal($this->post(self::page().'/versions', ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]),
             self::page().'/versions/new', 'Choose the day by which everyone must sign again.', 'document-signAgainBy');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions'));
 
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 400, A::refusal('invalidArgument', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 400, A::refusal('invalidArgument', 'Check the day to sign again by.', ['signAgainBy' => 'Choose a day after today, so that people have time to sign.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
         $this->post(self::page().'/versions', ['title' => 'Sample liability waiver', 'body' => 'New words.', 'signAgain' => 'yes', 'signAgainBy' => '2030-01-15', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect(self::page().'/versions/new');
         $form = $this->get(self::page().'/versions/new');
@@ -329,8 +329,8 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_the_versions_of_an_agreement_add_the_day_to_sign_again_by(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 200, A::list([self::version(1), self::version(2, ['signAgainBy' => '2030-02-01'])]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions', 200, A::list([self::version(1), self::version(2, ['signAgainBy' => '2030-02-01'])]));
 
         $page = $this->get(self::page());
 
@@ -343,8 +343,8 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_a_version_says_by_when_everyone_signs_again_above_its_text_drawn_as_it_was_drawn(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions/2', 200, self::version(2, ['signAgainBy' => '2030-02-01', 'body' => "First line.\n# not a heading\n*not emphasis*\n"]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions/3', 200, self::version(3, ['bodyFormat' => 'marks', 'body' => "# A heading\n*emphasis*\n"]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions/2', 200, self::version(2, ['signAgainBy' => '2030-02-01', 'body' => "First line.\n# not a heading\n*not emphasis*\n"]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/versions/3', 200, self::version(3, ['bodyFormat' => 'marks', 'body' => "# A heading\n*emphasis*\n"]));
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
 
         $plain = $this->get(self::page().'/versions/2');

@@ -38,7 +38,7 @@ final readonly class ShowMailingLists
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose lists they are.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
@@ -46,7 +46,7 @@ final readonly class ShowMailingLists
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private Session $session,
         private Factory $views,
@@ -59,7 +59,7 @@ final readonly class ShowMailingLists
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $subscriptions = $this->api->listPersonSubscriptions($token->person->id);
 

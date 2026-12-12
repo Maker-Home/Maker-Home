@@ -236,7 +236,7 @@ final readonly class TaskListSettings
             if (in_array($place->pluginId->value."\n".$place->place, $known, true)) {
                 continue;
             }
-            $origins ??= array_map(static fn (TaskDetails $fact): string => CountedTasks::itemOrigin($taskList->declaration->key, $fact), $this->items->facts($taskList));
+            $origins ??= array_map(static fn (TaskDetails $detail): string => CountedTasks::itemOrigin($taskList->declaration->key, $detail), $this->items->getDetails($taskList));
             $this->counted->record($taskList->declaration->key, $place, $origins, null);
         }
     }

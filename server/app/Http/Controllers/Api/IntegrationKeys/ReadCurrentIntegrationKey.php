@@ -37,14 +37,14 @@ final readonly class ReadCurrentIntegrationKey
     /**
      * @param  IntegrationKeyService  $keys  Finds the key, and what it holds now.
      * @param  HardwareService  $hardware  Finds the hardware it stands for.
-     * @param  HardwareResources  $answers  The hardware's answer, as the key may be given it.
+     * @param  HardwareResources  $resources  The hardware's answer, as the key may be given it.
      * @param  AccessCheck  $check  Whether the hardware's door is kept unlocked now, and its entry in the access record.
      * @param  ClockInterface  $clock  The moment of the read.
      */
     public function __construct(
         private IntegrationKeyService $keys,
         private HardwareService $hardware,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
         private AccessCheck $check,
         private ClockInterface $clock,
     ) {}
@@ -66,10 +66,10 @@ final readonly class ReadCurrentIntegrationKey
 
         $hardware = $this->hardware->ofKey($key);
         if ($hardware === null) {
-            return CurrentIntegrationKey::of($key, $this->keys->standingOf($key), null);
+            return CurrentIntegrationKey::of($key, $this->keys->getStatus($key), null);
         }
         $unlock = $this->check->stateRead($key, $hardware, \DateTimeImmutable::createFromInterface($this->clock->now()));
 
-        return CurrentIntegrationKey::of($key, $this->keys->standingOf($key), $this->answers->own($hardware, Caller::of($request), $unlock));
+        return CurrentIntegrationKey::of($key, $this->keys->getStatus($key), $this->resources->own($hardware, Caller::of($request), $unlock));
     }
 }

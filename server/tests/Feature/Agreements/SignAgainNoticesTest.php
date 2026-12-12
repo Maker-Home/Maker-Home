@@ -85,7 +85,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $person = $this->people->person();
         $this->sign($agreement, $person);
         $day = $this->dayAhead(20);
-        $this->book->publish($agreement, 'The second text.', $day);
+        $this->repository->publish($agreement, 'The second text.', $day);
 
         $this->runOn($start, 0);
         $this->assertSame([SignAgainMoments::ASKED], $this->momentsOf($person, $agreement));
@@ -129,7 +129,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->sign($agreement, $member);
         $this->sign($agreement, $outside);
         $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         $this->runOn($start, 0);
 
@@ -144,7 +144,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $agreement = $this->agreement();
         $person = $this->people->person();
         $this->sign($agreement, $person);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(3));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(3));
 
         $this->runOn($start, 0);
         $this->runOn($start, 1);
@@ -160,7 +160,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $agreement = $this->agreement();
         $person = $this->people->person();
         $this->sign($agreement, $person);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
         $this->runOn($start, 0);
 
         $this->travelTo($start->addDays(1));
@@ -191,9 +191,9 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->sign($shortLived, $ranOut);
         $this->sign($agreement, $minor, $guardian);
         $this->sign($noDay, $plain);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
-        $this->book->publish($shortLived, 'The second text.', $this->dayAhead(20));
-        $this->book->publish($noDay, 'The second text.');
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($shortLived, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($noDay, 'The second text.');
         $this->sign($agreement, $byNew);
 
         $this->runOn($start, 6);
@@ -213,7 +213,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->sign($agreement, $minor);
         $this->sign($agreement, $minor, $guardian);
         $day = $this->dayAhead(20);
-        $this->book->publish($agreement, 'The second text.', $day);
+        $this->repository->publish($agreement, 'The second text.', $day);
         $date = CarbonImmutable::createFromFormat('!Y-m-d', $day)?->format('l, F j, Y');
 
         $this->runOn(CarbonImmutable::now(), 0);
@@ -243,7 +243,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $this->sign($agreement, $minor);
         $this->sign($agreement, $minor, $guardian);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
         $this->sign($agreement, $minor, $guardian);
 
         $this->runOn(CarbonImmutable::now(), 0);
@@ -260,7 +260,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->sign($agreement, $minor);
         $byParent = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $minor, 'Paper Parent', AgreementSigningPlace::Paper, null, $this->app->make(MembershipDays::class)->now(), null, true)));
         $this->assertInstanceOf(AgreementSignature::class, $byParent);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         $this->runOn(CarbonImmutable::now(), 0);
         $hookId = $this->hooksOf($minor, $agreement)[0]['id'];
@@ -282,7 +282,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->sign($agreement, $child);
         $byParent = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $child, 'Paper Parent', AgreementSigningPlace::Paper, null, $this->app->make(MembershipDays::class)->now(), null, true)));
         $this->assertInstanceOf(AgreementSignature::class, $byParent);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         $this->runOn(CarbonImmutable::now(), 0);
         $hookId = $this->hooksOf($child, $agreement)[0]['id'];
@@ -304,7 +304,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $child));
         $this->sign($agreement, $child);
         $this->sign($agreement, $child, $guardian);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         $this->runOn(CarbonImmutable::now(), 0);
         $hookId = $this->hooksOf($child, $agreement)[0]['id'];
@@ -325,7 +325,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $minor));
         $this->sign($agreement, $minor);
         $this->sign($agreement, $minor, $guardian);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         $this->runOn(CarbonImmutable::now(), 0);
         $hookId = $this->hooksOf($minor, $agreement)[0]['id'];
@@ -341,7 +341,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $agreement = $this->agreement();
         $person = $this->people->person();
         $this->sign($agreement, $person);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         $this->runOn(CarbonImmutable::now(), 0);
         $hookId = $this->hooksOf($person, $agreement)[0]['id'];
@@ -358,8 +358,8 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $person = $this->people->person();
         $this->sign($agreement, $person);
         $day = $this->dayAhead(20);
-        $this->book->publish($agreement, 'The second text.', $day);
-        $this->book->publish($agreement, 'The third text.');
+        $this->repository->publish($agreement, 'The second text.', $day);
+        $this->repository->publish($agreement, 'The third text.');
 
         $this->runOn($start, 0);
 
@@ -377,7 +377,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $waiter = $this->people->person();
         $this->sign($agreement, $signer);
         $this->sign($agreement, $waiter);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(3));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(3));
         $this->runOn($start, 0);
 
         $this->sign($agreement, $signer);
@@ -392,7 +392,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $person = $this->people->person();
         $this->sign($agreement, $person);
         $day = $this->dayAhead(3);
-        $this->book->publish($agreement, 'The second text.', $day);
+        $this->repository->publish($agreement, 'The second text.', $day);
         $first = CarbonImmutable::createFromFormat('!Y-m-d', $day, $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE));
         $this->assertInstanceOf(CarbonImmutable::class, $first);
 
@@ -417,7 +417,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
             for ($index = 0; $index < $many; $index++) {
                 $this->sign($agreement, $this->people->person());
             }
-            $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+            $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
             $counted = 0;
             $this->runOn($start, 0);
             $statements[] = $counted;
@@ -436,8 +436,8 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->sign($both, $kept);
         $this->sign($both, $merged);
         $this->sign($mergedOnly, $merged);
-        $this->book->publish($both, 'The second text.', $this->dayAhead(20));
-        $this->book->publish($mergedOnly, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($both, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($mergedOnly, 'The second text.', $this->dayAhead(20));
         $this->runOn($start, 0);
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
@@ -455,7 +455,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $person = $this->people->person();
         $other = $this->people->person();
         $this->sign($agreement, $person);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         DB::beginTransaction();
         try {
@@ -484,7 +484,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $agreement = $this->agreement();
         $person = $this->people->person();
         $this->sign($agreement, $person);
-        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
 
         $this->app->call([new AnnounceSignAgain, 'handle']);
 

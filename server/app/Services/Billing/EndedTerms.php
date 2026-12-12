@@ -45,13 +45,13 @@ final readonly class EndedTerms
     private const array HOLDING_ENDED = [RecurringItemState::Expired, RecurringItemState::Ended];
 
     /**
-     * @param  MembershipStatuses  $standings  A membership's own standing now.
+     * @param  MembershipStatuses  $statuses  A membership's own standing now.
      * @param  RecurringItemReader  $holdings  A holding's state today.
      * @param  MembershipDays  $days  Now and today, in the organization's days.
      * @param  LedgerReader  $ledger  Whether a line is paid in full.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private RecurringItemReader $holdings,
         private MembershipDays $days,
         private LedgerReader $ledger,
@@ -261,23 +261,23 @@ final readonly class EndedTerms
         }
         $today = $this->days->today();
         $termBegun = static fn (InvoiceLine $line): bool => $line->term_starts_on !== null && $line->term_starts_on < $today;
-        $standingAsked = [];
+        $statusAsked = [];
         foreach ($asked as $key => [$line, $membership]) {
             if ($unpaidCanceled[$key] || $termBegun($line)) {
-                $standingAsked[$membership->id] = $membership;
+                $statusAsked[$membership->id] = $membership;
             }
         }
-        $standings = $standingAsked === [] ? [] : $this->standings->getOwnStatusesAt(array_values($standingAsked), $this->days->now());
-        $standingEnded = static fn (Membership $membership): bool => in_array($standings[$membership->id] ?? null, self::ENDED, true);
+        $statuses = $statusAsked === [] ? [] : $this->statuses->getOwnStatusesAt(array_values($statusAsked), $this->days->now());
+        $statusEnded = static fn (Membership $membership): bool => in_array($statuses[$membership->id] ?? null, self::ENDED, true);
         $runOutAsked = [];
         foreach ($asked as $key => [$line, $membership]) {
-            if ($unpaidCanceled[$key] && $standingEnded($membership)) {
+            if ($unpaidCanceled[$key] && $statusEnded($membership)) {
                 $ended[$key] = true;
                 unset($asked[$key]);
             } elseif (! $termBegun($line)) {
                 $ended[$key] = false;
                 unset($asked[$key]);
-            } elseif ($standingEnded($membership)) {
+            } elseif ($statusEnded($membership)) {
                 $ended[$key] = true;
                 unset($asked[$key]);
             } else {
@@ -306,12 +306,12 @@ final readonly class EndedTerms
         if ($memberships === []) {
             return [];
         }
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $details = $this->statuses->getDetailsByMembership($memberships);
         $today = $this->days->today();
         $runOut = [];
         foreach ($memberships as $membership) {
-            $one = $facts[$membership->id];
-            $runOut[$membership->id] = static fn (string $termStartsOn): bool => $one->spans === [] && $one->standingOn($today, false) === Standing::Pending && $today > MembershipDetails::addDays($termStartsOn, $one->grace->on($today));
+            $one = $details[$membership->id];
+            $runOut[$membership->id] = static fn (string $termStartsOn): bool => $one->spans === [] && $one->getStatusOn($today, false) === Standing::Pending && $today > MembershipDetails::addDays($termStartsOn, $one->grace->on($today));
         }
 
         return $runOut;

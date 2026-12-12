@@ -21,7 +21,7 @@ final class AreaPermissions
      */
     public static function every(Area ...$areas): array
     {
-        return array_values(array_filter(GivenPermissions::givenByAnyRole(), static fn (Permission $permission): bool => in_array($permission->area(), $areas, true)
+        return array_values(array_filter(GivenPermissions::listGrantableToRoles(), static fn (Permission $permission): bool => in_array($permission->area(), $areas, true)
             && ! in_array($permission, [Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], true)));
     }
 

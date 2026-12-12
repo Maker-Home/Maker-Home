@@ -39,15 +39,15 @@ final readonly class MembershipAccessPlans implements AccessPlans
     /**
      * What each membership in good standing or grace that covers a person at a moment grants them.
      *
-     * @param  PersonStatus  $standing  Where the person stands at the moment, with each membership that covers them.
+     * @param  PersonStatus  $status  Where the person stands at the moment, with each membership that covers them.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<PlanGrant>
      */
     #[\Override]
-    public function listGrants(PersonStatus $standing, \DateTimeImmutable $at): array
+    public function listGrants(PersonStatus $status, \DateTimeImmutable $at): array
     {
         $covering = array_values(array_filter(
-            $standing->covering,
+            $status->covering,
             static fn (array $one): bool => $one['standing'] === Standing::Good || $one['standing'] === Standing::Grace,
         ));
         if ($covering === []) {

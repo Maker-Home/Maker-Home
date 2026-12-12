@@ -43,7 +43,7 @@ final readonly class PracticeAuthorization
      *
      * @param  Caller  $caller  Who is calling.
      */
-    public function reaches(Caller $caller): bool
+    public function isAuthorized(Caller $caller): bool
     {
         $personId = $caller->signedInPersonId();
         if ($personId === null || $caller->type() !== CallerType::Person) {
@@ -78,7 +78,7 @@ final readonly class PracticeAuthorization
      *
      * @param  Permission  $permission  The permission.
      */
-    public static function gives(Permission $permission): bool
+    public static function isGrantedByRelationship(Permission $permission): bool
     {
         $twin = $permission->isMine() ? $permission : ($permission->mine() ?? $permission);
         $through = $twin->builtInRelationships();

@@ -83,7 +83,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01'), self::plan(self::FAMILY, ['name' => 'Family', 'price' => ['amount' => 4000, 'currency' => 'USD'], 'publicCanBuy' => false])]));
+        $this->api->respond('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01'), self::plan(self::FAMILY, ['name' => 'Family', 'price' => ['amount' => 4000, 'currency' => 'USD'], 'publicCanBuy' => false])]));
 
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/plan" data-testid="changePlanLink">Switch plan</a>', false);
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP.'/plan')->assertOk();
@@ -95,7 +95,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
     public function test_who_may_not_change_a_membership_is_drawn_change_plan_disabled(): void
     {
         $this->holding(PermissionKey::MembersMembershipView);
-        $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP));
 
         self::assertControlDisabled($this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk(), 'changePlanLink');
     }
@@ -105,10 +105,10 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'etag' => '"ra6dd72309f2bb865c3b205547aa52973"', 'action' => 'Change plan.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/AgainAgainAgainAgain02/answers', 204);
-        $this->api->answer('POST', $path.'/planChanges', 202, self::change('pending'));
+        $this->api->respond('POST', $path.'/planChanges', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'etag' => '"ra6dd72309f2bb865c3b205547aa52973"', 'action' => 'Change plan.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/AgainAgainAgainAgain02/answers', 204);
+        $this->api->respond('POST', $path.'/planChanges', 202, self::change('pending'));
         $send = ['idempotencyKey' => str_repeat('ef', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'shownTotal' => '800 USD'];
         $review = '/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY;
 
@@ -131,8 +131,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
-        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges/preview', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Family'], 'direction' => 'up',
+        $this->api->respond('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', $path.'/planChanges/preview', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Family'], 'direction' => 'up',
             'takesEffect' => 'now', 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Family', 2467)], 'beforeTax' => $money(800), 'tax' => $money(0), 'total' => $money(800)],
             'atTermEnd' => null, 'now' => null, 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(4000), 'creditApplied' => $money(0), 'amountDue' => $money(800)]);
 
@@ -147,8 +147,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $line = static fn (string $type, string $words, int $amount): array => ['type' => $type, 'forId' => self::MEMBERSHIP, 'words' => $words, 'listPrice' => $money($amount), 'adjustments' => [], 'beforeTax' => $money($amount), 'taxes' => [], 'total' => $money($amount)];
-        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges/preview', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Family'], 'direction' => 'up',
+        $this->api->respond('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', $path.'/planChanges/preview', 200, ['fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r37f60e53a7197eb3f71892b71d0f10b7"', 'name' => 'Sample plan'], 'toPlan' => ['id' => self::FAMILY, 'etag' => '"r8d3e41137d03e057c83321c05a6ed8ff"', 'name' => 'Family'], 'direction' => 'up',
             'takesEffect' => 'now', 'effectiveOn' => self::on('+0 days'), 'price' => ['lines' => [$line('planChangeCredit', 'Unused days of Sample plan', -1667), $line('planChangeCharge', 'Family', 2467)], 'beforeTax' => $money(800), 'tax' => $money(0), 'total' => $money(800)],
             'atTermEnd' => null, 'now' => null, 'renewalOn' => self::on('+21 days'), 'renewalPrice' => $money(4000), 'creditApplied' => $money(300), 'amountDue' => $money(500)]);
 
@@ -161,9 +161,9 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges/preview', 200, self::down(667, 'credit', 0));
-        $this->api->answer('POST', $path.'/planChanges', 202, self::regular('scheduled'));
-        $this->api->answer('POST', $path.'/planChanges', 202, self::regular('applied'));
+        $this->api->respond('POST', $path.'/planChanges/preview', 200, self::down(667, 'credit', 0));
+        $this->api->respond('POST', $path.'/planChanges', 202, self::regular('scheduled'));
+        $this->api->respond('POST', $path.'/planChanges', 202, self::regular('applied'));
 
         $page = $this->get(self::REVIEW)->assertOk();
 
@@ -185,8 +185,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges/preview', 200, ['takesEffect' => 'termEnd', 'effectiveOn' => self::on('+21 days'), 'price' => ['lines' => [], 'beforeTax' => $money(0), 'tax' => $money(0), 'total' => $money(0)], 'now' => null] + self::down(667, 'credit', 0));
-        $this->api->answer('POST', $path.'/planChanges', 202, self::regular('scheduled'));
+        $this->api->respond('POST', $path.'/planChanges/preview', 200, ['takesEffect' => 'termEnd', 'effectiveOn' => self::on('+21 days'), 'price' => ['lines' => [], 'beforeTax' => $money(0), 'tax' => $money(0), 'total' => $money(0)], 'now' => null] + self::down(667, 'credit', 0));
+        $this->api->respond('POST', $path.'/planChanges', 202, self::regular('scheduled'));
 
         $page = $this->get(self::REVIEW)->assertOk();
 
@@ -217,8 +217,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MoneyRefundOrderCreate, PermissionKey::MoneyPaymentEdit, PermissionKey::MoneyRefundCreate, PermissionKey::MoneyRefundOrderConfirm, PermissionKey::MoneyRefundOrderSettle);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges/preview', 200, self::down(1000, $refundTo, $refund));
+        $this->api->respond('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', $path.'/planChanges/preview', 200, self::down(1000, $refundTo, $refund));
 
         $page = $this->get(self::REVIEW)->assertOk();
 
@@ -231,8 +231,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges/preview', 200, self::down(1000, 'paymentMethod', 1000));
-        $this->api->answer('POST', $path.'/planChanges/preview', 200, self::down(1000, 'credit', 0));
+        $this->api->respond('POST', $path.'/planChanges/preview', 200, self::down(1000, 'paymentMethod', 1000));
+        $this->api->respond('POST', $path.'/planChanges/preview', 200, self::down(1000, 'credit', 0));
 
         $this->get(self::REVIEW)->assertOk()->assertSee('value="now" disabled', false)->assertSee('You do not have permission to refund payments.')
             ->assertDontSee('If the refund fails');
@@ -243,13 +243,13 @@ final class MembershipPlanChangeTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MoneyRefundOrderCreate, PermissionKey::MoneyPaymentEdit, PermissionKey::MoneyRefundCreate, PermissionKey::MoneyRefundOrderConfirm, PermissionKey::MoneyRefundOrderSettle);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->answer('POST', $path.'/planChanges', 202, ['refundOrderId' => 'RefundRefundRefund0001'] + self::regular('applied'));
+        $this->api->respond('POST', $path.'/planChanges', 202, ['refundOrderId' => 'RefundRefundRefund0001'] + self::regular('applied'));
         $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'shownTotal' => '0 USD', 'takesEffect' => 'now', 'refundAmount' => '600', 'refundCurrency' => 'USD'];
 
         $pressed = $this->post(self::CHANGES, [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/refundOrders/RefundRefundRefund0001?from='.rawurlencode('/admin/memberships/'.self::MEMBERSHIP))
             ->assertSessionHas('admin.done', 'Refund ordered');
-        $this->api->answer('GET', '/api/v1/refundOrders/RefundRefundRefund0001', 200, M::refundOrder('order'));
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->api->respond('GET', '/api/v1/refundOrders/RefundRefundRefund0001', 200, M::refundOrder('order'));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         $this->withHeader('referer', 'http://localhost/admin/memberships/'.self::MEMBERSHIP.'/plan/'.self::FAMILY)->get((string) $pressed->headers->get('Location'))->assertOk()
             ->assertSee('Refund ordered')
             ->assertSee('href="/admin/memberships/'.self::MEMBERSHIP.'" title="Back to the page you came from"', false);
@@ -262,8 +262,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MoneyRefundOrderCreate, PermissionKey::MoneyPaymentEdit, PermissionKey::MoneyRefundCreate, PermissionKey::MoneyRefundOrderConfirm, PermissionKey::MoneyRefundOrderSettle);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
-        $this->api->answer('POST', $path.'/planChanges', 400, self::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['refundAmount' => 'The refund is now $6.00. Review it again.']));
-        $this->api->answer('POST', $path.'/planChanges/preview', 200, self::down(1000, 'paymentMethod', 600));
+        $this->api->respond('POST', $path.'/planChanges', 400, self::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['refundAmount' => 'The refund is now $6.00. Review it again.']));
+        $this->api->respond('POST', $path.'/planChanges/preview', 200, self::down(1000, 'paymentMethod', 600));
         $send = ['idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'atTermEnd' => self::on('+21 days'), 'shownTotal' => '0 USD', 'takesEffect' => 'now', 'refundAmount' => '1000', 'refundCurrency' => 'USD'];
 
         $this->from(self::REVIEW)->post(self::CHANGES, [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost'.self::REVIEW);
@@ -277,8 +277,8 @@ final class MembershipPlanChangeTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipCancel, PermissionKey::MembersMembershipReactivate, PermissionKey::MembersMembershipPlanChangeCreate, PermissionKey::MembersMembershipPlanChangeDelete, PermissionKey::MembersMembershipPlanChangeCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['pendingPlanChange' => self::change('scheduled')]));
-        $this->api->answer('DELETE', $path.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('GET', $path, 200, self::membership(self::MEMBERSHIP, ['pendingPlanChange' => self::change('scheduled')]));
+        $this->api->respond('DELETE', $path.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
 
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('The plan changes to Family on '.MembershipWords::day(self::on('+21 days')).'.')
             ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/planChanges/ChangeChangeChange0001/remove" data-testid="cancelPlanChangeForm"', false)->assertSee('Cancel change</button>', false)->assertDontSee('data-testid="changePlanLink"', false);

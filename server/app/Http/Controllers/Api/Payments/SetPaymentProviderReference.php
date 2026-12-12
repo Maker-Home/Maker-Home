@@ -25,11 +25,11 @@ final readonly class SetPaymentProviderReference
 {
     /**
      * @param  ProviderReferences  $references  Holds the id to the payment and keeps it.
-     * @param  PaymentResources  $answers  The payment as answered.
+     * @param  PaymentResources  $resources  The payment as answered.
      */
     public function __construct(
         private ProviderReferences $references,
-        private PaymentResources $answers,
+        private PaymentResources $resources,
     ) {}
 
     /**
@@ -51,6 +51,6 @@ final readonly class SetPaymentProviderReference
             return $set;
         }
 
-        return $this->answers->read($paymentId);
+        return $this->resources->read($paymentId);
     }
 }

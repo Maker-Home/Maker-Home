@@ -53,7 +53,7 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptText();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(false)]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(false)]));
 
         $html = (string) $this->get(self::PAGE.'?event=not-an-event')->assertOk()->getContent();
 
@@ -65,7 +65,7 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $event = A::id('event');
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
 
         $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $event])
             ->assertStatus(303)->assertRedirect('http://localhost/events/'.$event)->assertSessionHas('admin.done', SignAgreement::DONE);
@@ -78,7 +78,7 @@ final class SignAgreementPageTest extends PortalTestCase
     public function test_signing_from_the_profile_comes_back_to_the_profile(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
 
         $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('cd', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
@@ -89,7 +89,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->signInAsMember(self::agreementsIncluded([self::standing(false)]));
         $profile = (string) $this->get('/portal/profile')->assertOk()->getContent();
         $this->assertStringContainsString('href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3" data-mh-modal data-mh-target="'.ShowProfile::AGREEMENTS.'">Sign it</a>', $profile);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
 
         $this->call('POST', self::PAGE.'/signature', ['idempotencyKey' => str_repeat('cd', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'], [], [], InPlace::fromModal(url('/portal/profile')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile'));
@@ -105,12 +105,12 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptText();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(false)]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(false)]));
 
         $html = (string) $this->get(self::PAGE.'?from=home')->assertOk()->getContent();
 
         $this->assertInOrder($html, ['href="http://localhost/portal"', 'Back to home', 'data-testid="agreementSignForm"', 'name="from" value="home"', '>Sign</button>']);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
         $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'])
             ->assertStatus(303)->assertRedirect('http://localhost/portal')->assertSessionHas('admin.done', SignAgreement::DONE);
     }
@@ -120,7 +120,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->signInAsMember();
         $event = A::id('event');
         $words = 'A newer version of the agreement has been published. Read and sign that one.';
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', $words));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', $words));
 
         $this->from(self::PAGE.'?event='.$event)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Typed Name', 'event' => $event])
             ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?event='.$event);
@@ -149,7 +149,7 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptText();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(true)]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing(true)]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -161,7 +161,7 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptText();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([['etag' => '"rffee30788fe8ce9e0ab8a0d842bc8207"', ...self::standing(true), 'signAgainBy' => '2030-02-01']]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([['etag' => '"rffee30788fe8ce9e0ab8a0d842bc8207"', ...self::standing(true), 'signAgainBy' => '2030-02-01']]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -175,11 +175,11 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->signInAsMember();
         $event = A::id('event');
         $this->scriptText(current: false);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([['etag' => '"r6ce13a4052deb7dd7057d565ecf44faa"', ...self::standing(false), 'currentVersionNumber' => 4]]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([['etag' => '"r6ce13a4052deb7dd7057d565ecf44faa"', ...self::standing(false), 'currentVersionNumber' => 4]]));
 
         $this->get(self::PAGE.'?event='.$event)->assertStatus(303)->assertRedirect('http://localhost/portal/agreements/liabilityWaiverxxxxxxx/versions/4?event='.$event);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/9', 404, A::refusal('notFound', 'There is no such version.'));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/9', 404, A::refusal('notFound', 'There is no such version.'));
         $this->get('/portal/agreements/liabilityWaiverxxxxxxx/versions/9')->assertNotFound();
         $this->get('/portal/agreements/Not-a-key/versions/3')->assertNotFound();
     }
@@ -210,8 +210,8 @@ final class SignAgreementPageTest extends PortalTestCase
     public function test_a_version_given_as_a_pdf_draws_its_title_size_and_link_directly_above_the_form_and_no_text(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver').'/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver').'/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -233,8 +233,8 @@ final class SignAgreementPageTest extends PortalTestCase
     public function test_an_agreement_the_server_does_not_give_or_one_that_need_not_be_signed_goes_to_the_profile_with_the_notice(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 404, A::refusal('notFound', 'There is no such document.'));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3, ['signing' => null]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 404, A::refusal('notFound', 'There is no such document.'));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3, ['signing' => null]));
 
         $this->get(self::PAGE)->assertStatus(303)->assertRedirect('http://localhost/portal/profile')->assertSessionHas('admin.done', ShowSignAgreement::MOVED);
         $this->get(self::PAGE)->assertStatus(303)->assertRedirect('http://localhost/portal/profile')->assertSessionHas('admin.done', ShowSignAgreement::MOVED);
@@ -246,11 +246,11 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptText();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 4));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 4));
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->assertStringContainsString('action="http://localhost'.self::PAGE.'/signature"', $html, 'The form names the version the page drew.');
         $words = 'A newer version of the agreement has been published. Read and sign that one.';
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', $words));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', $words));
 
         $this->from(self::PAGE)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])
             ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE);
@@ -264,7 +264,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->signInAsMember();
         $event = A::id('event');
         $words = 'This is no longer asked of you. Nothing was signed.';
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
 
         $this->from(self::PAGE.'?event='.$event)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $event])
             ->assertStatus(303)->assertRedirect('http://localhost/events/'.$event)->assertSessionMissing('admin.done');
@@ -276,7 +276,7 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember(self::agreementsIncluded([]));
         $words = 'This is no longer asked of you. Nothing was signed.';
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
 
         $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])->assertRedirect('http://localhost/portal/profile');
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
@@ -302,9 +302,9 @@ final class SignAgreementPageTest extends PortalTestCase
      */
     private function scriptText(bool $current = true, string $body = "You take part at your own <b>risk</b>.\n\nSign it at the foot.", string $bodyFormat = 'plain'): void
     {
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', $current ? 3 : 4));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', $current ? 3 : 4));
         if ($current) {
-            $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver').'/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, $body, $bodyFormat));
+            $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver').'/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, $body, $bodyFormat));
         }
     }
 

@@ -73,7 +73,7 @@ final readonly class ChangeCertification
      * @param  RefusalsForPeople  $refusals  A refusal after a call saved, as the page shows it.
      * @param  PermissionCatalogue  $catalogue  What a reach can carry, and the words of the review.
      * @param  IdempotencyKeys  $keys  The key of the permissions' save.
-     * @param  AdminResponses  $answers  The page when a read of the review is refused.
+     * @param  AdminResponses  $responses  The page when a read of the review is refused.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -84,7 +84,7 @@ final readonly class ChangeCertification
         private RefusalsForPeople $refusals,
         private PermissionCatalogue $catalogue,
         private IdempotencyKeys $keys,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -229,7 +229,7 @@ final readonly class ChangeCertification
         }
         $certification = $this->api->readCertification($certificationId);
         if ($certification instanceof Refusal) {
-            return $this->answers->refusedPage($certification, 'readCertification', 'Certification');
+            return $this->responses->refusedPage($certification, 'readCertification', 'Certification');
         }
 
         return new Response($this->views->make('admin.certifications.review', [

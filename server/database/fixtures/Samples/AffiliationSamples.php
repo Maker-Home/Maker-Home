@@ -115,17 +115,17 @@ final readonly class AffiliationSamples
      *
      * @template T
      *
-     * @param  T|Refusal  $answer  The answer.
+     * @param  T|Refusal  $result  The answer.
      * @return T
      *
      * @throws \LogicException For a refusal, which a sample never meets.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

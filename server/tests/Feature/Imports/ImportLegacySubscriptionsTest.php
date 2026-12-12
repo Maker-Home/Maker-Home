@@ -33,7 +33,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
     public function test_a_subscription_id_is_recorded_for_the_membership_in_force_and_a_second_run_writes_nothing(): void
     {
         $source = $this->source();
-        $company = $this->paymentPlugin();
+        $provider = $this->paymentPlugin();
         $reference = self::reference();
         $email = 'payer-'.$this->tail().'@example.org';
         $this->holdMember($source, 'a1', 'Aster Sample', [ImportFields::SUBSCRIPTION_REFERENCE => $reference, ImportFields::SUBSCRIPTION_PAYER_EMAIL => $email]);
@@ -47,7 +47,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
         $recorded = $this->stored(LegacySubscription::class)->where('person_id', $person->id)->sole();
         $membership = $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkType::Membership, 'a1:one')->localId())->sole();
         $this->assertSame(
-            [$company->recordId, $reference, $email, $membership->id, LegacySubscriptionLinkedBy::Import, null, null],
+            [$provider->recordId, $reference, $email, $membership->id, LegacySubscriptionLinkedBy::Import, null, null],
             [$recorded->plugin_id, $recorded->company_reference, $recorded->payer_email, $recorded->membership_id, $recorded->linked_by, $recorded->amount, $recorded->interval_months],
         );
         $this->assertContains(['legacy subscriptions', 1, 1], $this->comparison($run));
@@ -126,12 +126,12 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
     public function test_an_id_recorded_here_for_another_person_is_listed_and_left(): void
     {
         $source = $this->source();
-        $company = $this->paymentPlugin();
+        $provider = $this->paymentPlugin();
         $reference = self::reference();
         $other = $this->people->person();
         $theirs = $this->memberships->inGoodStanding($this->memberships->plan(), $other);
-        $this->assertNotNull($company->recordId);
-        DB::transaction(fn (): LegacySubscription => $this->app->make(LegacySubscriptions::class)->recordFromImport($company->recordId, $other, $theirs, $reference, null));
+        $this->assertNotNull($provider->recordId);
+        DB::transaction(fn (): LegacySubscription => $this->app->make(LegacySubscriptions::class)->recordFromImport($provider->recordId, $other, $theirs, $reference, null));
         $this->holdMember($source, 'e1', 'Elder Sample', [ImportFields::SUBSCRIPTION_REFERENCE => $reference]);
 
         $run = $this->importFrom($source);
@@ -180,11 +180,11 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
     public function test_one_linked_another_way_is_left_as_it_is(): void
     {
         $source = $this->source();
-        $company = $this->paymentPlugin();
+        $provider = $this->paymentPlugin();
         $reference = self::reference();
         $this->holdMember($source, 'h1', 'Hyssop Sample', [ImportFields::SUBSCRIPTION_REFERENCE => $reference, ImportFields::SUBSCRIPTION_PAYER_EMAIL => 'kept-'.$this->tail().'@example.org']);
         $this->importFrom($source);
-        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $company->recordId)->where('company_reference', $reference)->sole();
+        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $provider->recordId)->where('company_reference', $reference)->sole();
         $recorded->linked_by = LegacySubscriptionLinkedBy::Email;
         DB::transaction(static fn (): bool => $recorded->save());
         $this->held->clear($source->name());
@@ -214,26 +214,26 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
      * Hold a person with a membership in force for a source, the person's record carrying more fields.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the person.
+     * @param  string  $externalId  The source's id for the person.
      * @param  string  $name  Their name.
      * @param  array<string, string|int|float|bool|null>  $more  The person's other fields, by the import's names.
      */
-    private function holdMember(InstalledPlugin $source, string $outsideId, string $name, array $more): void
+    private function holdMember(InstalledPlugin $source, string $externalId, string $name, array $more): void
     {
         $this->plan ??= $this->memberships->plan();
         $this->mapPlans($source, ['one' => $this->plan]);
-        $this->held->hold($source->name(), self::personRecord($outsideId, $name, $more), self::membershipRecord($outsideId.':one', $outsideId, 'one', $this->day(-10), $this->day(20)));
+        $this->held->hold($source->name(), self::personRecord($externalId, $name, $more), self::membershipRecord($externalId.':one', $externalId, 'one', $this->day(-10), $this->day(20)));
     }
 
     /**
      * A person a source's record was placed on.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for them.
+     * @param  string  $externalId  The source's id for them.
      */
-    private function person(InstalledPlugin $source, string $outsideId): Person
+    private function person(InstalledPlugin $source, string $externalId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkType::Person, $outsideId)->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkType::Person, $externalId)->localId())->sole();
     }
 
     /**
@@ -241,11 +241,11 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  ImportLinkType  $type  Its type.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    private function link(InstalledPlugin $source, ImportLinkType $type, string $outsideId): ImportLink
+    private function link(InstalledPlugin $source, ImportLinkType $type, string $externalId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $externalId)->sole();
     }
 
     /**

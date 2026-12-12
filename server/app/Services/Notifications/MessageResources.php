@@ -64,7 +64,7 @@ final readonly class MessageResources
      */
     public function rows(array $messages, Caller $caller): array
     {
-        return $this->answers($messages, $caller, false);
+        return $this->getResources($messages, $caller, false);
     }
 
     /**
@@ -77,7 +77,7 @@ final readonly class MessageResources
      */
     public function one(Message $message, Caller $caller): MessageRecord
     {
-        return $this->answers([$message], $caller, true)[0];
+        return $this->getResources([$message], $caller, true)[0];
     }
 
     /**
@@ -90,7 +90,7 @@ final readonly class MessageResources
      *
      * @throws \LogicException When a message went to no person.
      */
-    private function answers(array $messages, Caller $caller, bool $withBody): array
+    private function getResources(array $messages, Caller $caller, bool $withBody): array
     {
         if ($messages === []) {
             return [];
@@ -110,7 +110,7 @@ final readonly class MessageResources
         $seesBroadcasts = $broadcastKeys !== [] && $this->permissions->checkAllRecords($caller, Permission::MessagesBroadcastView) === true;
         $broadcasts = $seesBroadcasts ? $this->broadcasts->findManyByKey($broadcastKeys) : [];
 
-        $answers = [];
+        $resources = [];
         foreach ($messages as $message) {
             $recipient = $people[(int) $message->person_id] ?? throw new \LogicException('A message\'s person is always on file.');
             $writer = $writers[$message->id] ?? null;
@@ -118,7 +118,7 @@ final readonly class MessageResources
             $from = $writerKey === null ? null : ($people[$writerKey] ?? null);
             $broadcast = $message->broadcast_id === null ? null : ($broadcasts[$message->broadcast_id] ?? null);
             $registration = $writer?->eventRegistrationId === null ? null : PublicId::fromText($writer->eventRegistrationId);
-            $answers[] = new MessageRecord(
+            $resources[] = new MessageRecord(
                 $recipient->publicId(),
                 $message->publicId(),
                 Reference::of($recipient),
@@ -139,6 +139,6 @@ final readonly class MessageResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 }

@@ -218,7 +218,7 @@ final class ManagedEventListReportTest extends EventsTestCase
     private function runReport(array $filters, array $headers): TestResponse
     {
         $response = $this->callOperationFromRead('POST', '/api/v1/reports/managedEventList/runs', $filters === [] ? [] : ['parameters' => $filters], $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

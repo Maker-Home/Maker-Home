@@ -31,11 +31,11 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyPage = 'http://localhost/admin/keys/'.A::id('door');
-        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Front door'));
+        $this->api->respond('PATCH', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Front door'));
 
         $this->call('PATCH', '/admin/keys/'.A::id('door'), ['name' => 'Front door', 'heartbeatIntervalSeconds' => '600', 'etag' => self::SAMPLE_TAG, 'drawnName' => 'Door reader'], [], [], InPlace::pressed(ShowIntegrationKey::DETAILS, $keyPage))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $keyPage);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['heartbeatIntervalSeconds' => 600] + A::integrationKey('door', 'Front door'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['heartbeatIntervalSeconds' => 600] + A::integrationKey('door', 'Front door'));
         $html = (string) $this->get($keyPage, InPlace::read(ShowIntegrationKey::DETAILS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowIntegrationKey::DETAILS);
@@ -48,12 +48,12 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyPage = 'http://localhost/admin/keys/'.A::id('door');
-        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
+        $this->api->respond('DELETE', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
 
         $this->call('DELETE', '/admin/keys/'.A::id('door'), ['etag' => self::SAMPLE_TAG], [], [], InPlace::pressed(ShowIntegrationKey::DETAILS, $keyPage))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $keyPage);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.A::id('door')));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
         $html = (string) $this->get($keyPage, InPlace::read(ShowIntegrationKey::DETAILS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowIntegrationKey::DETAILS);
@@ -67,7 +67,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
     public function test_a_key_draws_its_presses_disabled_inside_its_head_for_a_person_who_may_only_view_it(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
 
         $head = InPlace::part((string) $this->get('/admin/keys/'.A::id('door'))->assertOk()->getContent(), 'keyHead');
 
@@ -79,9 +79,9 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
     public function test_the_presses_whose_answer_shows_a_secret_once_are_pages_and_name_no_part(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([A::integrationKey('door', 'Door reader')]));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
-        $this->api->answer('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
+        $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([A::integrationKey('door', 'Door reader')]));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
 
         $keys = (string) $this->get('/admin/keys')->assertOk()->getContent();
         $key = (string) $this->get('/admin/keys/'.A::id('door'))->assertOk()->getContent();
@@ -102,11 +102,11 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $appPage = 'http://localhost/admin/clients/'.A::id('app');
-        $this->api->answer('PATCH', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
+        $this->api->respond('PATCH', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
 
         $this->call('PATCH', '/admin/clients/'.A::id('app'), ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/back', 'etag' => self::SAMPLE_TAG], [], [], InPlace::pressed(ShowClient::DETAILS, $appPage))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $appPage);
-        $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
+        $this->api->respond('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
         $html = (string) $this->get($appPage, InPlace::read(ShowClient::DETAILS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowClient::DETAILS);

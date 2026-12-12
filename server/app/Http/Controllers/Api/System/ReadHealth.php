@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\System;
 
-use App\Http\Resources\System\Health as HealthAnswer;
+use App\Http\Resources\System\Health as HealthResource;
 use App\Services\System\Health;
 
 /**
@@ -21,8 +21,8 @@ final readonly class ReadHealth
     /**
      * Whether the server can do its work.
      */
-    public function __invoke(): HealthAnswer
+    public function __invoke(): HealthResource
     {
-        return new HealthAnswer($this->health->status());
+        return new HealthResource($this->health->status());
     }
 }

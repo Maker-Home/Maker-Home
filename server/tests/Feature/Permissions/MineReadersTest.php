@@ -112,7 +112,7 @@ final class MineReadersTest extends RegistrationsTestCase
     public function test_a_narrowed_token_is_asked_the_admin_work_where_its_operation_is_built_in_for_nobody_whoever_its_resource_s_other_operations_are(): void
     {
         $person = $this->people->withSignIn();
-        $this->givePermissions($person, [Permission::SystemRoleView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $this->grantRoleWithPermissions($person, [Permission::SystemRoleView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $factors = $this->app->make(SecondFactorService::class);
         $secret = $factors->newAuthenticator($person)->secret;
         $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Phone', $secret, $this->app->make(Google2FA::class)->getCurrentOtp($secret)));
@@ -121,8 +121,8 @@ final class MineReadersTest extends RegistrationsTestCase
 
         foreach (['/api/v1/roles', '/api/v1/invoices'] as $path) {
             $this->callOperation('GET', $path, headers: $narrowed)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-            $answer = $this->callOperation('GET', $path, headers: $whole);
-            $this->assertSame(200, $answer->status(), $path.' '.$answer->getContent());
+            $response = $this->callOperation('GET', $path, headers: $whole);
+            $this->assertSame(200, $response->status(), $path.' '.$response->getContent());
         }
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $narrowed)->assertStatus(200);
     }
@@ -151,7 +151,7 @@ final class MineReadersTest extends RegistrationsTestCase
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
-        return [$made['person'], $made['headers'], $permissions === [] ? null : $this->givePermissions($made['person'], $permissions)];
+        return [$made['person'], $made['headers'], $permissions === [] ? null : $this->grantRoleWithPermissions($made['person'], $permissions)];
     }
 
     /**

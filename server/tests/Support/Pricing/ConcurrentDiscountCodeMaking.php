@@ -55,7 +55,7 @@ final class ConcurrentDiscountCodeMaking
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $app->make(DiscountCodes::class)->create(new NewDiscountCode($code, 'A sample discount', null, null, 250000));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'made');
+        $result = $app->make(DiscountCodes::class)->create(new NewDiscountCode($code, 'A sample discount', null, null, 250000));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'made');
     }
 }

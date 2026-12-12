@@ -126,9 +126,9 @@ final class ConcurrentPluginWork
     {
         $administration = $app->make(PluginAdministration::class);
         $database = $app->make(ConnectionInterface::class);
-        $answer = $app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => $database->transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, $state)));
+        $result = $app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => $database->transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($plugin, $state)));
 
-        return $answer instanceof Refusal ? $answer->code->value : 'changed';
+        return $result instanceof Refusal ? $result->code->value : 'changed';
     }
 
     /**
@@ -145,8 +145,8 @@ final class ConcurrentPluginWork
         $store = $app->make(SettingsStore::class);
         $declaration = $store->declared($name) ?? throw new \RuntimeException('No such setting.');
         $database = $app->make(ConnectionInterface::class);
-        $answer = $app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): mixed => $database->transaction(static fn (): mixed => $store->set($declaration, $value)));
+        $result = $app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): mixed => $database->transaction(static fn (): mixed => $store->set($declaration, $value)));
 
-        return $answer instanceof Refusal ? $answer->code->value : 'stored';
+        return $result instanceof Refusal ? $result->code->value : 'stored';
     }
 }

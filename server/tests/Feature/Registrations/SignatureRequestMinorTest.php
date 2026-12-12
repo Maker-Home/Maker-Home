@@ -106,9 +106,9 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
             'an adult through a request' => [$adult, AgreementSigningPlace::CheckIn, $requestKey, null],
         ];
         foreach ($cases as $what => [$person, $place, $key, $named]) {
-            $answer = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Any Name', $place, $named, null, $key, guardianNotOnRecord: true)));
-            $this->assertInstanceOf(Refusal::class, $answer, $what);
-            $this->assertSame('guardianNeeded', $answer->code->value, $what);
+            $result = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Any Name', $place, $named, null, $key, guardianNotOnRecord: true)));
+            $this->assertInstanceOf(Refusal::class, $result, $what);
+            $this->assertSame('guardianNeeded', $result->code->value, $what);
         }
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('signed_by_guardian_not_on_record', true)->whereIn('person_id', [$minor->id, $adult->id])->count());
         ['guardian' => $parent, 'minor' => $child] = $this->people->guardianAndMinor(15);

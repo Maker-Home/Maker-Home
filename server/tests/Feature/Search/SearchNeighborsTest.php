@@ -43,7 +43,7 @@ final class SearchNeighborsTest extends SearchTestCase
 
         $read = $this->neighbors($ids[2], 'lathe', 3, $member)->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $read->assertHeader('Cache-Control', 'no-store');
         $this->assertSame([
             'previous' => ['id' => $ids[1], 'name' => 'Lathe night'],
@@ -151,7 +151,7 @@ final class SearchNeighborsTest extends SearchTestCase
 
         $down = $this->neighbors($ids[0], 'kiln', 1, $member)->assertStatus(503);
 
-        $this->assertAnswersAsDeclared($down);
+        $this->assertRespondsAsDeclared($down);
         $this->assertSame(['unavailable', SearchResources::NOT_WORKING], [$down->json('error.code'), $down->json('error.message')]);
         $this->engine->mend();
         $this->bindNoEngine();

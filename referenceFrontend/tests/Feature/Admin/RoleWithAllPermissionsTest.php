@@ -75,11 +75,11 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $roleId = $this->answerRole(['system.globalAdmin']);
-        $this->api->answer('PATCH', '/api/v1/roles/'.$roleId, 422, A::refusal('roleHasAllPermissions', 'A role with all permissions may hold nothing else beside it.'));
+        $this->api->respond('PATCH', '/api/v1/roles/'.$roleId, 422, A::refusal('roleHasAllPermissions', 'A role with all permissions may hold nothing else beside it.'));
 
-        $answer = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'System admin', 'drawnName' => 'System admin', 'permissions' => ['system.globalAdmin', 'members.person.view'], 'drawnPermissions' => ['system.globalAdmin'], 'etag' => self::SAMPLE_TAG, 'reviewed' => '1']);
+        $response = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'System admin', 'drawnName' => 'System admin', 'permissions' => ['system.globalAdmin', 'members.person.view'], 'drawnPermissions' => ['system.globalAdmin'], 'etag' => self::SAMPLE_TAG, 'reviewed' => '1']);
 
-        $answer->assertRedirect('/admin/roles/'.$roleId);
+        $response->assertRedirect('/admin/roles/'.$roleId);
         $this->assertSame(['system.globalAdmin', 'members.person.view'], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId)[0]['body']['permissions'] ?? null);
         $this->get('/admin/roles/'.$roleId)->assertSee('A role with all permissions may hold nothing else beside it.');
     }
@@ -88,7 +88,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view']);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([
             A::role('admin', 'System admin', ['system.globalAdmin']),
             A::role('front', 'Employee', ['members.secondFactor.reset', 'reports.reportRun.exportPersonalData']),
         ]));

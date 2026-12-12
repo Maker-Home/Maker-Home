@@ -71,7 +71,7 @@ final readonly class ClassPassBenchFixture
      * @param  CourseFixture  $courses  Its course.
      * @param  Courses  $coursesPart  The course's facts.
      * @param  EventFixture  $events  The class.
-     * @param  EventRepository  $book  Sets what the class opens.
+     * @param  EventRepository  $repository  Sets what the class opens.
      * @param  RegistrationFixture  $registrations  Registers her.
      * @param  RegistrationAddressConfirmations  $confirmations  The press of her confirmation's button, which proves her address.
      * @param  RegistrationReader  $reader  The registration the pass is for.
@@ -89,7 +89,7 @@ final readonly class ClassPassBenchFixture
         private CourseFixture $courses,
         private Courses $coursesPart,
         private EventFixture $events,
-        private EventRepository $book,
+        private EventRepository $repository,
         private RegistrationFixture $registrations,
         private RegistrationAddressConfirmations $confirmations,
         private RegistrationReader $reader,
@@ -119,8 +119,8 @@ final readonly class ClassPassBenchFixture
             $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->modify('+'.self::STARTS_AFTER_MINUTES.' minutes');
             $start = $start->setTime((int) $start->format('H'), (int) $start->format('i'));
             $course = $this->courses->withTwoPrices(0, 0, 0, 8);
-            $event = $this->events->event('Sample class at the bench', [$this->categories->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'At the bench'), $start, ['courseId' => $this->facts($course), 'agreementsAsked' => false], self::MINUTES);
-            $set = $this->book->setAccess($event, new EventAccess([$area->id], [], self::OPENS_BEFORE_SECONDS, self::CLOSES_AFTER_SECONDS, false));
+            $event = $this->events->event('Sample class at the bench', [$this->categories->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'At the bench'), $start, ['courseId' => $this->getDetails($course), 'agreementsAsked' => false], self::MINUTES);
+            $set = $this->repository->setAccess($event, new EventAccess([$area->id], [], self::OPENS_BEFORE_SECONDS, self::CLOSES_AFTER_SECONDS, false));
             if ($set instanceof Refusal) {
                 throw new \LogicException('The events part refused the bench class\'s access: '.$set->devMessage);
             }
@@ -136,7 +136,7 @@ final readonly class ClassPassBenchFixture
                 $this->bench->signAgreements($person);
             }
         });
-        $meetings = $this->book->meetingsOf([$this->event($registration)])[$registration->event_id] ?? [];
+        $meetings = $this->repository->meetingsOf([$this->event($registration)])[$registration->event_id] ?? [];
         $first = $meetings[0] ?? null;
         $when = $first === null ? 'at no time' : 'from '.$this->days->local($first->starts_at->modify('-'.self::OPENS_BEFORE_SECONDS.' seconds'))->format('D g:i a').' until '.$this->days->local($first->ends_at->modify('+'.self::CLOSES_AFTER_SECONDS.' seconds'))->format('D g:i a');
 
@@ -166,7 +166,7 @@ final readonly class ClassPassBenchFixture
      */
     private function event(Registration $registration): Event
     {
-        return $this->book->byKeys([$registration->event_id])[0] ?? throw new \LogicException('The bench class is on record.');
+        return $this->repository->byKeys([$registration->event_id])[0] ?? throw new \LogicException('The bench class is on record.');
     }
 
     /**
@@ -176,7 +176,7 @@ final readonly class ClassPassBenchFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): string
+    private function getDetails(Course $course): string
     {
         return ($this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.'))->id;
     }

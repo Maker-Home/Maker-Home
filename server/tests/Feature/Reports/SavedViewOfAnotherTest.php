@@ -57,7 +57,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         $before = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray();
         $audited = DB::table('audit_entries')->count();
 
-        $this->assertAnswersAsDeclared($this->callOperation('GET', '/api/v1/savedViews', null, $as)->assertStatus(200));
+        $this->assertRespondsAsDeclared($this->callOperation('GET', '/api/v1/savedViews', null, $as)->assertStatus(200));
         $theirs = $this->given($as)[$viewId];
         $this->assertSame([true, ['standing' => 'good'], '-displayName', false], ApiTestCase::withoutTags([$theirs['shared'], $theirs['parameters'], $theirs['sort'], $theirs['yours']['mayChange']]));
         $this->assertSame(['id' => $maker->public_id, 'name' => $maker->display_name], ApiTestCase::withoutTags($theirs['madeBy']), 'Its maker is named whole to one who may see their name.');

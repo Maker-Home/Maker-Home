@@ -65,7 +65,7 @@ final class MentionWalkTest extends HolderWorldTestCase
     public function test_a_reference_is_given_to_a_caller_who_does_not_read_what_it_names(): void
     {
         $askers = $this->readAskers();
-        $every = array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGiven());
+        $every = array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGranted());
         $admin = $this->callers()->holding($every);
         $tokens = [];
         $wrong = [];

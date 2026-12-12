@@ -67,7 +67,7 @@ final class CreateInvoiceAdjustmentTest extends LedgerTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->givePermissions($made['person'], $permissions);
+        $this->grantRoleWithPermissions($made['person'], $permissions);
 
         return [$made['person'], $made['headers']];
     }

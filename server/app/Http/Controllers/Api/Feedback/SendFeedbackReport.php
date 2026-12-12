@@ -28,12 +28,12 @@ final readonly class SendFeedbackReport
     /**
      * @param  PersonRepository  $people  The person who sends it.
      * @param  FeedbackReports  $reports  Stores it.
-     * @param  FeedbackReportResources  $answers  The answer.
+     * @param  FeedbackReportResources  $resources  The answer.
      */
     public function __construct(
         private PersonRepository $people,
         private FeedbackReports $reports,
-        private FeedbackReportResources $answers,
+        private FeedbackReportResources $resources,
     ) {}
 
     /**
@@ -60,6 +60,6 @@ final readonly class SendFeedbackReport
         }
         $received = $this->reports->receive($sender, $report, $request->screenshot(), $request->video());
 
-        return $received instanceof Refusal ? $received : $this->answers->of([$received[0]])[0];
+        return $received instanceof Refusal ? $received : $this->resources->of([$received[0]])[0];
     }
 }

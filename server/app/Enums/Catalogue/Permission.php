@@ -1611,7 +1611,7 @@ enum Permission: string
     public const array HELD_IN_GOOD_STANDING = ['access.tool.view', 'events.eventArea.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
 
     /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
-    public const string GIVEN_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
+    public const string GRANTED_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
 
     /**
      * The words a screen shows for the permission: its case's doc comment.
@@ -1652,9 +1652,9 @@ enum Permission: string
     /**
      * Whether the permission is given only within a limit, and held for every record gives nothing (PRM-5).
      */
-    public function givenOnlyWithinLimit(): bool
+    public function isGrantedOnlyWithinLimit(): bool
     {
-        return $this->value === self::GIVEN_ONLY_WITHIN_LIMIT;
+        return $this->value === self::GRANTED_ONLY_WITHIN_LIMIT;
     }
 
     /**
@@ -1692,7 +1692,7 @@ enum Permission: string
      * Whether a role, a certification or a key may be given the key: an every-record key that is not built
      * in alone. A mine key is given by its relationships alone.
      */
-    public function roleMayHold(): bool
+    public function isGrantable(): bool
     {
         return ! $this->isMine() && $this->builtInFor() === [];
     }

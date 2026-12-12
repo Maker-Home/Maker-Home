@@ -111,7 +111,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         foreach ($asks as $name => [$value, $permission]) {
             $this->assertContains($permission->value, $declared[$name], "{$name} asks {$permission->value}.");
             // A key holds exactly what it is given, so it can lack one permission of an area level a role gives whole.
-            $without = KeysAlone::headers(KeysAlone::make($this->app, $this->people, array_values(array_filter($every, static fn (Permission $held): bool => $held !== $permission))));
+            $without = KeysAlone::headers(KeysAlone::make($this->app, $this->people, array_values(array_filter($every, static fn (Permission $granted): bool => $granted !== $permission))));
             $parameters = [$name => $value];
             $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => $parameters], $without)->assertStatus(403)
                 ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission->value);
@@ -135,7 +135,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         [, $as] = $this->signedIn(self::SEES_EVERY_FILTER);
 
         $report = $this->callOperation('GET', '/api/v1/reports/peopleList', null, $as)->assertStatus(200);
-        $this->assertAnswersAsDeclared($report);
+        $this->assertRespondsAsDeclared($report);
         $asked = array_column((array) $report->json('parameters'), 'requiredPermissions', 'name');
         $this->assertSame(['members.membership.view'], $asked['planId']);
         $this->assertSame(['money.paymentMethod.view'], $asked['savedMethod']);
@@ -169,15 +169,15 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
     {
         $ground = $this->app->make(SetUpForEvents::class);
         $events = $this->app->make(EventFixture::class);
-        $facts = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         DB::transaction(static function () use ($course): void {
             $course->agreements_asked = false;
             $course->save();
         });
         $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
-        $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
+        $class = $events->twoPriceClass($ground->area(), $ground->category(), $details, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
 
         return [$course, $certification, $class];
     }

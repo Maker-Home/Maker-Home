@@ -74,7 +74,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $person = $this->app->make(SignInAccounts::class)->byAddress($address);
         $this->assertNotNull($person);
         $this->assertStringContainsString($person->public_id, $output);
-        $this->assertTrue($this->holdsGlobalAdmin($person->id));
+        $this->assertTrue($this->hasGlobalAdmin($person->id));
         $link = (new SignInLink)->newQuery()->where('person_id', $person->id)->firstOrFail();
         $this->assertSame(LinkType::SetUp, $link->type);
         $this->assertSame(hash('sha256', $printed[1] ?? ''), $link->fingerprint);
@@ -127,7 +127,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->assertSame(0, $exitCode, $output);
         $person = $this->app->make(SignInAccounts::class)->byAddress($address);
         $this->assertNotNull($person);
-        $this->assertTrue($this->holdsGlobalAdmin($person->id));
+        $this->assertTrue($this->hasGlobalAdmin($person->id));
         $entry = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $person->public_id)->first();
         $this->assertNotNull($entry);
         $this->assertSame($makesFor->public_id, $entry->for_person_id);
@@ -144,7 +144,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->assertSame(1, $unknownCode);
         $this->assertSame(0, $exitCode, $output);
         $this->assertStringContainsString($person->public_id, $output);
-        $this->assertTrue($this->holdsGlobalAdmin($person->id));
+        $this->assertTrue($this->hasGlobalAdmin($person->id));
         $this->assertSame(1, (new SignInLink)->newQuery()->where('person_id', $person->id)->where('type', LinkType::SetUp->value)->count());
     }
 
@@ -221,7 +221,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
 
         $this->assertSame(1, $exitCode);
         $this->assertStringContainsString('The address is not the sign-in address of the person --person names. Nothing was done.', $output);
-        $this->assertFalse($this->holdsGlobalAdmin($person->id));
+        $this->assertFalse($this->hasGlobalAdmin($person->id));
         $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->count());
     }
 
@@ -243,7 +243,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
      *
      * @param  int  $personKey  The person's row key.
      */
-    private function holdsGlobalAdmin(int $personKey): bool
+    private function hasGlobalAdmin(int $personKey): bool
     {
         return in_array($personKey, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins(), true);
     }

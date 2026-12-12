@@ -6,7 +6,7 @@ namespace App\Services\ClassReviews;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\ClassReviews\ReadClassReview;
-use App\Http\Resources\ClassReviews\ClassReview as ClassReviewAnswer;
+use App\Http\Resources\ClassReviews\ClassReview as ClassReviewResource;
 use App\Models\ClassReviews\ClassReview;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
@@ -24,11 +24,11 @@ final readonly class ClassReviewRecordResource implements PathRecordResource
     public const string PARAMETER = 'classReviewId';
 
     /**
-     * @param  ClassReviewResources  $answers  The read's answer.
+     * @param  ClassReviewResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
-        private ClassReviewResources $answers,
+        private ClassReviewResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -39,13 +39,13 @@ final readonly class ClassReviewRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ClassReviewAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ClassReviewResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof ClassReview || ! $this->reads->holdsFor($caller, ReadClassReview::class, $named)) {
+        if (! $named instanceof ClassReview || ! $this->reads->isGrantedFor($caller, ReadClassReview::class, $named)) {
             return null;
         }
 
-        return $this->answers->of(ClassReview::query()->whereKey($named->id)->lockForUpdate()->firstOrFail());
+        return $this->resources->of(ClassReview::query()->whereKey($named->id)->lockForUpdate()->firstOrFail());
     }
 }

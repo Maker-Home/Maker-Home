@@ -35,7 +35,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
     public function test_an_outcome_not_known_stays_sending_and_is_sent_again_under_the_same_key_giving_back_once(): void
     {
         $paid = $this->paid([1800]);
-        $this->company->actsWithoutAnswering = ['refund'];
+        $this->provider->actsWithoutAnswering = ['refund'];
         $order = $this->confirmed($paid['payment'], 1800);
 
         $this->work();
@@ -50,7 +50,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $this->work();
 
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);
-        $this->assertSame([$order->public_id => 1], $this->company->givenBack, 'The company gave it back once, under the one key.');
+        $this->assertSame([$order->public_id => 1], $this->provider->givenBack, 'The company gave it back once, under the one key.');
         $this->assertSame(1, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->where('state', '!=', PaymentReportsRefundState::Succeeded->value)->count(), 'No second refund was made.');
     }
@@ -65,7 +65,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $this->settleRefunds();
         $this->work();
         $this->assertSame(PaymentReportsRefundState::Pending, $this->fresh($order)->state);
-        $this->company->settleRefund($order->public_id, new \DateTimeImmutable);
+        $this->provider->settleRefund($order->public_id, new \DateTimeImmutable);
         $this->settleRefunds();
         $this->work();
 

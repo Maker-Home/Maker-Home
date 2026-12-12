@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Events\EventPlaceType;
-use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
+use App\Http\Resources\Registrations\Registration as RegistrationResource;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -47,8 +47,8 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
         $openedBefore = $this->registrationOf((string) $before->json('purchase.id'));
         $openedAfter = $this->registrationOf((string) $after->json('purchase.id'));
 
-        $this->assertEquals($start->toDateTimeImmutable(), $this->answerOf($openedBefore)->fullRefundUntil, 'Opened before the move.');
-        $this->assertEquals($start->subHours(24)->toDateTimeImmutable(), $this->answerOf($openedAfter)->fullRefundUntil, 'Opened after the move.');
+        $this->assertEquals($start->toDateTimeImmutable(), $this->getResource($openedBefore)->fullRefundUntil, 'Opened before the move.');
+        $this->assertEquals($start->subHours(24)->toDateTimeImmutable(), $this->getResource($openedAfter)->fullRefundUntil, 'Opened after the move.');
         $this->assertSame(4000, $this->canceled($openedBefore)->refund?->amount);
         $this->assertSame(1600, $this->canceled($openedAfter)->refund?->amount);
     }
@@ -89,7 +89,7 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
      *
      * @param  Registration  $registration  The registration.
      */
-    private function answerOf(Registration $registration): RegistrationAnswer
+    private function getResource(Registration $registration): RegistrationResource
     {
         return $this->app->make(RegistrationResources::class)->registrations([$registration])[0];
     }

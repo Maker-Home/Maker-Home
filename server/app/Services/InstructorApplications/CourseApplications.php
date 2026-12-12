@@ -36,14 +36,14 @@ final readonly class CourseApplications
     /**
      * @param  InstructorApplications  $applications  The one decision of applying.
      * @param  InstructorApplicationReader  $reader  The person's open applications.
-     * @param  InstructorApplicationResources  $answers  Each open application as its operations give it.
+     * @param  InstructorApplicationResources  $resources  Each open application as its operations give it.
      * @param  InstructorApplicationTables  $tables  Whether the applications are kept yet.
      * @param  CourseInstructorList  $instructors  Whether the person is on the list of a course in use.
      */
     public function __construct(
         private InstructorApplications $applications,
         private InstructorApplicationReader $reader,
-        private InstructorApplicationResources $answers,
+        private InstructorApplicationResources $resources,
         private InstructorApplicationTables $tables,
         private CourseInstructorList $instructors,
     ) {}
@@ -69,7 +69,7 @@ final readonly class CourseApplications
         foreach ($courses as $course) {
             $byKey[$course->id] = $course;
         }
-        $answered = $open === [] ? [] : array_combine(array_keys($open), $this->answers->withKnown(array_values($open), [$person->id => $person], $byKey));
+        $answered = $open === [] ? [] : array_combine(array_keys($open), $this->resources->withKnown(array_values($open), [$person->id => $person], $byKey));
         $inScope = TokenChoice::admits($caller, Permission::EventsInstructorApplicationMineCreate, true, ...self::APPLYING_SCOPES);
         // Only a person who is not a member is asked whether they teach a course in use, and only where they are on some list.
         $teachesAny = $notMember !== null && $instructing !== [] && $this->instructors->hasSchedulableCourse($person->id);

@@ -31,9 +31,9 @@ final class MembershipRecordTagsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
         $drawn = self::membership(self::MEMBERSHIP);
-        $this->api->answer('GET', $path, 200, $drawn);
-        $this->api->answer('POST', $path.'/cancel', 412, self::refusal('changedSinceRead', self::CHANGED));
-        $this->api->answer('GET', $path, 200, [...self::membership(self::MEMBERSHIP, ['paidThrough' => self::on('+50 days')]), 'etag' => self::NEWER]);
+        $this->api->respond('GET', $path, 200, $drawn);
+        $this->api->respond('POST', $path.'/cancel', 412, self::refusal('changedSinceRead', self::CHANGED));
+        $this->api->respond('GET', $path, 200, [...self::membership(self::MEMBERSHIP, ['paidThrough' => self::on('+50 days')]), 'etag' => self::NEWER]);
 
         $before = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'membershipHead');
         $this->call('POST', $page.'/cancel', ['etag' => $drawn['etag']], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))->assertRedirect($page);

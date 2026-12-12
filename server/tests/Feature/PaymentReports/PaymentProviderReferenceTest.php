@@ -76,7 +76,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
     public function test_a_charge_that_matches_is_kept_an_admin_reads_it_and_the_payer_does_not(): void
     {
         [$payment, $payer] = $this->imported(1800, '4242');
-        $id = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242');
+        $id = $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242');
         [, $as] = $this->admin();
 
         $this->set($payment, $id, $as)->assertStatus(200)->assertJsonPath('id', $payment->public_id)->assertJsonPath('providerReference', $id)->assertHeader('Cache-Control', 'no-store');
@@ -92,11 +92,11 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
     public function test_the_payers_ledger_lock_is_not_held_while_the_payment_company_is_asked(): void
     {
         [$payment] = $this->imported(1800, '4242');
-        $id = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242');
+        $id = $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242');
         [, $as] = $this->admin();
         $locks = $this->app->make(NamedLock::class);
         $held = [];
-        $this->company->whileAsked['getExternalCharge'] = static function () use (&$held, $locks, $payment): void {
+        $this->provider->whileAsked['getExternalCharge'] = static function () use (&$held, $locks, $payment): void {
             $held[] = $locks->isHeld(Ledger::payerLock($payment->payer_person_id));
         };
 
@@ -120,21 +120,21 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
     {
         [$payment] = $this->imported(1800, '4242');
         [, $as] = $this->admin();
-        $voided = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now());
-        $this->company->voidedElsewhere[$voided] = true;
+        $voided = $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now());
+        $this->provider->voidedElsewhere[$voided] = true;
         $own = $this->paid([1800]);
-        $carried = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now());
+        $carried = $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now());
         [$other] = $this->imported(1800, null);
         $this->actors->actingAs(self::importActor(), fn (): bool => DB::transaction(fn (): bool => $this->app->make(ImportedPaymentDetails::class)->keep($other, $carried, null)));
         $cases = [
             'not at the company' => ['unknown'.bin2hex(random_bytes(6)), 'The payment company has no charge with that ID.'],
-            'not taken' => [$this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), taken: false), 'That charge did not go through.'],
+            'not taken' => [$this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now(), taken: false), 'That charge did not go through.'],
             'voided' => [$voided, 'That charge was voided, so nothing of it was kept.'],
             'made here' => [(string) $own['charge']->company_reference, null],
-            'another amount' => [$this->company->chargedElsewhere(1700, self::CURRENCY, $this->now()), 'That charge is for $17.00, and this payment is $18.00.'],
-            'another currency' => [$this->company->chargedElsewhere(1800, 'EUR', $this->now()), 'That charge is for €18.00, and this payment is $18.00.'],
-            'days apart' => [$this->company->chargedElsewhere(1800, self::CURRENCY, $this->now()->modify('-3 days')), null],
-            'another card' => [$this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), '1111'), 'That charge was paid with a card ending 1111, and this payment with one ending 4242.'],
+            'another amount' => [$this->provider->chargedElsewhere(1700, self::CURRENCY, $this->now()), 'That charge is for $17.00, and this payment is $18.00.'],
+            'another currency' => [$this->provider->chargedElsewhere(1800, 'EUR', $this->now()), 'That charge is for €18.00, and this payment is $18.00.'],
+            'days apart' => [$this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now()->modify('-3 days')), null],
+            'another card' => [$this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now(), '1111'), 'That charge was paid with a card ending 1111, and this payment with one ending 4242.'],
             'carried by another payment' => [$carried, 'Another payment carries this charge ID already.'],
         ];
 
@@ -152,13 +152,13 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
     {
         [, $as] = $this->admin();
         [$payment] = $this->imported(1800, null);
-        $id = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now());
+        $id = $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now());
         $taken = $this->paid([1800]);
 
         $this->set($taken['payment'], $id, $as)->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere');
-        $this->company->answersWrong['getExternalCharge'] = 'unavailable';
+        $this->provider->answersWrong['getExternalCharge'] = 'unavailable';
         $this->set($payment, $id, $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-        unset($this->company->answersWrong['getExternalCharge']);
+        unset($this->provider->answersWrong['getExternalCharge']);
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsExternalCharges));
         $cannot = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)], PluginState::InUse);
         $this->settings->set(PaymentReportsSettings::IMPORTED_PAYMENTS_PLUGIN, [$this->source->name() => $cannot->id->value]);
@@ -175,12 +175,12 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
     public function test_once_a_refund_is_confirmed_the_id_is_not_changed_and_a_member_or_one_with_no_reauthentication_changes_nothing(): void
     {
         [$payment, $payer] = $this->imported(1800, null);
-        $id = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now());
+        $id = $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now());
         [, $as] = $this->admin();
         $this->set($payment, $id, $as)->assertStatus(200);
         $this->confirmed($this->stored(Payment::class)->whereKey($payment->id)->sole(), 500);
 
-        $this->set($payment, $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now()), $as)->assertStatus(409)->assertJsonPath('error.code', 'refundUnderWay');
+        $this->set($payment, $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now()), $as)->assertStatus(409)->assertJsonPath('error.code', 'refundUnderWay');
         $this->reauthentications->given = false;
         $this->set($payment, $id, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         [, $member] = $this->signedIn(person: $payer);
@@ -195,7 +195,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
     public function test_with_its_id_a_payment_is_given_back_through_a_plugin_with_a_no_in_every_column_in_part_and_then_the_rest(): void
     {
         [$payment] = $this->imported(1800, null);
-        $id = $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now());
+        $id = $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now());
         [, $as] = $this->admin();
         $this->set($payment, $id, $as)->assertStatus(200);
         $body = static fn (int $amount): array => ['amount' => ['amount' => $amount, 'currency' => self::CURRENCY], 'reason' => 'Paid twice before the move.'];
@@ -208,7 +208,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
 
         $this->assertSame([PaymentReportsRefundState::Succeeded, PaymentReportsRefundState::Succeeded], [$this->fresh($first)->state, $this->fresh($rest)->state]);
         $this->assertSame(1800, (int) $this->stored(RefundLine::class)->whereIn('refund_id', $this->stored(Refund::class)->select('id')->where('payment_id', $payment->id))->sum('amount'));
-        $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[$id]), 'The company gave back the part, then the rest.');
+        $this->assertSame(0, $this->provider->leftOf($this->provider->madeElsewhere[$id]), 'The company gave back the part, then the rest.');
     }
 
     public function test_the_plugin_named_for_the_source_begins_no_checkout_saves_no_method_and_takes_no_admin_s_charge(): void
@@ -235,9 +235,9 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
         $writes = [
             'setPaymentProviderReference' => [
                 'record' => fn (): string => '/api/v1/payments/'.$this->imported(1800, '4242')[0]->public_id,
-                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/providerReference', ['providerReference' => $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242')], $headers),
+                'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/providerReference', ['providerReference' => $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242')], $headers),
                 'meanwhile' => function (string $read) use ($other): void {
-                    $this->callOperation('PUT', $read.'/providerReference', ['providerReference' => $this->company->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242')], $this->withTagOf($read, $other))->assertStatus(200);
+                    $this->callOperation('PUT', $read.'/providerReference', ['providerReference' => $this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now(), '4242')], $this->withTagOf($read, $other))->assertStatus(200);
                 },
                 'stored' => static fn (string $read): array => (array) DB::table('imported_payment_details')->where('payment_id', DB::table('payments')->where('public_id', basename($read))->value('id'))->first(),
             ],

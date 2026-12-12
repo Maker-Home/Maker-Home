@@ -106,15 +106,15 @@ final class GraceExtensionRecoveryTest extends RecoveryTestCase
         }
         $cases = array_map(static fn (array $one): RecoveryCase => $one['case'], $made);
         $few = [$cases[0], $cases[1]];
-        $answers = $this->app->make(RecoveryCaseResources::class);
-        $answers->rows($cases, $caller);
-        $fewBefore = $this->statementsOf(static fn (): mixed => $answers->rows($few, $caller));
-        $manyBefore = $this->statementsOf(static fn (): mixed => $answers->rows($cases, $caller));
+        $resources = $this->app->make(RecoveryCaseResources::class);
+        $resources->rows($cases, $caller);
+        $fewBefore = $this->statementsOf(static fn (): mixed => $resources->rows($few, $caller));
+        $manyBefore = $this->statementsOf(static fn (): mixed => $resources->rows($cases, $caller));
         foreach ($made as $offset => $one) {
             $this->extend($one['membership'], MembershipFixture::GRACE_DAYS + $offset);
         }
-        $fewAfter = $this->statementsOf(static fn (): mixed => $answers->rows($few, $caller));
-        $manyAfter = $this->statementsOf(static fn (): mixed => $answers->rows($cases, $caller));
+        $fewAfter = $this->statementsOf(static fn (): mixed => $resources->rows($few, $caller));
+        $manyAfter = $this->statementsOf(static fn (): mixed => $resources->rows($cases, $caller));
 
         $this->assertSame($fewAfter - $fewBefore, $manyAfter - $manyBefore, 'The extensions of five cost what those of two do.');
     }

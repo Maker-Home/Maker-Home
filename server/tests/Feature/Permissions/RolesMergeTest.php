@@ -39,10 +39,10 @@ final class RolesMergeTest extends PermissionsTestCase
         $merged = $this->limitedAdmin();
         $both = $this->role([Permission::EventsEventView]);
         $onlyMerged = $this->role([Permission::EventsEventView, Permission::EventsEventEdit]);
-        $keptHolding = $this->give($kept, $both);
-        $duplicate = $this->give($merged, $both);
-        $moving = $this->give($merged, $onlyMerged);
-        $given = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($this->person(), $this->role(), null, ActedBy::person($merged)));
+        $keptHolding = $this->grantRoleTo($kept, $both);
+        $duplicate = $this->grantRoleTo($merged, $both);
+        $moving = $this->grantRoleTo($merged, $onlyMerged);
+        $given = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->grantRole($this->person(), $this->role(), null, ActedBy::person($merged)));
         $this->assertInstanceOf(RoleGrant::class, $given);
 
         $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
@@ -87,10 +87,10 @@ final class RolesMergeTest extends PermissionsTestCase
         $merged = $this->limitedAdmin();
         $both = $this->role([Permission::EventsEventView]);
         $onlyMerged = $this->role([Permission::EventsEventView, Permission::EventsEventEdit]);
-        $this->give($kept, $both);
-        $duplicate = $this->give($merged, $both);
-        $moving = $this->give($merged, $onlyMerged);
-        $endedHolding = $this->give($merged, $this->role());
+        $this->grantRoleTo($kept, $both);
+        $duplicate = $this->grantRoleTo($merged, $both);
+        $moving = $this->grantRoleTo($merged, $onlyMerged);
+        $endedHolding = $this->grantRoleTo($merged, $this->role());
         $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($endedHolding, ActedBy::person($this->admin()))));
         $before = count($this->grantedTo($kept));
 

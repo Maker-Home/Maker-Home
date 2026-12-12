@@ -108,10 +108,10 @@ final readonly class PersonSignIns
     /**
      * Whether a read was answered not found or refused at the records: the admin is not shown the person's sign-in.
      *
-     * @param  ?object  $answer  The API's answer; null where nothing was asked.
+     * @param  ?object  $result  The API's answer; null where nothing was asked.
      */
-    private static function notShown(?object $answer): bool
+    private static function notShown(?object $result): bool
     {
-        return $answer instanceof Refusal && in_array($answer->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true);
+        return $result instanceof Refusal && in_array($result->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true);
     }
 }

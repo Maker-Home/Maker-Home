@@ -38,7 +38,7 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_the_page_begins_the_step_under_the_handle_and_draws_its_ways_in_their_order(): void
     {
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'passkeyOrSecurityKey', 'recoveryCode'], true));
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'passkeyOrSecurityKey', 'recoveryCode'], true));
 
         $page = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/signIn/secondFactor?step=signIn');
 
@@ -57,7 +57,7 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_way_the_step_does_not_offer_has_no_form(): void
     {
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
         $page = $this->get('/signIn/secondFactor?step=link');
 
@@ -69,7 +69,7 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_passkeys_made_at_another_address_are_told_beside_the_recovery_code(): void
     {
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'recoveryCode'], false, elsewhere: true));
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'recoveryCode'], false, elsewhere: true));
 
         $page = $this->get('/signIn/secondFactor?step=signIn');
 
@@ -80,14 +80,14 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_passkeys_elsewhere_with_no_recovery_code_offered_are_still_told(): void
     {
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false, elsewhere: true));
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false, elsewhere: true));
 
         $this->get('/signIn/secondFactor?step=signIn')->assertOk()->assertSee('data-testid="passkeyElsewhere"', false);
     }
 
     public function test_on_a_number_address_the_passkey_says_a_browser_refuses_it_there(): void
     {
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'recoveryCode'], true));
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'recoveryCode'], true));
 
         $page = $this->get('http://127.0.0.1/signIn/secondFactor?step=signIn');
 
@@ -97,14 +97,14 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_step_that_needs_no_second_factor_goes_on_to_the_new_password(): void
     {
-        $this->api->answer('POST', self::BEGIN, 200, ['state' => 'newPasswordNeeded', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false]);
+        $this->api->respond('POST', self::BEGIN, 200, ['state' => 'newPasswordNeeded', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $this->get('/signIn/secondFactor?step=link')->assertStatus(303)->assertRedirect('/signIn/newPassword');
     }
 
     public function test_a_sign_in_that_ran_out_says_so_and_leads_to_start_again(): void
     {
-        $this->api->answer('POST', self::BEGIN, 409, A::refusal('signInRanOut', 'This sign-in waited too long. Start again.'));
+        $this->api->respond('POST', self::BEGIN, 409, A::refusal('signInRanOut', 'This sign-in waited too long. Start again.'));
 
         $page = $this->get('/signIn/secondFactor?step=signIn');
 
@@ -115,8 +115,8 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_key_that_may_not_sign_people_in_is_the_sign_in_forms_own_page_whether_drawn_or_answered(): void
     {
-        $this->api->answer('POST', self::BEGIN, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
-        $this->api->answer('POST', self::ANSWER, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
+        $this->api->respond('POST', self::BEGIN, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
+        $this->api->respond('POST', self::ANSWER, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
 
         $drawn = $this->get('/signIn/secondFactor?step=signIn');
         $answered = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456']);
@@ -131,7 +131,7 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_wait_before_the_step_is_drawn_can_be_tried_again(): void
     {
-        $this->api->answer('POST', self::BEGIN, 429, A::refusal('overLimit', 'Too many tries. Please wait a moment and try again.'));
+        $this->api->respond('POST', self::BEGIN, 429, A::refusal('overLimit', 'Too many tries. Please wait a moment and try again.'));
 
         $page = $this->get('/signIn/secondFactor?step=link');
 
@@ -150,16 +150,16 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_right_code_signs_in_keeps_the_new_handle_and_goes_on_to_finish(): void
     {
-        $this->api->answerWithHeaders('POST', self::ANSWER, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::SIGNED_IN_HANDLE]);
+        $this->api->respondWithHeaders('POST', self::ANSWER, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::SIGNED_IN_HANDLE]);
 
-        $answer = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)
+        $response = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)
             ->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456']);
 
-        $answer->assertStatus(303)->assertRedirect('/signIn/finish');
+        $response->assertStatus(303)->assertRedirect('/signIn/finish');
         $call = $this->api->callsTo('POST', self::ANSWER)[0];
         $this->assertSame(['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456'], $call['body']);
         $this->assertSame(self::HANDLE, $call['headers']['MH-Browser-Session'] ?? null);
-        $cookie = $answer->getCookie(BrowserHandle::COOKIE);
+        $cookie = $response->getCookie(BrowserHandle::COOKIE);
         $this->assertInstanceOf(Cookie::class, $cookie);
         $this->assertSame(self::SIGNED_IN_HANDLE, $cookie->getValue());
         $this->assertSame([], $this->api->callsTo('POST', self::BEGIN));
@@ -167,7 +167,7 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_right_answer_at_a_links_step_goes_on_to_the_new_password(): void
     {
-        $this->api->answer('POST', self::ANSWER, 200, ['state' => 'newPasswordNeeded']);
+        $this->api->respond('POST', self::ANSWER, 200, ['state' => 'newPasswordNeeded']);
 
         $this->post('/signIn/secondFactor', ['step' => 'link', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh-ijkl'])
             ->assertStatus(303)->assertRedirect('/signIn/newPassword');
@@ -178,7 +178,7 @@ final class SecondFactorStepTest extends TestCase
     public function test_a_passkeys_answer_is_passed_on_as_the_browser_gave_it(): void
     {
         $passkeyAnswer = '{"id":"aCredential","type":"public-key","response":{"signature":"aSignature"}}';
-        $this->api->answer('POST', self::ANSWER, 200, ['state' => 'signedIn']);
+        $this->api->respond('POST', self::ANSWER, 200, ['state' => 'signedIn']);
 
         $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'passkeyOrSecurityKey', 'answer' => $passkeyAnswer])->assertRedirect('/signIn/finish');
 
@@ -187,8 +187,8 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_an_answer_that_leaves_the_step_waiting_sends_nobody_on(): void
     {
-        $this->api->answer('POST', self::ANSWER, 200, ['state' => 'secondFactorNeeded']);
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
+        $this->api->respond('POST', self::ANSWER, 200, ['state' => 'secondFactorNeeded']);
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
         $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456'])
             ->assertOk()->assertSee('data-testid="secondFactorStep"', false);
@@ -196,8 +196,8 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_wrong_code_draws_the_step_again_empty_in_the_servers_words_with_a_new_challenge(): void
     {
-        $this->api->answer('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That code is not right. Try again.']));
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'authenticatorCode'], true));
+        $this->api->respond('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That code is not right. Try again.']));
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'authenticatorCode'], true));
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '654321']);
 
@@ -209,8 +209,8 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_too_many_wrong_answers_say_to_wait_in_the_servers_words(): void
     {
-        $this->api->answer('POST', self::ANSWER, 429, A::refusal('overLimit', 'Too many failed attempts. Wait a few minutes, then try again.'));
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
+        $this->api->respond('POST', self::ANSWER, 429, A::refusal('overLimit', 'Too many failed attempts. Wait a few minutes, then try again.'));
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '111111']);
 
@@ -219,7 +219,7 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_an_answer_to_a_sign_in_that_ran_out_leads_to_start_again(): void
     {
-        $this->api->answer('POST', self::ANSWER, 409, A::refusal('signInRanOut', 'This sign-in waited too long. Start again.'));
+        $this->api->respond('POST', self::ANSWER, 409, A::refusal('signInRanOut', 'This sign-in waited too long. Start again.'));
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh-ijkl']);
 
@@ -229,7 +229,7 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_a_way_that_is_not_one_is_not_sent_and_the_step_is_drawn_again(): void
     {
-        $this->api->answer('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
+        $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
         $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'aWayNobodyOffers', 'answer' => '123456'])
             ->assertOk()->assertSee('data-testid="secondFactorStep"', false);

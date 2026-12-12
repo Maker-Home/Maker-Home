@@ -33,12 +33,12 @@ use App\Support\Refusal;
 final readonly class ReadItem
 {
     /**
-     * @param  ItemResources  $answers  The answer, and whether the caller is answered whole.
+     * @param  ItemResources  $resources  The answer, and whether the caller is answered whole.
      * @param  PersonRepository  $people  The person signed in, whom each price's checkout is answered for.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private ItemResources $answers,
+        private ItemResources $resources,
         private PersonRepository $people,
         private IncludeReader $includes,
     ) {}
@@ -54,13 +54,13 @@ final readonly class ReadItem
     public function __invoke(ReadItemRequest $request, ItemRecord $itemId): Item|Refusal
     {
         $caller = Caller::of($request);
-        $whole = $this->answers->wholeFor($caller);
+        $whole = $this->resources->wholeFor($caller);
         if (! $whole && ! $itemId->offered) {
             return RecordPermissions::notPermitted($request, Permission::MembersItemEdit);
         }
         $signedIn = $caller->signedInPersonId();
 
-        $item = $this->answers->item($itemId, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)), $caller);
+        $item = $this->resources->item($itemId, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)), $caller);
 
         return $request->sentInclude() ? $item->withIncluded($this->includes->read($caller, $itemId, $itemId->publicId(), $request->includes())) : $item;
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Http\Requests\Registrations\SignSignatureRequestAgreementRequest;
-use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
+use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Registrations\SignatureRequestResources;
 use App\Services\Registrations\SignatureRequests;
@@ -33,11 +33,11 @@ final readonly class SignSignatureRequestAgreement
 {
     /**
      * @param  SignatureRequests  $requests  The secret's check, the link's, and the signing.
-     * @param  SignatureRequestResources  $answers  The answer.
+     * @param  SignatureRequestResources  $resources  The answer.
      */
     public function __construct(
         private SignatureRequests $requests,
-        private SignatureRequestResources $answers,
+        private SignatureRequestResources $resources,
     ) {}
 
     /**
@@ -45,16 +45,16 @@ final readonly class SignSignatureRequestAgreement
      *
      * @param  SignSignatureRequestAgreementRequest  $request  The secret, the agreement and version, and the name.
      * @param  SignatureRequest  $signatureRequestId  The request the path names.
-     * @return SignatureRequestAnswer|Refusal A refusal: `notFound` for a wrong secret, or none sent by a
-     *                                        caller who holds no link's token for the request;
-     *                                        `signatureRequestRefused` for a request not open;
-     *                                        `unknownReference`; `signerNeeded` for a person under 18
-     *                                        with no part said; `notUnder18` for a guardian's part of an
-     *                                        adult; `alreadySigned` for a part that counts already;
-     *                                        `versionNotCurrent`; `audienceExcludes` naming the set for
-     *                                        a person the agreement is not for.
+     * @return SignatureRequestResource|Refusal A refusal: `notFound` for a wrong secret, or none sent by a
+     *                                          caller who holds no link's token for the request;
+     *                                          `signatureRequestRefused` for a request not open;
+     *                                          `unknownReference`; `signerNeeded` for a person under 18
+     *                                          with no part said; `notUnder18` for a guardian's part of an
+     *                                          adult; `alreadySigned` for a part that counts already;
+     *                                          `versionNotCurrent`; `audienceExcludes` naming the set for
+     *                                          a person the agreement is not for.
      */
-    public function __invoke(SignSignatureRequestAgreementRequest $request, SignatureRequest $signatureRequestId): SignatureRequestAnswer|Refusal
+    public function __invoke(SignSignatureRequestAgreementRequest $request, SignatureRequest $signatureRequestId): SignatureRequestResource|Refusal
     {
         $secret = $request->secret();
         $proven = $secret === null
@@ -65,6 +65,6 @@ final readonly class SignSignatureRequestAgreement
         }
         $signed = $this->requests->sign($signatureRequestId, $request->documentId(), $request->versionNumber(), $request->nameAsSigned(), $request->signer());
 
-        return $signed instanceof Refusal ? $signed : $this->answers->one($signed);
+        return $signed instanceof Refusal ? $signed : $this->resources->one($signed);
     }
 }

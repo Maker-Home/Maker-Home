@@ -27,12 +27,12 @@ final readonly class PluginListing
 {
     /**
      * @param  PluginRegistry  $registry  The installed plugins.
-     * @param  PluginResources  $answers  What the caller may be shown of each.
+     * @param  PluginResources  $resources  What the caller may be shown of each.
      * @param  CursorPager  $pager  Finds a plugin's place in the list held whole.
      */
     public function __construct(
         private PluginRegistry $registry,
-        private PluginResources $answers,
+        private PluginResources $resources,
         private CursorPager $pager,
     ) {}
 
@@ -60,7 +60,7 @@ final readonly class PluginListing
             usort($plugins, static fn (InstalledPlugin|MissingPlugin $one, InstalledPlugin|MissingPlugin $other): int => strcmp(self::nameOf($one), self::nameOf($other)));
         }
 
-        return $this->answers->many($plugins, $caller, $state !== null);
+        return $this->resources->many($plugins, $caller, $state !== null);
     }
 
     /**
@@ -77,7 +77,7 @@ final readonly class PluginListing
      */
     public function neighbors(InstalledPlugin $plugin, ?Capability $capability, ?PluginState $state, Caller $caller): ?Neighbors
     {
-        if ($this->answers->many([$plugin], $caller) === []) {
+        if ($this->resources->many([$plugin], $caller) === []) {
             return null;
         }
         $paged = array_values(array_filter($this->whole($capability, $state, $caller), static fn (Plugin $one): bool => ! $one->filesMissing));

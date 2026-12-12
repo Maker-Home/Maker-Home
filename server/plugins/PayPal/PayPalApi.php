@@ -264,10 +264,10 @@ final class PayPalApi
         if ($token instanceof Refusal) {
             return $token;
         }
-        $address = PayPalSettings::API[$settings->environment].'/v1/customer/disputes/'.rawurlencode($id);
-        $response = $this->send('GET /v1/customer/disputes/{id}', static fn (PendingRequest $request): Response => $request->withToken($token)->acceptJson()->get($address));
+        $url = PayPalSettings::API[$settings->environment].'/v1/customer/disputes/'.rawurlencode($id);
+        $response = $this->send('GET /v1/customer/disputes/{id}', static fn (PendingRequest $request): Response => $request->withToken($token)->acceptJson()->get($url));
 
-        return self::answerOf($response->status(), $response->body(), 'GET /v1/customer/disputes/{id}');
+        return self::readResponse($response->status(), $response->body(), 'GET /v1/customer/disputes/{id}');
     }
 
     /**
@@ -303,10 +303,10 @@ final class PayPalApi
             'page_size' => $pageSize,
             'page' => $page,
         ];
-        $address = PayPalSettings::API[$settings->environment].'/v1/reporting/transactions';
-        $response = $this->send('GET /v1/reporting/transactions', static fn (PendingRequest $request): Response => $request->withToken($token)->acceptJson()->get($address, $query));
+        $url = PayPalSettings::API[$settings->environment].'/v1/reporting/transactions';
+        $response = $this->send('GET /v1/reporting/transactions', static fn (PendingRequest $request): Response => $request->withToken($token)->acceptJson()->get($url, $query));
 
-        return self::answerOf($response->status(), $response->body(), 'GET /v1/reporting/transactions');
+        return self::readResponse($response->status(), $response->body(), 'GET /v1/reporting/transactions');
     }
 
     /**
@@ -390,20 +390,20 @@ final class PayPalApi
      * Send a legacy notification back to PayPal exactly as it came, after `cmd=_notify-validate&`, and
      * read PayPal's word on it.
      *
-     * @param  string  $address  The confirmation address of the environment set.
+     * @param  string  $url  The confirmation address of the environment set.
      * @param  string  $body  The notification's body, byte for byte.
      * @return array{status: int, word: string} The status and the start of the answer's text, trimmed.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
-    public function confirmLegacy(string $address, #[\SensitiveParameter] string $body): array
+    public function confirmLegacy(string $url, #[\SensitiveParameter] string $body): array
     {
         $sent = 'cmd=_notify-validate&'.$body;
         $response = $this->send('the confirmation of a legacy notification', static fn (PendingRequest $request): Response => $request
             ->withUserAgent(self::USER_AGENT)
             ->withBody($sent, 'application/x-www-form-urlencoded')
-            ->post($address));
+            ->post($url));
 
         return ['status' => $response->status(), 'word' => trim(substr($response->body(), 0, 100))];
     }
@@ -411,15 +411,15 @@ final class PayPalApi
     /**
      * Fetch a signing certificate.
      *
-     * @param  string  $address  Its address, on the certificate host of the environment set.
+     * @param  string  $url  Its address, on the certificate host of the environment set.
      * @return array{status: int, body: string} The status and the body.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
-    public function certificate(string $address): array
+    public function certificate(string $url): array
     {
-        $response = $this->send('a signing certificate', static fn (PendingRequest $request): Response => $request->get($address));
+        $response = $this->send('a signing certificate', static fn (PendingRequest $request): Response => $request->get($url));
 
         return ['status' => $response->status(), 'body' => $response->body()];
     }
@@ -451,7 +451,7 @@ final class PayPalApi
                 throw new PluginTimedOut("PayPal could not be reached in time for {$what}.");
             }
 
-            return self::answerOf($response->getStatusCode(), (string) $response->getRawBody(), $what);
+            return self::readResponse($response->getStatusCode(), (string) $response->getRawBody(), $what);
         } catch (JsonMapperException) {
             throw new PluginFailure("PayPal's answer to {$what} is not of the shape its documentation gives.");
         }
@@ -460,7 +460,7 @@ final class PayPalApi
         }
         $body = $answer->getBody();
 
-        return self::answerOf((int) $answer->getStatusCode(), is_string($body) ? $body : '', $what);
+        return self::readResponse((int) $answer->getStatusCode(), is_string($body) ? $body : '', $what);
     }
 
     /**
@@ -571,7 +571,7 @@ final class PayPalApi
      *
      * @throws PluginFailure When the body is larger than the plugin takes.
      */
-    private static function answerOf(int $status, string $body, string $what): PayPalResponse
+    private static function readResponse(int $status, string $body, string $what): PayPalResponse
     {
         if (strlen($body) > self::MAXIMUM_BYTES) {
             throw new PluginFailure("PayPal's answer to {$what} was larger than the plugin takes.");

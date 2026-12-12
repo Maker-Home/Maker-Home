@@ -15,11 +15,11 @@ final readonly class StoppedSource
     /**
      * @param  CertificationHolding  $holding  The holding, with its certification read: the record a caller is asked of before its name is told.
      * @param  bool  $revoked  Whether it was revoked; otherwise it has expired or lapsed.
-     * @param  list<PermissionGrant>  $givings  What it would give of the permission, everywhere or under each of its limits.
+     * @param  list<PermissionGrant>  $grants  What it would give of the permission, everywhere or under each of its limits.
      */
     public function __construct(
         public CertificationHolding $holding,
         public bool $revoked,
-        public array $givings,
+        public array $grants,
     ) {}
 }

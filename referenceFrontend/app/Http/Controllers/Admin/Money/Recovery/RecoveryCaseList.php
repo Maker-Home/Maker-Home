@@ -30,7 +30,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * steps through it (readRecoveryCaseNeighbors), under the same filters.
  * Its built-in views are Open and one for each standing. The bare address lists every case; each way in
  * to the board, the To recover tab, a form sent from a row and the contact form's way back, opens the Open
- * view ({@see openAddress()}). It asks the API for a page of the list, and for a case's neighbors in it,
+ * view ({@see openUrl()}). It asks the API for a page of the list, and for a case's neighbors in it,
  * with the query as the list's reader kept it.
  */
 final readonly class RecoveryCaseList implements NeighborsRead
@@ -105,7 +105,7 @@ final readonly class RecoveryCaseList implements NeighborsRead
     /**
      * The address of the board's Open view, where each way in to the board leads.
      */
-    public function openAddress(): string
+    public function openUrl(): string
     {
         return $this->urls->route(self::ROUTE, self::openQuery());
     }

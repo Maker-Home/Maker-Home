@@ -623,13 +623,13 @@ final class ImportMoneyTest extends ImportsTestCase
     /**
      * An invoice as a source holds it.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $personRef  The source's id for its payer.
      * @param  string  $raisedOn  The day it was raised.
      * @param  list<array{0: string, 1: int, 2?: InvoiceLineType, 3?: array{0: string, 1: string}, 4?: array{0: string, 1: int, 2: int}}>  $lines  Each line: words, amount, type, term, one tax.
      * @param  array<string, string|int|float|bool|null>  $more  Other fields.
      */
-    private static function invoice(string $outsideId, string $personRef, string $raisedOn, array $lines, array $more = []): ImportedRecord
+    private static function invoice(string $externalId, string $personRef, string $raisedOn, array $lines, array $more = []): ImportedRecord
     {
         $fields = [ImportFields::PERSON_REFERENCE => $personRef, ImportFields::RAISED_ON => $raisedOn];
         foreach ($lines as $index => $line) {
@@ -649,27 +649,27 @@ final class ImportMoneyTest extends ImportsTestCase
             }
         }
 
-        return new ImportedRecord(ImportType::Invoices, $outsideId, [...$fields, ...$more]);
+        return new ImportedRecord(ImportType::Invoices, $externalId, [...$fields, ...$more]);
     }
 
     /**
      * A payment as a source holds it, made through a payment company unless the fields say otherwise.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $personRef  The source's id for who paid.
      * @param  int  $amount  How much, in minor units.
      * @param  string  $receivedOn  The day it was received.
      * @param  list<string>  $pays  The source's ids of the invoices it pays.
      * @param  array<string, string|int|float|bool|null>  $more  Other fields.
      */
-    private static function payment(string $outsideId, string $personRef, int $amount, string $receivedOn, array $pays, array $more = []): ImportedRecord
+    private static function payment(string $externalId, string $personRef, int $amount, string $receivedOn, array $pays, array $more = []): ImportedRecord
     {
         $fields = [ImportFields::PERSON_REFERENCE => $personRef, ImportFields::AMOUNT => $amount, ImportFields::RECEIVED_ON => $receivedOn, ImportFields::PAYMENT_METHOD => 'plugin'];
         foreach ($pays as $index => $invoice) {
             $fields[ImportFields::paysField($index)] = $invoice;
         }
 
-        return new ImportedRecord(ImportType::Payments, $outsideId, [...$fields, ...$more]);
+        return new ImportedRecord(ImportType::Payments, $externalId, [...$fields, ...$more]);
     }
 
     /**

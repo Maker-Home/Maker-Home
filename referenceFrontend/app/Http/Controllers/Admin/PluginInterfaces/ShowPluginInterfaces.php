@@ -25,13 +25,13 @@ final readonly class ShowPluginInterfaces
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  CurrentPerson  $person  Who is calling, read first, as every page of the admin screens does.
      */
     public function __construct(
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private CurrentPerson $person,
     ) {}
 
@@ -43,7 +43,7 @@ final readonly class ShowPluginInterfaces
         $this->person->token();
         $answer = $this->pool->listPluginInterfaces()->answer();
         if (! $answer instanceof PluginInterfaceList) {
-            return $this->answers->unreadable($answer, 'listPluginInterfaces', 'Plugin interfaces');
+            return $this->responses->unreadable($answer, 'listPluginInterfaces', 'Plugin interfaces');
         }
 
         return $this->views->make('admin.pluginInterfaces.show', ['interfaces' => $answer]);

@@ -75,8 +75,8 @@ final class SendDirectorySyncNotice extends QueuedJob
 
             return;
         }
-        $address = rtrim($settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
-        $values = [...$this->values, DirectorySyncNotices::PERSON => $person->display_name, 'link' => $address === '' ? '' : $address.DirectorySyncRuns::PERSON_PAGE_PATH.$person->public_id];
+        $url = rtrim($settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $values = [...$this->values, DirectorySyncNotices::PERSON => $person->display_name, 'link' => $url === '' ? '' : $url.DirectorySyncRuns::PERSON_PAGE_PATH.$person->public_id];
         $reaches = static function (Person $holder) use ($entry, $channels): bool {
             foreach ($entry->channels as $channel) {
                 if ($channels->reaches($channel, Recipient::person($holder))) {

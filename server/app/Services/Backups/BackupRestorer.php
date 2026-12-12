@@ -111,9 +111,9 @@ final readonly class BackupRestorer
             $destination = $this->destinations->current();
             $keys = $this->keys->keys();
             $pgRestore = $this->tools->find('pg_restore');
-            foreach ([$destination, $keys, $pgRestore] as $answer) {
-                if ($answer instanceof Refusal) {
-                    throw new BackupFailure($answer->message);
+            foreach ([$destination, $keys, $pgRestore] as $result) {
+                if ($result instanceof Refusal) {
+                    throw new BackupFailure($result->message);
                 }
             }
             /** @var ChosenDestination $destination */
@@ -182,9 +182,9 @@ final readonly class BackupRestorer
             }
             $destination = $this->destinations->current();
             $keys = $this->keys->keys();
-            foreach ([$destination, $keys] as $answer) {
-                if ($answer instanceof Refusal) {
-                    throw new BackupFailure($answer->message);
+            foreach ([$destination, $keys] as $result) {
+                if ($result instanceof Refusal) {
+                    throw new BackupFailure($result->message);
                 }
             }
             /** @var ChosenDestination $destination */

@@ -21,12 +21,12 @@ final readonly class ShowAttendanceNotCompleted
 {
     /**
      * @param  RosterCompletion  $completion  The form.
-     * @param  AdminResponses  $answers  The page where the person's roles do not open events.
+     * @param  AdminResponses  $responses  The page where the person's roles do not open events.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
     public function __construct(
         private RosterCompletion $completion,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -42,7 +42,7 @@ final readonly class ShowAttendanceNotCompleted
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', RosterCompletion::NOT_COMPLETED_TITLE);
+        $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', RosterCompletion::NOT_COMPLETED_TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

@@ -31,13 +31,13 @@ final readonly class DeleteCertification
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list, and the certification's page.
-     * @param  AdminResponses  $answers  On to the list once it is done.
+     * @param  AdminResponses  $responses  On to the list once it is done.
      * @param  FormOutcome  $outcome  Back to its page with the refusal beside Delete, or on to the dialog.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
     ) {}
 
@@ -59,6 +59,6 @@ final readonly class DeleteCertification
             return $this->outcome->refused($request, $deleted, 'deleteCertification', self::FORM, $backTo, ['certificationId' => $certificationId]);
         }
 
-        return $this->answers->to($this->urls->route('admin.certifications.index'));
+        return $this->responses->to($this->urls->route('admin.certifications.index'));
     }
 }

@@ -92,9 +92,9 @@ final class GuardedSearchEngineTest extends TestCase
         $found = $guarded->search([$this->ask($collection)]);
         $size = $guarded->count($collection);
 
-        foreach (['A document named that was not written is nonsense.' => $written, 'A listing out of order is nonsense.' => $held, 'One answer too few is nonsense.' => $found, 'A count below nothing is nonsense.' => $size] as $why => $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, $why);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code, $why);
+        foreach (['A document named that was not written is nonsense.' => $written, 'A listing out of order is nonsense.' => $held, 'One answer too few is nonsense.' => $found, 'A count below nothing is nonsense.' => $size] as $why => $result) {
+            $this->assertInstanceOf(Refusal::class, $result, $why);
+            $this->assertSame(RefusalCode::Unavailable, $result->code, $why);
         }
         $this->assertSame(['write', 'held', 'find', 'size'], array_map(static fn (array $entry): mixed => $entry['context']['call'] ?? null, $this->log->entries()));
         $this->assertSame(['error', 'error', 'error', 'error'], array_column($this->log->entries(), 'level'));

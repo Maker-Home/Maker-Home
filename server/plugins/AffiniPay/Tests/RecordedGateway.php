@@ -157,7 +157,7 @@ final class RecordedGateway
     public function __construct(private readonly ClockInterface $clock)
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): mixed => $this->answer($request));
+        $this->http->fake(fn (Request $request): mixed => $this->respond($request));
     }
 
     /**
@@ -208,7 +208,7 @@ final class RecordedGateway
      * @param  string  $sourceId  The `source_id` read.
      * @param  string  $transactionId  The transaction it is answered with.
      */
-    public function answerSourceWith(string $sourceId, string $transactionId): void
+    public function respondSourceWith(string $sourceId, string $transactionId): void
     {
         $this->bySource[$sourceId] = $transactionId;
     }
@@ -351,7 +351,7 @@ final class RecordedGateway
      */
     public function requestsTo(string $method, string $path): array
     {
-        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->method() === $method && strtok($request->url(), '?') === GatewayApi::ADDRESS.$path));
+        return array_values(array_filter($this->requests(), static fn (Request $request): bool => $request->method() === $method && strtok($request->url(), '?') === GatewayApi::URL.$path));
     }
 
     /**
@@ -359,7 +359,7 @@ final class RecordedGateway
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): mixed
+    private function respond(Request $request): mixed
     {
         if ($this->unreachable) {
             return self::lost($request);
@@ -391,7 +391,7 @@ final class RecordedGateway
         $answer = match (true) {
             $route === 'GET /v1/transactions' => $this->search($query),
             $route === 'GET /v1/merchant' => self::json(array_filter([...['id' => 'merch_1aB2cD3e', 'name' => 'A sample merchant', 'status' => 'ACTIVE', 'test_mode' => true, 'merchant_accounts' => [['id' => self::ACCOUNT_ID, 'name' => 'Operating', 'currency' => 'USD']]], ...$this->merchantChanges], static fn (mixed $value): bool => $value !== null)),
-            $route === 'GET /v1/transactions/source-id' => $this->bySourceAnswer(is_string($query['id'] ?? null) ? $query['id'] : ''),
+            $route === 'GET /v1/transactions/source-id' => $this->sourceResponse(is_string($query['id'] ?? null) ? $query['id'] : ''),
             $route === 'POST /v1/charges' => $this->charged($body),
             $route === 'GET /v1/cards' => $this->cardList($query),
             $route === 'POST /v1/cards' => $this->saved($body),
@@ -434,7 +434,7 @@ final class RecordedGateway
      *
      * @param  string  $sourceId  The id.
      */
-    private function bySourceAnswer(string $sourceId): mixed
+    private function sourceResponse(string $sourceId): mixed
     {
         $id = $this->bySource[$sourceId] ?? null;
         if ($this->sourceReadsMissed > 0) {

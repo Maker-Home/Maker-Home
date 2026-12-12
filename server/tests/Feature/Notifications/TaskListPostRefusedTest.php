@@ -56,7 +56,7 @@ final class TaskListPostRefusedTest extends TasksTestCase
         // Items other tests of the run left are posted and refused too, a run's number at a time.
         $failed = $this->failedPosts($before);
         $this->assertNotSame([], $failed, 'The faults were posted, and refused.');
-        $items = array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, (array) $declaration->reader()->list());
+        $items = array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, (array) $declaration->reader()->list());
         $this->assertSame([], array_values(array_intersect($failed, $items)), 'The line that says a post failed is no item to post.');
     }
 

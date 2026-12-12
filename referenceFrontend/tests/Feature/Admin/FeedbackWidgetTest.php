@@ -22,7 +22,7 @@ final class FeedbackWidgetTest extends AdminScreenTestCase
     {
         $visitor = (string) $this->get('/signIn')->getContent();
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/feedbackReports', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.feedbackReport.view'));
+        $this->api->respond('GET', '/api/v1/feedbackReports', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.feedbackReport.view'));
 
         $page = $this->get('/admin/feedback/reports');
 
@@ -35,9 +35,9 @@ final class FeedbackWidgetTest extends AdminScreenTestCase
 
     public function test_while_the_organizations_setting_is_off_no_page_loads_the_widget(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['feedbackButton' => false] + A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/organization', 200, ['feedbackButton' => false] + A::organization('UTC'));
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/feedbackReports', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.feedbackReport.view'));
+        $this->api->respond('GET', '/api/v1/feedbackReports', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.feedbackReport.view'));
 
         $html = (string) $this->get('/admin/feedback/reports')->getContent();
 
@@ -58,13 +58,13 @@ final class FeedbackWidgetTest extends AdminScreenTestCase
     {
         $this->signInHolding([]);
         $report = '{"schemaVersion":1,"id":"0b9f6c1e-7d55-4a53-9a55-3f1c2f6f1a10"}';
-        $this->api->answer('POST', '/api/v1/feedbackReports', 201, ['id' => A::id('stored'), 'etag' => '"rFeedback0000000000000000000000000"', 'type' => 'bug', 'status' => 'new', 'message' => 'Hi', 'receivedAt' => A::MOMENT,
+        $this->api->respond('POST', '/api/v1/feedbackReports', 201, ['id' => A::id('stored'), 'etag' => '"rFeedback0000000000000000000000000"', 'type' => 'bug', 'status' => 'new', 'message' => 'Hi', 'receivedAt' => A::MOMENT,
             'release' => null, 'url' => 'http://localhost/', 'title' => null, 'referrer' => null, 'widgetVersion' => '1.2.0', 'openedAt' => A::MOMENT, 'sentAt' => A::MOMENT, 'pageRelease' => null,
             'client' => null, 'errors' => [], 'requests' => [], 'pages' => [], 'screenshot' => null, 'video' => null, 'closedAt' => null]);
-        $this->api->answer('POST', '/api/v1/feedbackReports', 413, A::refusal('attachmentTooLarge', 'The screenshot is larger than a report takes.', ['screenshotBase64' => 'Too large.']));
-        $this->api->answer('POST', '/api/v1/feedbackReports', 422, A::refusal('attachmentRefused', 'The recording can\'t be sent.', ['videoBase64' => 'Not taken.']));
-        $this->api->answer('POST', '/api/v1/feedbackReports', 429, A::refusal('overLimit', 'Too many reports. Try again later.'));
-        $this->api->answer('POST', '/api/v1/feedbackReports', 400, A::refusal('invalidArgument', 'Type what you want to tell us.', ['message' => 'Type what you want to tell us.']));
+        $this->api->respond('POST', '/api/v1/feedbackReports', 413, A::refusal('attachmentTooLarge', 'The screenshot is larger than a report takes.', ['screenshotBase64' => 'Too large.']));
+        $this->api->respond('POST', '/api/v1/feedbackReports', 422, A::refusal('attachmentRefused', 'The recording can\'t be sent.', ['videoBase64' => 'Not taken.']));
+        $this->api->respond('POST', '/api/v1/feedbackReports', 429, A::refusal('overLimit', 'Too many reports. Try again later.'));
+        $this->api->respond('POST', '/api/v1/feedbackReports', 400, A::refusal('invalidArgument', 'Type what you want to tell us.', ['message' => 'Type what you want to tell us.']));
         $screenshot = UploadedFile::fake()->createWithContent('screenshot.png', 'PNGBYTES');
 
         $this->post('/feedback', ['report' => $report, 'screenshot' => $screenshot])->assertStatus(201)->assertExactJson(['id' => A::id('stored')]);

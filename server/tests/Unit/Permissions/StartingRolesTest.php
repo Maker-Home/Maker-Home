@@ -20,33 +20,33 @@ final class StartingRolesTest extends TestCase
 {
     public function test_only_the_system_admin_and_the_treasurer_s_role_create_and_change_a_plan(): void
     {
-        $giving = [];
+        $granting = [];
         foreach (StartingRoles::all() as $role) {
-            if (in_array(Permission::MembersPlanCreate, $role->gives(), true)) {
-                $giving[] = $role->name;
+            if (in_array(Permission::MembersPlanCreate, $role->listGrantedPermissions(), true)) {
+                $granting[] = $role->name;
             }
         }
 
-        $this->assertSame(['System admin', 'Treasurer'], $giving);
+        $this->assertSame(['System admin', 'Treasurer'], $granting);
     }
 
     public function test_only_the_system_admin_and_the_treasurer_s_role_raise_an_invoice_by_hand(): void
     {
-        $giving = [];
+        $granting = [];
         foreach (StartingRoles::all() as $role) {
-            if (in_array(Permission::MoneyInvoiceCreate, $role->gives(), true)) {
-                $giving[] = $role->name;
+            if (in_array(Permission::MoneyInvoiceCreate, $role->listGrantedPermissions(), true)) {
+                $granting[] = $role->name;
             }
         }
 
-        $this->assertSame(['System admin', 'Treasurer'], $giving, 'Every line raised by hand carries a typed amount (PAY-19).');
+        $this->assertSame(['System admin', 'Treasurer'], $granting, 'Every line raised by hand carries a typed amount (PAY-19).');
     }
 
     public function test_the_system_admin_has_every_permission_a_role_can_give(): void
     {
         $admin = StartingRoles::systemAdmin();
 
-        $this->assertSame(GivenPermissions::givenByAnyRole(), $admin->gives());
+        $this->assertSame(GivenPermissions::listGrantableToRoles(), $admin->listGrantedPermissions());
         $this->assertSame([Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], $admin->permissions, 'It holds All permissions and the two marks of a frontend\'s key, and nothing listed beside them.');
     }
 
@@ -54,7 +54,7 @@ final class StartingRolesTest extends TestCase
     {
         $this->assertSame(StartingRoles::SYSTEM_ADMIN, StartingRoles::systemAdmin()->name);
         foreach (StartingRoles::all() as $role) {
-            $this->assertSame($role->name === StartingRoles::SYSTEM_ADMIN, in_array(Permission::SystemGlobalAdmin, $role->gives(), true), $role->name);
+            $this->assertSame($role->name === StartingRoles::SYSTEM_ADMIN, in_array(Permission::SystemGlobalAdmin, $role->listGrantedPermissions(), true), $role->name);
         }
     }
 
@@ -63,7 +63,7 @@ final class StartingRolesTest extends TestCase
         $events = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === StartingRoles::EVENTS));
         $this->assertCount(1, $events);
 
-        $access = array_filter($events[0]->gives(), static fn (Permission $permission): bool => $permission->area() === Area::Access);
+        $access = array_filter($events[0]->listGrantedPermissions(), static fn (Permission $permission): bool => $permission->area() === Area::Access);
         $this->assertSame([], array_values($access), 'Whoever manages events chooses an area through the events part\'s own list (EVT-25).');
     }
 

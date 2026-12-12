@@ -34,7 +34,7 @@ final readonly class ListClosures
      * @param  ClosureList  $closures  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  ClosurePermission  $permission  Whether the person may declare one.
      * @param  Factory  $views  Blade.
      */
@@ -43,7 +43,7 @@ final readonly class ListClosures
         private ClosureList $closures,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private ClosurePermission $permission,
         private Factory $views,
     ) {}
@@ -64,7 +64,7 @@ final readonly class ListClosures
         }
         $closures = $this->closures->page($query);
         if ($closures instanceof Refusal) {
-            return $this->answers->refusedPage($closures, 'listClosures', self::TITLE);
+            return $this->responses->refusedPage($closures, 'listClosures', self::TITLE);
         }
 
         return new Response($this->views->make('admin.closures.index', [

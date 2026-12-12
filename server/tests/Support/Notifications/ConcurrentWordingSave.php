@@ -68,12 +68,12 @@ final class ConcurrentWordingSave
         $locks->releaseForSession($gate);
         $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoFirstWordingSaves');
         try {
-            $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): true|Refusal => $database->transaction(static fn (): true|Refusal => $wordings->change($entry, [Wording::short($body)], null)));
+            $result = $app->make(ActorContext::class)->actingAs($actor, static fn (): true|Refusal => $database->transaction(static fn (): true|Refusal => $wordings->change($entry, [Wording::short($body)], null)));
         } catch (QueryException) {
             fwrite(STDOUT, 'databaseError');
 
             return;
         }
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'changed');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'changed');
     }
 }

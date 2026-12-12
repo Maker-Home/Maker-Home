@@ -71,7 +71,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             $uri = $this->uri((string) $path);
             // A public list has no permission of its own: its key holds only what its other filters ask.
             $own = (string) ($operation['x-permission'] ?? 'public') === 'public' ? [] : [(string) $operation['x-permission']];
-            if (($own === [] && isset($operation['x-builtIn'])) || ($own !== [] && ! Permission::from($own[0])->roleMayHold())) {
+            if (($own === [] && isset($operation['x-builtIn'])) || ($own !== [] && ! Permission::from($own[0])->isGrantable())) {
                 // Only a relationship gives the list's permission, never a role, so no key holds it and no key calls the list.
                 $unreached[] = (string) $operation['operationId'];
 
@@ -86,7 +86,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
                     continue;
                 }
                 // A key holds no mine key, which a relationship alone gives.
-                $held = array_values(array_filter(array_diff([...$own, ...$everyOther], $one['permissions']), static fn (string $permission): bool => Permission::from($permission)->roleMayHold()));
+                $held = array_values(array_filter(array_diff([...$own, ...$everyOther], $one['permissions']), static fn (string $permission): bool => Permission::from($permission)->isGrantable()));
                 if ($held === []) {
                     // A key holds at least one permission: one that shows nothing of the list.
                     $held = [Permission::SystemSettingView->value];

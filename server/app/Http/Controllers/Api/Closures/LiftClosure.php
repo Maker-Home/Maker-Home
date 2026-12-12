@@ -32,14 +32,14 @@ final readonly class LiftClosure
 {
     /**
      * @param  ClosureRepository  $closures  Lifts it.
-     * @param  ClosureResources  $answers  The answer.
+     * @param  ClosureResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who lifts it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
      * @param  Authorizer  $permissions  Whether the caller may post the announcement, and may still send its broadcast, asked of it locked.
      */
     public function __construct(
         private ClosureRepository $closures,
-        private ClosureResources $answers,
+        private ClosureResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private Authorizer $permissions,
@@ -80,6 +80,6 @@ final readonly class LiftClosure
             return $allowed instanceof Refusal ? $allowed : null;
         });
 
-        return $lifted instanceof Refusal ? $lifted : $this->answers->of([$lifted])[0];
+        return $lifted instanceof Refusal ? $lifted : $this->resources->of([$lifted])[0];
     }
 }

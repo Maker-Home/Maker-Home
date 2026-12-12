@@ -17,9 +17,9 @@ final readonly class SignInPageAddresses
     public const string REAUTHENTICATION_PATH = '/signIn/reauthentication/';
 
     /**
-     * @param  string  $serverAddress  The server's address, with its scheme and no trailing slash.
+     * @param  string  $serverUrl  The server's address, with its scheme and no trailing slash.
      */
-    public function __construct(private string $serverAddress) {}
+    public function __construct(private string $serverUrl) {}
 
     /**
      * The page where one reauthentication is given.
@@ -28,6 +28,6 @@ final readonly class SignInPageAddresses
      */
     public function reauthentication(string $reauthenticationId): string
     {
-        return rtrim($this->serverAddress, '/').self::REAUTHENTICATION_PATH.$reauthenticationId;
+        return rtrim($this->serverUrl, '/').self::REAUTHENTICATION_PATH.$reauthenticationId;
     }
 }

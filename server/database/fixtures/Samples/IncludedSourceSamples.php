@@ -156,7 +156,7 @@ final readonly class IncludedSourceSamples
         $member = $context->people[self::STEWARD] ?? null;
         $shop = $context->areas[self::STEWARD_AREA] ?? null;
         if ($member !== null && $shop !== null) {
-            $given = self::accepted($this->grants->give($member, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $shop->id)));
+            $given = self::accepted($this->grants->grantRole($member, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $shop->id)));
             $made += $given->wasRecentlyCreated ? 1 : 0;
         }
 
@@ -171,8 +171,8 @@ final readonly class IncludedSourceSamples
      */
     private function instructorCertification(SampleContext $context): ?string
     {
-        foreach ($context->courses as $facts) {
-            $key = $this->courses->record($facts->id)?->instructor_certification_id;
+        foreach ($context->courses as $details) {
+            $key = $this->courses->record($details->id)?->instructor_certification_id;
             $certification = $key === null ? null : ($this->certifications->getByKeys([$key])[$key] ?? null);
             if ($certification !== null && $certification->retired_at === null) {
                 return $certification->public_id;
@@ -187,17 +187,17 @@ final readonly class IncludedSourceSamples
      *
      * @template T
      *
-     * @param  T|Refusal  $answer  The answer.
+     * @param  T|Refusal  $result  The answer.
      * @return T
      *
      * @throws \LogicException When it is a refusal, which a sample never is.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

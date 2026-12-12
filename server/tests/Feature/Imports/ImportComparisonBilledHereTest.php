@@ -68,13 +68,13 @@ final class ImportComparisonBilledHereTest extends ImportsTestCase
     /**
      * A membership record as the source gives it, paid through a fortnight from today.
      *
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      * @param  string  $personRef  The source's id for its person.
      * @param  bool  $inForce  Whether the source has it switched on.
      */
-    private function record(string $outsideId, string $personRef, bool $inForce): ImportedRecord
+    private function record(string $externalId, string $personRef, bool $inForce): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Memberships, $outsideId, [
+        return new ImportedRecord(ImportType::Memberships, $externalId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::PLAN_REFERENCE => 'level',
             ImportFields::PAID_THROUGH => $this->day(15),
@@ -88,11 +88,11 @@ final class ImportComparisonBilledHereTest extends ImportsTestCase
      * The membership a source's record is linked to, handed to this system to bill.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      */
-    private function billedHere(InstalledPlugin $source, string $outsideId): Membership
+    private function billedHere(InstalledPlugin $source, string $externalId): Membership
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $externalId)->sole();
         $membership = $this->stored(Membership::class)->whereKey($link->localId())->sole();
         $this->actors->actingAs(FakeActorContext::person(), fn (): true => DB::transaction(fn (): true => $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::Here)));
 

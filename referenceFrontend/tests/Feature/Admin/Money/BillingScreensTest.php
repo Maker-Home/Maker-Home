@@ -31,7 +31,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/billingRuns', 200, A::list([
+        $this->api->respond('GET', '/api/v1/billingRuns', 200, A::list([
             B::runEntry(),
             B::runEntry(['payer' => null, 'outcome' => 'notInvoiced', 'invoiceId' => null, 'chargeId' => null, 'chargeState' => null, 'words' => 'The price could not be worked out.']),
             B::runEntry(['outcome' => 'charged', 'chargeState' => 'failed', 'words' => 'Charged, and the card was declined.']),
@@ -56,7 +56,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/billingRuns', 400, A::refusal('invalidArgument', 'The last day is at most 92 days after the first.'));
+        $this->api->respond('GET', '/api/v1/billingRuns', 400, A::refusal('invalidArgument', 'The last day is at most 92 days after the first.'));
 
         $page = $this->get('/admin/billing/runs?from=2030-01-01&until=2030-12-31');
 
@@ -94,7 +94,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     public function test_the_billing_runs_are_refused_in_the_apis_words_and_absent_from_the_menu_without_the_permission(): void
     {
         $this->signInHolding(['money.invoice.view']);
-        $this->api->answer('GET', '/api/v1/billingRuns', 403, A::refusal('permissionMissing', 'You may not view billing. Ask for a role that holds the permission.', permission: 'money.billingRun.view'));
+        $this->api->respond('GET', '/api/v1/billingRuns', 403, A::refusal('permissionMissing', 'You may not view billing. Ask for a role that holds the permission.', permission: 'money.billingRun.view'));
 
         $page = $this->get('/admin/billing/runs');
 
@@ -106,7 +106,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/upcomingRenewals', 200, ['items' => [B::upcomingRenewal(), B::upcomingRenewal(['payer' => null])]]);
+        $this->api->respond('GET', '/api/v1/upcomingRenewals', 200, ['items' => [B::upcomingRenewal(), B::upcomingRenewal(['payer' => null])]]);
 
         $page = $this->get('/admin/billing/renewals');
 
@@ -123,7 +123,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/upcomingRenewals', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/upcomingRenewals', 200, ['items' => []]);
 
         $page = $this->get('/admin/billing/renewals?from=2030-01-01&until=2030-01-31');
 
@@ -190,8 +190,8 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice';
-        $this->api->answer('PUT', $path, 200, B::membership());
-        $this->api->answer('DELETE', $path, 200, B::membership());
+        $this->api->respond('PUT', $path, 200, B::membership());
+        $this->api->respond('DELETE', $path, 200, B::membership());
         $base = '/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership');
 
         $this->post($base.'/byInvoice', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
@@ -205,7 +205,7 @@ final class BillingScreensTest extends AdminScreenTestCase
     public function test_billing_by_invoice_refused_is_shown_in_the_apis_words(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.membershipRenewal.edit'));
+        $this->api->respond('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.membershipRenewal.edit'));
         $this->scriptPayer([B::billedThing()], []);
 
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice', ['etag' => '"rTestTag"']),

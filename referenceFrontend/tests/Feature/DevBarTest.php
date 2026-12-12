@@ -102,7 +102,7 @@ final class DevBarTest extends TestCase
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
         $secrets = ['query' => 'querySecret'.bin2hex(random_bytes(6)), 'password' => 'passwordSecret'.bin2hex(random_bytes(6)),
             'key' => 'keySecret'.bin2hex(random_bytes(6)), 'token' => 'tokenSecret'.bin2hex(random_bytes(6)), 'answer' => 'answerSecret'.bin2hex(random_bytes(6))];
-        $this->api->answerOutsideTheContract('POST', '/api/v1/signIn/password', 401, ['error' => ['code' => 'noCredential', 'message' => $secrets['answer'], 'devMessage' => $secrets['answer'], 'fields' => new \stdClass]]);
+        $this->api->respondOutsideTheContract('POST', '/api/v1/signIn/password', 401, ['error' => ['code' => 'noCredential', 'message' => $secrets['answer'], 'devMessage' => $secrets['answer'], 'fields' => new \stdClass]]);
         $log = $this->app->make(ApiCallLog::class);
         $log->begin([]);
         $recorder = new RecordingApiTransport($this->api, $log);
@@ -123,7 +123,7 @@ final class DevBarTest extends TestCase
     public function test_the_server_s_id_for_a_call_is_shown_so_its_log_lines_can_be_found(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
-        $this->api->answerWithHeaders('GET', '/api/v1/health', 200, ['etag' => '"r54506b733c22f93dfc50c2b8804c61ef"', 'status' => 'ok'], ['MH-Request-Id' => 'serverIdOfTheCall']);
+        $this->api->respondWithHeaders('GET', '/api/v1/health', 200, ['etag' => '"r54506b733c22f93dfc50c2b8804c61ef"', 'status' => 'ok'], ['MH-Request-Id' => 'serverIdOfTheCall']);
         $log = $this->app->make(ApiCallLog::class);
         $log->begin([]);
 
@@ -136,8 +136,8 @@ final class DevBarTest extends TestCase
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
         $health = ['etag' => '"r54506b733c22f93dfc50c2b8804c61ef"', 'status' => 'ok'];
-        $this->api->answerWithHeaders('GET', '/api/v1/health', 200, $health, ['Server-Timing' => 'boot;dur=10.2, app;dur=30.1, db;dur=2.5;desc="3 statements", mem;desc="8 MB"']);
-        $this->api->answerWithHeaders('GET', '/api/v1/health', 200, $health, ['Server-Timing' => 'boot;dur=9.8, app;dur=19.9, db;dur=1.0;desc="2 statements", mem;desc="8 MB"']);
+        $this->api->respondWithHeaders('GET', '/api/v1/health', 200, $health, ['Server-Timing' => 'boot;dur=10.2, app;dur=30.1, db;dur=2.5;desc="3 statements", mem;desc="8 MB"']);
+        $this->api->respondWithHeaders('GET', '/api/v1/health', 200, $health, ['Server-Timing' => 'boot;dur=9.8, app;dur=19.9, db;dur=1.0;desc="2 statements", mem;desc="8 MB"']);
         $log = $this->app->make(ApiCallLog::class);
         $log->begin([]);
         $recorder = new RecordingApiTransport($this->api, $log);

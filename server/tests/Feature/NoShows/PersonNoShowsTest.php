@@ -25,10 +25,10 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
     {
         [$person, $missed, $block] = $this->history();
 
-        $answer = $this->noShows($person, '', $this->reader())->assertStatus(200);
-        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
-        $items = (array) $answer->json('items');
-        $this->assertNull($answer->json('nextCursor'));
+        $response = $this->noShows($person, '', $this->reader())->assertStatus(200);
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $items = (array) $response->json('items');
+        $this->assertNull($response->json('nextCursor'));
         $this->assertSame(
             [$missed[3]->public_id, $missed[2]->public_id, $missed[1]->public_id, $missed[0]->public_id],
             array_map(static fn (array $item): string => (string) $item['registration']['id'], $items),

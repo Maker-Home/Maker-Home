@@ -143,8 +143,8 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $page = url($this->page());
         $new = url('/admin/directorySyncs/new').'?set=completedCourse&courseId='.A::id('course').'&'.ListAddress::FIELD.'='.rawurlencode($this->page());
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
-        $this->api->answer('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
-        $this->api->answer('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
+        $this->api->respond('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
+        $this->api->respond('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
         $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
 
         $this->from($new)->post('/admin/directorySyncs/new', $fields)->assertRedirect($page);
@@ -162,8 +162,8 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
-        $this->api->answer('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
-        $this->api->answer('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
+        $this->api->respond('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
+        $this->api->respond('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
         $from = ListAddress::FIELD.'='.rawurlencode($this->page());
         $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
 
@@ -176,7 +176,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $page = url($this->page());
         $this->scriptCourse([self::channel('laser', 'laser-cutting')]);
-        $this->api->answer('DELETE', self::CHANNELS.'/'.A::id('laser'), 204);
+        $this->api->respond('DELETE', self::CHANNELS.'/'.A::id('laser'), 204);
         $this->scriptCourse([]);
 
         $card = InPlace::part((string) $this->get($page)->assertOk()->getContent(), CourseDirectorySyncCard::PART);
@@ -199,7 +199,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $drawn = '"r00000000000000000000000000000001"';
         $other = '"r00000000000000000000000000000002"';
         $this->scriptCourse([['etag' => $drawn] + self::channel('laser', 'laser-cutting'), ['etag' => $other] + self::channel('wood', 'woodshop')]);
-        $this->api->answer('DELETE', self::CHANNELS.'/'.A::id('laser'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('DELETE', self::CHANNELS.'/'.A::id('laser'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->scriptCourse([['etag' => '"r0000000000000000000000000000beef"'] + self::channel('laser', 'laser-cutting'), ['etag' => $other] + self::channel('wood', 'woodshop')]);
         $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/directorySyncs/'.A::id($word).'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
 
@@ -256,15 +256,15 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
      */
     private function scriptCourse(?array $channels, ?array $services = null): void
     {
-        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, self::course());
-        $this->api->answer('GET', '/api/v1/courses/'.A::id('course').'/instructors', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, self::course());
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('course').'/instructors', 200, A::list([]));
         if ($channels !== null) {
-            $this->api->answer('GET', self::CHANNELS, 200, A::list($channels));
+            $this->api->respond('GET', self::CHANNELS, 200, A::list($channels));
         }
         if ($channels === []) {
-            $this->api->answer('GET', self::SERVICES, 200, A::list($services ?? [self::service('chatPlugin', 'Chat')]));
+            $this->api->respond('GET', self::SERVICES, 200, A::list($services ?? [self::service('chatPlugin', 'Chat')]));
         }
-        $this->api->answer('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->api->respond('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
     }
 
     /**

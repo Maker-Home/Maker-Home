@@ -25,9 +25,9 @@ final readonly class AllOrNoRecordsAuthorizer implements AnswersOneKey, Authoriz
     use AnswersEachKey;
 
     /**
-     * @param  bool  $reaches  Whether every record is reached, or none.
+     * @param  bool  $authorized  Whether every record is reached, or none.
      */
-    public function __construct(private bool $reaches) {}
+    public function __construct(private bool $authorized) {}
 
     /**
      * Yes.
@@ -36,7 +36,7 @@ final readonly class AllOrNoRecordsAuthorizer implements AnswersOneKey, Authoriz
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -49,9 +49,9 @@ final readonly class AllOrNoRecordsAuthorizer implements AnswersOneKey, Authoriz
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches ? true : StandardRefusals::recordRefused($permission);
+        return $this->authorized ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**
@@ -63,7 +63,7 @@ final readonly class AllOrNoRecordsAuthorizer implements AnswersOneKey, Authoriz
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->reaches ? true : StandardRefusals::permissionMissing($permission);
+        return $this->authorized ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -76,6 +76,6 @@ final readonly class AllOrNoRecordsAuthorizer implements AnswersOneKey, Authoriz
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return $this->reaches ? VisibilityClass::cases() : [];
+        return $this->authorized ? VisibilityClass::cases() : [];
     }
 }

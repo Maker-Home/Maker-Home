@@ -99,13 +99,13 @@ final class StageHolderTest extends TestCase
     /**
      * The status a stage's server answers a GET with, asked on the loopback with its own name as Host.
      *
-     * @param  string  $address  The server's address for the browser.
+     * @param  string  $url  The server's address for the browser.
      * @param  string  $path  The address asked.
      */
-    private function statusOf(string $address, string $path): int
+    private function statusOf(string $url, string $path): int
     {
-        $host = (string) parse_url($address, PHP_URL_HOST);
-        $port = (int) parse_url($address, PHP_URL_PORT);
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        $port = (int) parse_url($url, PHP_URL_PORT);
         $context = stream_context_create(['http' => ['header' => "Host: {$host}:{$port}", 'ignore_errors' => true, 'timeout' => 10.0]]);
         @file_get_contents("http://127.0.0.1:{$port}{$path}", false, $context);
         $headers = http_get_last_response_headers() ?? [];

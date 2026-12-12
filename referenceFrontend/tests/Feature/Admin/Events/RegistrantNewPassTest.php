@@ -54,7 +54,7 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass);
         $id = A::id('first');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 202, self::registration());
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 202, self::registration());
         $page = url('/admin/events/'.self::EVENT);
 
         $this->call('POST', '/admin/events/'.self::EVENT.'/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed('registrantsList', $page))
@@ -85,7 +85,7 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventRegistrationReissuePass, PermissionKey::EventsEventRegistrationMineReissuePass);
         $id = A::id('first');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', $status, A::refusal($code, $words));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', $status, A::refusal($code, $words));
         $this->call('POST', '/admin/events/'.self::EVENT.'/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed('registrantsList', url('/admin/events/'.self::EVENT)))->assertStatus(303);
 
         $this->scriptPage();
@@ -105,13 +105,13 @@ final class RegistrantNewPassTest extends EventsScreenTestCase
             'etag' => '"re22ef82f8e4f2597493e9ec338468d7c"', 'person' => A::personSummary($word.'Person', $name), 'state' => $state, 'toSign' => [],
             'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => $pass ? A::MOMENT : null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ];
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
             $row('first', 'Sample Member', 'confirmed', true),
             $row('second', 'Second Person', 'confirmed', false),
             $row('third', 'Gone Person', 'canceled', true),
         ]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
     }
 

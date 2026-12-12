@@ -225,7 +225,7 @@ final readonly class SignInLinks
      *
      * @param  SignInLink  $link  The link.
      */
-    public function givenReauthenticationOf(SignInLink $link): ?Reauthentication
+    public function findGrantedReauthentication(SignInLink $link): ?Reauthentication
     {
         $reauthentication = $link->reauthentication_id === null ? null : Reauthentication::query()->whereKey($link->reauthentication_id)->first();
 

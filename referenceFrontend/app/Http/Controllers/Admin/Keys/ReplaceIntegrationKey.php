@@ -24,13 +24,13 @@ final readonly class ReplaceIntegrationKey
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  Back to the key.
+     * @param  AdminResponses  $responses  Back to the key.
      * @param  UrlGenerator  $urls  The page the form is on.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -46,7 +46,7 @@ final readonly class ReplaceIntegrationKey
         $backTo = $this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId, ...OpenedFrom::keptOrSent($request)]);
         $made = $this->api->replaceIntegrationKey($integrationKeyId, new ReplaceIntegrationKeyRequest);
         if ($made instanceof Refusal) {
-            return $this->answers->actionRefused($made, 'replaceIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
+            return $this->responses->actionRefused($made, 'replaceIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
         }
 
         return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was replaced', 'fromHardware' => null, 'again' => 'Don\'t reload this page: that can replace the key again, and this one would stop working.'])->render(), 201);

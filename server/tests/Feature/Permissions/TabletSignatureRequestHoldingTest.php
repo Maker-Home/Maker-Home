@@ -46,11 +46,11 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $tablet = $this->tabletSetUp();
         $key = $this->keyCaller($tablet);
 
-        $this->assertTrue($this->answer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
-        $this->assertTrue($this->answer()->checkRecord($key, Permission::EventsSignatureRequestCreate, $at['event']));
-        $this->assertNotTrue($this->answer()->checkAllRecords($key, Permission::EventsEventCheckInCreate));
-        $this->assertNotTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'An idle tablet checks nobody in.');
-        $this->assertNotTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['registrations'][0]));
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
+        $this->assertTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsSignatureRequestCreate, $at['event']));
+        $this->assertNotTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsEventCheckInCreate));
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'An idle tablet checks nobody in.');
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['registrations'][0]));
     }
 
     public function test_a_pointed_tablet_holds_the_signature_request_everywhere_and_checks_in_at_its_class_alone(): void
@@ -61,22 +61,22 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $key = $this->keyCaller($tablet);
         $this->point($at['event'], $id, $at['teacher'])->assertStatus(200);
 
-        $this->assertTrue($this->answer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
-        $this->assertTrue($this->answer()->checkRecord($key, Permission::EventsSignatureRequestCreate, $other['event']), 'Pointing does not narrow it.');
-        $this->assertTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']));
-        $this->assertTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['registrations'][0]));
-        $this->assertNotTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $other['event']), 'Another class is not its own.');
-        $this->assertNotTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $other['registrations'][0]));
-        $this->assertNotTrue($this->answer()->checkAllRecords($key, Permission::EventsEventCheckInCreate), 'A path that names no class gives it nothing.');
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
+        $this->assertTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsSignatureRequestCreate, $other['event']), 'Pointing does not narrow it.');
+        $this->assertTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']));
+        $this->assertTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['registrations'][0]));
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $other['event']), 'Another class is not its own.');
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $other['registrations'][0]));
+        $this->assertNotTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsEventCheckInCreate), 'A path that names no class gives it nothing.');
 
         $this->release($at['event'], $id, $at['teacher'])->assertStatus(204);
-        $this->assertNotTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'Released, it checks nobody in.');
-        $this->assertTrue($this->answer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'Released, it checks nobody in.');
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
 
         $this->point($at['event'], $id, $at['teacher'])->assertStatus(200);
         $this->travelTo($this->meetings($at['event'])[0]->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($at['event']->id)->value('access_ends_after_seconds')));
-        $this->assertNotTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'Its window closed, it checks nobody in.');
-        $this->assertTrue($this->answer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'Its window closed, it checks nobody in.');
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
     }
 
     public function test_an_instructor_does_not_hold_it_over_their_class_and_a_role_given_it_holds_it_and_one_given_the_rest_of_events_does_not(): void
@@ -86,12 +86,12 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         [$editor] = $this->signedIn([Permission::EventsSignatureRequestCreate]);
         [$viewer] = $this->signedIn(self::everyPermissionOf([Area::Events], [Permission::EventsSignatureRequestCreate]));
 
-        $this->assertTrue($this->answer()->checkRecord($teacher, [Permission::EventsEventCheckInCreate, Permission::EventsEventCheckInMineCreate], $at['event']), 'The instructor checks people in to their class.');
-        $this->assertNotTrue($this->answer()->checkRecord($teacher, Permission::EventsSignatureRequestCreate, $at['event']));
-        $this->assertNotTrue($this->answer()->checkAllRecords($teacher, Permission::EventsSignatureRequestCreate));
-        $this->assertTrue($this->answer()->checkAllRecords($this->personCaller($editor), Permission::EventsSignatureRequestCreate), 'A role given it holds it.');
-        $this->assertNotTrue($this->answer()->checkAllRecords($this->personCaller($viewer), Permission::EventsSignatureRequestCreate), 'A role given every other permission of events does not.');
-        $this->assertNotTrue($this->answer()->checkRecord($this->personCaller($viewer), Permission::EventsSignatureRequestCreate, $at['event']));
+        $this->assertTrue($this->getAuthorizer()->checkRecord($teacher, [Permission::EventsEventCheckInCreate, Permission::EventsEventCheckInMineCreate], $at['event']), 'The instructor checks people in to their class.');
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($teacher, Permission::EventsSignatureRequestCreate, $at['event']));
+        $this->assertNotTrue($this->getAuthorizer()->checkAllRecords($teacher, Permission::EventsSignatureRequestCreate));
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($this->personCaller($editor), Permission::EventsSignatureRequestCreate), 'A role given it holds it.');
+        $this->assertNotTrue($this->getAuthorizer()->checkAllRecords($this->personCaller($viewer), Permission::EventsSignatureRequestCreate), 'A role given every other permission of events does not.');
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($this->personCaller($viewer), Permission::EventsSignatureRequestCreate, $at['event']));
     }
 
     public function test_a_key_with_no_hardware_given_it_holds_it_for_every_record_and_a_readers_and_a_wall_displays_do_not(): void
@@ -100,13 +100,13 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $made = KeysAlone::make($this->app, $this->people, [Permission::EventsSignatureRequestCreate]);
         $alone = new Caller(CredentialType::IntegrationKey, integrationKeyId: $made->key->publicId());
 
-        $this->assertTrue($this->answer()->checkAllRecords($alone, Permission::EventsSignatureRequestCreate));
-        $this->assertTrue($this->answer()->checkRecord($alone, Permission::EventsSignatureRequestCreate, $at['event']));
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($alone, Permission::EventsSignatureRequestCreate));
+        $this->assertTrue($this->getAuthorizer()->checkRecord($alone, Permission::EventsSignatureRequestCreate, $at['event']));
         foreach ([HardwareType::Reader, HardwareType::WallDisplay] as $type) {
             $piece = $this->hardwareOf($type);
             $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyOf($piece)->publicId());
-            $this->assertNotTrue($this->answer()->checkAllRecords($caller, Permission::EventsSignatureRequestCreate), $type->value);
-            $this->assertNotTrue($this->answer()->checkRecord($caller, Permission::EventsSignatureRequestCreate, $at['event']), $type->value);
+            $this->assertNotTrue($this->getAuthorizer()->checkAllRecords($caller, Permission::EventsSignatureRequestCreate), $type->value);
+            $this->assertNotTrue($this->getAuthorizer()->checkRecord($caller, Permission::EventsSignatureRequestCreate, $at['event']), $type->value);
         }
     }
 
@@ -116,10 +116,10 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $tablet = $this->tabletSetUp([Permission::SystemJobView, Permission::SystemScheduledJobView]);
         $key = $this->keyCaller($tablet);
 
-        $this->assertTrue($this->answer()->checkAllRecords($key, Permission::SystemJobView), 'Unpointed.');
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::SystemJobView), 'Unpointed.');
         $this->point($at['event'], $tablet->public_id, $at['teacher'])->assertStatus(200);
-        $this->assertTrue($this->answer()->checkAllRecords($key, Permission::SystemJobView), 'Pointed.');
-        $this->assertNotTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $other['event']));
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::SystemJobView), 'Pointed.');
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $other['event']));
     }
 
     public function test_a_tablet_given_global_admin_holds_all_but_an_instructors_permissions_for_every_record(): void
@@ -129,13 +129,13 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $key = $this->keyCaller($tablet);
         $this->point($at['event'], $tablet->public_id, $at['teacher'])->assertStatus(200);
 
-        $this->assertTrue($this->answer()->checkAllRecords($key, Permission::MembersPersonListView));
-        $this->assertTrue($this->answer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
-        $this->assertNotTrue($this->answer()->checkAllRecords($key, Permission::EventsEventCheckInCreate));
-        $this->assertNotTrue($this->answer()->checkAllRecords($key, Permission::EventsEventRosterView));
-        $this->assertTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'Given by name, at its class.');
-        $this->assertNotTrue($this->answer()->checkRecord($key, Permission::EventsEventCheckInCreate, $other['event']));
-        $this->assertNotTrue($this->answer()->checkRecord($key, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $at['event']), 'Not given by name, not even at its class.');
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::MembersPersonListView));
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
+        $this->assertNotTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsEventCheckInCreate));
+        $this->assertNotTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsEventRosterView));
+        $this->assertTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'Given by name, at its class.');
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $other['event']));
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $at['event']), 'Not given by name, not even at its class.');
     }
 
     public function test_keys_asked_at_once_are_answered_each_as_its_own_call_is(): void
@@ -165,7 +165,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         foreach ([Permission::EventsSignatureRequestCreate, Permission::MembersSignatureRequestCreate, Permission::EventsEventCheckInCreate, Permission::MembersPersonListView] as $permission) {
             $one = [];
             foreach ($keys as $key) {
-                if ($this->answer()->checkOperation($key, $permission) === true) {
+                if ($this->getAuthorizer()->checkOperation($key, $permission) === true) {
                     $one[] = $key->integrationKeyId?->value;
                 }
             }
@@ -226,7 +226,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
     /**
      * The permission function, asked afresh, nothing kept from an earlier answer.
      */
-    private function answer(): Authorizer
+    private function getAuthorizer(): Authorizer
     {
         Once::flush();
 

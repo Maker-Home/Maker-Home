@@ -384,11 +384,11 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
      */
     private function classOfCourse(): array
     {
-        $facts = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(800));
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(800));
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
 
-        return [$this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10)), $course];
+        return [$this->events->twoPriceClass($this->ground->area(), $this->category, $details, $this->at(10)), $course];
     }
 
     /**

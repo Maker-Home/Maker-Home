@@ -43,10 +43,10 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertSame([Relationship::ScopeSubject], Permission::EventsEventRegistrationMineConfirmAddress->builtInRelationships(), 'Only the link that proves an address presses its button.');
         $this->assertSame([Relationship::Guardian, Relationship::Own], Permission::EventsEventRegistrationMineReissuePass->builtInRelationships(), 'A new pass is sent for one\'s own or a child\'s, and never by a link.');
         foreach ([Permission::EventsEventRegistrationMineCreate, Permission::EventsEventRegistrationMineCancel, Permission::EventsEventRegistrationMineView, Permission::EventsEventRegistrationMineConfirmAddress, Permission::EventsEventRegistrationMineReissuePass] as $mine) {
-            $this->assertFalse($mine->roleMayHold(), $mine->value);
+            $this->assertFalse($mine->isGrantable(), $mine->value);
         }
         foreach ([Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationReissuePass] as $everyRecord) {
-            $this->assertTrue($everyRecord->roleMayHold(), $everyRecord->value);
+            $this->assertTrue($everyRecord->isGrantable(), $everyRecord->value);
             $this->assertSame([], $everyRecord->builtInRelationships(), $everyRecord->value);
         }
     }

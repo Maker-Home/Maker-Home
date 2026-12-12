@@ -38,7 +38,7 @@ final readonly class RetireArea
      * @param  Areas  $areas  The areas.
      * @param  NamedPlaces  $places  The area that takes what is inside.
      * @param  RetireMoves  $moves  Whether the caller may move what is inside.
-     * @param  PlaceResources  $answers  The area's answer.
+     * @param  PlaceResources  $resources  The area's answer.
      * @param  ActedByCaller  $actors  Who retires it, as a change of a certification moved asks.
      * @param  RetireUseMoves  $uses  Moves the events, the access, the certifications and the age lines that use it.
      */
@@ -46,7 +46,7 @@ final readonly class RetireArea
         private Areas $areas,
         private NamedPlaces $places,
         private RetireMoves $moves,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
         private ActedByCaller $actors,
         private RetireUseMoves $uses,
     ) {}
@@ -84,6 +84,6 @@ final readonly class RetireArea
         }
         $area = $this->areas->retire($areaId, $moveTo, $moveTo === null ? null : $this->moves->check($caller, $areaId, $moveTo), $moveTo === null ? null : $this->uses->moves($request->allowDoubleBooking(), $by));
 
-        return $area instanceof Refusal ? $area : $this->answers->area($area, $caller);
+        return $area instanceof Refusal ? $area : $this->resources->area($area, $caller);
     }
 }

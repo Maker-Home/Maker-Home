@@ -62,8 +62,8 @@ final readonly class MarkListing
         if ($etag === null) {
             return $this->outcome->untagged($request, 'markEventListingPosted', self::FORM, $form);
         }
-        $address = FormInput::filled($request, 'address');
-        $marked = $this->api->markEventListingPosted($eventId, $publisherId, new MarkEventListingPostedRequest($address === null ? Omitted::Field : trim($address)), $etag);
+        $url = FormInput::filled($request, 'address');
+        $marked = $this->api->markEventListingPosted($eventId, $publisherId, new MarkEventListingPostedRequest($url === null ? Omitted::Field : trim($url)), $etag);
         if ($marked instanceof Refusal) {
             return $this->outcome->refused($request, $marked, 'markEventListingPosted', self::FORM, $form);
         }

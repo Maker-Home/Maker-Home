@@ -34,13 +34,13 @@ use App\Support\SecondFactorPages\KeptInBrowser;
 final readonly class AnswerReauthentication
 {
     /**
-     * @param  Reauthenticating  $giving  Checks the answer and gives the reauthentication.
+     * @param  Reauthenticating  $reauthenticating  Checks the answer and gives the reauthentication.
      * @param  SignInAccounts  $accounts  The person who proves.
      * @param  SecurityReauthentications  $security  What their password guesses are counted against.
      * @param  WrongPasswords  $wrongPasswords  How long a wait after wrong passwords still runs.
      */
     public function __construct(
-        private Reauthenticating $giving,
+        private Reauthenticating $reauthenticating,
         private SignInAccounts $accounts,
         private SecurityReauthentications $security,
         private WrongPasswords $wrongPasswords,
@@ -66,8 +66,8 @@ final readonly class AnswerReauthentication
         $publicId = $reauthenticationId->reauthentication->public_id;
         $factor = $request->secondFactor();
         $outcome = $factor === null
-            ? $this->giving->byPassword($request, $publicId, $request->answer())
-            : $this->giving->bySecondFactor(
+            ? $this->reauthenticating->byPassword($request, $publicId, $request->answer())
+            : $this->reauthenticating->bySecondFactor(
                 $request,
                 $publicId,
                 $factor,
@@ -75,10 +75,10 @@ final readonly class AnswerReauthentication
                 $factor === SecondFactorType::PasskeyOrSecurityKey ? KeptInBrowser::takeCeremony($request->session(), Reauthenticating::STEP) : null,
                 $request->passwordInUse(),
             );
-        if ($outcome->isGiven()) {
+        if ($outcome->isGranted()) {
             return null;
         }
-        $refusal = $outcome->answer instanceof Refusal ? $outcome->answer : throw new \LogicException('Giving a reauthentication answers it given or refused.');
+        $refusal = $outcome->result instanceof Refusal ? $outcome->result : throw new \LogicException('Giving a reauthentication answers it given or refused.');
 
         return $this->asSent($request, $reauthenticationId, $refusal, $outcome->waitSeconds);
     }

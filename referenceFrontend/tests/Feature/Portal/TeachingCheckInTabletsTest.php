@@ -48,13 +48,13 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"ra3b51e5e9ae6fff93742d7e6369dc3c1"', 'name' => 'Sample Member', 'photoUrl' => null]],
         ]));
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     public function test_the_card_draws_the_classs_tablets_with_point_here_and_release(): void
     {
-        $this->api->answer('GET', self::tablets(), 200, ['items' => [
+        $this->api->respond('GET', self::tablets(), 200, ['items' => [
             ['etag' => '"r9a617d9ba315ebba4ba8760675aa6b9e"', 'hardwareId' => A::id('free'), 'name' => 'Front door tablet', 'pointedHere' => false, 'available' => true],
             ['etag' => '"r0a3febb6180ad15b870c99d8237e4392"', 'hardwareId' => A::id('here'), 'name' => 'Shop tablet', 'pointedHere' => true, 'available' => false],
         ]]);
@@ -69,7 +69,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
 
     public function test_where_the_server_says_the_person_may_not_point_one_the_card_draws_point_a_tablet_disabled(): void
     {
-        $this->api->answer('GET', self::tablets(), 404, A::refusal('notFound', 'There is no such event.'));
+        $this->api->respond('GET', self::tablets(), 404, A::refusal('notFound', 'There is no such event.'));
 
         $card = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), CheckInTabletsCard::PART);
 
@@ -80,8 +80,8 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
     public function test_point_here_and_release_redraw_the_card_in_place_back_at_the_meeting_they_were_pressed_on(): void
     {
         $tablet = A::id('free');
-        $this->api->answer('POST', self::tablets(), 200, ['etag' => '"r22044da8c3841f0f4e02c13c172dded1"', 'hardwareId' => $tablet, 'name' => 'Front door tablet', 'pointedHere' => true, 'available' => false]);
-        $this->api->answer('DELETE', self::tablets().'/'.$tablet, 204);
+        $this->api->respond('POST', self::tablets(), 200, ['etag' => '"r22044da8c3841f0f4e02c13c172dded1"', 'hardwareId' => $tablet, 'name' => 'Front door tablet', 'pointedHere' => true, 'available' => false]);
+        $this->api->respond('DELETE', self::tablets().'/'.$tablet, 204);
         $this->api->fallback('GET', self::tablets(), 200, ['items' => []]);
         $press = 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/checkInTablets/'.$tablet;
 

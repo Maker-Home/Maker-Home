@@ -35,14 +35,14 @@ final readonly class MethodCheckouts
      * @param  CheckoutCallers  $callers  The caller and the guard's attempt.
      * @param  PaymentPluginOffers  $offers  The plugins offered for it.
      * @param  PaymentMethods  $methods  Whether the person has a saved method.
-     * @param  RecordAuthorization  $reach  How the caller reaches the person.
+     * @param  RecordAuthorization  $authorization  How the caller reaches the person.
      */
     public function __construct(
         private Checkouts $checkouts,
         private CheckoutCallers $callers,
         private PaymentPluginOffers $offers,
         private PaymentMethods $methods,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
     ) {}
 
     /**
@@ -62,7 +62,7 @@ final readonly class MethodCheckouts
         if (! $saving->saves()) {
             throw new \LogicException('A checkout that charges nothing saves a method.');
         }
-        $reached = $this->reach->listGrantingRelationships(Caller::of($request), [Permission::MoneyPaymentMethodMineSave, Permission::MoneyPaymentMethodMineReplace], $person);
+        $reached = $this->authorization->listGrantingRelationships(Caller::of($request), [Permission::MoneyPaymentMethodMineSave, Permission::MoneyPaymentMethodMineReplace], $person);
         // A caller who reaches the person through no relationship saves it for someone else (PAY-4).
         $use = PaymentPluginUse::forCheckout($reached === [], true, []);
         $plugin = $this->offers->offeredFor($request->pluginId(), $use);

@@ -23,9 +23,9 @@ use App\Support\Refusal;
 final readonly class RunReport
 {
     /**
-     * @param  ReportRunResources  $answers  Begins the run and writes its answer.
+     * @param  ReportRunResources  $resources  Begins the run and writes its answer.
      */
-    public function __construct(private ReportRunResources $answers) {}
+    public function __construct(private ReportRunResources $resources) {}
 
     /**
      * Run it.
@@ -39,7 +39,7 @@ final readonly class RunReport
      */
     public function __invoke(RunReportRequest $request, ReportDefinition $reportKey): ReportRun|Refusal
     {
-        $read = $this->answers->start(Caller::of($request), $reportKey, $request->runInput());
+        $read = $this->resources->start(Caller::of($request), $reportKey, $request->runInput());
 
         return $read instanceof Refusal ? $read : ReportRun::ofRead($read);
     }

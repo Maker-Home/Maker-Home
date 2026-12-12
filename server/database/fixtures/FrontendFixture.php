@@ -76,7 +76,7 @@ final readonly class FrontendFixture
     public const string EARLIER_DEVELOPMENT_KEY = 'mhk_developFront_keyForTheDevelopmentFrontendOnly';
 
     /** The address the development frontend's sign-in comes back to, through the development web server. */
-    public const string DEVELOPMENT_RETURN_ADDRESS = 'https://frontend.localhost:8191/signIn/return';
+    public const string DEVELOPMENT_RETURN_URL = 'https://frontend.localhost:8191/signIn/return';
 
     /** The path on a frontend a reauthentication comes back to, on the host its sign-in comes back to. */
     public const string REAUTHENTICATION_RETURN_PATH = FrontendReturnAddresses::REAUTHENTICATION_PATH;
@@ -120,12 +120,12 @@ final readonly class FrontendFixture
             return $gone;
         }
         $made = $this->registered(
-            self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_CLIENT_SECRET, self::DEVELOPMENT_KEY, self::DEVELOPMENT_RETURN_ADDRESS,
-            array_map(DevelopmentSite::frontendReturnAddress(...), $this->site->signInAddresses()),
+            self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_CLIENT_SECRET, self::DEVELOPMENT_KEY, self::DEVELOPMENT_RETURN_URL,
+            array_map(DevelopmentSite::frontendReturnUrl(...), $this->site->signInAddresses()),
             $this->sampleAdmin->sampleAdmin(),
         );
         $earlier = $this->keys->liveKeyOf(self::EARLIER_DEVELOPMENT_KEY);
-        if ($earlier === null || IntegrationKeyType::marked($earlier->givenPermissions())) {
+        if ($earlier === null || IntegrationKeyType::marked($earlier->listGrantedPermissions())) {
             return [...$made, 'revoked' => null];
         }
         $this->keys->revoke($earlier);
@@ -140,26 +140,26 @@ final readonly class FrontendFixture
      * @param  string  $clientId  Its client id, a public id.
      * @param  string  $clientSecret  Its client secret.
      * @param  string  $frontendKey  Its integration key's text.
-     * @param  string  $returnAddress  The exact address its sign-in comes back to; its reauthentication comes
-     *                                 back to {@see self::REAUTHENTICATION_RETURN_PATH} on the same host.
-     * @param  list<string>  $otherReturnAddresses  Other addresses its sign-in comes back to, each with its
-     *                                              own host's reauthentication return.
+     * @param  string  $returnUrl  The exact address its sign-in comes back to; its reauthentication comes
+     *                             back to {@see self::REAUTHENTICATION_RETURN_PATH} on the same host.
+     * @param  list<string>  $otherReturnUrls  Other addresses its sign-in comes back to, each with its
+     *                                         own host's reauthentication return.
      * @param  ?Person  $maker  Who a new key is recorded as made by; null for a sample person of its own.
      * @return array{client: Client, integrationKey: IntegrationKey}
      *
      * @throws \InvalidArgumentException When the id or the key's text is not of the shape the system gives,
      *                                   or the return address is not an absolute address.
      */
-    public function registered(string $clientId, string $clientSecret, string $frontendKey, string $returnAddress, array $otherReturnAddresses = [], ?Person $maker = null): array
+    public function registered(string $clientId, string $clientSecret, string $frontendKey, string $returnUrl, array $otherReturnUrls = [], ?Person $maker = null): array
     {
         $id = PublicId::fromText($clientId);
         $text = KeyText::parse($frontendKey);
         if ($id instanceof Refusal || $text === null) {
             throw new \InvalidArgumentException('A frontend is registered with a client id the shape of a public id and a key the shape of a key.');
         }
-        $returnAddresses = FrontendReturnAddresses::withReauthentications([$returnAddress, ...$otherReturnAddresses]);
-        $client = $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnAddresses)->client;
-        $missing = array_values(array_diff($returnAddresses, $client->redirect_uris));
+        $returnUrls = FrontendReturnAddresses::withReauthentications([$returnUrl, ...$otherReturnUrls]);
+        $client = $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnUrls)->client;
+        $missing = array_values(array_diff($returnUrls, $client->redirect_uris));
         if ($missing !== []) {
             $client = $this->clients->change($client, null, [...$client->redirect_uris, ...$missing]);
         }
@@ -176,27 +176,27 @@ final readonly class FrontendFixture
      * A client that is not first-party, with one return address and no key: it signs people in only by
      * sending them to the server's own pages, and its secret is answered once, as registering it does.
      *
-     * @param  string  $returnAddress  The exact address its sign-in comes back to.
+     * @param  string  $returnUrl  The exact address its sign-in comes back to.
      * @return array{client: Client, secret: string, returnAddress: string}
      */
-    public function otherClient(string $returnAddress): array
+    public function otherClient(string $returnUrl): array
     {
-        $registered = $this->clients->register(self::OTHER_CLIENT_NAME, [$returnAddress]);
+        $registered = $this->clients->register(self::OTHER_CLIENT_NAME, [$returnUrl]);
 
-        return ['client' => $registered->client, 'secret' => $registered->secret, 'returnAddress' => $returnAddress];
+        return ['client' => $registered->client, 'secret' => $registered->secret, 'returnAddress' => $returnUrl];
     }
 
     /**
      * The address a frontend's reauthentication comes back to: the reauthentication's path on the host of its
      * sign-in's return address.
      *
-     * @param  string  $returnAddress  The address its sign-in comes back to.
+     * @param  string  $returnUrl  The address its sign-in comes back to.
      *
      * @throws \InvalidArgumentException When it is not an absolute address.
      */
-    public static function reauthenticationReturnAddress(string $returnAddress): string
+    public static function reauthenticationReturnUrl(string $returnUrl): string
     {
-        return FrontendReturnAddresses::reauthentication($returnAddress);
+        return FrontendReturnAddresses::reauthentication($returnUrl);
     }
 
     /**

@@ -78,9 +78,9 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
         // The last moment of yesterday by the organization's clock, reported once today has begun.
         $late = $days->momentOf($yesterday);
 
-        $atCompany = $this->paid([1800]);
-        $this->report($atCompany['plugin'], new PaymentReport(PaymentReportType::Refund, 'fake-re-'.bin2hex(random_bytes(6)), $late, null, $atCompany['charge']->company_reference, PaymentOutcome::Succeeded, amount: new Money(700, self::CURRENCY)));
-        $refund = $this->stored(Refund::class)->where('payment_id', $atCompany['payment']->id)->sole();
+        $atProvider = $this->paid([1800]);
+        $this->report($atProvider['plugin'], new PaymentReport(PaymentReportType::Refund, 'fake-re-'.bin2hex(random_bytes(6)), $late, null, $atProvider['charge']->company_reference, PaymentOutcome::Succeeded, amount: new Money(700, self::CURRENCY)));
+        $refund = $this->stored(Refund::class)->where('payment_id', $atProvider['payment']->id)->sole();
         $this->assertSame($yesterday, (string) $refund->given_back_on);
 
         $lost = $this->paid([1800]);
@@ -90,7 +90,7 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
 
         $query = new ReportQuery($yesterday, $yesterday, $days->momentOf($yesterday));
         $rows = $this->app->make(RefundsAndDisputesReport::class)->rows($query, 100000);
-        $this->assertSame([[$yesterday, 700]], array_map(static fn (array $row): array => [$row[0], $row[7]], $this->ofPayment($rows, $atCompany['payment']->reference)));
+        $this->assertSame([[$yesterday, 700]], array_map(static fn (array $row): array => [$row[0], $row[7]], $this->ofPayment($rows, $atProvider['payment']->reference)));
         $this->assertSame([[$yesterday, 1800]], array_map(static fn (array $row): array => [$row[0], $row[7]], $this->ofPayment($rows, $lost['payment']->reference)));
     }
 

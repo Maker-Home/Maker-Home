@@ -25,12 +25,12 @@ final readonly class RecoveryCaseRecordResource implements PathRecordResource
 
     /**
      * @param  RecoveryHolds  $holds  Takes the case's lock.
-     * @param  RecoveryCaseResources  $answers  The read's answer.
+     * @param  RecoveryCaseResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
         private RecoveryHolds $holds,
-        private RecoveryCaseResources $answers,
+        private RecoveryCaseResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -44,11 +44,11 @@ final readonly class RecoveryCaseRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?RecoveryCaseDetail
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof RecoveryCase || ! $this->reads->holdsFor($caller, ReadRecoveryCase::class, $named)) {
+        if (! $named instanceof RecoveryCase || ! $this->reads->isGrantedFor($caller, ReadRecoveryCase::class, $named)) {
             return null;
         }
         $this->holds->lock($named);
 
-        return $this->answers->whole($named, $caller);
+        return $this->resources->whole($named, $caller);
     }
 }

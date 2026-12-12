@@ -75,7 +75,7 @@ final class BodyReadOnceTest extends ApiTestCase
         $callers->accept('member', new Caller(CredentialType::Token, $memberId, $ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $callers);
         $permissions = new ScriptedAuthorizer;
-        $permissions->hold($memberId, Permission::SystemGlobalAdmin);
+        $permissions->grant($memberId, Permission::SystemGlobalAdmin);
         $this->swap(Authorizer::class, $permissions);
         $this->server = $this->transformHeadersToServerVars(['Authorization' => 'Bearer member']);
         $this->server['CONTENT_TYPE'] = 'application/json';
@@ -111,10 +111,10 @@ final class BodyReadOnceTest extends ApiTestCase
             gc_collect_cycles();
             $before = memory_get_usage();
             memory_reset_peak_usage();
-            $answer = $this->send($body, $key);
+            $response = $this->send($body, $key);
             $peak = memory_get_peak_usage() - $before;
 
-            $answer->assertStatus(200)->assertJsonPath('length', strlen($text))->assertJsonPath('sha256', hash('sha256', $text));
+            $response->assertStatus(200)->assertJsonPath('length', strlen($text))->assertJsonPath('sha256', hash('sha256', $text));
             $bound = (int) (strlen($body) * (1 + self::SHARE_ABOVE)) + self::BYTES_ABOVE;
             $this->assertLessThanOrEqual($bound, $peak, sprintf('A body of %d bytes took %d bytes at the peak of its call, over the bound of %d: a step of the layer holds a second copy of it.', strlen($body), $peak, $bound));
         }

@@ -62,8 +62,8 @@ final class AppDataStoreTest extends AppDataTestCase
         $this->change($merged, $both, ['who' => 'merged'], $mergedToken)->assertStatus(200);
         $this->change($merged, $onlyMerged, ['who' => 'merged'], $mergedToken)->assertStatus(200);
 
-        $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept);
-        $this->assertInstanceOf(Person::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $result = $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept);
+        $this->assertInstanceOf(Person::class, $result, $result instanceof Refusal ? $result->devMessage : '');
 
         $this->assertSame(0, $this->keptAbout($merged));
         $this->assertEqualsCanonicalizing([$both->public_id, $onlyMerged->public_id], $this->clientsOf($kept));
@@ -87,10 +87,10 @@ final class AppDataStoreTest extends AppDataTestCase
     /**
      * The code of a refusal, or what was answered in its place.
      *
-     * @param  object  $answer  The answer.
+     * @param  object  $result  The answer.
      */
-    private function refusalCode(object $answer): string
+    private function refusalCode(object $result): string
     {
-        return $answer instanceof Refusal ? $answer->code->value : get_debug_type($answer);
+        return $result instanceof Refusal ? $result->code->value : get_debug_type($result);
     }
 }

@@ -61,9 +61,9 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
      */
     protected function newArea(): Area
     {
-        $facts = $this->app->make(AreaFixture::class)->area('Shop');
+        $details = $this->app->make(AreaFixture::class)->area('Shop');
 
-        return $this->stored(Area::class)->whereKey($facts->key)->sole();
+        return $this->stored(Area::class)->whereKey($details->key)->sole();
     }
 
     /**
@@ -109,7 +109,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     protected function stewardOf(HoldingLimitType $type, string $recordId): array
     {
         $person = $this->withFactor();
-        $this->giveWithin($person, self::STEWARD, new GrantLimit($type, $recordId));
+        $this->grantWithin($person, self::STEWARD, new GrantLimit($type, $recordId));
 
         return [$person, $this->callers->signedIn($person)['headers']];
     }
@@ -126,7 +126,7 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     {
         $person = $this->withFactor();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steward '.bin2hex(random_bytes(6)), self::STEWARD));
-        $refused = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $courseId));
+        $refused = $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $courseId));
         $this->assertInstanceOf(Refusal::class, $refused, 'Managing certifications is not limited to a course.');
         $this->assertSame(RefusalCode::LimitNotAllowed, $refused->code);
         $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $person->id)->count());

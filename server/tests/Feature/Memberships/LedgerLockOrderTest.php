@@ -169,7 +169,7 @@ final class LedgerLockOrderTest extends BillingTestCase
         $change = $changes->change($term['membership'], $up, null, $term['today'], null, ShownPlanChange::of($changes, $term['membership'], $up, null), ActedBy::person($this->people->person()), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         // The company no longer holds the method, so it fails the charge.
-        $this->company->methods = [];
+        $this->provider->methods = [];
 
         $this->assertInOrder(fn (): int => $this->work());
 

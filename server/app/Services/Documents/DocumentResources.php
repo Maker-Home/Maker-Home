@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Enums\Documents\DocumentBodyFormat;
-use App\Http\Resources\Documents\Document as DocumentAnswer;
+use App\Http\Resources\Documents\Document as DocumentResource;
 use App\Http\Resources\Documents\DocumentAudience;
 use App\Http\Resources\Documents\DocumentFile;
 use App\Http\Resources\Documents\DocumentSigning;
@@ -33,7 +33,7 @@ use App\Support\PublicId;
 final readonly class DocumentResources
 {
     /**
-     * @param  DocumentRepository  $book  The documents and their versions.
+     * @param  DocumentRepository  $repository  The documents and their versions.
      * @param  DocumentFiles  $files  The documents' files.
      * @param  DocumentVersions  $versions  The files each version held, and who may read each document.
      * @param  IntegrationKeyService  $keys  The public ids of the keys that made versions.
@@ -42,7 +42,7 @@ final readonly class DocumentResources
      * @param  PeopleSets  $sets  The names of the records the audiences name.
      */
     public function __construct(
-        private DocumentRepository $book,
+        private DocumentRepository $repository,
         private DocumentFiles $files,
         private DocumentVersions $versions,
         private IntegrationKeyService $keys,
@@ -60,18 +60,18 @@ final readonly class DocumentResources
      * @param  Document  $document  The document.
      * @param  ?DocumentVersionRecord  $current  The version it stands at, where the caller has it.
      */
-    public function one(Caller $caller, Document $document, ?DocumentVersionRecord $current = null): DocumentAnswer
+    public function one(Caller $caller, Document $document, ?DocumentVersionRecord $current = null): DocumentResource
     {
-        $current ??= $this->book->current($document);
+        $current ??= $this->repository->current($document);
         $files = [];
         foreach ($this->files->of($document) as [$file, $stored]) {
             $files[] = DocumentFile::of($file, $stored);
         }
         $audience = $this->versions->audienceOf($document, $current);
-        $inUse = $this->book->readsEvery($caller) ? $this->book->audienceInUse($audience) : null;
+        $inUse = $this->repository->readsEvery($caller) ? $this->repository->audienceInUse($audience) : null;
         $carriers = $this->attached->carriersOf($document);
 
-        return $this->answer($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document), $current->body, $files, [
+        return $this->getResource($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document), $current->body, $files, [
             array_values(array_filter(array_map(Reference::ofAny(...), $carriers['courses']))),
             array_map(Reference::of(...), $carriers['certifications']),
         ], $this->pdfsOf([$current])[$current->id] ?? null);
@@ -88,17 +88,17 @@ final readonly class DocumentResources
      *
      * @param  Caller  $caller  Who is calling.
      * @param  list<Document>  $documents  The documents.
-     * @return list<DocumentAnswer>
+     * @return list<DocumentResource>
      */
     public function rows(Caller $caller, array $documents): array
     {
-        $current = $this->book->currentOf($documents);
-        $everyDocument = $this->book->readsEvery($caller);
+        $current = $this->repository->currentOf($documents);
+        $everyDocument = $this->repository->readsEvery($caller);
         $inUse = [];
         $yours = [];
         // A steward writes some documents and not others: each is asked, and what their certifications are is read
         // for the whole page at once, the first time the permission function asks, which it does only of a steward.
-        $oneByOne = ! $this->book->changesAny($caller);
+        $oneByOne = ! $this->repository->changesAny($caller);
         if ($oneByOne) {
             $this->attached->readLaterTogether($documents);
         }
@@ -109,14 +109,14 @@ final readonly class DocumentResources
         // The records the audiences name are named for the whole page at once.
         $names = $this->sets->recordNames(array_values(array_filter($audiences)));
 
-        return array_map(function (Document $document) use ($caller, $current, $audiences, $names, $everyDocument, $oneByOne, &$inUse, &$yours): DocumentAnswer {
+        return array_map(function (Document $document) use ($caller, $current, $audiences, $names, $everyDocument, $oneByOne, &$inUse, &$yours): DocumentResource {
             $audience = $audiences[$document->id];
-            $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience)) : null;
+            $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->repository->audienceInUse($audience)) : null;
             $acts = $document->retired_at !== null ? new DocumentYours(false, false, false, false) : ($oneByOne && ! $document->mustBeSigned()
                 ? $this->yours($caller, $document)
                 : ($yours[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->yours($caller, $document)));
 
-            return $this->answer($document, $current[$document->id], $audience, $names, $audienceInUse, $acts, null, null);
+            return $this->getResource($document, $current[$document->id], $audience, $names, $audienceInUse, $acts, null, null);
         }, $documents);
     }
 
@@ -130,10 +130,10 @@ final readonly class DocumentResources
     private function yours(Caller $caller, Document $document): DocumentYours
     {
         return new DocumentYours(
-            $this->book->mayChange($caller, $document, ...DocumentRepository::CHANGE),
-            $this->book->mayChange($caller, $document, ...DocumentRepository::PUBLISH),
-            $this->book->mayChange($caller, $document, ...DocumentRepository::RETIRE),
-            $this->book->mayChange($caller, $document, ...DocumentRepository::DELETE_VERSION),
+            $this->repository->mayChange($caller, $document, ...DocumentRepository::CHANGE),
+            $this->repository->mayChange($caller, $document, ...DocumentRepository::PUBLISH),
+            $this->repository->mayChange($caller, $document, ...DocumentRepository::RETIRE),
+            $this->repository->mayChange($caller, $document, ...DocumentRepository::DELETE_VERSION),
         );
     }
 
@@ -151,11 +151,11 @@ final readonly class DocumentResources
      * @param  ?array{0: list<Reference>, 1: list<Reference>}  $carriers  The courses and the certifications it goes with; null for a row.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for text and for a row.
      */
-    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, array $names, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
+    private function getResource(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, array $names, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentResource
     {
         $retired = $document->retired_at !== null;
 
-        return new DocumentAnswer(
+        return new DocumentResource(
             $document->publicId(),
             $current->title,
             $current->number,
@@ -193,8 +193,8 @@ final readonly class DocumentResources
         $keyIds = $this->keys->referencesOf(array_map(static fn (DocumentVersionRecord $version): ?int => $version->made_by_integration_key_id, $versions));
         $held = $this->versions->filesOf($versions);
         $pdfs = $this->pdfsOf($versions);
-        $signed = $this->book->signedAmong($versions);
-        $named = $this->book->inPath($document);
+        $signed = $this->repository->signedAmong($versions);
+        $named = $this->repository->inPath($document);
 
         return array_map(static function (DocumentVersionRecord $version) use ($document, $ids, $keyIds, $held, $pdfs, $signed, $named): DocumentVersion {
             $maker = $version->made_by_person_id === null ? null : ($ids[$version->made_by_person_id] ?? null);
@@ -232,12 +232,12 @@ final readonly class DocumentResources
     {
         $given = array_values(array_filter($versions, static fn (DocumentVersionRecord $version): bool => $version->body_format === DocumentBodyFormat::Pdf));
         $files = $given === [] ? [] : $this->pdfs->of($given);
-        $answers = [];
+        $resources = [];
         foreach ($given as $version) {
-            $answers[$version->id] = DocumentVersionPdf::of($files[$version->id] ?? throw new \LogicException('A version given as a PDF holds its file.'));
+            $resources[$version->id] = DocumentVersionPdf::of($files[$version->id] ?? throw new \LogicException('A version given as a PDF holds its file.'));
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

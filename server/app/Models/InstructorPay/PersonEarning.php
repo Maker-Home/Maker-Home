@@ -154,7 +154,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
     /**
      * The facts the system worked it out from; null for a line made by hand.
      */
-    public function facts(): ?EarningFacts
+    public function getDetails(): ?EarningFacts
     {
         if (! $this->worked_out || $this->terms_type === null) {
             return null;

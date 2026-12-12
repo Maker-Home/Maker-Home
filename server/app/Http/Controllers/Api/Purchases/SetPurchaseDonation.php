@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Purchases;
 
 use App\Http\Requests\Purchases\SetPurchaseDonationRequest;
-use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
+use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Purchases\Purchase;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\PurchasePrices;
@@ -39,14 +39,14 @@ final readonly class SetPurchaseDonation
      *
      * @param  SetPurchaseDonationRequest  $request  The secret, the price and the amount.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
-     *                                one no longer open; `paymentUnderWay` while a charge for it is not
-     *                                settled; `unavailable` where donations are not taken; `unknownReference`
-     *                                for a price that does not fit; `invalidArgument` for an amount left out or
-     *                                given against the price, or for a purchase of an item; `currencyRefused` for an amount in another
-     *                                currency; `priceUnavailable` where the price cannot be worked out.
+     * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
+     *                                  one no longer open; `paymentUnderWay` while a charge for it is not
+     *                                  settled; `unavailable` where donations are not taken; `unknownReference`
+     *                                  for a price that does not fit; `invalidArgument` for an amount left out or
+     *                                  given against the price, or for a purchase of an item; `currencyRefused` for an amount in another
+     *                                  currency; `priceUnavailable` where the price cannot be worked out.
      */
-    public function __invoke(SetPurchaseDonationRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
+    public function __invoke(SetPurchaseDonationRequest $request, Purchase $purchaseId): PurchaseResource|Refusal
     {
         $proven = $this->callers->proven($request, $purchaseId, $request->secret());
         if ($proven instanceof Refusal) {
@@ -54,6 +54,6 @@ final readonly class SetPurchaseDonation
         }
         $set = $this->prices->setDonation($purchaseId, $request->itemPriceId(), $request->amount());
 
-        return $set instanceof Refusal ? $set : PurchaseAnswer::of($set);
+        return $set instanceof Refusal ? $set : PurchaseResource::of($set);
     }
 }

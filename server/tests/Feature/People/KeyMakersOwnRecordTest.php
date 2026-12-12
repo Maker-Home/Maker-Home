@@ -96,7 +96,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
         $made = $this->key(self::CORRECTS);
         $maker = $this->makerOf($made);
         $other = $this->people->person();
-        $this->give($other, [Permission::EventsCheckInTabletView]);
+        $this->grantPermissionsTo($other, [Permission::EventsCheckInTabletView]);
 
         $this->merge($maker, $other, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord')
             ->assertJsonPath('error.message', 'You cannot merge your own record with one that has permissions you lack. Another admin does.');
@@ -119,7 +119,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
         $kept = $this->people->person();
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $maker));
         $other = $this->people->person();
-        $this->give($other, [Permission::EventsCheckInTabletView]);
+        $this->grantPermissionsTo($other, [Permission::EventsCheckInTabletView]);
 
         $this->merge($kept, $other, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->dateOfBirth($kept, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
@@ -149,7 +149,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
     {
         [$admin, $as] = $this->signedIn(self::CORRECTS);
         $other = $this->people->person();
-        $this->give($other, [Permission::EventsCheckInTabletView]);
+        $this->grantPermissionsTo($other, [Permission::EventsCheckInTabletView]);
 
         $this->dateOfBirth($admin, $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->merge($admin, $other, $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');

@@ -107,7 +107,7 @@ final readonly class CheckScope
             if (TokenChoice::decides($operation) && $operation->permission !== null) {
                 $refusal = TokenChoice::operationRefusal($caller, $operation);
                 // A person with students reaches them without the admin work, and their own students alone.
-                if ($refusal !== null && TokenChoice::operationGivenToStudents($operation) && $this->students->getStudents($caller) !== null) {
+                if ($refusal !== null && TokenChoice::isOperationGrantedToStudents($operation) && $this->students->getStudents($caller) !== null) {
                     $refusal = TokenChoice::operationRefusal($caller, $operation, true);
                 }
 

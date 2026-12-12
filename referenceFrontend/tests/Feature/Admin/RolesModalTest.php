@@ -51,15 +51,15 @@ final class RolesModalTest extends AdminScreenTestCase
      */
     private function giveFormReads(string $personId): void
     {
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee'), A::role('admin', 'System admin')]));
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee'), A::role('admin', 'System admin')]));
+        $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([]));
     }
 
     public function test_new_role_opens_from_the_list_in_a_modal_whose_page_holds_one_body_with_plain_choices_one_save_and_cancel(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
@@ -83,7 +83,7 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_a_new_role_the_api_refuses_from_the_modal_goes_back_to_the_forms_own_page_drawn_with_the_refusal_and_what_was_typed(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('POST', '/api/v1/roles', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Choose a shorter name.']));
+        $this->api->respond('POST', '/api/v1/roles', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Choose a shorter name.']));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
@@ -101,7 +101,7 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_a_new_role_saved_from_the_modal_closes_it_and_goes_to_the_role(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
+        $this->api->respond('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
 
         $saved = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => []], self::FROM_MODAL);
 
@@ -113,10 +113,10 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_a_new_role_that_asks_a_reauthentication_closes_the_modal_and_the_one_dialog_is_drawn_over_the_roles(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
-        $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
+        $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
+        $this->api->respond('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
 
         $asked = $this->from('/admin/roles')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => []], self::FROM_MODAL);
 
@@ -135,8 +135,8 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, ['etag' => '"r6e260ff6b02c35d79ee6736dd1f06c01"', ...A::person('sam', 'Sample Holder'), 'roles' => [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]]);
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$personId, 200, ['etag' => '"r6e260ff6b02c35d79ee6736dd1f06c01"', ...A::person('sam', 'Sample Holder'), 'roles' => [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]]);
+        $this->api->respond('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->giveFormReads($personId);
@@ -162,7 +162,7 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/givenRoles', 422, A::refusal('unknownReference', 'There is no such role.', ['roleId' => 'Choose a role that is on file.']));
+        $this->api->respond('POST', '/api/v1/people/'.$personId.'/givenRoles', 422, A::refusal('unknownReference', 'There is no such role.', ['roleId' => 'Choose a role that is on file.']));
         $this->giveFormReads($personId);
 
         $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('admin'), 'endsAt' => '2030-06-01T18:00', 'limit' => ''], self::FROM_MODAL)
@@ -181,9 +181,9 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
         $path = '/api/v1/people/'.$personId.'/givenRoles';
-        $this->api->answer('POST', $path, 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'));
-        $this->api->answer('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', $path, 201, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'));
+        $this->api->respond('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $saved = $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ''], self::FROM_MODAL);
         $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/roles/people/'.$personId);
@@ -199,16 +199,16 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $nobody = A::id('nobody');
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
-        $this->api->answer('GET', '/api/v1/people/'.$nobody, 404, A::refusal('notFound', 'There is no such person.'));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
+        $this->api->respond('GET', '/api/v1/people/'.$nobody, 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([]));
 
         $missing = $this->get('/admin/roles/people/'.$nobody.'/give', self::FROM_MODAL);
         self::assertAdminPage($missing, 404);
         $missing->assertSee('There is no such person.')->assertDontSee('data-mh-modal-body', false);
 
         $hidden = A::id('hidden');
-        $this->api->answer('GET', '/api/v1/people/'.$hidden, 403, A::refusal('permissionMissing', 'You may not read people.'));
+        $this->api->respond('GET', '/api/v1/people/'.$hidden, 403, A::refusal('permissionMissing', 'You may not read people.'));
         $body = self::bodyOf($this->get('/admin/roles/people/'.$hidden.'/give')->assertOk());
         $this->assertStringNotContainsString('mh-modal__line', $body, 'No line names a person the caller may not read.');
         $this->assertStringNotContainsString('You may not read people.', $body);
@@ -218,9 +218,9 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
-        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
+        $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([]));
 
         $page = $this->get('/admin/roles/people/'.$personId.'/give');
 
@@ -231,7 +231,7 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_the_roles_table_scrolls_in_its_own_box_with_the_role_kept_in_view_and_the_four_pages_share_tabs(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members.person.view', 'members.secondFactor.reset'])]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee', ['members.person.view', 'members.secondFactor.reset'])]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $html = (string) $this->get('/admin/roles')->assertOk()->getContent();
@@ -241,11 +241,11 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('<td data-testid="roleCount-members" data-label="Members">2 of 84</td>', $html);
         $this->assertStringNotContainsString('table-responsive', $html);
         $this->assertMatchesRegularExpression('#<nav class="mh-tabs mb-3" aria-label="Roles and permissions"\s+id="tabStrip" data-mh-part\s*>\s*<a href="http://localhost/admin/roles"[^>]*\saria-current="page"\s*>Roles</a>#', $html);
-        foreach (['/admin/roles/holdings' => 'Who has which role', '/admin/roles/permissions' => 'Permissions', '/admin/roles/ageBands' => 'Age groups'] as $address => $tab) {
-            $this->assertMatchesRegularExpression('#<a href="http://localhost'.preg_quote($address, '#').'"[^>]*>'.$tab.'</a>#', $html);
+        foreach (['/admin/roles/holdings' => 'Who has which role', '/admin/roles/permissions' => 'Permissions', '/admin/roles/ageBands' => 'Age groups'] as $url => $tab) {
+            $this->assertMatchesRegularExpression('#<a href="http://localhost'.preg_quote($url, '#').'"[^>]*>'.$tab.'</a>#', $html);
         }
 
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([]));
         $holdings = (string) $this->get('/admin/roles/holdings')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/roles/holdings"[^>]*\saria-current="page"\s*>Who has which role</a>#', $holdings);
         $this->assertStringContainsString('Nobody has a role.', $holdings);
@@ -254,7 +254,7 @@ final class RolesModalTest extends AdminScreenTestCase
     public function test_a_tab_of_the_roles_redraws_its_own_header_with_the_strip_and_names_its_own_title(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
@@ -272,11 +272,11 @@ final class RolesModalTest extends AdminScreenTestCase
     {
         $roleId = A::id('front');
         $script = function () use ($roleId): void {
-            $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
-            $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['money.payment.view', 'members.secondFactor.reset']));
+            $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
+            $this->api->respond('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['money.payment.view', 'members.secondFactor.reset']));
             $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
             $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
-            $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+            $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([]));
         };
         $this->signInHolding(['system.role.view']);
         $script();

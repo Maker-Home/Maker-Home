@@ -18,9 +18,9 @@ use App\Support\Permissions\PermissionHolderGrants;
 final readonly class KeyReplacementAdmins
 {
     /**
-     * @param  RoleGrantReader  $holdings  Who holds the global admin permission.
+     * @param  RoleGrantReader  $grants  Who holds the global admin permission.
      */
-    public function __construct(private RoleGrantReader $holdings) {}
+    public function __construct(private RoleGrantReader $grants) {}
 
     /**
      * Why a write may not be made for a person, or null when it may.
@@ -30,7 +30,7 @@ final readonly class KeyReplacementAdmins
      */
     public function refusalFor(Person $person): ?string
     {
-        $admins = array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $this->holdings->holders(Permission::SystemGlobalAdmin));
+        $admins = array_map(static fn (PermissionHolderGrants $holderGrants): int => $holderGrants->person->id, $this->grants->listHolders(Permission::SystemGlobalAdmin));
 
         return in_array($person->id, $admins, true) ? null : 'the person named holds no role with the global admin permission, and the master key is replaced for a system admin.';
     }

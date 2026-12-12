@@ -92,7 +92,7 @@ final class CreateEventRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            ...EventFields::factRules(),
+            ...EventFields::detailRules(),
             ...ListedItemFields::rules(),
             'fromEventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             ...EventFields::placeRules(false),
@@ -125,7 +125,7 @@ final class CreateEventRequest extends ApiRequest
     /**
      * The facts sent.
      */
-    public function facts(): EventInput
+    public function getDetails(): EventInput
     {
         return EventFields::input($this);
     }

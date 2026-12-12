@@ -20,12 +20,12 @@ final readonly class PayoutReauthenticationWords
     /**
      * @param  LedgerReader  $reader  The order and its words.
      * @param  Authorizer  $permissions  Whether the person may confirm the order.
-     * @param  PayerVisibility  $sight  Whether they may be given its payer.
+     * @param  PayerVisibility  $visibility  Whether they may be given its payer.
      */
     public function __construct(
         private LedgerReader $reader,
         private Authorizer $permissions,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
     ) {}
 
     /**
@@ -38,7 +38,7 @@ final readonly class PayoutReauthenticationWords
     {
         $order = $this->reader->payoutOrder($orderId);
         $payerId = $order === null ? null : $this->reader->personId($order->payer_person_id);
-        if ($order === null || $payerId === null || $this->permissions->checkRecord($caller, Permission::MoneyCreditPayoutOrderConfirm, $order) !== true || ! $this->sight->shows($caller, $payerId)) {
+        if ($order === null || $payerId === null || $this->permissions->checkRecord($caller, Permission::MoneyCreditPayoutOrderConfirm, $order) !== true || ! $this->visibility->shows($caller, $payerId)) {
             return null;
         }
 

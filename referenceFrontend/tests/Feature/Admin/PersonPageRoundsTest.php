@@ -122,8 +122,8 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holding(...PermissionKey::cases());
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['profileFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']]]));
-        $this->api->answer('GET', '/api/v1/profileFields', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['profileFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']]]));
+        $this->api->respond('GET', '/api/v1/profileFields', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk();
 
@@ -203,8 +203,8 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView);
         $this->answerOtherSections(self::ME);
         // The server gives a person their own no-shows only by a role's permission, so their read does not offer them.
-        $this->api->answer('GET', '/api/v1/people/'.self::ME.'/noShows', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
-        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
+        $this->api->respond('GET', '/api/v1/people/'.self::ME.'/noShows', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
+        $this->api->respond('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
 
         $html = (string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent();
 
@@ -218,9 +218,9 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonEdit);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['profileFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']]]));
-        $this->api->answer('GET', '/api/v1/profileFields', 200, self::page([]));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['profileFields' => [['fieldKey' => 'pronouns', 'name' => 'Pronouns', 'type' => 'text', 'value' => 'they/them']]]));
+        $this->api->respond('GET', '/api/v1/profileFields', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $this->get(self::PAGE)->assertOk();
         $given = $this->api->sentTogether;
@@ -235,7 +235,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     public function test_a_person_refused_has_nothing_read_after_the_person(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON, 404, self::refusal('notFound', 'There is no such person.'));
+        $this->api->respond('GET', self::PERSON, 404, self::refusal('notFound', 'There is no such person.'));
 
         $this->get(self::PAGE.'?from='.rawurlencode('/admin/people').'&memberships=all&cursor=pageTwo')->assertNotFound();
 
@@ -246,7 +246,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     public function test_an_account_refused_has_nothing_that_waits_on_it_read_and_the_rest_of_the_page_stands(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON.'/account', 404, self::refusal('notFound', 'There is no such account.'));
+        $this->api->respond('GET', self::PERSON.'/account', 404, self::refusal('notFound', 'There is no such account.'));
         $this->scriptEverySection();
 
         $html = (string) $this->get(self::PAGE.'?memberships=all&refreshRun='.self::RUN.'&cursor=pageTwo')->assertOk()->getContent();
@@ -262,9 +262,9 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holdingAllBut(PermissionKey::MembersRecurringItemView, PermissionKey::MembersSignInSessionView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
-        $this->api->answer('GET', self::PERSON.'/signInSessions', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
-        $this->api->answer('GET', self::PERSON.'/personalTokens', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
+        $this->api->respond('GET', self::PERSON.'/signInSessions', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
+        $this->api->respond('GET', self::PERSON.'/personalTokens', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
 
         $this->get(self::PAGE.'?signInsCursor=two&tokensCursor=two')->assertOk();
 
@@ -276,8 +276,8 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holdingAllBut(PermissionKey::AccessAccessCardView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON.'/accessCards', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $html = (string) $this->get(self::PAGE.'?accessCardsCursor=two')->assertOk()->getContent();
 
@@ -290,8 +290,8 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holdingAllBut(PermissionKey::EventsRegistrationBlockView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON.'/noShows', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/noShows', 403, self::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -304,7 +304,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holdingAllBut(PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => [], 'includeWaiting' => []]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['included' => new \stdClass, 'includable' => [], 'includeWaiting' => []]));
 
         $this->get(self::PAGE.'?cursor=pageTwo')->assertOk();
 
@@ -315,7 +315,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->holdingAllBut(PermissionKey::MembersActivityView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $this->get(self::PAGE)->assertOk();
 
@@ -330,26 +330,26 @@ final class PersonPageRoundsTest extends AdminTestCase
      */
     private function scriptEverySection(array $without = []): void
     {
-        $this->api->answer('GET', self::PERSON, 200, array_diff_key(self::person(self::OTHER, [
+        $this->api->respond('GET', self::PERSON, 200, array_diff_key(self::person(self::OTHER, [
             'etag' => '"r48056cc0ae104abc675a590c6250ffcd"',
             'photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => self::at('-3 days'), 'takenBy' => null], 'secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org',
             'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')], 'memberships' => [],
             'included' => ['certificationHoldings' => self::guideHoldings(), 'messages' => self::page([])],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'messages'], 'includeWaiting' => [],
         ]), array_flip($without)));
-        $this->api->answer('GET', self::PERSON.'/neighbors', 200, ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
-        $this->api->answer('GET', self::PERSON.'/memberships', 200, self::page([]));
-        $this->api->answerFile('GET', self::PERSON.'/photo', 'photo', 'image/png', 'photo.png');
-        $this->api->answerFile('GET', self::PERSON.'/privatePhoto', 'private', 'image/png', 'privatePhoto.png');
-        $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('guide'), 404, self::refusal('notFound', 'There is no such certification.'));
-        $this->api->answer('GET', self::PERSON.'/importRefreshes/'.self::RUN, 404, self::refusal('notFound', 'That was not found.'));
-        $this->api->answer('GET', self::PERSON.'/account', 200, [...M::account(), 'personId' => self::OTHER, 'etag' => '"r30f2ddd827003157df4dfcd5bbb8b349"', 'things' => [B::billedThing()]]);
-        $this->api->answer('GET', '/api/v1/memberships/'.A::id('membership'), 200, ['freeMonthsLeft' => 2] + B::membership());
-        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, I::plan('plan', 'Sample Plan'));
-        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
+        $this->api->respond('GET', self::PERSON.'/neighbors', 200, ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
+        $this->api->respond('GET', self::PERSON.'/memberships', 200, self::page([]));
+        $this->api->respondWithFile('GET', self::PERSON.'/photo', 'photo', 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', self::PERSON.'/privatePhoto', 'private', 'image/png', 'privatePhoto.png');
+        $this->api->respond('GET', self::PERSON.'/signInSessions', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
+        $this->api->respond('GET', '/api/v1/certifications/'.A::id('guide'), 404, self::refusal('notFound', 'There is no such certification.'));
+        $this->api->respond('GET', self::PERSON.'/importRefreshes/'.self::RUN, 404, self::refusal('notFound', 'That was not found.'));
+        $this->api->respond('GET', self::PERSON.'/account', 200, [...M::account(), 'personId' => self::OTHER, 'etag' => '"r30f2ddd827003157df4dfcd5bbb8b349"', 'things' => [B::billedThing()]]);
+        $this->api->respond('GET', '/api/v1/memberships/'.A::id('membership'), 200, ['freeMonthsLeft' => 2] + B::membership());
+        $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, I::plan('plan', 'Sample Plan'));
+        $this->api->respond('GET', self::PERSON.'/messages', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
         $this->answerOtherSections(self::OTHER);
     }
 

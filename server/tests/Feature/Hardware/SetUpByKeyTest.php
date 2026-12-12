@@ -60,19 +60,19 @@ final class SetUpByKeyTest extends HardwareTestCase
     {
         $admin = $this->keeper();
         $added = $this->addReader($admin['headers']);
-        $address = rtrim((string) config('app.url'), '/');
+        $url = rtrim((string) config('app.url'), '/');
 
         $made = $this->setUpWithKey($admin['headers'], $added['id'])->assertStatus(201);
         $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made->json('integrationKey.id').'/replace', headers: $admin['headers'])->assertStatus(201);
         $general = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => ['system.job.view', 'system.scheduledJob.view']], $admin['headers'])->assertStatus(201);
 
-        foreach (['made' => $made, 'replaced' => $replaced, 'a general key' => $general] as $case => $answer) {
-            $key = (string) $answer->json('key');
-            $this->assertSame($address, $answer->json('serverAddress'), $case);
-            $this->assertStringEndsNotWith('/', (string) $answer->json('serverAddress'));
-            $this->assertSame(QrCodeSvg::of($key.' '.$address, MadeIntegrationKey::QR_LABEL)->markup, $answer->json('qrCode'), "{$case}: the code holds exactly the key, a space and the address.");
-            $this->assertStringStartsWith('<svg ', (string) $answer->json('qrCode'));
-            $this->assertStringNotContainsString($key, (string) $answer->json('qrCode'), 'The image draws the key and does not spell it.');
+        foreach (['made' => $made, 'replaced' => $replaced, 'a general key' => $general] as $case => $response) {
+            $key = (string) $response->json('key');
+            $this->assertSame($url, $response->json('serverAddress'), $case);
+            $this->assertStringEndsNotWith('/', (string) $response->json('serverAddress'));
+            $this->assertSame(QrCodeSvg::of($key.' '.$url, MadeIntegrationKey::QR_LABEL)->markup, $response->json('qrCode'), "{$case}: the code holds exactly the key, a space and the address.");
+            $this->assertStringStartsWith('<svg ', (string) $response->json('qrCode'));
+            $this->assertStringNotContainsString($key, (string) $response->json('qrCode'), 'The image draws the key and does not spell it.');
             $this->assertFalse(TableText::anyHolds(['integration_keys', 'audit_entries', 'audit_sensitive_values', 'jobs', 'idempotency_keys'], substr($key, -32)), "{$case}: nothing keeps the key.");
         }
     }

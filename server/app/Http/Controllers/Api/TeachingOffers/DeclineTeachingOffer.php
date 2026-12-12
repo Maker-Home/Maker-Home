@@ -25,13 +25,13 @@ final readonly class DeclineTeachingOffer
 {
     /**
      * @param  TeachingOffers  $offers  Declines it.
-     * @param  TeachingOfferResources  $answers  The answer.
+     * @param  TeachingOfferResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the offer keeps the key yet.
      */
     public function __construct(
         private TeachingOffers $offers,
-        private TeachingOfferResources $answers,
+        private TeachingOfferResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -56,6 +56,6 @@ final readonly class DeclineTeachingOffer
         }
         $declined = $this->offers->decline($teachingOfferId, $by, $request->reason());
 
-        return $declined instanceof Refusal ? $declined : $this->answers->of([$declined])[0];
+        return $declined instanceof Refusal ? $declined : $this->resources->of([$declined])[0];
     }
 }

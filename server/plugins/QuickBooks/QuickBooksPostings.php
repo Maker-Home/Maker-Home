@@ -109,11 +109,11 @@ final readonly class QuickBooksPostings
      */
     public function exists(AccountingVoided $posted, QuickBooksCompany $company): bool|Refusal
     {
-        $answer = $this->api->call($company, 'GET', strtolower($posted->externalType).'/'.rawurlencode($posted->externalId));
-        if ($answer instanceof QuickBooksFault) {
-            return $answer->deleted() || $answer->status === 404 ? false : new Refusal(RefusalCode::Unavailable, $answer->words(), 'QuickBooks could not be asked.');
+        $response = $this->api->call($company, 'GET', strtolower($posted->externalType).'/'.rawurlencode($posted->externalId));
+        if ($response instanceof QuickBooksFault) {
+            return $response->deleted() || $response->status === 404 ? false : new Refusal(RefusalCode::Unavailable, $response->words(), 'QuickBooks could not be asked.');
         }
-        $object = $answer[$posted->externalType] ?? null;
+        $object = $response[$posted->externalType] ?? null;
 
         return is_array($object) && ($object['status'] ?? null) !== 'Deleted';
     }

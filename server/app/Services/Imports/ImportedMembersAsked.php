@@ -86,9 +86,9 @@ final readonly class ImportedMembersAsked
      * @param  ConnectionResolverInterface  $connections  The transaction each notice sent is written in. Its default connection is asked at each call.
      * @param  ImportedMemberNoticesTable  $table  Whether the notices sent are kept yet.
      * @param  ImportLinkColumns  $links  Which links still lead to their people.
-     * @param  MembershipStatuses  $standings  Where each person stands now.
+     * @param  MembershipStatuses  $statuses  Where each person stands now.
      * @param  AreaRequirements  $areas  What the areas at the top list.
-     * @param  AgreementDocuments  $book  The current version of each agreement listed.
+     * @param  AgreementDocuments  $repository  The current version of each agreement listed.
      * @param  AgreementSignatures  $signatures  Who still signs each agreement listed for each person.
      * @param  IdentityChecks  $identityChecks  Whose ID check is on record.
      * @param  GuardianshipRepository  $guardianships  The guardians on record.
@@ -103,9 +103,9 @@ final readonly class ImportedMembersAsked
         private ConnectionResolverInterface $connections,
         private ImportedMemberNoticesTable $table,
         private ImportLinkColumns $links,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private AreaRequirements $areas,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private AgreementSignatures $signatures,
         private IdentityChecks $identityChecks,
         private GuardianshipRepository $guardianships,
@@ -137,7 +137,7 @@ final readonly class ImportedMembersAsked
         if ($agreements === [] && ! $identityAsked) {
             return 0;
         }
-        $versions = $this->book->currentVersions($agreements);
+        $versions = $this->repository->currentVersions($agreements);
         $readers = $this->asked->readersOf($agreements);
         $sent = 0;
         $people = Person::query()->whereNull('merged_into_person_id')
@@ -164,8 +164,8 @@ final readonly class ImportedMembersAsked
      */
     private function askEach(array $people, \DateTimeImmutable $now, array $agreements, array $versions, bool $identityAsked, AgreementReaders $readers): int
     {
-        $standings = $this->standings->getStatusesNow($people);
-        $members = array_values(array_filter($people, static fn (Person $person): bool => in_array($standings[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
+        $statuses = $this->statuses->getStatusesNow($people);
+        $members = array_values(array_filter($people, static fn (Person $person): bool => in_array($statuses[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
         if ($members === []) {
             return 0;
         }

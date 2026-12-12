@@ -43,7 +43,7 @@ final class SharedPermissionTest extends TestCase
     private PublicId $person;
 
     /** @var list<Permission> What the caller holds. */
-    private array $held = [];
+    private array $granted = [];
 
     #[\Override]
     protected function setUp(): void
@@ -58,12 +58,12 @@ final class SharedPermissionTest extends TestCase
         $test = FormSamples::add($this->router, 'POST', '/tools/{toolId}/takeOutOfService', 'Tools\\TakeToolOutOfService', [CheckPermission::byPath(action: 'edit')]);
         $refuse = FormSamples::add($this->router, 'POST', '/hooks/{hookId}/refuse', 'Hooks\\RefuseHook', [CheckPermission::byPath(resource: 'webhookDelivery', action: 'replay')]);
 
-        $this->held = [Permission::AccessToolTakeOutOfService];
+        $this->granted = [Permission::AccessToolTakeOutOfService];
         $this->assertPermissionMissing('access.tool.edit', $this->call($test), 'The verb\'s own key no longer answers.');
-        $this->held = [Permission::AccessToolEdit];
+        $this->granted = [Permission::AccessToolEdit];
         $this->assertSame(200, $this->call($test)->getStatusCode(), 'A holder of the action named passes.');
         $this->assertPermissionMissing('system.webhookDelivery.replay', $this->call($refuse), 'The resource named and the action named make the key.');
-        $this->held = [Permission::SystemWebhookDeliveryReplay];
+        $this->granted = [Permission::SystemWebhookDeliveryReplay];
         $this->assertSame(200, $this->call($refuse)->getStatusCode());
     }
 
@@ -73,7 +73,7 @@ final class SharedPermissionTest extends TestCase
             [CheckPermission::byPath(action: 'edit', alsoFor: [Relationship::Own])]);
         $alone = FormSamples::add($this->router, 'POST', '/people/{personId}/identify', 'People\\IdentifyPerson', [CheckPermission::byPath(action: 'edit')]);
 
-        $this->held = [Permission::MembersPersonMineEdit];
+        $this->granted = [Permission::MembersPersonMineEdit];
         $this->assertSame(200, $this->call($link)->getStatusCode(), 'Built in as well, the mine twin answers.');
         $this->assertPermissionMissing('members.person.edit', $this->call($alone), 'Built in for nobody, the mine twin is not asked.');
     }
@@ -86,7 +86,7 @@ final class SharedPermissionTest extends TestCase
         $bare = FormSamples::add($this->router, 'POST', '/people/{personId}/other/preview', 'People\\PreviewOtherChange', [CheckPermission::preview('changePerson')]);
 
         $this->assertPermissionMissing('members.person.edit', $this->call($preview), 'The previewed operation\'s key is asked.');
-        $this->held = [Permission::MembersPersonMineEdit];
+        $this->granted = [Permission::MembersPersonMineEdit];
         $this->assertSame(200, $this->call($preview)->getStatusCode(), 'Built in as well, as the previewed operation is, the mine twin answers.');
         $this->assertPermissionMissing('members.person.edit', $this->call($bare), 'A preview that names nobody asks the every-record key alone.');
     }
@@ -143,7 +143,7 @@ final class SharedPermissionTest extends TestCase
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);
         (new Caller(CredentialType::Token, $this->person, PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
-        $middleware = new CheckPermission($this->answers(), new RecordingRefusedPermissions, new RoutePermission(FormSamples::frame(), $this->router));
+        $middleware = new CheckPermission($this->getAuthorizer(), new RecordingRefusedPermissions, new RoutePermission(FormSamples::frame(), $this->router));
         $declaration = '';
         foreach ($route->middleware() as $entry) {
             if (str_starts_with($entry, CheckPermission::class.':')) {
@@ -157,16 +157,16 @@ final class SharedPermissionTest extends TestCase
     /**
      * A permission function that answers from the keys the test says the caller holds, at every record.
      */
-    private function answers(): Authorizer
+    private function getAuthorizer(): Authorizer
     {
-        $held = $this->held;
+        $granted = $this->granted;
 
-        return new readonly class($held) implements Authorizer
+        return new readonly class($granted) implements Authorizer
         {
             /**
-             * @param  list<Permission>  $held  What the caller holds.
+             * @param  list<Permission>  $granted  What the caller holds.
              */
-            public function __construct(private array $held) {}
+            public function __construct(private array $granted) {}
 
             /**
              * Whether the caller holds any one of the keys, the first named in a refusal.
@@ -178,7 +178,7 @@ final class SharedPermissionTest extends TestCase
             public function checkOperation(Caller $caller, Permission ...$permissions): true|Refusal
             {
                 return array_intersect(array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-                    array_map(static fn (Permission $permission): string => $permission->value, $this->held)) !== [] ? true : StandardRefusals::permissionMissing($permissions[0]);
+                    array_map(static fn (Permission $permission): string => $permission->value, $this->granted)) !== [] ? true : StandardRefusals::permissionMissing($permissions[0]);
             }
 
             /**
@@ -225,13 +225,13 @@ final class SharedPermissionTest extends TestCase
      * Assert an answer refuses the caller for a missing permission, named by its key.
      *
      * @param  string  $key  The key it names.
-     * @param  Response  $answer  The answer.
+     * @param  Response  $response  The answer.
      * @param  string  $message  What it shows.
      */
-    private function assertPermissionMissing(string $key, Response $answer, string $message = ''): void
+    private function assertPermissionMissing(string $key, Response $response, string $message = ''): void
     {
-        $this->assertInstanceOf(RefusalResponse::class, $answer, $message);
-        $this->assertSame('permissionMissing', $answer->refusal->code->value, $message);
-        $this->assertSame($key, json_decode((string) $answer->getContent(), true)['error']['permission'] ?? null, $message);
+        $this->assertInstanceOf(RefusalResponse::class, $response, $message);
+        $this->assertSame('permissionMissing', $response->refusal->code->value, $message);
+        $this->assertSame($key, json_decode((string) $response->getContent(), true)['error']['permission'] ?? null, $message);
     }
 }

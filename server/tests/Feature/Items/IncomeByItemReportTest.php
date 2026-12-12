@@ -150,7 +150,7 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
         $keys = array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $key)->assertStatus(200)->json('items'), 'key');
         $this->assertContains('incomeByItem', $keys);
         $given = $this->callOperation('POST', '/api/v1/reports/incomeByItem/runs', $period, $key)->assertStatus(202);
-        $this->assertAnswersAsDeclared($given);
+        $this->assertRespondsAsDeclared($given);
         $mine = [];
         foreach ((array) $given->json('result.rows') as $row) {
             $cells = array_column((array) $row['cells'], 'value', 'column');

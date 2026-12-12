@@ -41,7 +41,7 @@ final readonly class FrontendHome implements FrontendOrigins
      *
      * @return ?string As `https://host[:port]/`.
      */
-    public function address(): ?string
+    public function url(): ?string
     {
         $origin = $this->origin();
 
@@ -131,14 +131,14 @@ final readonly class FrontendHome implements FrontendOrigins
      * asked on the pages lands on ({@see LinkLandings::sentFrom()}).
      *
      * @param  string  $clientId  The client's id, as the authorization address was given it.
-     * @param  string  $returnAddress  The return address it was given.
+     * @param  string  $returnUrl  The return address it was given.
      * @return ?string As `https://host[:port]`, with no path.
      */
-    public function originOf(string $clientId, string $returnAddress): ?string
+    public function originOf(string $clientId, string $returnUrl): ?string
     {
         foreach ($this->clients() as $client) {
-            if ($client->public_id === $clientId && in_array($returnAddress, $client->redirect_uris, true)) {
-                return FrontendOrigin::ofAddress($returnAddress)?->text();
+            if ($client->public_id === $clientId && in_array($returnUrl, $client->redirect_uris, true)) {
+                return FrontendOrigin::ofUrl($returnUrl)?->text();
             }
         }
 
@@ -153,8 +153,8 @@ final readonly class FrontendHome implements FrontendOrigins
      */
     private static function homeOf(Client $client): ?string
     {
-        foreach ($client->redirect_uris as $address) {
-            $origin = FrontendOrigin::ofAddress($address);
+        foreach ($client->redirect_uris as $url) {
+            $origin = FrontendOrigin::ofUrl($url);
             if ($origin !== null) {
                 return $origin->text();
             }
@@ -172,7 +172,7 @@ final readonly class FrontendHome implements FrontendOrigins
     {
         $key = $this->keys->find($keyId);
         if ($key === null || $key->client_id === null || ! $key->isLiveAt(CarbonImmutable::instance($this->clock->now())->utc())
-            || $key->type() !== IntegrationKeyType::Frontend || ! IntegrationKeyType::marked($key->givenPermissions())) {
+            || $key->type() !== IntegrationKeyType::Frontend || ! IntegrationKeyType::marked($key->listGrantedPermissions())) {
             return null;
         }
 
@@ -188,7 +188,7 @@ final readonly class FrontendHome implements FrontendOrigins
     {
         $named = [];
         foreach ($this->keys->liveFrontendKeys() as $key) {
-            if ($key->client_id !== null && IntegrationKeyType::marked($key->givenPermissions())) {
+            if ($key->client_id !== null && IntegrationKeyType::marked($key->listGrantedPermissions())) {
                 $named[] = $key->client_id;
             }
         }

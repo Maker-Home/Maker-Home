@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\HardwareReleases;
 
 use App\Enums\Catalogue\HardwareType;
-use App\Http\Resources\Hardware\HardwareRelease as HardwareReleaseAnswer;
+use App\Http\Resources\Hardware\HardwareRelease as HardwareReleaseResource;
 use App\Http\Resources\Hardware\HardwareReleaseList;
 use App\Http\Resources\Reference;
 use App\Models\Files\StoredFile;
@@ -88,7 +88,7 @@ final readonly class HardwareReleaseResources
      *
      * @throws \LogicException When its program is gone or has no fingerprint, which nothing leaves so.
      */
-    public function one(HardwareRelease $release, Caller $caller): HardwareReleaseAnswer
+    public function one(HardwareRelease $release, Caller $caller): HardwareReleaseResource
     {
         return $this->of([$release], $caller)[0] ?? throw new \LogicException('A release keeps its program, held to its fingerprint.');
     }
@@ -99,7 +99,7 @@ final readonly class HardwareReleaseResources
      *
      * @param  list<HardwareRelease>  $releases  The releases, saved.
      * @param  Caller  $caller  Who is asking.
-     * @return list<HardwareReleaseAnswer>
+     * @return list<HardwareReleaseResource>
      */
     public function of(array $releases, Caller $caller): array
     {
@@ -115,14 +115,14 @@ final readonly class HardwareReleaseResources
         $shown = $this->mentions->givenTo($caller);
         $keyIds = $this->keys->referencesOf(array_map(static fn (HardwareRelease $release): ?int => $release->uploaded_by_integration_key_id, $releases));
         $stated = $this->statedByType(array_values(array_unique(array_map(static fn (HardwareRelease $release): string => $release->hardware_type, $releases))));
-        $answers = [];
+        $resources = [];
         foreach ($releases as $release) {
             $program = $programs[$release->id][0] ?? null;
             if (! $program instanceof StoredFile || $program->sha256 === null) {
                 continue;
             }
             $person = $release->uploaded_by_person_id === null ? null : $people[$release->uploaded_by_person_id] ?? null;
-            $answers[] = new HardwareReleaseAnswer(
+            $resources[] = new HardwareReleaseResource(
                 $release->publicId(),
                 $release->typeOf(),
                 $release->version,
@@ -135,7 +135,7 @@ final readonly class HardwareReleaseResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -147,10 +147,10 @@ final readonly class HardwareReleaseResources
     private function statedByType(array $types): array
     {
         $pieces = array_values(Hardware::query()->whereIn('type', $types)->whereNull('retired_at')->orderBy('id')->get()->all());
-        $facts = $this->hardware->getDetails($pieces);
+        $details = $this->hardware->getDetails($pieces);
         $stated = [];
         foreach ($pieces as $piece) {
-            $version = $facts[$piece->id]->seen?->clientVersion;
+            $version = $details[$piece->id]->seen?->clientVersion;
             if ($version !== null && ReleaseVersion::numbered($version)) {
                 $stated[$piece->type][$version] = true;
             }

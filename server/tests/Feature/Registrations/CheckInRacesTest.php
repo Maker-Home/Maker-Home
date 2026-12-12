@@ -43,12 +43,12 @@ final class CheckInRacesTest extends AttendanceTestCase
         $meeting = $this->meetings($event)[0];
         $gate = 'test.gate:checkIn-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentCheckIn::command($registration->public_id, $meeting->public_id, $gate),
             ConcurrentCheckIn::command($registration->public_id, $meeting->public_id, $gate),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['alreadyCheckedIn', 'checkedIn'], $sorted);
         $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
@@ -71,10 +71,10 @@ final class CheckInRacesTest extends AttendanceTestCase
         $gate = 'test.gate:scan-'.bin2hex(random_bytes(4));
         $call = ['eventId' => $event->public_id, 'meetingId' => $meeting->public_id, 'code' => $code, 'headers' => $as, 'gate' => $gate];
 
-        $answers = $this->runTogether($gate, [ConcurrentScan::command($call), ConcurrentScan::command($call)]);
+        $responses = $this->runTogether($gate, [ConcurrentScan::command($call), ConcurrentScan::command($call)]);
 
-        sort($answers);
-        $this->assertSame(['201 checkedIn', '422 credentialNotAccepted'], $answers);
+        sort($responses);
+        $this->assertSame(['201 checkedIn', '422 credentialNotAccepted'], $responses);
         $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
     }
 
@@ -196,7 +196,7 @@ final class CheckInRacesTest extends AttendanceTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -204,9 +204,9 @@ final class CheckInRacesTest extends AttendanceTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * person who may not manage documents, with the kit's words, or, for one who manages agreements, words
  * that say an agreement is made from a document someone who manages documents creates
  * ({@see self::AGREEMENTS_ONLY}). It opens only for a person whose role reads every document
- * ({@see AdminResponses::unlessRoleGives()}).
+ * ({@see AdminResponses::unlessRoleGrants()}).
  */
 final readonly class ListDocuments
 {

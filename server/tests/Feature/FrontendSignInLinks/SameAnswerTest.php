@@ -26,14 +26,14 @@ final class SameAnswerTest extends FrontendSignInLinksTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($suspended, 'Sample suspension.', ActedBy::person($this->people->person(50))));
         $addresses = [$this->addressOf($person), 'nobody-'.bin2hex(random_bytes(4)).'@example.org', $this->addressOf($suspended)];
 
-        $answers = [];
+        $responses = [];
         foreach ($addresses as $address) {
-            $answers[] = $this->shapeOf($this->pass('linkRequests', ['address' => $address, 'type' => 'passwordReset']));
+            $responses[] = $this->shapeOf($this->pass('linkRequests', ['address' => $address, 'type' => 'passwordReset']));
             $this->assertSame(1, $this->workQueue(), 'One job for each ask, on file or not.');
         }
 
-        $this->assertSame($answers[0], $answers[1]);
-        $this->assertSame($answers[0], $answers[2]);
+        $this->assertSame($responses[0], $responses[1]);
+        $this->assertSame($responses[0], $responses[2]);
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::RESET_LINK, $addresses[0]));
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::RESET_LINK, $addresses[1]));
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::RESET_LINK, $addresses[2]));

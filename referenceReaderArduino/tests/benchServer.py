@@ -215,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 credential = json.loads(body)["credential"]
             except (ValueError, KeyError, TypeError):
-                self.refuse(400, "malformed")
+                self.refuse(400, "invalidArgument")
                 return
             with BENCH.lock:
                 allowed = BENCH.allow and BENCH.in_service
@@ -241,7 +241,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             report = json.loads(body)
         except ValueError:
-            self.refuse(400, "malformed")
+            self.refuse(400, "invalidArgument")
             return
         with BENCH.lock:
             BENCH.reader_address = self.client_address[0]

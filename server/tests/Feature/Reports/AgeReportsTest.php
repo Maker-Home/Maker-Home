@@ -9,7 +9,7 @@ use App\Jobs\Reports\RunHeavyReport;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
-use App\Services\Tasks\Facts\GuardianMissing;
+use App\Services\Tasks\Details\GuardianMissing;
 use App\Support\Reports\ReportQuery;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
@@ -232,7 +232,7 @@ final class AgeReportsTest extends ReportsTestCase
     private function runReport(string $key, array $body, array $headers): TestResponse
     {
         $response = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $body, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'), 'It is light.');
 
         return $response;
@@ -249,12 +249,12 @@ final class AgeReportsTest extends ReportsTestCase
     private function runHeavy(string $key, array $body, array $headers): TestResponse
     {
         $started = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $body, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($started);
+        $this->assertRespondsAsDeclared($started);
         $this->assertSame('waiting', $started->json('state'), 'It is heavy.');
         $runId = (string) $started->json('id');
         $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $headers)->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->assertSame('done', $read->json('state'));
 
         return $read;

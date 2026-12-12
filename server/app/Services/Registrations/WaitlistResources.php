@@ -10,7 +10,7 @@ use App\Enums\Purchases\PurchaseState;
 use App\Enums\Registrations\WaitlistEntryState;
 use App\Enums\Registrations\WaitlistPurchaseState;
 use App\Http\Resources\Reference;
-use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryAnswer;
+use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryResource;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -53,7 +53,7 @@ final readonly class WaitlistResources
      * @param  EventWaitlistEntry  $entry  The place.
      * @param  Caller  $caller  Who reads it.
      */
-    public function read(EventWaitlistEntry $entry, Caller $caller): WaitlistEntryAnswer
+    public function read(EventWaitlistEntry $entry, Caller $caller): WaitlistEntryResource
     {
         return $this->of([$entry], true, $this->permissions->checkAllRecords($caller, Permission::EventsEventWaitlistEntryView) === true)[0];
     }
@@ -84,7 +84,7 @@ final readonly class WaitlistResources
      * @param  list<EventWaitlistEntry>  $entries  The places.
      * @param  bool  $whole  Whether past the first fields: false for a caller nobody signed in who has just joined.
      * @param  bool  $admin  Whether the address and the missed offers are given.
-     * @return list<WaitlistEntryAnswer>
+     * @return list<WaitlistEntryResource>
      */
     public function of(array $entries, bool $whole = true, bool $admin = false): array
     {
@@ -104,15 +104,15 @@ final readonly class WaitlistResources
         $positions = $whole ? $this->reader->positionsOf($entries) : [];
         $levels = $this->levels->byKeys(array_values(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->pricing_level_id, $entries))));
 
-        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin, $purchases, $positions, $levels): WaitlistEntryAnswer {
+        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin, $purchases, $positions, $levels): WaitlistEntryResource {
             $event = $events->get($entry->event_id) ?? throw new \LogicException('A place on a waitlist names an event on file.');
             $state = $this->reader->stateOf($entry, $open[$event->id]);
             if (! $whole) {
-                return new WaitlistEntryAnswer($entry->publicId(), Reference::byId($event->publicId(), $titles[$event->id]), $entry->quantity, $state, pricingLevel: isset($levels[(int) $entry->pricing_level_id]) ? Reference::of($levels[(int) $entry->pricing_level_id]) : null);
+                return new WaitlistEntryResource($entry->publicId(), Reference::byId($event->publicId(), $titles[$event->id]), $entry->quantity, $state, pricingLevel: isset($levels[(int) $entry->pricing_level_id]) ? Reference::of($levels[(int) $entry->pricing_level_id]) : null);
             }
             $person = $entry->person_id === null ? null : $people->get($entry->person_id);
 
-            return new WaitlistEntryAnswer(
+            return new WaitlistEntryResource(
                 $entry->publicId(),
                 Reference::byId($event->publicId(), $titles[$event->id]),
                 $entry->quantity,

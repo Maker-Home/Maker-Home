@@ -45,7 +45,7 @@
 <strong>@include('documents.nodes', ['nodes' => $node->children, 'tight' => false])</strong>@break
 @case (DocumentNodeType::Link)
 @if ($links)
-<a href="{{ $node->address }}" rel="noopener noreferrer"@if ($node->title !== null) title="{{ $node->title }}"@endif>@include('documents.nodes', ['nodes' => $node->children, 'tight' => false])</a>@else
+<a href="{{ $node->url }}" rel="noopener noreferrer"@if ($node->title !== null) title="{{ $node->title }}"@endif>@include('documents.nodes', ['nodes' => $node->children, 'tight' => false])</a>@else
 @include('documents.nodes', ['nodes' => $node->children, 'tight' => false])
 @endif
 @break

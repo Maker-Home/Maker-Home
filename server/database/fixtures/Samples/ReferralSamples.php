@@ -278,17 +278,17 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
      *
      * @template TAnswer
      *
-     * @param  TAnswer|Refusal  $answer  What a service answered.
+     * @param  TAnswer|Refusal  $result  What a service answered.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample referral was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample referral was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

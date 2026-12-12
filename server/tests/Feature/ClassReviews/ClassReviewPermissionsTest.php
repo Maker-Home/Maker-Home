@@ -30,8 +30,8 @@ final class ClassReviewPermissionsTest extends ClassReviewsTestCase
         $refused = [];
         foreach (['another member' => $this->signedIn(person: $this->member(null))[1], 'its class\'s instructor' => $this->signedIn(person: $instructor)[1], 'the events role without the permission' => $this->signedIn([Permission::EventsEventView, Permission::MembersPersonView])[1]] as $who => $as) {
             $unknown = $this->read($this->unknownId()->value, $as);
-            $answer = $this->read($review, $as);
-            $refused[$who] = [$answer->getStatusCode(), $answer->json('error.code')] === [$unknown->getStatusCode(), $unknown->json('error.code')] ? $answer->getStatusCode() : 'told apart';
+            $response = $this->read($review, $as);
+            $refused[$who] = [$response->getStatusCode(), $response->json('error.code')] === [$unknown->getStatusCode(), $unknown->json('error.code')] ? $response->getStatusCode() : 'told apart';
         }
 
         $this->assertSame(['another member' => 403, 'its class\'s instructor' => 403, 'the events role without the permission' => 403], $refused);

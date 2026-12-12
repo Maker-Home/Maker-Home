@@ -111,7 +111,7 @@ final readonly class PluginGuard
         $level = $this->connections->connection()->transactionLevel();
         $started = $this->clock->now();
         try {
-            $answer = $call();
+            $result = $call();
         } catch (\Throwable $thrown) {
             [$type, $summary] = self::faultOf($thrown);
 
@@ -120,13 +120,13 @@ final readonly class PluginGuard
         $seconds = (float) $this->clock->now()->format('U.u') - (float) $started->format('U.u');
         if ($seconds > $limit) {
             $late = sprintf('It took %.1f seconds, past the limit of %d.', $seconds, $limit);
-            if (! $keepLateAnswer || $answer instanceof Refusal || ! $allowed($answer)) {
+            if (! $keepLateAnswer || $result instanceof Refusal || ! $allowed($result)) {
                 return $this->fault($plugin, $action, PluginFaultType::TimedOut, $late, $savepoint ? $level : null, $faulted);
             }
             $this->faults->record($plugin, $action, PluginFaultType::TimedOut, $late.' Its answer is kept, since the outside system acted.');
         }
-        if (! $answer instanceof Refusal && ! $allowed($answer)) {
-            return $this->fault($plugin, $action, PluginFaultType::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.', $savepoint ? $level : null, $faulted);
+        if (! $result instanceof Refusal && ! $allowed($result)) {
+            return $this->fault($plugin, $action, PluginFaultType::Nonsense, 'It answered with '.get_debug_type($result).', which its contract does not allow.', $savepoint ? $level : null, $faulted);
         }
         if ($savepoint && $this->connections->connection()->transactionLevel() === $level) {
             $this->connections->connection()->commit();
@@ -135,13 +135,13 @@ final readonly class PluginGuard
             $this->log->info('Plugin called', [
                 'plugin' => $plugin->name(),
                 'action' => $action,
-                'outcome' => $answer instanceof Refusal ? $answer->code->value : 'answered',
+                'outcome' => $result instanceof Refusal ? $result->code->value : 'answered',
                 'durationMs' => (int) round($seconds * 1000),
-                'reference' => $answer instanceof SentMessage ? $answer->externalId : null,
+                'reference' => $result instanceof SentMessage ? $result->externalId : null,
             ]);
         }
 
-        return $answer;
+        return $result;
     }
 
     /**

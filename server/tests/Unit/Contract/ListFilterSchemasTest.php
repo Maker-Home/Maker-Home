@@ -55,7 +55,7 @@ final class ListFilterSchemasTest extends TestCase
         [$described, $problems] = $this->written([$owners], ['listSketchOwners' => SketchOwnersRequest::class]);
 
         $this->assertSame([], $problems);
-        $this->assertSame(['email' => [VisibilityClass::Profile->seenWith()->value]], self::shownWith($described[0]['operation']));
+        $this->assertSame(['email' => [VisibilityClass::Profile->getVisibilityPermission()->value]], self::shownWith($described[0]['operation']));
     }
 
     public function test_the_generator_stops_at_a_filter_declared_wrong_and_at_filters_where_no_list_is(): void
@@ -154,7 +154,7 @@ final class ListFilterSchemasTest extends TestCase
         }
         $asked = [];
         foreach ((new \ReflectionClassConstant(ListPeopleRequest::class, 'FILTER_CLASSES'))->getValue() as $field => $class) {
-            $asked[$field] = [$class->seenWith()->value];
+            $asked[$field] = [$class->getVisibilityPermission()->value];
         }
         foreach ((new \ReflectionClassConstant(ListPeopleRequest::class, 'FILTER_PERMISSIONS'))->getValue() as $field => $permission) {
             $asked[$field] = [$permission->value];

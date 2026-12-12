@@ -30,13 +30,13 @@ final readonly class TakeAreaOutOfService
      * @param  Areas  $areas  The areas.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
-     * @param  PlaceResources  $answers  The area's answer.
+     * @param  PlaceResources  $resources  The area's answer.
      */
     public function __construct(
         private Areas $areas,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -59,6 +59,6 @@ final readonly class TakeAreaOutOfService
         }
         $area = $this->areas->takeOutOfService($areaId, $request->reason(), $by);
 
-        return $area instanceof Refusal ? $area : $this->answers->area($area, $caller);
+        return $area instanceof Refusal ? $area : $this->resources->area($area, $caller);
     }
 }

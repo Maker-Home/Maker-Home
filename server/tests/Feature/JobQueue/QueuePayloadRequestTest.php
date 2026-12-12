@@ -25,15 +25,15 @@ final class QueuePayloadRequestTest extends TestCase
         $first = $ids->next()->value;
         $later = $ids->next()->value;
         $this->app->make(Repository::class)->add(LogContextKey::RequestId->value, $first);
-        $firstFacts = QueuedJobDetails::fromPayload($payloads->additions(['displayName' => 'FirstJob']));
+        $firstDetails = QueuedJobDetails::fromPayload($payloads->additions(['displayName' => 'FirstJob']));
 
         // As a worker does between two jobs: a new Context, hydrated from the next job's payload.
         $this->app->forgetScopedInstances();
         $this->app->make(Repository::class)->add(LogContextKey::RequestId->value, $later);
-        $laterFacts = QueuedJobDetails::fromPayload($payloads->additions(['displayName' => 'LaterJob']));
+        $laterDetails = QueuedJobDetails::fromPayload($payloads->additions(['displayName' => 'LaterJob']));
 
         $this->assertSame($payloads, $this->app->make(QueuePayloads::class), 'One is kept for the whole process.');
-        $this->assertSame($first, $firstFacts?->requestId);
-        $this->assertSame($later, $laterFacts?->requestId, 'The job pushed in the later job names its own request.');
+        $this->assertSame($first, $firstDetails?->requestId);
+        $this->assertSame($later, $laterDetails?->requestId, 'The job pushed in the later job names its own request.');
     }
 }

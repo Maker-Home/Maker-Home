@@ -18,11 +18,11 @@ final readonly class ListFeedbackReports
 {
     /**
      * @param  FeedbackReportReader  $reader  The reports.
-     * @param  FeedbackReportResources  $answers  The answer for each.
+     * @param  FeedbackReportResources  $resources  The answer for each.
      */
     public function __construct(
         private FeedbackReportReader $reader,
-        private FeedbackReportResources $answers,
+        private FeedbackReportResources $resources,
     ) {}
 
     /**
@@ -38,6 +38,6 @@ final readonly class ListFeedbackReports
             return $page;
         }
 
-        return new FeedbackReportList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new FeedbackReportList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

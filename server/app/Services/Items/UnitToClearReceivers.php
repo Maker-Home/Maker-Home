@@ -53,8 +53,8 @@ final readonly class UnitToClearReceivers implements SequenceReceivers
             return [];
         }
         $view = $this->reader->view($holding);
-        $clearBy = $view->facts->clearBy($this->days->today());
-        if ($view->unit === null || $clearBy === null || $view->facts->paidThrough !== $claim['paidThrough']) {
+        $clearBy = $view->details->clearBy($this->days->today());
+        if ($view->unit === null || $clearBy === null || $view->details->paidThrough !== $claim['paidThrough']) {
             return [];
         }
 

@@ -78,7 +78,7 @@ const (
 )
 
 // ErrEndNotTaken is an end of a session the server will never take: a session that is not this key's
-// or not there (404, or the code notFound), or an end it cannot read (400 malformed). It is dropped and
+// or not there (404, or the code notFound), or an end it cannot read (400 invalidArgument). It is dropped and
 // never sent again.
 var ErrEndNotTaken = errors.New("the server will not take this end of a session")
 

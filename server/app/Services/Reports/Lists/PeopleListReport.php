@@ -58,14 +58,14 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     private const int BATCH = 500;
 
     /**
-     * @param  MembershipStatuses  $standings  Where a person stood at a moment.
+     * @param  MembershipStatuses  $statuses  Where a person stood at a moment.
      * @param  MembershipDays  $days  The day a record was made.
      * @param  PersonListing  $listing  The list's own query.
      * @param  ListFilters  $filters  Checks the values by the list's rules.
      * @param  PersonCourseFilters  $courses  The course named, and the list's filter for its people.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
         private PersonListing $listing,
         private ListFilters $filters,
@@ -124,7 +124,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         $yesOrNo = ['true', 'false'];
 
         return [
-            new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), self::NO_STANDING], filters: VisibilityClass::Account),
+            new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $status): string => $status->value, Standing::cases()), self::NO_STANDING], filters: VisibilityClass::Account),
             new ReportParameter('planId', 'Only the people with a membership on this plan now, by its id.', filters: VisibilityClass::Account),
             new ReportParameter('suspended', 'Only the people who are suspended now, with true; only those who are not, with false.', $yesOrNo, filters: VisibilityClass::Account),
             new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::Private),
@@ -134,7 +134,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
             new ReportParameter(PersonCourseFilters::COMPLETED, 'Only the people who have completed this course now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
             new ReportParameter(PersonCourseFilters::NOT_COMPLETED, 'Only the people who have not completed this course now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
             new ReportParameter('hasComingRegistration', 'Only the people who have a coming registration, with true; only those who have none, with false.', $yesOrNo, asks: Permission::EventsEventRegistrationView),
-            new ReportParameter('search', 'Words each found in the display name, the legal name or the email address, two characters or more.', asks: VisibilityClass::Profile->seenWith()),
+            new ReportParameter('search', 'Words each found in the display name, the legal name or the email address, two characters or more.', asks: VisibilityClass::Profile->getVisibilityPermission()),
         ];
     }
 
@@ -281,17 +281,17 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $read */
             $read = array_values($chunk->all());
-            $standings = $this->standings->getStatusesAt($read, $query->at);
+            $statuses = $this->statuses->getStatusesAt($read, $query->at);
             foreach ($read as $person) {
-                $standing = ($standings[$person->id] ?? null)->value ?? self::NO_STANDING;
-                if ($only !== null && $standing !== $only) {
+                $status = ($statuses[$person->id] ?? null)->value ?? self::NO_STANDING;
+                if ($only !== null && $status !== $only) {
                     continue;
                 }
                 $rows[] = new ReportRowValues($person->publicId(), [
                     'displayName' => $person->display_name,
                     'legalName' => $person->legal_name,
                     'dateOfBirth' => $person->date_of_birth,
-                    'standing' => $standing,
+                    'standing' => $status,
                     'onFileSince' => $this->days->dayOf($person->created_at),
                 ]);
                 if (count($rows) > $limit) {

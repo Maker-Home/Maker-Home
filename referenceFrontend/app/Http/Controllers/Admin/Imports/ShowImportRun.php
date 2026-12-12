@@ -62,10 +62,10 @@ final readonly class ShowImportRun
     public const string LIST = 'unplacedList';
 
     /** The part that holds the run's facts and counts. */
-    public const string FACTS = 'runFacts';
+    public const string DETAILS = 'runFacts';
 
     /** What settling a record or undoing its link redraws: the records, and the counts they leave. */
-    public const string RECORDS = self::LIST.' '.self::FACTS;
+    public const string RECORDS = self::LIST.' '.self::DETAILS;
 
     /** The query's field, and each record's form's, that names the page of the records. */
     public const string CURSOR = 'cursor';
@@ -80,7 +80,7 @@ final readonly class ShowImportRun
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of records as the page shows it.
      * @param  UrlGenerator  $urls  The pages' addresses.
@@ -91,7 +91,7 @@ final readonly class ShowImportRun
         private CurrentPerson $access,
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
@@ -117,7 +117,7 @@ final readonly class ShowImportRun
         $this->access->token();
         $run = $this->pool->readImportRun($importRunId)->answer();
         if (! $run instanceof ImportRun) {
-            return $this->answers->unreadable($run, 'readImportRun', 'Import run');
+            return $this->responses->unreadable($run, 'readImportRun', 'Import run');
         }
         if ($run->pluginId !== $pluginId) {
             throw new NotFoundHttpException;

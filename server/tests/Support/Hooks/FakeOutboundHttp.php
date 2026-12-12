@@ -26,7 +26,7 @@ final class FakeOutboundHttp implements OutboundHttp
     private array $served = [];
 
     /** @var array<string, list<OutboundResponse>> The answers still to give, by address, in order. */
-    private array $answers = [];
+    private array $responses = [];
 
     /** @var list<string> The addresses refused. */
     private array $refused = [];
@@ -37,84 +37,84 @@ final class FakeOutboundHttp implements OutboundHttp
     /**
      * Answer the next calls to an address with these, in order.
      *
-     * @param  string  $address  The address.
-     * @param  OutboundResponse  ...$answers  The answers.
+     * @param  string  $url  The address.
+     * @param  OutboundResponse  ...$responses  The answers.
      */
-    public function answer(string $address, OutboundResponse ...$answers): void
+    public function respond(string $url, OutboundResponse ...$responses): void
     {
-        $this->answers[$address] = [...$this->answers[$address] ?? [], ...array_values($answers)];
+        $this->responses[$url] = [...$this->responses[$url] ?? [], ...array_values($responses)];
     }
 
     /**
      * Answer every fetch of an address with a body, from now on.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $body  The body.
      * @param  int  $status  The status.
      */
-    public function serve(string $address, string $body, int $status = 200): void
+    public function serve(string $url, string $body, int $status = 200): void
     {
-        $this->served[$address] = new OutboundResponse($status, null, $body);
+        $this->served[$url] = new OutboundResponse($status, null, $body);
     }
 
     /**
      * Answer every fetch of an address with an answer the test made, such as one that never came, from now
      * on.
      *
-     * @param  string  $address  The address.
-     * @param  OutboundResponse  $answer  The answer.
+     * @param  string  $url  The address.
+     * @param  OutboundResponse  $response  The answer.
      */
-    public function serveAnswer(string $address, OutboundResponse $answer): void
+    public function serveResponse(string $url, OutboundResponse $response): void
     {
-        $this->served[$address] = $answer;
+        $this->served[$url] = $response;
     }
 
     /**
      * The calls made to one address, in order.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return list<array{address: string, body: string, headers: array<string, string>}>
      */
-    public function callsTo(string $address): array
+    public function callsTo(string $url): array
     {
-        return array_values(array_filter($this->calls, static fn (array $call): bool => $call['address'] === $address));
+        return array_values(array_filter($this->calls, static fn (array $call): bool => $call['address'] === $url));
     }
 
     /**
      * Refuse an address from now on.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    public function refuse(string $address): void
+    public function refuse(string $url): void
     {
-        $this->refused[] = $address;
+        $this->refused[] = $url;
     }
 
     /**
      * Throw on every call to an address from now on, as a call out that fails in a way nobody foresaw;
      * null stops it.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  ?\Throwable  $failure  What each call throws.
      */
-    public function throwOn(string $address, ?\Throwable $failure): void
+    public function throwOn(string $url, ?\Throwable $failure): void
     {
         if ($failure === null) {
-            unset($this->throws[$address]);
+            unset($this->throws[$url]);
         } else {
-            $this->throws[$address] = $failure;
+            $this->throws[$url] = $failure;
         }
     }
 
     /**
      * Whether the address may be called.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
     #[\Override]
-    public function check(string $address): true|Refusal
+    public function check(string $url): true|Refusal
     {
-        return in_array($address, $this->refused, true)
+        return in_array($url, $this->refused, true)
             ? new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', 'Refused by the test.', ['address' => 'Refused by the test.'])
             : true;
     }
@@ -122,51 +122,51 @@ final class FakeOutboundHttp implements OutboundHttp
     /**
      * Keep the call and give the next answer, or throw what the test said.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $body  The body.
      * @param  array<string, string>  $headers  The headers.
      *
      * @throws \Throwable What the test said a call to the address throws.
      */
     #[\Override]
-    public function post(string $address, string $body, array $headers): OutboundResponse|Refusal
+    public function post(string $url, string $body, array $headers): OutboundResponse|Refusal
     {
-        $checked = $this->check($address);
+        $checked = $this->check($url);
         if ($checked instanceof Refusal) {
             return $checked;
         }
-        $this->calls[] = ['address' => $address, 'body' => $body, 'headers' => $headers];
-        if (isset($this->throws[$address])) {
-            throw $this->throws[$address];
+        $this->calls[] = ['address' => $url, 'body' => $body, 'headers' => $headers];
+        if (isset($this->throws[$url])) {
+            throw $this->throws[$url];
         }
 
-        $answers = $this->answers[$address] ?? [];
-        $answer = array_shift($answers);
-        $this->answers[$address] = $answers;
+        $responses = $this->responses[$url] ?? [];
+        $response = array_shift($responses);
+        $this->responses[$url] = $responses;
 
-        return $answer ?? new OutboundResponse(204);
+        return $response ?? new OutboundResponse(204);
     }
 
     /**
      * Keep the fetch and answer it with what the test serves there.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  array<string, string>  $headers  The headers.
      *
      * @throws \Throwable What the test said a call to the address throws.
      */
     #[\Override]
-    public function get(string $address, array $headers = []): OutboundResponse|Refusal
+    public function get(string $url, array $headers = []): OutboundResponse|Refusal
     {
-        $checked = $this->check($address);
+        $checked = $this->check($url);
         if ($checked instanceof Refusal) {
             return $checked;
         }
-        $this->fetched[] = $address;
-        if (isset($this->throws[$address])) {
-            throw $this->throws[$address];
+        $this->fetched[] = $url;
+        if (isset($this->throws[$url])) {
+            throw $this->throws[$url];
         }
 
-        return $this->served[$address] ?? new OutboundResponse(404, null, '');
+        return $this->served[$url] ?? new OutboundResponse(404, null, '');
     }
 }

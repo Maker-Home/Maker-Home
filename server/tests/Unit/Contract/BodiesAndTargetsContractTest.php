@@ -144,7 +144,7 @@ final class BodiesAndTargetsContractTest extends TestCase
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::put('/sketches/{sketchId}/picture', PutSketchPicture::class)->middleware([
                 CheckPermission::byPath(resource: 'person'),
-                RateLimit::countingMarkedAnswers(RateLimitClass::Admin),
+                RateLimit::countingMarkedResponses(RateLimitClass::Admin),
                 CountTarget::caller(),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

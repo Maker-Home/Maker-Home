@@ -173,7 +173,7 @@ final class EventListingOperationsTest extends EventListingsTestCase
     {
         $person ??= $this->withFactor();
         $made = $this->callers->withPersonalToken($person, $scope === TokenScope::Everything ? [$scope] : [$scope, TokenScope::RolePowers]);
-        $this->give($person, $permissions);
+        $this->grantPermissionsTo($person, $permissions);
 
         return $made['headers'];
     }

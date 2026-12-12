@@ -66,7 +66,7 @@ func TestTheStandInEndsASessionByPostAndHoldsTheReadersPermissions(t *testing.T)
 	if len(held) != 2 || held[0] != "access.access.check" || held[1] != "access.toolSession.end" {
 		t.Fatalf("permissionsHeld is %v", held)
 	}
-	for method, want := range map[string]string{http.MethodPost: "malformed", http.MethodPut: "notFound"} {
+	for method, want := range map[string]string{http.MethodPost: "invalidArgument", http.MethodPut: "notFound"} {
 		request := httptest.NewRequest(method, paths.ToolSessions+"ts_1"+paths.ToolSessionEndSuffix, nil)
 		request.Header.Set("MH-Integration-Key", "benchKey")
 		answered := httptest.NewRecorder()

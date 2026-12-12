@@ -67,7 +67,7 @@ final class ConcurrentApplication
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $applications->apply($person, $courseId, 'I can teach it.', null);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'made');
+        $result = $applications->apply($person, $courseId, 'I can teach it.', null);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'made');
     }
 }

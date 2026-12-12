@@ -63,8 +63,8 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
 
         $member = $fixture->member(self::PASSWORD);
 
-        $standings = $this->app->make(MembershipStatusService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
-        $this->assertSame(Standing::Good, $standings[$member['membership']->id]);
+        $statuses = $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
+        $this->assertSame(Standing::Good, $statuses[$member['membership']->id]);
         $this->assertFalse($member['card']);
         $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($member['person']));
     }

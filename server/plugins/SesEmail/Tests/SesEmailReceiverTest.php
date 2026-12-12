@@ -462,12 +462,12 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         }
         $errors = array_values(array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors, 'The error is logged once within the hour, whatever the address.');
-        $this->assertSame([SigningKey::ADDRESS, $other], [$errors[0]['context']['settingAddress'] ?? null, $errors[0]['context']['noticeAddress'] ?? null]);
+        $this->assertSame([SigningKey::URL, $other], [$errors[0]['context']['settingAddress'] ?? null, $errors[0]['context']['noticeAddress'] ?? null]);
         $this->assertInstanceOf(WebhookVerification::class, $elsewhere);
         $this->assertSame(WebhookVerificationStatus::Refused, $elsewhere->status);
         $this->assertInstanceOf(WebhookVerification::class, $genuine);
         $this->assertSame(WebhookVerificationStatus::Verified, $genuine->status);
-        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'Only the address in the settings is fetched.');
+        $this->assertSame([SigningKey::URL], $this->harness->key->fetched(), 'Only the address in the settings is fetched.');
     }
 
     /**
@@ -519,7 +519,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
             $this->assertInstanceOf(WebhookVerification::class, $proof);
             $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
         }
-        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'One call out for three notices.');
+        $this->assertSame([SigningKey::URL], $this->harness->key->fetched(), 'One call out for three notices.');
 
         $forged = $this->harness->transport()->verify($this->forgedCall('ses-k4', 'notice-k4', $at));
         $forgedAgain = $this->harness->transport()->verify($this->forgedCall('ses-k5', 'notice-k5', $at));
@@ -528,7 +528,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(WebhookVerificationStatus::Refused, $forged->status);
         $this->assertInstanceOf(WebhookVerification::class, $forgedAgain);
         $this->assertSame(WebhookVerificationStatus::Refused, $forgedAgain->status);
-        $this->assertSame([SigningKey::ADDRESS, SigningKey::ADDRESS], $this->harness->key->fetched(), 'A failed signature fetches the certificate again, once in ten minutes.');
+        $this->assertSame([SigningKey::URL, SigningKey::URL], $this->harness->key->fetched(), 'A failed signature fetches the certificate again, once in ten minutes.');
     }
 
     /**
@@ -553,12 +553,12 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * An answer at the certificate's address that is not a certificate, one too large to be one, or no
      * answer at all, is a certificate that cannot be had now: the notice waits, and nothing throws.
      *
-     * @param  OutboundResponse  $answer  What the address answers.
+     * @param  OutboundResponse  $response  What the address answers.
      */
     #[DataProvider('answersThatAreNoCertificate')]
-    public function test_an_answer_that_is_no_certificate_means_the_notice_cannot_be_proven_now(OutboundResponse $answer): void
+    public function test_an_answer_that_is_no_certificate_means_the_notice_cannot_be_proven_now(OutboundResponse $response): void
     {
-        $this->harness->outbound->serveAnswer(SigningKey::ADDRESS, $answer);
+        $this->harness->outbound->serveResponse(SigningKey::URL, $response);
 
         $proof = $this->harness->transport()->verify($this->genuineCall('ses-message-21', 'notice-21', new \DateTimeImmutable('@1800000000')));
 
@@ -590,7 +590,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     public function test_a_failed_fetch_is_not_repeated_for_every_notice(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
-        $this->harness->outbound->serve(SigningKey::ADDRESS, 'Service unavailable', 503);
+        $this->harness->outbound->serve(SigningKey::URL, 'Service unavailable', 503);
 
         foreach (['f1', 'f2', 'f3'] as $id) {
             $proof = $this->harness->transport()->verify($this->genuineCall('ses-'.$id, 'notice-'.$id, $at));
@@ -598,7 +598,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
             $this->assertSame(RefusalCode::Unavailable, $proof->code);
         }
 
-        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'One call out while the fetch fails.');
+        $this->assertSame([SigningKey::URL], $this->harness->key->fetched(), 'One call out while the fetch fails.');
     }
 
     /**
@@ -610,12 +610,12 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $proof = $this->harness->transport()->verify($this->genuineCall('ses-g1', 'notice-g1', $at));
         $this->assertInstanceOf(WebhookVerification::class, $proof);
-        $this->harness->outbound->serve(SigningKey::ADDRESS, 'Service unavailable', 503);
+        $this->harness->outbound->serve(SigningKey::URL, 'Service unavailable', 503);
 
         $this->harness->transport()->verify($this->forgedCall('ses-g2', 'notice-g2', $at));
         $this->harness->transport()->verify($this->forgedCall('ses-g3', 'notice-g3', $at));
 
-        $this->assertSame([SigningKey::ADDRESS, SigningKey::ADDRESS], $this->harness->key->fetched(), 'The kept one, and one fresh fetch.');
+        $this->assertSame([SigningKey::URL, SigningKey::URL], $this->harness->key->fetched(), 'The kept one, and one fresh fetch.');
     }
 
     /**
@@ -647,7 +647,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_certificate_address_the_checked_call_refuses_is_never_fetched(): void
     {
-        $this->harness->outbound->refuse(SigningKey::ADDRESS);
+        $this->harness->outbound->refuse(SigningKey::URL);
 
         $proof = $this->harness->transport()->verify($this->genuineCall('ses-message-11', 'notice-11', new \DateTimeImmutable('@1800000000')));
 

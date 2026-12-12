@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
  * The mark that an ordinary answer is a failure (docs/design.md SEC-7): an answer that is not a refusal
  * and is still what a guesser gets, such as a form sent back with what was wrong. The code that answers
  * marks the request, and the limit's step counts the call as a failure of its class on the way out: on an
- * operation that declares it does ({@see RateLimit::countingMarkedAnswers()}), and on a sign-in page
+ * operation that declares it does ({@see RateLimit::countingMarkedResponses()}), and on a sign-in page
  * ({@see LimitSignInPage}). The mark is a yes and nothing more: it carries nothing of what was sent.
  *
  * The step puts the mark's holder on the request before the answer is made ({@see watch()}), and a form

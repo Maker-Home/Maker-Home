@@ -341,7 +341,7 @@ final class EventReadersTest extends EventsTestCase
         // A role that reads every event, held until moments before the clock moves on, and a role that needs a
         // certification its holder let lapse days ago: neither counts by the time the callers call.
         $ended = $this->people->withSignIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($ended, $this->role([]), $this->at(0, 14), ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($ended, $this->role([]), $this->at(0, 14), ActedBy::system()));
         $this->assertTrue($this->readsEveryEvent($ended), 'Until it ends, the role reads every event.');
         $lapsedNeed = $this->lapsedNeed();
         // The canceled event that is over has ended; everything after is made at this moment.
@@ -350,7 +350,7 @@ final class EventReadersTest extends EventsTestCase
 
         [$holderPerson, $holder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
+        $this->grantPermissionsTo($lapsed['person'], [Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
         [$moneyPerson, $moneyHolder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyTaxTableView]);
         $memberPerson = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         $this->app->make(RegistrationFixture::class)->registered($events['everyone'], $memberPerson);
@@ -549,7 +549,7 @@ final class EventReadersTest extends EventsTestCase
         $this->travelTo($now->subDays(5));
         $holding = DB::transaction(fn (): CertificationHolding|Refusal => $this->app->make(CertificationHoldings::class)->grant($person, (new Certification)->newQuery()->whereKey($certification->id)->lockForUpdate()->firstOrFail(), GrantMethod::Hand, ActedBy::system(), null));
         $this->assertInstanceOf(CertificationHolding::class, $holding);
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $this->role([$certification->public_id]), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $this->role([$certification->public_id]), null, ActedBy::system()));
         $this->assertTrue($this->readsEveryEvent($person), 'While the certification counts, the role reads every event.');
         $this->travelTo($now);
         $this->assertFalse($this->readsEveryEvent($person), 'Lapsed, it does not.');

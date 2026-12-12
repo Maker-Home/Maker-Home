@@ -25,13 +25,13 @@ final readonly class ShowAttendanceCompletion
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterCompletion  $completion  The form.
-     * @param  AdminResponses  $answers  The page when the event cannot be read.
+     * @param  AdminResponses  $responses  The page when the event cannot be read.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
     public function __construct(
         private ApiPool $pool,
         private RosterCompletion $completion,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -47,13 +47,13 @@ final readonly class ShowAttendanceCompletion
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', RosterCompletion::TITLE);
+        $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', RosterCompletion::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
         $managed = $this->pool->readEvent($eventId)->answer();
         if ($managed instanceof Refusal) {
-            return $this->answers->refusedPage($managed, 'readEvent', RosterCompletion::TITLE);
+            return $this->responses->refusedPage($managed, 'readEvent', RosterCompletion::TITLE);
         }
         $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
 

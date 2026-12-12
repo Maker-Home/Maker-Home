@@ -54,15 +54,15 @@ final readonly class AccountingFeedDifferences
         $posted = $this->export->scope()->postsSalesFrom;
         $only = $query->parameter('pluginId');
         $differences = [];
-        foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $company) {
-            if (isset($posted[$company->name()]) || ($only !== null && $only !== $company->id->value)) {
+        foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $provider) {
+            if (isset($posted[$provider->name()]) || ($only !== null && $only !== $provider->id->value)) {
                 continue;
             }
-            $feed = $this->connections->underLock($plugin, static fn (): mixed => $exporter->listFeed($company->name(), $query->from, $query->to));
+            $feed = $this->connections->underLock($plugin, static fn (): mixed => $exporter->listFeed($provider->name(), $query->from, $query->to));
             if (! is_array($feed)) {
                 continue;
             }
-            $differences = [...$differences, ...self::matched($company->name(), $company->id->value, $feed, $query)];
+            $differences = [...$differences, ...self::matched($provider->name(), $provider->id->value, $feed, $query)];
         }
 
         return $differences;

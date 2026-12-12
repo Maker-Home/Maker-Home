@@ -51,7 +51,7 @@ final readonly class ClassRequestAuthorization
      * @param  Permission  $permission  The permission.
      * @param  ClassRequest  $request  The request.
      */
-    public function reaches(Caller $caller, Permission $permission, ClassRequest $request): bool
+    public function isAuthorized(Caller $caller, Permission $permission, ClassRequest $request): bool
     {
         $keys = $this->areaKeys($caller, $permission);
 

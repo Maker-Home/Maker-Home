@@ -13,7 +13,7 @@ use App\Enums\Permissions\GivenRoleStatus;
 use App\Enums\Permissions\UnmetNeedReason;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
+use App\Http\Resources\Certifications\CertificationHolding as HoldingResource;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
@@ -59,8 +59,8 @@ use App\Support\Reports\ReportRowValues;
  * (an area or the courses it is the instructor certification of, by their names now), the day it was
  * first granted, the last day it counts, and when what it carries last allowed the person something.
  * Whether a holding counts, what it carries, its last day and its last use are the holdings' answers
- * ({@see CertificationResources::holdingAnswers()}), and where it gives is what the certification gives
- * ({@see CertificationSources::givingsOfEach()}); none is worked out here. A column, Source, tells a role's
+ * ({@see CertificationResources::getHoldingResources()}), and where it gives is what the certification gives
+ * ({@see CertificationSources::listGrantsByCertification()}); none is worked out here. A column, Source, tells a role's
  * row from a certification's. A certification that carries nothing is in no row. A certification's row is
  * given only to a reader who holds the permission that views holdings for every record, as the list of
  * holdings gives every holding only to them ({@see RowPermissionReport}). Each batch of holdings is read
@@ -80,17 +80,17 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
      * @param  RoleGrantService  $grants  The holdings that count now and those stopped by training, with their roles, holders, needs and last use.
      * @param  MembershipDays  $days  The day of each moment.
      * @param  CertificationHoldings  $holdings  The list of holdings' own query.
-     * @param  CertificationStatuses  $standings  The condition of a holding that counts.
+     * @param  CertificationStatuses  $statuses  The condition of a holding that counts.
      * @param  CertificationSources  $sources  Which certifications carry permissions, and where each gives them.
-     * @param  CertificationResources  $answers  Each holding as the list answers it: whether it counts, what it carries, its last day and its last use.
+     * @param  CertificationResources  $resources  Each holding as the list answers it: whether it counts, what it carries, its last day and its last use.
      */
     public function __construct(
         private RoleGrantService $grants,
         private MembershipDays $days,
         private CertificationHoldings $holdings,
-        private CertificationStatuses $standings,
+        private CertificationStatuses $statuses,
         private CertificationSources $sources,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
     ) {}
 
     /**
@@ -324,20 +324,20 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     private function certificationRows(array $rows, int $limit): array
     {
         $today = $this->days->today();
-        [$counting, $bindings] = $this->standings->countingCondition($today);
+        [$counting, $bindings] = $this->statuses->countingCondition($today);
         $query = $this->holdings->listQuery(null, null, null, $today, null, $this->sources->carriesCondition())->whereRaw($counting, $bindings);
         foreach ($query->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<CertificationHolding> $batch */
             $batch = array_values($chunk->all());
-            $answers = $this->answers->holdingAnswers($batch, Caller::nobody());
+            $resources = $this->resources->getHoldingResources($batch, Caller::nobody());
             $certifications = [];
             foreach ($batch as $holding) {
                 $certifications[$holding->certification_id] = $holding->certification;
             }
-            $limits = self::limitsOf($this->sources->givingsOfEach(array_values($certifications)));
+            $limits = self::limitsOf($this->sources->listGrantsByCertification(array_values($certifications)));
             $names = self::namesOf(array_merge([], ...array_values($limits)));
             foreach ($batch as $index => $holding) {
-                $answer = $answers[$index];
+                $answer = $resources[$index];
                 if ($answer->carries === [] || ! $answer->state->counts()) {
                     continue;
                 }
@@ -354,11 +354,11 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     /**
      * The row of one holding of a certification.
      *
-     * @param  HoldingAnswer  $answer  The holding as the list answers it.
+     * @param  HoldingResource  $answer  The holding as the list answers it.
      * @param  list<GrantLimit>  $limits  Where its certification gives what it carries; none for everywhere.
      * @param  array<string, array<string, string>>  $names  The names of the records the batch's certifications are limited to ({@see namesOf()}).
      */
-    private function certificationRowOf(HoldingAnswer $answer, array $limits, array $names): ReportRowValues
+    private function certificationRowOf(HoldingResource $answer, array $limits, array $names): ReportRowValues
     {
         $limitedTo = $limits === [] ? null : $limits[0]->type;
         $named = static function (HoldingLimitType $type) use ($limits, $names): ?string {
@@ -397,20 +397,20 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
      * Where each certification gives what it carries: the limits its givings are given under, each once,
      * none for one given everywhere.
      *
-     * @param  array<int, list<PermissionGrant>>  $givings  What each certification gives, by its row key.
+     * @param  array<int, list<PermissionGrant>>  $permissionGrants  What each certification gives, by its row key.
      * @return array<int, list<GrantLimit>> By the certification's row key.
      */
-    private static function limitsOf(array $givings): array
+    private static function limitsOf(array $permissionGrants): array
     {
         $limits = [];
-        foreach ($givings as $certificationKey => $given) {
+        foreach ($permissionGrants as $certificationKey => $given) {
             $each = [];
-            foreach ($given as $giving) {
-                if ($giving->limit === null) {
+            foreach ($given as $permissionGrant) {
+                if ($permissionGrant->limit === null) {
                     $each = [];
                     break;
                 }
-                $each[$giving->limit->key()] = $giving->limit;
+                $each[$permissionGrant->limit->key()] = $permissionGrant->limit;
             }
             $limits[$certificationKey] = array_values($each);
         }

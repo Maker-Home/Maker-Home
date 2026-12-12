@@ -29,12 +29,12 @@ final readonly class TimeEntryRecordResource implements PathRecordResource
     public const string NAME = 'timeEntry';
 
     /**
-     * @param  TimeEntryResources  $answers  The list's row, and whose entries the caller is given.
+     * @param  TimeEntryResources  $resources  The list's row, and whose entries the caller is given.
      * @param  TimedClasses  $timed  Whether the class is timed.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares for the class.
      */
     public function __construct(
-        private TimeEntryResources $answers,
+        private TimeEntryResources $resources,
         private TimedClasses $timed,
         private ReadPermission $reads,
     ) {}
@@ -55,14 +55,14 @@ final readonly class TimeEntryRecordResource implements PathRecordResource
             return null;
         }
         $event = Event::query()->whereKey($meeting->event_id)->lockForUpdate()->first();
-        if ($event === null || ! $this->reads->holdsFor($caller, ListEventTimeEntries::class, $event) || ! $this->timed->isTimed($event)) {
+        if ($event === null || ! $this->reads->isGrantedFor($caller, ListEventTimeEntries::class, $event) || ! $this->timed->isTimed($event)) {
             return null;
         }
-        $only = $this->answers->onlyPersonOf($caller, $event);
+        $only = $this->resources->onlyPersonOf($caller, $event);
         if ($only !== null && $only !== $person->publicId()->value) {
             return null;
         }
 
-        return $this->answers->listed($event, $meeting, $person);
+        return $this->resources->listed($event, $meeting, $person);
     }
 }

@@ -31,10 +31,10 @@ final class EventWalkInColumnsPendingTest extends EventWalkInsTestCase
 {
     public function test_both_ways_of_registering_and_the_three_reads_work_while_the_columns_are_pending(): void
     {
-        $facts = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
-        $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10));
+        $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $details, $this->at(10));
         $member = $this->member();
         [, $memberAs] = $this->signedIn(person: $member);
         [, $reader] = $this->signedIn([Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);

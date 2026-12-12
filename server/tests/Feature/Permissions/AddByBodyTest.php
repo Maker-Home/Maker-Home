@@ -83,7 +83,7 @@ final class AddByBodyTest extends RegistrationsTestCase
         $this->reauthentications->given = true;
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->givePermissions($made['person'], $permissions);
+        $this->grantRoleWithPermissions($made['person'], $permissions);
 
         return [$made['person'], $made['headers']];
     }

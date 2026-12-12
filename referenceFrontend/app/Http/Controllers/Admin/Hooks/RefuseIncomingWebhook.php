@@ -22,12 +22,12 @@ final readonly class RefuseIncomingWebhook
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -39,7 +39,7 @@ final readonly class RefuseIncomingWebhook
      */
     public function __invoke(Request $request, string $incomingWebhookId): RedirectResponse
     {
-        return $this->answers->settleShown(
+        return $this->responses->settleShown(
             $this->api->refuseIncomingWebhook($incomingWebhookId),
             'refuseIncomingWebhook',
             $this->urls->route('admin.incomingWebhooks.show', ['incomingWebhookId' => $incomingWebhookId, ...OpenedFrom::kept($request)]),

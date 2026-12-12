@@ -38,9 +38,9 @@ final class PagePathsTest extends TestCase
 
     public function test_a_links_secret_travels_in_the_query_string(): void
     {
-        $address = (new SignInPagesAddresses('https://server.example.org/'))->link('aSecretOfFortyThreeCharactersWrittenInBase64');
+        $url = (new SignInPagesAddresses('https://server.example.org/'))->link('aSecretOfFortyThreeCharactersWrittenInBase64');
 
-        $this->assertSame('/signIn/links', parse_url($address, PHP_URL_PATH));
-        $this->assertSame('secret=aSecretOfFortyThreeCharactersWrittenInBase64', parse_url($address, PHP_URL_QUERY));
+        $this->assertSame('/signIn/links', parse_url($url, PHP_URL_PATH));
+        $this->assertSame('secret=aSecretOfFortyThreeCharactersWrittenInBase64', parse_url($url, PHP_URL_QUERY));
     }
 }

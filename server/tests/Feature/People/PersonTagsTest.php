@@ -84,7 +84,7 @@ final class PersonTagsTest extends KeyActsTestCase
             'a membership' => fn (Person $person): mixed => $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person),
             'a charge' => fn (Person $person): mixed => $this->app->make(LedgerFixture::class)->invoice($person),
             'a role' => function (Person $person): bool {
-                $this->give($person, [Permission::MembersPersonView]);
+                $this->grantPermissionsTo($person, [Permission::MembersPersonView]);
 
                 return true;
             },

@@ -384,13 +384,13 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
     /**
      * The code of an answer that must be a refusal.
      *
-     * @param  StoredObject|\SplFileObject|bool|Refusal  $answer  The answer.
+     * @param  StoredObject|\SplFileObject|bool|Refusal  $result  The answer.
      */
-    private function refusalCode(StoredObject|\SplFileObject|bool|Refusal $answer): RefusalCode
+    private function refusalCode(StoredObject|\SplFileObject|bool|Refusal $result): RefusalCode
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->code;
+        return $result->code;
     }
 
     /**

@@ -21,12 +21,12 @@ final readonly class TeachingOfferLists
 {
     /**
      * @param  TeachingOfferReader  $reader  The offers.
-     * @param  TeachingOfferResources  $answers  The answer for each.
+     * @param  TeachingOfferResources  $resources  The answer for each.
      * @param  Courses  $courses  The course a filter names.
      */
     public function __construct(
         private TeachingOfferReader $reader,
-        private TeachingOfferResources $answers,
+        private TeachingOfferResources $resources,
         private Courses $courses,
     ) {}
 
@@ -53,6 +53,6 @@ final readonly class TeachingOfferLists
             return $page;
         }
 
-        return new TeachingOfferList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new TeachingOfferList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

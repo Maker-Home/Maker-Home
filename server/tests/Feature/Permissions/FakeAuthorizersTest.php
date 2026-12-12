@@ -20,14 +20,14 @@ final class FakeAuthorizersTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $person = $this->person();
-        $this->give($person, $this->role());
+        $this->grantRoleTo($person, $this->role());
         $as = $this->signedIn($admin);
         $fake = new ScriptedAuthorizer;
         $this->swap(Authorizer::class, $fake);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $fake->hold($admin->publicId(), Permission::SystemRoleView);
+        $fake->grant($admin->publicId(), Permission::SystemRoleView);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/permissions', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
     }

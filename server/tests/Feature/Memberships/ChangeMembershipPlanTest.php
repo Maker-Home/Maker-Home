@@ -730,7 +730,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
         $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count());
 
-        $this->give($admin, [...self::ADMIN, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate]);
+        $this->grantPermissionsTo($admin, [...self::ADMIN, Permission::MembersFreeMonthGrantCreate, Permission::MembersFreeMonthGrantDelete, Permission::MembersMembershipCreate, Permission::MembersMembershipEnd, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate]);
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]), $as)->assertStatus(202);
 
         $change = $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole();
@@ -925,8 +925,8 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $hooks = [];
         foreach ($rows as $row) {
             $ids = json_decode((string) $row->ids, true, 512, JSON_THROW_ON_ERROR);
-            $facts = json_decode((string) $row->facts, true, 512, JSON_THROW_ON_ERROR);
-            $hooks[] = array_intersect_key([...(is_array($ids) ? $ids : []), ...(is_array($facts) ? $facts : [])], array_flip(['planChangeId', 'membershipId', 'personId', 'fromPlanId', 'toPlanId', 'effectiveOn']));
+            $details = json_decode((string) $row->facts, true, 512, JSON_THROW_ON_ERROR);
+            $hooks[] = array_intersect_key([...(is_array($ids) ? $ids : []), ...(is_array($details) ? $details : [])], array_flip(['planChangeId', 'membershipId', 'personId', 'fromPlanId', 'toPlanId', 'effectiveOn']));
         }
 
         return $hooks;

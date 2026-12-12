@@ -126,13 +126,13 @@ final class ConcurrentPaymentsWork
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
-        $company = new FakePaymentGateway;
-        $app->instance(FakePaymentGateway::class, $company);
+        $provider = new FakePaymentGateway;
+        $app->instance(FakePaymentGateway::class, $provider);
         $act = match ($work) {
             'order' => self::ordering($app, $values[0]),
             'merge' => self::merging($app, $values[0], $values[1]),
-            'carryOut' => self::carrying($app, $company, $values[0], $values[1]),
-            'carryOutTaken' => self::carrying($app, $company, $values[0], $values[1], true),
+            'carryOut' => self::carrying($app, $provider, $values[0], $values[1]),
+            'carryOutTaken' => self::carrying($app, $provider, $values[0], $values[1], true),
             'changePayer' => self::changingPayer($app, $values[0], $values[1]),
             'recordCharge' => self::recordingCharge($app, $values),
             'settleByHand' => self::settlingByHand($app, $values[0], $values[1], $values[2]),
@@ -173,9 +173,9 @@ final class ConcurrentPaymentsWork
         $database = $app->make(ConnectionInterface::class);
 
         return static function () use ($charger, $database, $payer, $lines): string {
-            $answer = $database->transaction(static fn (): Charge|Refusal => $charger->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
+            $result = $database->transaction(static fn (): Charge|Refusal => $charger->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
 
-            return $answer instanceof Refusal ? $answer->code->value : $answer->public_id;
+            return $result instanceof Refusal ? $result->code->value : $result->public_id;
         };
     }
 
@@ -194,9 +194,9 @@ final class ConcurrentPaymentsWork
         [$kept, $merged] = [self::person($keptId), self::person($mergedId)];
 
         return static function () use ($merger, $kept, $merged): string {
-            $answer = $merger->merge($kept, $merged);
+            $result = $merger->merge($kept, $merged);
 
-            return $answer instanceof Refusal ? $answer->code->value : 'merged';
+            return $result instanceof Refusal ? $result->code->value : 'merged';
         };
     }
 
@@ -204,26 +204,26 @@ final class ConcurrentPaymentsWork
      * Work a charge as the worker's job does.
      *
      * @param  Application  $app  The application.
-     * @param  FakePaymentGateway  $company  Its own fake company.
+     * @param  FakePaymentGateway  $provider  Its own fake company.
      * @param  string  $chargeId  The charge's public id.
      * @param  string  $token  The token its method has, which the company holds.
      * @param  bool  $taken  Whether the company took the charge already, its answer lost.
      * @return \Closure(): string The work, answering what it prints.
      */
-    private static function carrying(Application $app, FakePaymentGateway $company, string $chargeId, #[\SensitiveParameter] string $token, bool $taken = false): \Closure
+    private static function carrying(Application $app, FakePaymentGateway $provider, string $chargeId, #[\SensitiveParameter] string $token, bool $taken = false): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
-        $company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
+        $provider->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
         if ($taken) {
             $charge = (new Charge)->newQuery()->where('public_id', $chargeId)->first() ?? throw new \RuntimeException('No such charge.');
-            $company->charges[$chargeId] = new PaymentCharge($chargeId, 'fake-ch-'.$chargeId, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), new \DateTimeImmutable, true);
+            $provider->charges[$chargeId] = new PaymentCharge($chargeId, 'fake-ch-'.$chargeId, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), new \DateTimeImmutable, true);
         }
         $worker = $app->make(ChargeWorker::class);
 
-        return static function () use ($worker, $company, $chargeId): string {
+        return static function () use ($worker, $provider, $chargeId): string {
             $worker->carryOut($chargeId);
 
-            return 'taken '.($company->taken[$chargeId] ?? 0);
+            return 'taken '.($provider->taken[$chargeId] ?? 0);
         };
     }
 
@@ -248,9 +248,9 @@ final class ConcurrentPaymentsWork
         $day = $app->make(MembershipDays::class)->today();
 
         return static function () use ($ledger, $payer, $reference, $amount, $line, $part, $currency, $day): string {
-            $answer = $ledger->recordPayment(new NewPayment($payer, new Money((int) $amount, $currency), LedgerPaymentMethod::Plugin, $reference, $day, [$line], pluginId: 'racing', upTo: [$line->id => (int) $part], restAwaitsDecision: true));
+            $result = $ledger->recordPayment(new NewPayment($payer, new Money((int) $amount, $currency), LedgerPaymentMethod::Plugin, $reference, $day, [$line], pluginId: 'racing', upTo: [$line->id => (int) $part], restAwaitsDecision: true));
 
-            return $answer instanceof Refusal ? $answer->code->value : $answer->public_id;
+            return $result instanceof Refusal ? $result->code->value : $result->public_id;
         };
     }
 
@@ -273,9 +273,9 @@ final class ConcurrentPaymentsWork
         $database = $app->make(ConnectionInterface::class);
 
         return static function () use ($worker, $database, $charge, $providerReference, $day): string {
-            $answer = $database->transaction(static fn (): Charge|Refusal => $worker->settleByHand($charge, $providerReference, $day));
+            $result = $database->transaction(static fn (): Charge|Refusal => $worker->settleByHand($charge, $providerReference, $day));
 
-            return $answer instanceof Refusal ? $answer->code->value : $answer->state->value;
+            return $result instanceof Refusal ? $result->code->value : $result->state->value;
         };
     }
 
@@ -314,11 +314,11 @@ final class ConcurrentPaymentsWork
         $ledger = $app->make(Ledger::class);
 
         return static function () use ($ledger, $payment, $admin): string {
-            $answer = $ledger->releaseCredit($payment, 'Keep it.', ActedBy::person($admin));
+            $result = $ledger->releaseCredit($payment, 'Keep it.', ActedBy::person($admin));
 
             return match (true) {
-                $answer instanceof Refusal => $answer->code->value,
-                $answer === null => 'nothing',
+                $result instanceof Refusal => $result->code->value,
+                $result === null => 'nothing',
                 default => 'released',
             };
         };
@@ -368,9 +368,9 @@ final class ConcurrentPaymentsWork
 
         return static function () use ($changes, $membership, $plan, $holder, $day): string {
             $shown = ShownPlanChange::of($changes, $membership, $plan, PlanChangeTimeframe::TermEnd);
-            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::TermEnd, $day, null, $shown, ActedBy::person($holder), true, true);
+            $result = $changes->change($membership, $plan, PlanChangeTimeframe::TermEnd, $day, null, $shown, ActedBy::person($holder), true, true);
 
-            return $answer instanceof Refusal ? $answer->code->value : 'changed';
+            return $result instanceof Refusal ? $result->code->value : 'changed';
         };
     }
 
@@ -395,9 +395,9 @@ final class ConcurrentPaymentsWork
         $database = $app->make(ConnectionInterface::class);
 
         return static function () use ($ledger, $database, $invoice, $line, $by): string {
-            $answer = $database->transaction(static fn (): mixed => $ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Ended.', $by));
+            $result = $database->transaction(static fn (): mixed => $ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Ended.', $by));
 
-            return $answer instanceof Refusal ? $answer->code->value : 'voided';
+            return $result instanceof Refusal ? $result->code->value : 'voided';
         };
     }
 
@@ -431,9 +431,9 @@ final class ConcurrentPaymentsWork
         $payer = self::person($payerId);
 
         return static function () use ($households, $household, $payer): string {
-            $answer = $households->changePayer($household, $payer);
+            $result = $households->changePayer($household, $payer);
 
-            return $answer instanceof Refusal ? $answer->code->value : 'changed';
+            return $result instanceof Refusal ? $result->code->value : 'changed';
         };
     }
 

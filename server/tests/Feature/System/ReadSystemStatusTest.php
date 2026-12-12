@@ -90,7 +90,7 @@ final class ReadSystemStatusTest extends SystemTestCase
         $plugins = $this->callOperation('GET', '/api/v1/systemStatus', headers: $withPlugins);
 
         $status->assertStatus(200);
-        $this->assertAnswersAsDeclared($status);
+        $this->assertRespondsAsDeclared($status);
         $this->assertSame('no-store', $status->headers->get('Cache-Control'));
         $this->assertSame('no-store', $list->headers->get('Cache-Control'));
         $this->assertArrayNotHasKey('plugins', (array) $status->json());
@@ -102,7 +102,7 @@ final class ReadSystemStatusTest extends SystemTestCase
         $this->assertSame((int) DB::table('migrations')->max('batch'), $status->json('database.lastUpgrade'));
         $this->assertSame([7 * 1073741824, $this->app->make(DiskGuard::class)->marginBytes()], [$status->json('database.freeDiskBytes'), $status->json('database.diskMarginBytes')]);
         $list->assertStatus(200);
-        $this->assertAnswersAsDeclared($list);
+        $this->assertRespondsAsDeclared($list);
     }
 
     public function test_a_migration_the_code_holds_and_has_not_applied_is_waiting_and_the_database_is_behind(): void
@@ -150,7 +150,7 @@ final class ReadSystemStatusTest extends SystemTestCase
             $locks->releaseForSession(DeferredStepRunner::lockName($names['running']));
         }
 
-        $this->assertAnswersAsDeclared($list);
+        $this->assertRespondsAsDeclared($list);
         $rows = [];
         foreach ((array) $list->json('items') as $item) {
             $rows[$item['name']] = $item;
@@ -218,7 +218,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
         $list = $this->callOperation('GET', '/api/v1/migrations?state=applied&limit=200', headers: $as);
 
-        $this->assertAnswersAsDeclared($list);
+        $this->assertRespondsAsDeclared($list);
         $rows = array_column((array) $list->json('items'), 'appliedAt', 'name');
         $this->assertSame($at->format('Y-m-d\TH:i:s\Z'), $rows[$recorded] ?? 'missing');
         $this->assertArrayHasKey($before, $rows);

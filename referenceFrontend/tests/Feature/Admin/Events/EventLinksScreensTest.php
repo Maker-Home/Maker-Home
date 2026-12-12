@@ -41,7 +41,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     private const string TAG_TWO = '"r9e8d7c6b5a49382716051f2e3d4c5b6a"';
 
     /** The words of a refused address, as the server gives them. */
-    private const string ADDRESS_WORDS = 'Enter a web address that starts with http:// or https://.';
+    private const string URL_WORDS = 'Enter a web address that starts with http:// or https://.';
 
     public function test_the_section_links_lists_the_courses_documents_read_only_over_the_events_own_links_as_rows(): void
     {
@@ -71,7 +71,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage(self::withLinks());
-        $this->api->answer('GET', self::API, 200, self::withLinks([], false));
+        $this->api->respond('GET', self::API, 200, self::withLinks([], false));
 
         $open = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<button[^>]*data-mh-record-save[^>]*data-testid="save"#', $open, 'Save can be pressed.');
@@ -113,9 +113,9 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->changes(), 'The links left as drawn send nothing.');
 
-        $this->api->answer('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE]));
-        $this->api->answer('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_TWO]));
-        $this->api->answer('PUT', self::API.'/payArrangement', 200, self::pay());
+        $this->api->respond('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE]));
+        $this->api->respond('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_TWO]));
+        $this->api->respond('PUT', self::API.'/payArrangement', 200, self::pay());
         $form['note'] = 'Bring gloves.';
         $form['links'][0]['position'] = '2';
         $form['links'][1]['position'] = '1';
@@ -157,8 +157,8 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->api->fallback('GET', self::API, 200, self::withLinks());
-        $this->api->answer('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE]));
-        $this->api->answer('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_ONE, 'links' => []]));
+        $this->api->respond('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE]));
+        $this->api->respond('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_ONE, 'links' => []]));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $missing = $form;
         unset($missing['links'], $missing[EventLinksInput::DRAWN]);
@@ -177,7 +177,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->api->fallback('GET', self::API, 200, self::withLinks([], false));
-        $this->api->answer('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE], false));
+        $this->api->respond('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE], false));
 
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
 
@@ -202,8 +202,8 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->api->fallback('GET', self::API, 200, self::withLinks());
-        $this->api->answer('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.0.address' => self::ADDRESS_WORDS]));
-        $this->api->answer('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_ONE]));
+        $this->api->respond('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.0.address' => self::URL_WORDS]));
+        $this->api->respond('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_ONE]));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['links'][1]['position'] = '1';
         $form['links'][0]['position'] = '2';
@@ -214,7 +214,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->assertSame(['PUT '.self::LINKS], $this->changes());
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['name="links[0][title]" value="Safety video"', 'name="links[0][address]" value="video.example.org/saw"', '-address-error">'.self::ADDRESS_WORDS.'</div>', 'name="links[1][title]" value="Slides"'], false);
+        $page->assertSeeInOrder(['name="links[0][title]" value="Safety video"', 'name="links[0][address]" value="video.example.org/saw"', '-address-error">'.self::URL_WORDS.'</div>', 'name="links[1][title]" value="Slides"'], false);
         $this->assertSame(1, preg_match_all('#<div class="invalid-feedback" id="[^"]+-address-error">#', $html));
         $again = self::editAsDrawn($html);
         $this->assertSame($form[EventLinksInput::DRAWN], $again[EventLinksInput::DRAWN], 'The list goes back with what it was first drawn with.');
@@ -233,7 +233,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->api->fallback('GET', self::API, 200, self::withLinks());
-        $this->api->answer('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links' => 'An event can have 20 links at most.']));
+        $this->api->respond('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links' => 'An event can have 20 links at most.']));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['links'][2] = ['title' => 'Plans', 'address' => 'https://plans.example.org/box', 'position' => '3'];
 
@@ -248,7 +248,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $words = 'You don\'t teach every class of this run. Choose This event.';
         $event = self::withLinks(['firstOfRunId' => A::id('first'), 'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 3, 'people' => 0], 'allEvents' => ['events' => 4, 'people' => 0]]]);
         $this->api->fallback('GET', self::API, 200, $event);
-        $this->api->answer('PUT', self::LINKS, 403, self::refused('permissionMissing', $words));
+        $this->api->respond('PUT', self::LINKS, 403, self::refused('permissionMissing', $words));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['links'][1]['title'] = 'The saw';
 
@@ -261,11 +261,11 @@ final class EventLinksScreensTest extends EventsScreenTestCase
     public function test_the_links_refused_after_the_facts_saved_keep_what_was_typed_and_a_second_press_sends_the_links_alone(): void
     {
         $this->managing();
-        $this->api->answer('GET', self::API, 200, self::withLinks());
-        $this->api->answer('GET', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'note' => 'Bring gloves.']));
-        $this->api->answer('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'note' => 'Bring gloves.']));
-        $this->api->answer('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.1.address' => self::ADDRESS_WORDS]));
-        $this->api->answer('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_TWO]));
+        $this->api->respond('GET', self::API, 200, self::withLinks());
+        $this->api->respond('GET', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'note' => 'Bring gloves.']));
+        $this->api->respond('PATCH', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'note' => 'Bring gloves.']));
+        $this->api->respond('PUT', self::LINKS, 400, self::refused('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.1.address' => self::URL_WORDS]));
+        $this->api->respond('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_TWO]));
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['note'] = 'Bring gloves.';
         $form['links'][1]['address'] = 'video.example.org';
@@ -276,7 +276,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', self::LINKS)[0]['headers']['If-Match'] ?? null);
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'name="links[1][address]" value="video.example.org"', '-address-error">'.self::ADDRESS_WORDS.'</div>'], false);
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'name="links[1][address]" value="video.example.org"', '-address-error">'.self::URL_WORDS.'</div>'], false);
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html);
 
         $again = self::editAsDrawn($html);
@@ -292,11 +292,11 @@ final class EventLinksScreensTest extends EventsScreenTestCase
         $this->managingThePay();
         $saved = [['title' => 'Slides', 'address' => 'https://slides.example.org/wood'], ['title' => 'Safety video', 'address' => 'https://video.example.org/saw-two']];
         $words = 'Enter an amount in the organization\'s currency.';
-        $this->api->answer('GET', self::API, 200, self::withLinks(['payArrangement' => self::pay()]));
-        $this->api->answer('GET', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'payArrangement' => self::pay(), 'links' => $saved]));
-        $this->api->answer('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_ONE, 'links' => $saved]));
-        $this->api->answer('PUT', self::API.'/payArrangement', 422, self::refused('currencyRefused', $words, ['amount' => $words]));
-        $this->api->answer('PUT', self::API.'/payArrangement', 200, self::pay());
+        $this->api->respond('GET', self::API, 200, self::withLinks(['payArrangement' => self::pay()]));
+        $this->api->respond('GET', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'payArrangement' => self::pay(), 'links' => $saved]));
+        $this->api->respond('PUT', self::LINKS, 200, self::withLinks(['etag' => self::TAG_ONE, 'links' => $saved]));
+        $this->api->respond('PUT', self::API.'/payArrangement', 422, self::refused('currencyRefused', $words, ['amount' => $words]));
+        $this->api->respond('PUT', self::API.'/payArrangement', 200, self::pay());
         $form = self::editAsDrawn((string) $this->get(self::EDIT)->assertOk()->getContent());
         $form['links'][1]['address'] = 'https://video.example.org/saw-two';
         $form['pay']['flatAmount'] = '60';
@@ -379,7 +379,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
      */
     private function scriptPage(array $event): void
     {
-        $this->api->answer('GET', self::API, 200, $event);
+        $this->api->respond('GET', self::API, 200, $event);
         $this->api->fallback('GET', self::API.'/registrations', 200, A::list([]));
         $this->api->fallback('GET', self::API.'/purchases', 200, A::list([]));
         $this->api->fallback('GET', self::API.'/waitlistEntries', 200, A::list([]));

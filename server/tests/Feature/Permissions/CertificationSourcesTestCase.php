@@ -146,7 +146,7 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
     /**
      * The permission function, with nothing kept of any caller.
      */
-    protected function answers(): PermissionFunction
+    protected function getAuthorizer(): PermissionFunction
     {
         $this->app->make(GrantsMemo::class)->forget();
 
@@ -167,12 +167,12 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
      * That an answer is a refusal with a code.
      *
      * @param  string  $code  The refusal code's value.
-     * @param  true|Refusal  $answer  The answer.
+     * @param  true|Refusal  $result  The answer.
      * @param  string  $message  What it shows.
      */
-    protected function assertRefusedWith(string $code, true|Refusal $answer, string $message = ''): void
+    protected function assertRefusedWith(string $code, true|Refusal $result, string $message = ''): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer, $message);
-        $this->assertSame($code, $answer->code->value, $message);
+        $this->assertInstanceOf(Refusal::class, $result, $message);
+        $this->assertSame($code, $result->code->value, $message);
     }
 }

@@ -26,13 +26,13 @@ final readonly class CreateBroadcast
 {
     /**
      * @param  BroadcastRepository  $broadcasts  The broadcasts.
-     * @param  BroadcastResources  $answers  The answer.
+     * @param  BroadcastResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who makes it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the broadcast keeps the key yet.
      */
     public function __construct(
         private BroadcastRepository $broadcasts,
-        private BroadcastResources $answers,
+        private BroadcastResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -58,6 +58,6 @@ final readonly class CreateBroadcast
         }
         $broadcast = $this->broadcasts->create($request->writing(), $maker);
 
-        return $broadcast instanceof Refusal ? $broadcast : $this->answers->one($broadcast, $caller);
+        return $broadcast instanceof Refusal ? $broadcast : $this->resources->one($broadcast, $caller);
     }
 }

@@ -92,14 +92,14 @@ final readonly class SlackChannels
      */
     public function listChatChannels(SlackSettings $settings, ?string $cursor): MessageDestinationPage|Refusal
     {
-        $answer = $this->call($settings, 'read', 'conversations.list', ['types' => 'public_channel,private_channel', 'exclude_archived' => 'true', 'limit' => (string) self::PAGE, ...($cursor === null ? [] : ['cursor' => $cursor])]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'read', 'conversations.list', ['types' => 'public_channel,private_channel', 'exclude_archived' => 'true', 'limit' => (string) self::PAGE, ...($cursor === null ? [] : ['cursor' => $cursor])]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] !== true) {
-            return self::cursorOrUnavailable($answer, 'conversations.list');
+        if ($response['ok'] !== true) {
+            return self::cursorOrUnavailable($response, 'conversations.list');
         }
-        $channels = $answer['channels'] ?? null;
+        $channels = $response['channels'] ?? null;
         if (! is_array($channels) || ! array_is_list($channels)) {
             return self::notAsDocumented('conversations.list');
         }
@@ -114,7 +114,7 @@ final readonly class SlackChannels
             }
         }
 
-        return new MessageDestinationPage(array_values($places), self::nextCursor($answer));
+        return new MessageDestinationPage(array_values($places), self::nextCursor($response));
     }
 
     /**
@@ -130,12 +130,12 @@ final readonly class SlackChannels
      */
     public function createChatChannel(SlackSettings $settings, string $name, bool $private): MessageDestination|ChatChannelNotCreated|Refusal
     {
-        $answer = $this->call($settings, 'write', 'conversations.create', ['name' => $name, 'is_private' => $private]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'write', 'conversations.create', ['name' => $name, 'is_private' => $private]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] !== true) {
-            $error = SlackApi::errorOf($answer);
+        if ($response['ok'] !== true) {
+            $error = SlackApi::errorOf($response);
 
             return match (true) {
                 $error === 'name_taken' => ChatChannelNotCreated::NameTaken,
@@ -143,7 +143,7 @@ final readonly class SlackChannels
                 default => self::unavailable("Slack did not create the channel ({$error})."),
             };
         }
-        $channel = $answer['channel'] ?? null;
+        $channel = $response['channel'] ?? null;
         $place = is_array($channel) ? self::place($channel) : null;
 
         return $place ?? self::notAsDocumented('conversations.create');
@@ -166,14 +166,14 @@ final readonly class SlackChannels
         if (preg_match(SlackSettings::CHANNEL_ID, $place) !== 1) {
             return ChatChannelMemberChange::NotAllowed;
         }
-        $answer = $this->call($settings, 'write', 'conversations.join', ['channel' => $place]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'write', 'conversations.join', ['channel' => $place]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] === true) {
+        if ($response['ok'] === true) {
             return ChatChannelMemberChange::Done;
         }
-        $error = SlackApi::errorOf($answer);
+        $error = SlackApi::errorOf($response);
         if ($error === 'method_not_supported_for_channel_type') {
             return $this->alreadyIn($settings, $place);
         }
@@ -199,16 +199,16 @@ final readonly class SlackChannels
         if (preg_match(SlackSettings::CHANNEL_ID, $place) !== 1) {
             return self::noChannel('The place is not a Slack channel\'s id.');
         }
-        $answer = $this->call($settings, 'read', 'conversations.members', ['channel' => $place, 'limit' => (string) self::PAGE, ...($cursor === null ? [] : ['cursor' => $cursor])]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'read', 'conversations.members', ['channel' => $place, 'limit' => (string) self::PAGE, ...($cursor === null ? [] : ['cursor' => $cursor])]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] !== true) {
-            $error = SlackApi::errorOf($answer);
+        if ($response['ok'] !== true) {
+            $error = SlackApi::errorOf($response);
 
-            return in_array($error, self::MEMBERS_NO_CHANNEL, true) ? self::noChannel("Slack did not show the channel's members ({$error}).") : self::cursorOrUnavailable($answer, 'conversations.members');
+            return in_array($error, self::MEMBERS_NO_CHANNEL, true) ? self::noChannel("Slack did not show the channel's members ({$error}).") : self::cursorOrUnavailable($response, 'conversations.members');
         }
-        $members = $answer['members'] ?? null;
+        $members = $response['members'] ?? null;
         if (! is_array($members) || ! array_is_list($members)) {
             return self::notAsDocumented('conversations.members');
         }
@@ -218,7 +218,7 @@ final readonly class SlackChannels
             }
         }
 
-        return new ChatChannelMemberPage(array_values(array_unique($members)), self::nextCursor($answer));
+        return new ChatChannelMemberPage(array_values(array_unique($members)), self::nextCursor($response));
     }
 
     /**
@@ -246,15 +246,15 @@ final readonly class SlackChannels
         if ($ids === [] || preg_match(SlackSettings::CHANNEL_ID, $place) !== 1) {
             return new ChatChannelMembersAdded([], $accounts);
         }
-        $answer = $this->call($settings, 'write', 'conversations.invite', ['channel' => $place, 'users' => implode(',', $ids), 'force' => true]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'write', 'conversations.invite', ['channel' => $place, 'users' => implode(',', $ids), 'force' => true]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] === true) {
+        if ($response['ok'] === true) {
             return new ChatChannelMembersAdded($ids, $notIds);
         }
-        $error = SlackApi::errorOf($answer);
-        $errors = $answer['errors'] ?? null;
+        $error = SlackApi::errorOf($response);
+        $errors = $response['errors'] ?? null;
         if (! is_array($errors)) {
             return match (true) {
                 $error === 'already_in_channel' => new ChatChannelMembersAdded($ids, $notIds),
@@ -296,14 +296,14 @@ final readonly class SlackChannels
         if (preg_match(SlackSettings::CHANNEL_ID, $place) !== 1 || preg_match(SlackEvent::ACCOUNT_ID, $account) !== 1) {
             return ChatChannelMemberChange::NotAllowed;
         }
-        $answer = $this->call($settings, 'write', 'conversations.kick', ['channel' => $place, 'user' => $account]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'write', 'conversations.kick', ['channel' => $place, 'user' => $account]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] === true) {
+        if ($response['ok'] === true) {
             return ChatChannelMemberChange::Done;
         }
-        $error = SlackApi::errorOf($answer);
+        $error = SlackApi::errorOf($response);
 
         return match (true) {
             $error === 'not_in_channel' => ChatChannelMemberChange::Done,
@@ -350,12 +350,12 @@ final readonly class SlackChannels
             if ($left <= 0) {
                 throw new PluginTimedOut('Slack did not name the channels in the time one call may take.');
             }
-            $answer = $this->api->read('conversations.info', ['channel' => $id], (string) $settings->botToken, $left);
-            if ($answer instanceof Refusal) {
-                return $answer;
+            $response = $this->api->read('conversations.info', ['channel' => $id], (string) $settings->botToken, $left);
+            if ($response instanceof Refusal) {
+                return $response;
             }
-            if ($answer['ok'] !== true) {
-                $error = SlackApi::errorOf($answer);
+            if ($response['ok'] !== true) {
+                $error = SlackApi::errorOf($response);
                 if ($error !== 'channel_not_found') {
                     return self::unavailable("Slack did not show the channel ({$error}).");
                 }
@@ -363,7 +363,7 @@ final readonly class SlackChannels
 
                 continue;
             }
-            $channel = $answer['channel'] ?? null;
+            $channel = $response['channel'] ?? null;
             $place = is_array($channel) ? self::place($channel, self::PURPOSE_MOST) : null;
             if ($place === null || $place->id !== $id) {
                 return self::notAsDocumented('conversations.info');
@@ -418,12 +418,12 @@ final readonly class SlackChannels
         if (! $settings->allows($place)) {
             return self::noChannel('The channel is not one the settings name.');
         }
-        $answer = $this->call($settings, 'write', 'conversations.setPurpose', ['channel' => $place, 'purpose' => str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text)]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'write', 'conversations.setPurpose', ['channel' => $place, 'purpose' => str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text)]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] !== true) {
-            return self::purposeRefusal($answer, 'conversations.setPurpose');
+        if ($response['ok'] !== true) {
+            return self::purposeRefusal($response, 'conversations.setPurpose');
         }
 
         return $this->purposeOf($settings, $place);
@@ -439,14 +439,14 @@ final readonly class SlackChannels
      */
     private function purposeOf(SlackSettings $settings, string $place): string|Refusal
     {
-        $answer = $this->call($settings, 'read', 'conversations.info', ['channel' => $place]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'read', 'conversations.info', ['channel' => $place]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] !== true) {
-            return self::purposeRefusal($answer, 'conversations.info');
+        if ($response['ok'] !== true) {
+            return self::purposeRefusal($response, 'conversations.info');
         }
-        $channel = $answer['channel'] ?? null;
+        $channel = $response['channel'] ?? null;
         $purpose = is_array($channel) ? ($channel['purpose'] ?? null) : null;
         $value = is_array($purpose) ? ($purpose['value'] ?? null) : null;
         if (! is_string($value)) {
@@ -461,12 +461,12 @@ final readonly class SlackChannels
      * `unavailable`; about the channel, the app's place in it or the text, it is `channelUnsupported`; any
      * other, about the app or its token, is `unavailable`.
      *
-     * @param  array<array-key, mixed>  $answer  The answer's body.
+     * @param  array<array-key, mixed>  $response  The answer's body.
      * @param  string  $method  The method.
      */
-    private static function purposeRefusal(array $answer, string $method): Refusal
+    private static function purposeRefusal(array $response, string $method): Refusal
     {
-        $error = SlackApi::errorOf($answer);
+        $error = SlackApi::errorOf($response);
 
         return match (true) {
             in_array($error, self::PURPOSE_UNAVAILABLE, true) => self::unavailable("Slack cannot be asked about the channel's description now ({$method}: {$error})."),
@@ -495,16 +495,16 @@ final readonly class SlackChannels
      */
     private function alreadyIn(SlackSettings $settings, string $place): ChatChannelMemberChange|Refusal
     {
-        $answer = $this->call($settings, 'read', 'conversations.info', ['channel' => $place]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call($settings, 'read', 'conversations.info', ['channel' => $place]);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer['ok'] !== true) {
-            $error = SlackApi::errorOf($answer);
+        if ($response['ok'] !== true) {
+            $error = SlackApi::errorOf($response);
 
             return $error === 'channel_not_found' ? ChatChannelMemberChange::NotAllowed : self::unavailable("Slack did not show the channel ({$error}).");
         }
-        $channel = $answer['channel'] ?? null;
+        $channel = $response['channel'] ?? null;
 
         return is_array($channel) && ($channel['is_member'] ?? false) === true ? ChatChannelMemberChange::Done : ChatChannelMemberChange::NotAllowed;
     }
@@ -556,11 +556,11 @@ final readonly class SlackChannels
     /**
      * Slack's cursor of the next page, or null on the last, where Slack gives an empty one.
      *
-     * @param  array<array-key, mixed>  $answer  The answer's body.
+     * @param  array<array-key, mixed>  $response  The answer's body.
      */
-    private static function nextCursor(array $answer): ?string
+    private static function nextCursor(array $response): ?string
     {
-        $metadata = $answer['response_metadata'] ?? null;
+        $metadata = $response['response_metadata'] ?? null;
         $cursor = is_array($metadata) ? ($metadata['next_cursor'] ?? null) : null;
 
         return is_string($cursor) && $cursor !== '' && MessageDestination::isCursor($cursor) ? $cursor : null;
@@ -569,12 +569,12 @@ final readonly class SlackChannels
     /**
      * The refusal of a page whose cursor Slack did not give, or of anything else as unavailable.
      *
-     * @param  array<array-key, mixed>  $answer  The answer's body.
+     * @param  array<array-key, mixed>  $response  The answer's body.
      * @param  string  $method  The method.
      */
-    private static function cursorOrUnavailable(array $answer, string $method): Refusal
+    private static function cursorOrUnavailable(array $response, string $method): Refusal
     {
-        $error = SlackApi::errorOf($answer);
+        $error = SlackApi::errorOf($response);
 
         return $error === 'invalid_cursor'
             ? new Refusal(RefusalCode::InvalidArgument, 'The page asked for is not one Slack gave.', "Slack's {$method} refused the cursor.")

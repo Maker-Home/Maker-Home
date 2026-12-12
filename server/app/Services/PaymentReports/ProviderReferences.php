@@ -165,11 +165,11 @@ final readonly class ProviderReferences
     /**
      * The refusal of an id that does not match, naming the fact.
      *
-     * @param  string  $fact  What does not match, in an admin's words.
+     * @param  string  $detail  What does not match, in an admin's words.
      * @param  string  $devMessage  For the developer who called.
      */
-    private static function notMatched(string $fact, string $devMessage): Refusal
+    private static function notMatched(string $detail, string $devMessage): Refusal
     {
-        return new Refusal(RefusalCode::ChargeNotMatched, $fact, $devMessage, ['providerReference' => $fact]);
+        return new Refusal(RefusalCode::ChargeNotMatched, $detail, $devMessage, ['providerReference' => $detail]);
     }
 }

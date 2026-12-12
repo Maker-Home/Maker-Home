@@ -29,11 +29,11 @@ final readonly class RepeatEvent
 {
     /**
      * @param  EventRepeats  $repeats  Makes the repeats.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventRepeats $repeats,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
     ) {}
 
     /**
@@ -53,6 +53,6 @@ final readonly class RepeatEvent
     {
         $made = $this->repeats->repeat($eventId, $request->frequency(), $request->repeatInterval(), $request->byDay(), $request->byMonthDay(), $request->eventCount(), $request->endDay(), $request->allowDoubleBooking());
 
-        return $made instanceof Refusal ? $made : new RepeatedEvents($this->answers->of($made, Caller::of($request)));
+        return $made instanceof Refusal ? $made : new RepeatedEvents($this->resources->of($made, Caller::of($request)));
     }
 }

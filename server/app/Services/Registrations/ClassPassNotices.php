@@ -166,7 +166,7 @@ final readonly class ClassPassNotices
         $link = $this->links->passLink($registration, $this->passes->reissue($registration, $upTo));
         $this->notifier->send(self::REISSUED, new NotificationTarget(
             $recipient,
-            $this->notices->eventFacts($event),
+            $this->notices->getEventDetails($event),
             [ClassPassSentences::PARAMETER => $link === null ? '' : ClassPassSentences::sentence($link)],
         ), self::REISSUED.'.'.$order);
         $this->log->info('New class pass passed on to be sent', ['eventRegistrationId' => $registration->public_id]);

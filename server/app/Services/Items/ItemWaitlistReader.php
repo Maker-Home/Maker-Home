@@ -39,13 +39,13 @@ final readonly class ItemWaitlistReader
 
     /**
      * @param  UnitOccupancy  $occupancy  Which units are held.
-     * @param  MembershipStatuses  $standings  Whose person may take an item now.
+     * @param  MembershipStatuses  $statuses  Whose person may take an item now.
      * @param  MembershipDays  $days  The time now.
      * @param  CursorPager  $pager  Pages a list.
      */
     public function __construct(
         private UnitOccupancy $occupancy,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
         private CursorPager $pager,
     ) {}
@@ -113,14 +113,14 @@ final readonly class ItemWaitlistReader
     public function positionsOf(array $entries): array
     {
         $positions = [];
-        $standing = [];
+        $status = [];
         foreach ($entries as $entry) {
             $positions[$entry->id] = null;
             if ($entry->ended_at === null) {
-                $standing[$entry->item_id][] = $entry->id;
+                $status[$entry->item_id][] = $entry->id;
             }
         }
-        foreach ($standing as $itemKey => $keys) {
+        foreach ($status as $itemKey => $keys) {
             $line = array_map('intval', ItemWaitlistEntry::query()->where('item_id', $itemKey)->whereNull('ended_at')->where('id', '<=', max($keys))->orderBy('id')->pluck('id')->all());
             $places = array_flip($line);
             foreach ($keys as $key) {
@@ -195,8 +195,8 @@ final readonly class ItemWaitlistReader
         /** @var list<Person> $people */
         $people = array_values(Person::query()->whereIn('id', $personKeys)->orderBy('id')->get()->all());
         $good = [];
-        foreach ($this->standings->getStatusesNow($people) as $personKey => $standing) {
-            if ($standing === Standing::Good) {
+        foreach ($this->statuses->getStatusesNow($people) as $personKey => $status) {
+            if ($status === Standing::Good) {
                 $good[$personKey] = true;
             }
         }

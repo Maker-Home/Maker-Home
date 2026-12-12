@@ -19,8 +19,8 @@ final class ListRateLimitHitsTest extends RateLimitsTestCase
     {
         $this->freezeSecond();
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->grant($adminId, Permission::SystemSecurityEventView);
         $events = $this->app->make(SecurityEvents::class);
         $subject = 'signInAddress:'.$this->ids->next()->value;
         $events->countOverLimit(RateLimitClass::SignIn, CountedBy::Target, $subject, now()->addSeconds(40));

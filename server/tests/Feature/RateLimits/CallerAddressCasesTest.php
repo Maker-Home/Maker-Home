@@ -66,32 +66,32 @@ final class CallerAddressCasesTest extends TestCase
         }
         $request = Request::create('/api/v1/anything', 'GET', [], [], [], $server);
 
-        $facts = $addresses->getConnectionAddress($request);
-        if ($facts instanceof AddressDetails) {
-            $facts = $addresses->getCallerAddress($request, $facts, $this->caller((string) $case['caller'], $permissions));
+        $details = $addresses->getConnectionAddress($request);
+        if ($details instanceof AddressDetails) {
+            $details = $addresses->getCallerAddress($request, $details, $this->caller((string) $case['caller'], $permissions));
         }
 
         /** @var array<string, ?string> $expect */
         $expect = $case['expect'];
         if (isset($expect['refused'])) {
-            $this->assertInstanceOf(Refusal::class, $facts);
-            $this->assertSame($expect['refused'], $facts->codeText());
+            $this->assertInstanceOf(Refusal::class, $details);
+            $this->assertSame($expect['refused'], $details->codeText());
 
             return;
         }
-        $this->assertInstanceOf(AddressDetails::class, $facts);
+        $this->assertInstanceOf(AddressDetails::class, $details);
         $this->assertSame([
             'connectionAddress' => $expect['connectionAddress'],
             'statedAddress' => $expect['statedAddress'],
             'vouchedBy' => $expect['vouchedBy'],
             'callerAddress' => $expect['callerAddress'],
         ], ApiTestCase::withoutTags([
-            'connectionAddress' => $facts->connectionAddress,
-            'statedAddress' => $facts->statedAddress,
-            'vouchedBy' => $facts->vouchedBy->value,
-            'callerAddress' => $facts->callerAddress(),
+            'connectionAddress' => $details->connectionAddress,
+            'statedAddress' => $details->statedAddress,
+            'vouchedBy' => $details->vouchedBy->value,
+            'callerAddress' => $details->callerAddress(),
         ]));
-        $this->assertSame($expect['vouchedBy'] === 'frontendKey', $facts->vouchingIntegrationKeyId !== null, 'The key that vouched is named, and only then.');
+        $this->assertSame($expect['vouchedBy'] === 'frontendKey', $details->vouchingIntegrationKeyId !== null, 'The key that vouched is named, and only then.');
     }
 
     public function test_until_the_front_header_is_set_nothing_a_request_carries_is_believed(): void
@@ -102,11 +102,11 @@ final class CallerAddressCasesTest extends TestCase
         $header = 'HTTP_'.strtoupper(str_replace('-', '_', self::file()['frontAddressHeader']));
         $request = Request::create('/api/v1/anything', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7', 'MH_LISTENER' => 'connector', $header => '203.0.113.9']);
 
-        $facts = $this->app->make(CallerAddress::class)->getConnectionAddress($request);
+        $details = $this->app->make(CallerAddress::class)->getConnectionAddress($request);
 
-        $this->assertInstanceOf(AddressDetails::class, $facts);
-        $this->assertNull($facts->statedAddress);
-        $this->assertSame('198.51.100.7', $facts->callerAddress());
+        $this->assertInstanceOf(AddressDetails::class, $details);
+        $this->assertNull($details->statedAddress);
+        $this->assertSame('198.51.100.7', $details->callerAddress());
     }
 
     public function test_the_cases_hold_the_two_that_sec_54_names(): void
@@ -145,7 +145,7 @@ final class CallerAddressCasesTest extends TestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $keyId = $ids->next();
         if ($type === 'keyWithPermission' || $type === 'personTokenAndKeyWithPermission') {
-            $permissions->hold($keyId, Permission::SystemCallerAddressState);
+            $permissions->grant($keyId, Permission::SystemCallerAddressState);
         }
 
         return match ($type) {

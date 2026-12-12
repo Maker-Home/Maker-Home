@@ -195,7 +195,7 @@ final class HardwareHookTest extends HardwareTestCase
         $this->assertSame('failed', DB::table('hook_deliveries')->where('public_id', $noAddress)->value('state'));
 
         $this->report($reader['key'], 8437)->assertStatus(204);
-        $this->building->answer(new OutboundResponse(null, 'noAnswer'), new OutboundResponse(500, null));
+        $this->building->respond(new OutboundResponse(null, 'noAnswer'), new OutboundResponse(500, null));
         $twice = $this->deliveryTo($piece);
         $next = $sender->attempt($twice, 1);
         $this->assertNotNull($next);

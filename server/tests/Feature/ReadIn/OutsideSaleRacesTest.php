@@ -30,13 +30,13 @@ final class OutsideSaleRacesTest extends PaymentReportsTestCase
     {
         $plugin = $this->fakePlugin();
         $this->assertNotNull($plugin->recordId);
-        $companyId = 'PAYRACE'.strtoupper(bin2hex(random_bytes(5)));
+        $providerReference = 'PAYRACE'.strtoupper(bin2hex(random_bytes(5)));
         $gate = 'test.gate:outsideSale-'.bin2hex(random_bytes(4));
         $gatekeeper = self::connection();
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $writers = [];
         for ($started = 0; $started < 2; $started++) {
-            $writers[] = $this->start(ConcurrentOutsideSale::command($plugin->recordId, $companyId, 2_000, 500, '', Carbon::now()->subHours(2)->getTimestamp(), $gate));
+            $writers[] = $this->start(ConcurrentOutsideSale::command($plugin->recordId, $providerReference, 2_000, 500, '', Carbon::now()->subHours(2)->getTimestamp(), $gate));
         }
         foreach ($writers as [, $pipes]) {
             $this->assertSame("ready\n", fgets($pipes[1]), 'A writer did not get ready.');
@@ -46,7 +46,7 @@ final class OutsideSaleRacesTest extends PaymentReportsTestCase
         sort($answers);
 
         $this->assertSame(['0 0', '1 1'], $answers, 'One writes the sale and its refund, and the other finds them written.');
-        $sale = $this->stored(OutsideSale::class)->where('plugin_id', $plugin->recordId)->where('company_reference', $companyId)->sole();
+        $sale = $this->stored(OutsideSale::class)->where('plugin_id', $plugin->recordId)->where('company_reference', $providerReference)->sole();
         $this->assertSame([500], $this->stored(OutsideSaleRefund::class)->where('outside_sale_id', $sale->id)->pluck('amount')->all());
     }
 
@@ -59,13 +59,13 @@ final class OutsideSaleRacesTest extends PaymentReportsTestCase
         $kept = $this->people->person();
         $address = $this->app->make(SignInAddressRepository::class)->findForPerson($merged)?->value;
         $this->assertIsString($address);
-        $companyId = 'PAYMERGE'.strtoupper(bin2hex(random_bytes(5)));
+        $providerReference = 'PAYMERGE'.strtoupper(bin2hex(random_bytes(5)));
         $watcher = self::connection();
 
         DB::beginTransaction();
         try {
             $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged));
-            $writer = $this->start(ConcurrentOutsideSale::command($plugin->recordId, $companyId, 1_000, 0, $address, Carbon::now()->subHour()->getTimestamp(), 'test.gate:outsideSaleMerge-'.bin2hex(random_bytes(4))));
+            $writer = $this->start(ConcurrentOutsideSale::command($plugin->recordId, $providerReference, 1_000, 0, $address, Carbon::now()->subHour()->getTimestamp(), 'test.gate:outsideSaleMerge-'.bin2hex(random_bytes(4))));
             $this->assertSame("ready\n", fgets($writer[1][1]), 'The writer did not get ready.');
             $waited = $this->waitedForALock($watcher, $writer[1][1]);
             DB::commit();
@@ -78,7 +78,7 @@ final class OutsideSaleRacesTest extends PaymentReportsTestCase
 
         $this->assertTrue($waited, "The sale did not wait for the merge: {$answer}");
         $this->assertSame('1 0', $answer);
-        $this->assertSame($kept->id, $this->stored(OutsideSale::class)->where('plugin_id', $plugin->recordId)->where('company_reference', $companyId)->sole()->person_id, 'The sale names the person the merge kept.');
+        $this->assertSame($kept->id, $this->stored(OutsideSale::class)->where('plugin_id', $plugin->recordId)->where('company_reference', $providerReference)->sole()->person_id, 'The sale names the person the merge kept.');
     }
 
     /**

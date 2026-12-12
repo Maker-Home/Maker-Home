@@ -23,11 +23,11 @@ final readonly class CreateLegacySubscription
 {
     /**
      * @param  LegacySubscriptionChanges  $changes  Makes it.
-     * @param  LegacySubscriptionResources  $answers  It as it stands.
+     * @param  LegacySubscriptionResources  $resources  It as it stands.
      */
     public function __construct(
         private LegacySubscriptionChanges $changes,
-        private LegacySubscriptionResources $answers,
+        private LegacySubscriptionResources $resources,
     ) {}
 
     /**
@@ -44,6 +44,6 @@ final readonly class CreateLegacySubscription
     {
         $made = $this->changes->create($request->subscription(), Caller::of($request));
 
-        return $made instanceof Refusal ? $made : $this->answers->of($made);
+        return $made instanceof Refusal ? $made : $this->resources->of($made);
     }
 }

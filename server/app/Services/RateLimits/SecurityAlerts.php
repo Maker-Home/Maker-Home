@@ -87,9 +87,9 @@ final readonly class SecurityAlerts implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        foreach ($this->list() as $fact) {
-            if ($fact->itemId()->value === $recordId->value) {
-                return $fact;
+        foreach ($this->list() as $detail) {
+            if ($detail->itemId()->value === $recordId->value) {
+                return $detail;
             }
         }
 
@@ -106,17 +106,17 @@ final readonly class SecurityAlerts implements TaskListReader
      */
     public function fold(PublicId $id): ?SecurityEventFold
     {
-        foreach ($this->read(null) as $fact) {
-            if ($fact->type === TaskRecordType::SecurityEvent && $fact->itemId()->value === $id->value && $fact->securityEvent !== null && $fact->group !== null) {
+        foreach ($this->read(null) as $detail) {
+            if ($detail->type === TaskRecordType::SecurityEvent && $detail->itemId()->value === $id->value && $detail->securityEvent !== null && $detail->group !== null) {
                 return new SecurityEventFold(
                     $id,
-                    $fact->securityEvent->type,
-                    $fact->securityEvent->rateLimitClass?->value,
-                    $fact->securityEvent->countedBy?->value,
-                    $fact->securityEvent->subject,
-                    $fact->group->count,
-                    CarbonImmutable::instance($fact->since)->utc(),
-                    CarbonImmutable::instance($fact->group->lastSeenAt)->utc(),
+                    $detail->securityEvent->type,
+                    $detail->securityEvent->rateLimitClass?->value,
+                    $detail->securityEvent->countedBy?->value,
+                    $detail->securityEvent->subject,
+                    $detail->group->count,
+                    CarbonImmutable::instance($detail->since)->utc(),
+                    CarbonImmutable::instance($detail->group->lastSeenAt)->utc(),
                 );
             }
         }
@@ -155,7 +155,7 @@ final readonly class SecurityAlerts implements TaskListReader
     private function read(?CarbonImmutable $kept): array
     {
         $occurrences = [TaskRecordType::SecurityEvent->value => [], TaskRecordType::IntegrationKey->value => []];
-        $facts = [];
+        $details = [];
         foreach ($this->events->reachedWindows($this->least(), $kept) as $row) {
             $type = SecurityEventType::tryFrom((string) $row->type);
             if ($type === null) {
@@ -165,7 +165,7 @@ final readonly class SecurityAlerts implements TaskListReader
             $countedBy = is_string($row->counted_by) ? $row->counted_by : null;
             $subject = (string) $row->subject;
             $fingerprint = FaultFingerprints::ofSecurityEvent($type->value, $rateLimitClass, $countedBy, $subject);
-            $facts[$fingerprint] = new SecurityEventDetails(
+            $details[$fingerprint] = new SecurityEventDetails(
                 $type,
                 $rateLimitClass === null ? null : RateLimitClass::tryFrom($rateLimitClass),
                 $countedBy === null ? null : CountedBy::tryFrom($countedBy),
@@ -178,7 +178,7 @@ final readonly class SecurityAlerts implements TaskListReader
         foreach ($occurrences as $recordType => $listed) {
             $type = TaskRecordType::from($recordType);
             foreach ($this->groups->foldListed(TaskListKey::SecurityEvents, $type, $listed, $kept, $this->span()) as $folded) {
-                $item = $this->itemOf($type, $folded, $facts[$folded->group->fingerprint]);
+                $item = $this->itemOf($type, $folded, $details[$folded->group->fingerprint]);
                 if ($item !== null) {
                     $items[] = $item;
                 }
@@ -194,22 +194,22 @@ final readonly class SecurityAlerts implements TaskListReader
      *
      * @param  TaskRecordType  $type  The type of record of the item.
      * @param  FoldedFault  $folded  The fold.
-     * @param  SecurityEventDetails  $facts  The type, class and subject of its counts.
+     * @param  SecurityEventDetails  $details  The type, class and subject of its counts.
      */
-    private function itemOf(TaskRecordType $type, FoldedFault $folded, SecurityEventDetails $facts): ?TaskDetails
+    private function itemOf(TaskRecordType $type, FoldedFault $folded, SecurityEventDetails $details): ?TaskDetails
     {
-        $title = $facts->type->words();
+        $title = $details->type->words();
         if ($type === TaskRecordType::IntegrationKey) {
-            $keyId = PublicId::fromText(explode(' ', $facts->subject, 2)[0]);
+            $keyId = PublicId::fromText(explode(' ', $details->subject, 2)[0]);
 
             return $keyId instanceof PublicId ? new TaskDetails($type, $keyId, null, $folded->since, title: $title, group: $folded->group) : null;
         }
 
         return new TaskDetails($type, $folded->group->id, null, $folded->since, securityEvent: new SecurityEventDetails(
-            $facts->type,
-            $facts->rateLimitClass,
-            $facts->countedBy,
-            $facts->subject,
+            $details->type,
+            $details->rateLimitClass,
+            $details->countedBy,
+            $details->subject,
             $folded->group->count,
         ), title: $title, group: $folded->group);
     }

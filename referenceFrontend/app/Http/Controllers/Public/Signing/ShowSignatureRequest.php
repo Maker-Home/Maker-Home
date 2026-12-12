@@ -159,7 +159,7 @@ final readonly class ShowSignatureRequest
             ...$values,
             'text' => VersionBody::of($agreement->body, $agreement->bodyFormat, VersionFiles::ids($agreement->files), $agreement->pdf === null ? null : VersionPdf::of($agreement->documentId, $agreement->versionNumber, $agreement->title, $agreement->pdf, true)),
             'files' => VersionFiles::byId($agreement->files),
-            'address' => VersionFiles::address($agreement->documentId, $agreement->versionNumber),
+            'address' => VersionFiles::url($agreement->documentId, $agreement->versionNumber),
             'signForm' => [
                 'action' => $place->sign,
                 'documentId' => $agreement->documentId,

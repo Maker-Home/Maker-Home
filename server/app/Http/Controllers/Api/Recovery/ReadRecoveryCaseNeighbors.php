@@ -36,13 +36,13 @@ final readonly class ReadRecoveryCaseNeighbors
     /**
      * @param  RecoveryCaseListing  $listing  The list.
      * @param  RecoveryReader  $reader  A case as the list's row reads it.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's cases.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's cases.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private RecoveryCaseListing $listing,
         private RecoveryReader $reader,
-        private PayerListVisibility $sight,
+        private PayerListVisibility $visibility,
         private DayRanges $ranges,
     ) {}
 
@@ -57,7 +57,7 @@ final readonly class ReadRecoveryCaseNeighbors
      */
     public function __invoke(ReadRecoveryCaseNeighborsRequest $request, RecoveryCase $recoveryCaseId): ListNeighbors|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request), $request->query->has('contacted') ? [VisibilityClass::Admin] : []);
+        $refused = $this->visibility->refusal(Caller::of($request), $request->query->has('contacted') ? [VisibilityClass::Admin] : []);
         if ($refused !== null) {
             return $refused;
         }

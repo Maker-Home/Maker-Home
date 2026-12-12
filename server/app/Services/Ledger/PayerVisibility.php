@@ -104,7 +104,7 @@ final readonly class PayerVisibility
     public function forEveryone(Caller $caller): true|Refusal
     {
         foreach (self::NEEDED as $class) {
-            $held = $this->permissions->checkAllRecords($caller, $class->seenWith());
+            $held = $this->permissions->checkAllRecords($caller, $class->getVisibilityPermission());
             if ($held !== true) {
                 return $held;
             }

@@ -77,7 +77,7 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
     {
         $someone = $this->member(null);
         $person = $this->member(null);
-        $this->give($person, [...self::LISTS_EVERYONE, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
+        $this->grantPermissionsTo($person, [...self::LISTS_EVERYONE, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
         $notLive = $this->notLive($person);
 
         foreach ($this->paths($someone) as $path) {
@@ -90,8 +90,8 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
     {
         $someone = $this->member(null);
         [$with, $without] = [$this->member(null), $this->member(null)];
-        $this->give($with, [...self::LISTS_EVERYONE, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
-        $this->give($without, self::LISTS_EVERYONE);
+        $this->grantPermissionsTo($with, [...self::LISTS_EVERYONE, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
+        $this->grantPermissionsTo($without, self::LISTS_EVERYONE);
         [$withToken, $withoutToken] = [$this->personalToken($with), $this->personalToken($without)];
 
         foreach ($this->paths($someone) as $path) {

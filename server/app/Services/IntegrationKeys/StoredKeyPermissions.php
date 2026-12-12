@@ -13,7 +13,7 @@ use App\Support\PublicId;
 /**
  * What a key holds (docs/design.md PRM-12, API-17, R71), read for the permission function: nothing once
  * it is revoked or past its end; while it is live, what it was given, whatever becomes of its maker,
- * narrowed by the hardware it is tied to where it is ({@see IntegrationKeyService::heldBy()}). A frontend's
+ * narrowed by the hardware it is tied to where it is ({@see IntegrationKeyService::listGrantedPermissions()}). A frontend's
  * key holds `system.callerAddress.state` alone, so it is the one key whose stated address is believed
  * (SEC-54). A key tied to hardware of a type that is pointed at an event holds what an instructor of a class
  * holds over it only at the event its hardware reaches now ({@see PointedEvents}), read at each call (HW-11),
@@ -40,7 +40,7 @@ final readonly class StoredKeyPermissions implements KeyPermissions
     #[\Override]
     public function listGranted(PublicId $integrationKeyId): array
     {
-        return $this->keys->heldBy($integrationKeyId);
+        return $this->keys->listGrantedPermissions($integrationKeyId);
     }
 
     /**
@@ -53,16 +53,16 @@ final readonly class StoredKeyPermissions implements KeyPermissions
     #[\Override]
     public function getGrant(PublicId $integrationKeyId): KeyGrant
     {
-        $found = $this->keys->keyAndStanding($integrationKeyId);
+        $found = $this->keys->getKeyAndStatus($integrationKeyId);
         if ($found === null) {
             return KeyGrant::everyRecord([]);
         }
         [$key, $standing] = $found;
         if ($standing->hardwareType?->pointsAtAnEvent() !== true) {
-            return KeyGrant::everyRecord($standing->held);
+            return KeyGrant::everyRecord($standing->granted);
         }
 
-        return KeyGrant::atOneEvent($standing->held, $standing->held === [] || $key->hardware_id === null ? null : $this->pointed->eventKeyReachedBy($key->hardware_id));
+        return KeyGrant::atOneEvent($standing->granted, $standing->granted === [] || $key->hardware_id === null ? null : $this->pointed->eventKeyReachedBy($key->hardware_id));
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class StoredKeyPermissions implements KeyPermissions
     #[\Override]
     public function getGrants(array $integrationKeyIds): array
     {
-        $found = $this->keys->heldByEach($integrationKeyIds);
+        $found = $this->keys->listGrantedPermissionsByKey($integrationKeyIds);
         $pointing = [];
         foreach ($found as [$key, $held, $hardwareType]) {
             if ($hardwareType?->pointsAtAnEvent() === true && $held !== [] && $key->hardware_id !== null) {

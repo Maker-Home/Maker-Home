@@ -94,7 +94,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
             $this->values($person, ['profile' => 'Profile of '.$person->public_id]);
             $this->ledgerRows->invoice($person, [700]);
         }
-        $this->give($adult, [Permission::EventsEventView]);
+        $this->grantPermissionsTo($adult, [Permission::EventsEventView]);
         [, $asPayer] = $this->signedIn(person: $payer);
         [, $asAdult] = $this->signedIn(person: $adult);
         [, $asMinor] = $this->signedIn(person: $minor);
@@ -128,7 +128,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $this->values($person, ['profile' => 'Welding', 'admin' => 'Prefers mornings']);
         $this->fixture->inGoodStanding(holder: $person);
         $this->ledgerRows->invoice($person, [900]);
-        $this->give($person, [Permission::EventsEventView]);
+        $this->grantPermissionsTo($person, [Permission::EventsEventView]);
         [, $lookUp] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView]);
         [, $everything] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
 
@@ -144,7 +144,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_a_personal_token_reads_its_own_persons_roles_and_money_and_nobody_elses_record(): void
     {
         $person = $this->people->withSignIn();
-        $this->give($person, [Permission::EventsEventView]);
+        $this->grantPermissionsTo($person, [Permission::EventsEventView]);
         $this->ledgerRows->invoice($person, [400]);
         [, $token] = $this->signedInWithPersonalToken(person: $person);
 
@@ -157,7 +157,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     public function test_a_personal_token_its_person_narrowed_reads_their_money_and_roles_only_with_those_areas_and_one_of_everything_reads_them_whole(): void
     {
         $person = $this->people->withSignIn();
-        $this->give($person, [Permission::EventsEventView]);
+        $this->grantPermissionsTo($person, [Permission::EventsEventView]);
         $this->ledgerRows->invoice($person, [400]);
         [, $browser] = $this->signedIn(person: $person);
         $members = $this->callers->withPersonalToken($person, [TokenScope::MembersRead])['headers'];
@@ -230,7 +230,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
                 $person = $this->people->person(name: "{$tag} Member {$n}");
                 $this->fixture->inGoodStanding(holder: $person);
                 $this->values($person, ['profile' => 'they']);
-                $this->give($person, [Permission::EventsEventView]);
+                $this->grantPermissionsTo($person, [Permission::EventsEventView]);
                 $this->ledgerRows->invoice($person, [300]);
             }
         }

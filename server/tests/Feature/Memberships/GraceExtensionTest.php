@@ -64,16 +64,16 @@ final class GraceExtensionTest extends MembershipsTestCase
         $owedBefore = $this->moneyRows($membership);
         $planEnd = 14 - 3;
 
-        $answer = $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $response = $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
-        $answer->assertJsonPath('standing', 'grace')->assertJsonPath('graceExtension.until', $this->fixture->day(20))->assertJsonPath('graceExtension.reason', self::REASON);
-        $this->assertSame(Standing::Grace, $this->standingOn($membership, $planEnd + 1), 'Past the plan\'s grace, still in grace.');
-        $this->assertSame(Standing::Grace, $this->standingOn($membership, 20));
-        $this->assertSame(Standing::Lapsed, $this->standingOn($membership, 21));
+        $response->assertJsonPath('standing', 'grace')->assertJsonPath('graceExtension.until', $this->fixture->day(20))->assertJsonPath('graceExtension.reason', self::REASON);
+        $this->assertSame(Standing::Grace, $this->getStatusOn($membership, $planEnd + 1), 'Past the plan\'s grace, still in grace.');
+        $this->assertSame(Standing::Grace, $this->getStatusOn($membership, 20));
+        $this->assertSame(Standing::Lapsed, $this->getStatusOn($membership, 21));
         $this->travel(20)->days();
-        $this->assertSame(Standing::Grace, $this->standingNow($membership));
+        $this->assertSame(Standing::Grace, $this->getStatusNow($membership));
         $this->travel(1)->days();
-        $this->assertSame(Standing::Lapsed, $this->standingNow($membership));
+        $this->assertSame(Standing::Lapsed, $this->getStatusNow($membership));
         $this->assertSame($owedBefore, $this->moneyRows($membership), 'Extending raises nothing and charges nothing.');
     }
 
@@ -86,15 +86,15 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(200);
         $this->travel(15)->days();
         [, $as] = $this->signedIn(self::ADMIN);
-        $standings = $this->app->make(MembershipStatuses::class);
+        $statuses = $this->app->make(MembershipStatuses::class);
         $extensions = $this->app->make(GraceExtensionService::class);
         $morning = now()->toImmutable()->subHours(6);
 
         $this->clear($membership, $as)->assertStatus(200)->assertJsonPath('standing', 'lapsed');
 
-        $this->assertSame(Standing::Grace, $standings->getMembershipStatusAt($membership, $morning), 'Earlier the same day, the clearing was not yet made.');
-        $this->assertSame(Standing::Lapsed, $standings->getMembershipStatusAt($membership, now()->toImmutable()));
-        $this->assertSame([$membership->id => $this->fixture->day(5)], $extensions->getGraceEndDates([$membership], $morning), 'The seam reads it by the moment too.');
+        $this->assertSame(Standing::Grace, $statuses->getMembershipStatusAt($membership, $morning), 'Earlier the same day, the clearing was not yet made.');
+        $this->assertSame(Standing::Lapsed, $statuses->getMembershipStatusAt($membership, now()->toImmutable()));
+        $this->assertSame([$membership->id => $this->fixture->day(5)], $extensions->getGraceEndDates([$membership], $morning), 'The contract reads it by the moment too.');
         $this->assertSame([], $extensions->getGraceEndDates([$membership], now()->toImmutable()));
         $this->travelBack();
     }
@@ -105,12 +105,12 @@ final class GraceExtensionTest extends MembershipsTestCase
         $membership = $this->paid(-33, -3);
         [, $as] = $this->signedIn(self::ADMIN);
         $this->extend($membership, $this->fixture->day(60), $as)->assertStatus(200);
-        $this->assertSame(Standing::Grace, $this->standingOn($membership, 30));
+        $this->assertSame(Standing::Grace, $this->getStatusOn($membership, 30));
 
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(-2), $this->fixture->day(10), MembershipWriter::Payment));
 
-        $this->assertSame(Standing::Grace, $this->standingOn($membership, 10 + 14), 'The next term\'s grace is the plan\'s.');
-        $this->assertSame(Standing::Lapsed, $this->standingOn($membership, 10 + 15), 'The extension gives nothing once its term is paid.');
+        $this->assertSame(Standing::Grace, $this->getStatusOn($membership, 10 + 14), 'The next term\'s grace is the plan\'s.');
+        $this->assertSame(Standing::Lapsed, $this->getStatusOn($membership, 10 + 15), 'The extension gives nothing once its term is paid.');
         $this->read($membership, $as)->assertJsonPath('standing', 'good')->assertJsonPath('graceExtension', null);
     }
 
@@ -135,7 +135,7 @@ final class GraceExtensionTest extends MembershipsTestCase
 
         $this->assertSame('You can extend grace only while a membership is in grace.', $refused->json('error.message'));
         $this->assertSame(0, $this->stored(GraceExtension::class)->whereIn('membership_id', [$lapsed->id, $good->id, $pending->id])->count());
-        $this->assertSame(Standing::Lapsed, $this->standingNow($lapsed));
+        $this->assertSame(Standing::Lapsed, $this->getStatusNow($lapsed));
     }
 
     public function test_one_earlier_than_the_plans_grace_changes_nothing_and_a_later_one_replaces_it(): void
@@ -146,9 +146,9 @@ final class GraceExtensionTest extends MembershipsTestCase
         $planEnd = 14 - 3;
 
         $this->extend($membership, $this->fixture->day(2), $as)->assertStatus(200);
-        $this->assertSame([Standing::Grace, Standing::Lapsed], [$this->standingOn($membership, $planEnd), $this->standingOn($membership, $planEnd + 1)], 'The plan\'s grace stands where it runs later.');
+        $this->assertSame([Standing::Grace, Standing::Lapsed], [$this->getStatusOn($membership, $planEnd), $this->getStatusOn($membership, $planEnd + 1)], 'The plan\'s grace stands where it runs later.');
         $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(200)->assertJsonPath('graceExtension.until', $this->fixture->day(20));
-        $this->assertSame([Standing::Grace, Standing::Lapsed], [$this->standingOn($membership, 20), $this->standingOn($membership, 21)]);
+        $this->assertSame([Standing::Grace, Standing::Lapsed], [$this->getStatusOn($membership, 20), $this->getStatusOn($membership, 21)]);
         $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(200);
 
         $this->assertSame(2, $this->stored(GraceExtension::class)->where('membership_id', $membership->id)->count(), 'The same day and reason again adds nothing.');
@@ -185,16 +185,16 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(200);
 
         $this->travel(15)->days();
-        $standings = $this->app->make(MembershipStatuses::class);
-        $this->assertSame(Standing::Grace, $standings->getStatusNow($holder)->standing, 'Past the plan\'s grace.');
-        $this->assertSame(Standing::Grace, $standings->getPersonStatusesNow([$holder])[$holder->id]->standing, 'A task list reads it person by person as well.');
-        $this->assertSame(Standing::Grace, $standings->getStatusesNow([$holder])[$holder->id]);
+        $statuses = $this->app->make(MembershipStatuses::class);
+        $this->assertSame(Standing::Grace, $statuses->getStatusNow($holder)->standing, 'Past the plan\'s grace.');
+        $this->assertSame(Standing::Grace, $statuses->getPersonStatusesNow([$holder])[$holder->id]->standing, 'A task list reads it person by person as well.');
+        $this->assertSame(Standing::Grace, $statuses->getStatusesNow([$holder])[$holder->id]);
         $announcements->announceChanges();
         $this->assertSame([], $this->announced(HookName::MembershipLapsed, $membership->public_id), 'No lapse on the plan\'s last day of grace.');
         $this->travel(6)->days();
         $announcements->announceChanges();
         $announcements->announceChanges();
-        $this->assertSame(Standing::Lapsed, $standings->getStatusNow($holder)->standing);
+        $this->assertSame(Standing::Lapsed, $statuses->getStatusNow($holder)->standing);
         $this->assertCount(1, $this->announced(HookName::MembershipLapsed, $membership->public_id), 'The lapse after it is announced once.');
         $this->assertCount(1, $this->announced(HookName::MembershipGraceStarted, $membership->public_id), 'Grace is announced once, when the paid days ran out.');
         $this->assertStringNotContainsString(self::REASON, json_encode($this->hooks->announced, JSON_THROW_ON_ERROR), 'No hook carries the reason.');
@@ -325,8 +325,8 @@ final class GraceExtensionTest extends MembershipsTestCase
             $this->extend($membership, $this->fixture->day(20), $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't extend grace until the update finishes.");
             $this->swap(GraceExtensions::class, $extensions);
-            $standing = $this->app->build(MembershipStatusService::class)->getFactsByMembership([$membership])[$membership->id]->standingOn($this->fixture->day(12), false);
-            $this->assertSame(Standing::Lapsed, $standing, 'Standing reads the spans alone, as before.');
+            $status = $this->app->build(MembershipStatusService::class)->getDetailsByMembership([$membership])[$membership->id]->getStatusOn($this->fixture->day(12), false);
+            $this->assertSame(Standing::Lapsed, $status, 'Standing reads the spans alone, as before.');
         } finally {
             DB::rollBack();
         }
@@ -408,9 +408,9 @@ final class GraceExtensionTest extends MembershipsTestCase
      * @param  Membership  $membership  The membership.
      * @param  int  $offset  Days from today.
      */
-    private function standingOn(Membership $membership, int $offset): Standing
+    private function getStatusOn(Membership $membership, int $offset): Standing
     {
-        return $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->standingOn($this->fixture->day($offset), false);
+        return $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$membership])[$membership->id]->getStatusOn($this->fixture->day($offset), false);
     }
 
     /**
@@ -418,7 +418,7 @@ final class GraceExtensionTest extends MembershipsTestCase
      *
      * @param  Membership  $membership  The membership.
      */
-    private function standingNow(Membership $membership): Standing
+    private function getStatusNow(Membership $membership): Standing
     {
         return $this->app->make(MembershipStatuses::class)->getOwnStatusesAt([$membership], $this->app->make(MembershipDays::class)->now())[$membership->id];
     }

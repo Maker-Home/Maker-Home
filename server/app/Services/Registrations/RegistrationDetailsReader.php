@@ -37,7 +37,7 @@ final readonly class RegistrationDetailsReader implements RegistrationDetails
     /**
      * @param  RegistrationReader  $registrations  The registrations held.
      * @param  RegistrationChecks  $checks  The checks of registering.
-     * @param  RegistrationResources  $answers  Each registration held, as its read gives it.
+     * @param  RegistrationResources  $resources  Each registration held, as its read gives it.
      * @param  EventPurchases  $purchases  Where a purchase of seats they bought is being paid.
      * @param  WaitlistResources  $waitlist  Their places on waitlists.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
@@ -49,7 +49,7 @@ final readonly class RegistrationDetailsReader implements RegistrationDetails
     public function __construct(
         private RegistrationReader $registrations,
         private RegistrationChecks $checks,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private EventPurchases $purchases,
         private WaitlistResources $waitlist,
         private WaitlistOpenings $openings,
@@ -72,7 +72,7 @@ final readonly class RegistrationDetailsReader implements RegistrationDetails
     {
         $eventKeys = array_map(static fn (Event $event): int => $event->id, $events);
         $live = $this->registrations->liveOfEvents($person->id, $eventKeys);
-        $read = array_combine(array_keys($live), $this->answers->reads(array_values($live), $caller));
+        $read = array_combine(array_keys($live), $this->resources->reads(array_values($live), $caller));
         $paying = $this->purchases->payingAt($person, $eventKeys);
         $standing = array_values($this->waitlistReader->standingOfEach($eventKeys, $person));
         $entries = [];
@@ -86,11 +86,11 @@ final readonly class RegistrationDetailsReader implements RegistrationDetails
         $reads->standing[$person->id] = array_combine(array_map(static fn (EventWaitlistEntry $entry): int => $entry->event_id, $standing), $standing);
         // A seat open is held for the people waiting only where someone waits, which one statement asks of the page.
         $waited = null;
-        $facts = [];
+        $details = [];
         foreach ($events as $event) {
             $toSign = $toSignOf[$event->id];
             if (isset($read[$event->id])) {
-                $facts[$event->id] = new RegistrationDetail($read[$event->id], false, null, $toSign, in_array($event->id, $paying, true), $entries[$event->id] ?? null);
+                $details[$event->id] = new RegistrationDetail($read[$event->id], false, null, $toSign, in_array($event->id, $paying, true), $entries[$event->id] ?? null);
 
                 continue;
             }
@@ -99,10 +99,10 @@ final readonly class RegistrationDetailsReader implements RegistrationDetails
             if ($refusal === null && in_array($event->id, $waited ??= $this->waitedAt($eventKeys), true)) {
                 $refusal = $this->openings->refusal($event, isset($entries[$event->id]));
             }
-            $facts[$event->id] = new RegistrationDetail(null, $refusal === null, $refusal, $toSign, $underWay, $entries[$event->id] ?? null);
+            $details[$event->id] = new RegistrationDetail(null, $refusal === null, $refusal, $toSign, $underWay, $entries[$event->id] ?? null);
         }
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -143,12 +143,12 @@ final readonly class RegistrationDetailsReader implements RegistrationDetails
         // What is read person by person (each one's block, the registrations each holds and their
         // guardians) is read once for them all.
         $this->checks->readAhead($others, $reads);
-        $answers = [];
+        $resources = [];
         foreach ($others as $one) {
-            $answers[] = new RegistrationOther($one, $under18[$one->id], $this->checks->firstRefusal($event, [$one], $person, walkIn: $walkIn, reads: $reads));
+            $resources[] = new RegistrationOther($one, $under18[$one->id], $this->checks->firstRefusal($event, [$one], $person, walkIn: $walkIn, reads: $reads));
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

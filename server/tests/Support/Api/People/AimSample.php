@@ -13,9 +13,9 @@ use Tests\Support\Api\SampleRepository;
 final readonly class AimSample
 {
     /**
-     * @param  SampleRepository  $book  The samples, which count each run.
+     * @param  SampleRepository  $repository  The samples, which count each run.
      */
-    public function __construct(private SampleRepository $book) {}
+    public function __construct(private SampleRepository $repository) {}
 
     /**
      * Count the run.
@@ -25,7 +25,7 @@ final readonly class AimSample
      */
     public function __invoke(AimSampleRequest $request, SampleRecord $sampleId): null
     {
-        $this->book->runs++;
+        $this->repository->runs++;
 
         return null;
     }

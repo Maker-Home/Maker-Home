@@ -26,11 +26,11 @@ use App\Support\Api\Caller;
 final readonly class ReadEventRegistration
 {
     /**
-     * @param  RegistrationResources  $answers  The answer.
+     * @param  RegistrationResources  $resources  The answer.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private IncludeReader $includes,
     ) {}
 
@@ -43,7 +43,7 @@ final readonly class ReadEventRegistration
     public function __invoke(ReadEventRegistrationRequest $request, RegistrationRecord $eventRegistrationId): Registration
     {
         $caller = Caller::of($request);
-        $answer = $this->answers->read($eventRegistrationId, $caller);
+        $answer = $this->resources->read($eventRegistrationId, $caller);
 
         return $request->sentInclude() ? $answer->withIncluded($this->includes->read($caller, $eventRegistrationId, $eventRegistrationId->publicId(), $request->includes())) : $answer;
     }

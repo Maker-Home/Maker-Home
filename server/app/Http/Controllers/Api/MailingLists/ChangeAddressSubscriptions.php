@@ -27,13 +27,13 @@ use App\Support\Refusal;
 final readonly class ChangeAddressSubscriptions
 {
     /**
-     * @param  SubscriptionResources  $answers  The address and its lists.
+     * @param  SubscriptionResources  $resources  The address and its lists.
      * @param  SubscriptionChoices  $choices  Makes the choices.
      * @param  SinglePurposeLinkRepository  $links  The link the token was exchanged from.
      * @param  BroadcastRecipients  $recipients  The broadcast whose email carried that link, which each list left names (MSG-4).
      */
     public function __construct(
-        private SubscriptionResources $answers,
+        private SubscriptionResources $resources,
         private SubscriptionChoices $choices,
         private SinglePurposeLinkRepository $links,
         private BroadcastRecipients $recipients,
@@ -51,7 +51,7 @@ final readonly class ChangeAddressSubscriptions
      */
     public function __invoke(ChangeAddressSubscriptionsRequest $request): MailingListAddressSubscriptions|Refusal
     {
-        $address = $this->answers->addressOfToken(Caller::of($request));
+        $address = $this->resources->addressOfToken(Caller::of($request));
         if ($address === null) {
             return StandardRefusals::notFound();
         }
@@ -60,6 +60,6 @@ final readonly class ChangeAddressSubscriptions
         $broadcastId = $linkId === null ? null : $this->recipients->broadcastOfLink($linkId->value);
         $choices = $this->choices->choose($address, $request->subscribed(), $request->everyListLeft(), ListSubscriptionWay::Link, ListUnsubscribeWay::Link, null, $broadcastId);
 
-        return $choices instanceof Refusal ? $choices : $this->answers->forAddress($address, $choices);
+        return $choices instanceof Refusal ? $choices : $this->resources->forAddress($address, $choices);
     }
 }

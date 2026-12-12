@@ -40,7 +40,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
     public function test_the_form_offers_each_piece_by_its_place_and_draws_one_that_cannot_be_unlocked_disabled(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([
             $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']),
             $this->piece('laserA', 'Left reader', ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"r1"', 'name' => 'Laser engraver']),
             $this->piece('laserB', 'Right reader', ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"r1"', 'name' => 'Laser engraver']),
@@ -64,9 +64,9 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/hardware/'.$id, 200, $piece);
         $done = ['unlock' => ['endsAt' => $this->at('+90 minutes'), 'startedAt' => $this->at('+0 minutes'), 'startedBy' => null, 'startedByIntegrationKey' => null], 'unlockedUntil' => $this->at('+90 minutes')] + $piece;
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/hardware/'.$id.'/unlock', 200, $done, '/admin/hardware/unlock?hardwareId='.$id, 'POST', '/admin/hardware/unlock', ['hardwareId' => $id, 'fixed' => $id, 'hours' => '1', 'minutes' => '30', 'etag' => [$id => $piece['etag']]], 'unlockHardware', ['hardwareId' => $id]);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/hardware/'.$id.'/unlock', 200, $done, '/admin/hardware/unlock?hardwareId='.$id, 'POST', '/admin/hardware/unlock', ['hardwareId' => $id, 'fixed' => $id, 'hours' => '1', 'minutes' => '30', 'etag' => [$id => $piece['etag']]], 'unlockHardware', ['hardwareId' => $id]);
 
-        $answer->assertRedirect('/admin/hardware/'.$id);
+        $response->assertRedirect('/admin/hardware/'.$id);
         $this->assertNull(session(AdminFeedback::DONE), 'The card drawn again shows it unlocked: nothing more is said.');
         $sent = $this->api->callsTo('POST', '/api/v1/hardware/'.$id.'/unlock');
         $this->assertSame(['seconds' => 5400], $sent[1]['body']);
@@ -88,7 +88,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $page->assertSee('by Sam Rivera')->assertSee('http://192.0.2.1:8437/hook')->assertSee('Nothing delivered yet');
         $page->assertSee('href="http://localhost/admin/hardware/unlock?hardwareId='.A::id('front').'"', false);
         $page->assertSee('data-testid="lockHardware"', false);
-        $this->api->answer('POST', '/api/v1/hardware/'.A::id('front').'/lock', 200, ['unlockedFor' => ['id' => A::id('class'), 'etag' => '"r1"', 'name' => 'Laser basics'], 'unlockedUntil' => $this->at('+20 minutes')] + $this->piece('front', 'Front reader'));
+        $this->api->respond('POST', '/api/v1/hardware/'.A::id('front').'/lock', 200, ['unlockedFor' => ['id' => A::id('class'), 'etag' => '"r1"', 'name' => 'Laser basics'], 'unlockedUntil' => $this->at('+20 minutes')] + $this->piece('front', 'Front reader'));
         $this->from('/admin/hardware/'.A::id('front'))->delete('/admin/hardware/'.A::id('front').'/unlock', ['etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"'])
             ->assertRedirect('/admin/hardware/'.A::id('front'))->assertSessionMissing(AdminFeedback::DONE);
     }
@@ -104,8 +104,8 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r1"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => ['192.0.2.0/24'], 'updatedAt' => null, 'default' => []]);
-        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/unlock', 200, $piece);
-        $this->api->answer('POST', '/api/v1/hardware/'.$id.'/lock', 200, ['unlockedFor' => null, 'unlockedUntil' => null] + $this->piece('front', 'Front reader'));
+        $this->api->respond('POST', '/api/v1/hardware/'.$id.'/unlock', 200, $piece);
+        $this->api->respond('POST', '/api/v1/hardware/'.$id.'/lock', 200, ['unlockedFor' => null, 'unlockedUntil' => null] + $this->piece('front', 'Front reader'));
 
         $page = (string) $this->get('/admin/hardware/'.$id.$kept)->assertOk()->getContent();
         $dialog = '/admin/hardware/unlock?'.http_build_query(['hardwareId' => $id, ListAddress::FIELD => '/admin/places/'.A::id('door')]);
@@ -147,7 +147,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
      */
     private function pageOf(array $piece): TestResponse
     {
-        $this->api->answer('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
+        $this->api->respond('GET', '/api/v1/hardware/'.$piece['id'], 200, $piece);
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/settings/'.ShowHardware::BUILDING_NETWORK, 200, ['key' => ShowHardware::BUILDING_NETWORK, 'etag' => '"r1"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => ['192.0.2.0/24'], 'updatedAt' => null, 'default' => []]);

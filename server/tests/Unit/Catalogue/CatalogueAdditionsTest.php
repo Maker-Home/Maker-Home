@@ -88,7 +88,7 @@ final class CatalogueAdditionsTest extends TestCase
     {
         foreach (Permission::cases() as $permission) {
             if ($permission->isMine()) {
-                $this->assertFalse($permission->roleMayHold(), $permission->value);
+                $this->assertFalse($permission->isGrantable(), $permission->value);
                 $this->assertNotSame([], $permission->builtInFor(), "{$permission->value} is a mine key, so a relationship gives it.");
             }
         }
@@ -99,7 +99,7 @@ final class CatalogueAdditionsTest extends TestCase
     {
         $holders = [];
         foreach (StartingRoles::all() as $role) {
-            if (in_array(Permission::MoneyInvoicePay, $role->gives(), true)) {
+            if (in_array(Permission::MoneyInvoicePay, $role->listGrantedPermissions(), true)) {
                 $holders[] = $role->name;
             }
         }
@@ -112,9 +112,9 @@ final class CatalogueAdditionsTest extends TestCase
     {
         $workers = [];
         foreach (StartingRoles::all() as $role) {
-            if (in_array(Permission::MoneyRecoveryCaseEdit, $role->gives(), true)) {
+            if (in_array(Permission::MoneyRecoveryCaseEdit, $role->listGrantedPermissions(), true)) {
                 $workers[] = $role->name;
-                $this->assertContains(Permission::MoneyInvoicePay, $role->gives(), "{$role->name} works a case, so it can retry the charge under the permission that charges.");
+                $this->assertContains(Permission::MoneyInvoicePay, $role->listGrantedPermissions(), "{$role->name} works a case, so it can retry the charge under the permission that charges.");
             }
         }
 
@@ -137,10 +137,10 @@ final class CatalogueAdditionsTest extends TestCase
 
     public function test_money_is_seen_by_its_payer_and_the_adults_of_the_account_and_never_by_a_child(): void
     {
-        $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult], VisibilityClass::Money->seenThrough());
-        $this->assertNotContains(Relationship::HouseholdUnder18, VisibilityClass::Money->seenThrough());
-        $this->assertNotContains(Relationship::Child, VisibilityClass::Money->seenThrough());
-        $this->assertSame(Permission::MoneyAccountView, VisibilityClass::Money->seenWith());
+        $this->assertSame([Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult], VisibilityClass::Money->listVisibleThrough());
+        $this->assertNotContains(Relationship::HouseholdUnder18, VisibilityClass::Money->listVisibleThrough());
+        $this->assertNotContains(Relationship::Child, VisibilityClass::Money->listVisibleThrough());
+        $this->assertSame(Permission::MoneyAccountView, VisibilityClass::Money->getVisibilityPermission());
     }
 
     public function test_the_scope_of_a_link_or_a_hand_over_carries_no_roles_reaches_nobody_else_and_gives_no_reauthentication(): void
@@ -148,7 +148,7 @@ final class CatalogueAdditionsTest extends TestCase
         $narrow = [TokenScope::PayLink, TokenScope::ConfirmSubscriptionLink, TokenScope::SubscriptionsLink, TokenScope::ManageRegistrationLink, TokenScope::ConfirmRegistrationAddressLink, TokenScope::WaitlistEntryLink, TokenScope::MembershipInvitationLink, TokenScope::SignatureRequestLink, TokenScope::NoShowAppealLink, TokenScope::ClassReviewLink, TokenScope::HandOver];
         foreach ($narrow as $scope) {
             $this->assertFalse($scope->carriesRoles(), $scope->value);
-            $this->assertFalse($scope->reachesOthers(), $scope->value);
+            $this->assertFalse($scope->isAuthorizedForOthers(), $scope->value);
             $this->assertFalse($scope->canReauthenticate(), $scope->value);
         }
         $scopes = array_map(static fn (SinglePurposeLinkType $type): TokenScope => $type->scope(), SinglePurposeLinkType::cases());

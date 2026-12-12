@@ -7,7 +7,7 @@ namespace App\Services\TeachingOffers;
 use App\Enums\TeachingOffers\TeachingOfferStatus;
 use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Http\Resources\Reference;
-use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferAnswer;
+use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferResource;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -35,7 +35,7 @@ final readonly class TeachingOfferResources
      * The answers for offers, in the order given.
      *
      * @param  list<TeachingOffer>  $offers  The offers.
-     * @return list<TeachingOfferAnswer>
+     * @return list<TeachingOfferResource>
      *
      * @throws \LogicException When an offer names a course not on record.
      */
@@ -54,14 +54,14 @@ final readonly class TeachingOfferResources
             $classes[$event->id] = new ClassSummary($event->publicId(), $titles[$event->id], ($meetings[$event->id] ?? [])[0]->starts_at ?? null);
         }
 
-        return array_map(static function (TeachingOffer $offer) use ($people, $courses, $classes): TeachingOfferAnswer {
+        return array_map(static function (TeachingOffer $offer) use ($people, $courses, $classes): TeachingOfferResource {
             $person = $people->get($offer->person_id);
             $course = $courses->get($offer->course_id);
             if (! $course instanceof Course) {
                 throw new \LogicException('An offer to teach names a course on record.');
             }
 
-            return new TeachingOfferAnswer(
+            return new TeachingOfferResource(
                 $offer->publicId(),
                 $person instanceof Person ? Reference::of($person) : null,
                 Reference::of($course),

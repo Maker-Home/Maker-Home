@@ -83,10 +83,10 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
 
     public function test_a_payment_call_to_be_asked_back_whose_kept_form_reads_as_a_card_is_stored_refused_with_no_body_and_counted_against_its_address(): void
     {
-        $company = new FakePaymentGateway;
-        $company->signsCalls = false;
-        $company->answersWrong['keep'] = 'cardNumber';
-        $this->swap(FakePaymentGateway::class, $company);
+        $provider = new FakePaymentGateway;
+        $provider->signsCalls = false;
+        $provider->answersWrong['keep'] = 'cardNumber';
+        $this->swap(FakePaymentGateway::class, $provider);
         $plugin = $this->enable($this->placePlugin([
             'capability' => Capability::PaymentInterface->value, 'contractVersion' => PaymentInterface::VERSION, 'class' => FakePaymentPlugin::class,
             'abilities' => [...array_map(static fn (PaymentAbility $ability): string => $ability->value, PaymentAbility::cases()), 'verifiesWithSender'],

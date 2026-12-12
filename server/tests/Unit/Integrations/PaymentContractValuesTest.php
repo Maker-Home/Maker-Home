@@ -57,7 +57,7 @@ use PHPUnit\Framework\TestCase;
  * The payment contract's values (docs/design.md section 8.2, PAY-1, PAY-3, INT-4): what each holds is of
  * its shape, a card number is in none of them, an outcome carries a reason exactly when it failed, and a
  * checkout page is asked to allow no host its plugin's manifest does not name. The capability has its
- * contract, its version and its abilities; no plugin is handed either of the two report seams;
+ * contract, its version and its abilities; no plugin is handed either of the two report contracts;
  * and the development plugins are read on a developer's machine and by the browser stage alone.
  */
 final class PaymentContractValuesTest extends TestCase
@@ -349,17 +349,17 @@ final class PaymentContractValuesTest extends TestCase
             'a page of raw rows' => [static fn (): object => new PaymentMethodPage(self::untyped([['card' => 'a customer record']]), null)],
             'a page of another value' => [static fn (): object => new PaymentSettlementPage(self::untyped([$method]), null)],
             'a page whose cursor is a line' => [static fn (): object => new ExternalPaymentPage([], "next\npage")],
-            'a donation of nothing' => [static fn (): object => self::outside($at, donation: new Money(0, 'USD'))],
-            'a donation below nothing' => [static fn (): object => self::outside($at, donation: new Money(-100, 'USD'))],
-            'a donation past what was taken' => [static fn (): object => self::outside($at, donation: new Money(2001, 'USD'))],
-            'a donation in another currency' => [static fn (): object => self::outside($at, donation: new Money(500, 'EUR'))],
-            'a donation given back with no donation' => [static fn (): object => self::outside($at, givenBack: new Money(500, 'USD'), givenBackDonation: new Money(100, 'USD'))],
-            'a donation given back past the donation' => [static fn (): object => self::outside($at, givenBack: new Money(1000, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(501, 'USD'))],
-            'a donation given back past what was given back' => [static fn (): object => self::outside($at, givenBack: new Money(300, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(301, 'USD'))],
-            'a donation given back with nothing given back' => [static fn (): object => self::outside($at, donation: new Money(500, 'USD'), givenBackDonation: new Money(100, 'USD'))],
-            'a donation given back in another currency' => [static fn (): object => self::outside($at, givenBack: new Money(500, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(100, 'EUR'))],
-            'a donation given back below nothing' => [static fn (): object => self::outside($at, givenBack: new Money(500, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(-1, 'USD'))],
-            'a payment changed before it was taken' => [static fn (): object => self::outside($at, changedAt: $at->modify('-1 second'))],
+            'a donation of nothing' => [static fn (): object => self::makeExternalPayment($at, donation: new Money(0, 'USD'))],
+            'a donation below nothing' => [static fn (): object => self::makeExternalPayment($at, donation: new Money(-100, 'USD'))],
+            'a donation past what was taken' => [static fn (): object => self::makeExternalPayment($at, donation: new Money(2001, 'USD'))],
+            'a donation in another currency' => [static fn (): object => self::makeExternalPayment($at, donation: new Money(500, 'EUR'))],
+            'a donation given back with no donation' => [static fn (): object => self::makeExternalPayment($at, givenBack: new Money(500, 'USD'), givenBackDonation: new Money(100, 'USD'))],
+            'a donation given back past the donation' => [static fn (): object => self::makeExternalPayment($at, givenBack: new Money(1000, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(501, 'USD'))],
+            'a donation given back past what was given back' => [static fn (): object => self::makeExternalPayment($at, givenBack: new Money(300, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(301, 'USD'))],
+            'a donation given back with nothing given back' => [static fn (): object => self::makeExternalPayment($at, donation: new Money(500, 'USD'), givenBackDonation: new Money(100, 'USD'))],
+            'a donation given back in another currency' => [static fn (): object => self::makeExternalPayment($at, givenBack: new Money(500, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(100, 'EUR'))],
+            'a donation given back below nothing' => [static fn (): object => self::makeExternalPayment($at, givenBack: new Money(500, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(-1, 'USD'))],
+            'a payment changed before it was taken' => [static fn (): object => self::makeExternalPayment($at, changedAt: $at->modify('-1 second'))],
             'a processed call that answers something other than a report' => [static fn (): object => new WebhookResult('It reports.', self::untyped([$method]))],
             'a processed call whose summary carries a card number' => [static fn (): object => new WebhookResult('A charge to 4111 1111 1111 1111 succeeded.')],
             'a processed call that says nothing' => [static fn (): object => new WebhookResult('')],
@@ -376,7 +376,7 @@ final class PaymentContractValuesTest extends TestCase
      * @param  ?Money  $givenBackDonation  What of the donation was given back.
      * @param  ?\DateTimeImmutable  $changedAt  When it last changed.
      */
-    private static function outside(\DateTimeImmutable $at, ?Money $givenBack = null, ?Money $donation = null, ?Money $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null): ExternalPayment
+    private static function makeExternalPayment(\DateTimeImmutable $at, ?Money $givenBack = null, ?Money $donation = null, ?Money $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null): ExternalPayment
     {
         return new ExternalPayment('PAYOUTSIDE1', null, new Money(2000, 'USD'), null, $at, null, null, null, $givenBack, null, $donation, $givenBackDonation, $changedAt);
     }
@@ -439,7 +439,7 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertSame('data-'.str_repeat('a', PaymentPresentation::NONCE_ATTRIBUTE_MAX_LENGTH - 5), PaymentPresentation::fields([], $hosts, [], [], 'data-'.str_repeat('a', PaymentPresentation::NONCE_ATTRIBUTE_MAX_LENGTH - 5))->nonceAttribute, 'A name of the most characters is taken.');
         $this->assertNull(PaymentPresentation::redirect('https://pay.example/checkout')->nonceAttribute);
         $this->assertSame([2, '2'], [count((new PaymentMethodPage([new ListedPaymentMethod($method, 'cus_1'), new ListedPaymentMethod($method, 'cus_2')], '2'))->methods), '2']);
-        $whole = self::outside($at, new Money(2000, 'USD'), new Money(2000, 'USD'), new Money(2000, 'USD'), $at);
+        $whole = self::makeExternalPayment($at, new Money(2000, 'USD'), new Money(2000, 'USD'), new Money(2000, 'USD'), $at);
         $this->assertEquals([new Money(2000, 'USD'), new Money(2000, 'USD'), $at], [$whole->donation, $whole->givenBackDonation, $whole->changedAt], 'A donation of the whole, given back whole, and changed as it was taken, are held at their bounds.');
         $paid = new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB1', new Money(1, 'USD'), $at, 'payer@example.org');
         $this->assertSame(['I-SUB0000001', 'PAYSUB1', 1, 'payer@example.org'], [$paid->subscriptionKey, $paid->paymentReference, $paid->amount->amount, $paid->payerAddress], 'A subscription\'s payment of the least amount is held as given.');

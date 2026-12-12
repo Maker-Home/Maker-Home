@@ -25,8 +25,8 @@ final class RecordViolationScreenTest extends AdminTestCase
     public function test_the_page_offers_the_types_not_retired_and_starts_what_follows_from_the_type_named(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationCreate, PermissionKey::MembersViolationTypeView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', '/api/v1/violationTypes', 200, A::list([
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', '/api/v1/violationTypes', 200, A::list([
             V::type('safety', 'Safety violation', ['points' => 2, 'usualConsequence' => 'Retake the safety class']),
             V::type('old', 'Old rule', ['retiredAt' => self::at('-3 days')]),
         ]));
@@ -43,8 +43,8 @@ final class RecordViolationScreenTest extends AdminTestCase
     public function test_an_admin_who_may_not_record_violations_finds_record_and_every_field_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationView, PermissionKey::MembersViolationTypeView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', '/api/v1/violationTypes', 200, A::list([V::type('safety', 'Safety violation')]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', '/api/v1/violationTypes', 200, A::list([V::type('safety', 'Safety violation')]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -55,8 +55,8 @@ final class RecordViolationScreenTest extends AdminTestCase
     public function test_record_sends_the_violation_then_its_file_and_leads_to_the_persons_violations(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationCreate, PermissionKey::MembersViolationEdit, PermissionKey::MembersViolationTypeView);
-        $this->api->answer('POST', self::PERSON.'/violations', 201, V::violation('newest', self::OTHER));
-        $this->api->answer('POST', '/api/v1/violations/'.A::id('newest').'/files', 201, ['id' => A::id('file'), 'type' => 'png', 'sizeBytes' => 8, 'createdAt' => self::at('-1 minute')]);
+        $this->api->respond('POST', self::PERSON.'/violations', 201, V::violation('newest', self::OTHER));
+        $this->api->respond('POST', '/api/v1/violations/'.A::id('newest').'/files', 201, ['id' => A::id('file'), 'type' => 'png', 'sizeBytes' => 8, 'createdAt' => self::at('-1 minute')]);
 
         $this->post('/admin/people/'.self::OTHER.'/violations', [
             'violationTypeId' => A::id('safety'), 'occurredAt' => '2030-01-10T10:00', 'happened' => "Ran the saw\r\nwith the guard off. ", 'wordsForPerson' => '', 'consequence' => '',

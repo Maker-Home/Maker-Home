@@ -61,9 +61,9 @@ final readonly class RetryAccountingPosting
         $path = RefererPage::path($request);
         $backTo = ($path !== null && str_starts_with($path, '/admin/') ? RefererPage::at($request, $this->urls->to($path)) : null)
             ?? $this->urls->route(AccountingPostingList::ROUTE);
-        $answer = $operation === self::ACTS['repost'] ? $this->api->repostAccountingPosting($postingId) : $this->api->retryAccountingPosting($postingId);
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, $operation, self::form($postingId), $backTo);
+        $result = $operation === self::ACTS['repost'] ? $this->api->repostAccountingPosting($postingId) : $this->api->retryAccountingPosting($postingId);
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, $operation, self::form($postingId), $backTo);
         }
 
         // The part the press redraws is the one its form names: the list here, a record's posting line elsewhere.

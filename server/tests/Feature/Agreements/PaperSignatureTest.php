@@ -53,7 +53,7 @@ final class PaperSignatureTest extends AgreementsTestCase
     public function test_an_admin_records_a_paper_signature_of_any_version_on_any_day_up_to_today_and_it_makes_the_person_current(): void
     {
         $agreement = $this->agreement();
-        $this->book->publish($agreement, 'The second text.');
+        $this->repository->publish($agreement, 'The second text.');
         $person = $this->people->person();
         [$admin, $as] = $this->signedIn([Permission::MembersPaperSignatureCreate, Permission::MembersPersonView]);
         $days = $this->app->make(MembershipDays::class);

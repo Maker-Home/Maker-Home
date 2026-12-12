@@ -71,7 +71,7 @@ final readonly class HardwareWords
     private const int FAULT_SHOWN = 120;
 
     /** The most characters of an address a piece shows that a line holds; the whole address is its title. */
-    private const int ADDRESS_SHOWN = 60;
+    private const int URL_SHOWN = 60;
 
     /** The code of a wall display's fault that the page it shows is not answering (HW-14). */
     private const string PAGE_NOT_ANSWERING = 'pageNotAnswering';
@@ -253,7 +253,7 @@ final readonly class HardwareWords
     {
         $layout = $hardware->screen->layout;
         if ($hardware->screen->url !== null) {
-            return self::address($hardware->screen->url);
+            return self::url($hardware->screen->url);
         }
         if (self::layouts($hardware) !== null) {
             return self::layout($layout);
@@ -334,7 +334,7 @@ final readonly class HardwareWords
         $what = match (true) {
             self::isOwnPage($showing->url) => $layout !== null && $layout !== HardwareLayout::SignAgreement ? self::layout($hardware->screen->layout) : 'its own screen',
             $layout === HardwareLayout::SignAgreement && self::isHardwarePage($showing->url) => self::layout($hardware->screen->layout),
-            default => self::address($showing->url),
+            default => self::url($showing->url),
         };
         $since = $showing->since->setTimezone($zone);
         $when = $since->format('Y-m-d') === \DateTimeImmutable::createFromInterface($now)->setTimezone($zone)->format('Y-m-d') ? $since->format(self::TIME) : $since->format('M j, '.self::TIME);
@@ -381,9 +381,9 @@ final readonly class HardwareWords
      *
      * @param  string  $url  The address.
      */
-    public static function address(string $url): string
+    public static function url(string $url): string
     {
-        return mb_strimwidth(self::oneLine($url), 0, self::ADDRESS_SHOWN, '…');
+        return mb_strimwidth(self::oneLine($url), 0, self::URL_SHOWN, '…');
     }
 
     /**

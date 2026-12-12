@@ -24,11 +24,11 @@ final readonly class ConfirmPage
 {
     /**
      * @param  Reauthentications  $reauthentications  The page that waits.
-     * @param  ConfirmResponses  $answers  The pages for an answer not given.
+     * @param  ConfirmResponses  $responses  The pages for an answer not given.
      */
     public function __construct(
         private Reauthentications $reauthentications,
-        private ConfirmResponses $answers,
+        private ConfirmResponses $responses,
     ) {}
 
     /**
@@ -45,6 +45,6 @@ final readonly class ConfirmPage
             $outcome = ConfirmOutcome::NothingWaits;
         }
 
-        return $outcome instanceof ConfirmOutcome ? $this->answers->to($outcome) : $outcome;
+        return $outcome instanceof ConfirmOutcome ? $this->responses->to($outcome) : $outcome;
     }
 }

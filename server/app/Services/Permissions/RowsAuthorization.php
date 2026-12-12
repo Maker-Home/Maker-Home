@@ -61,7 +61,7 @@ final readonly class RowsAuthorization
     /**
      * Whether no row at all is reached.
      */
-    public function reachesNothing(): bool
+    public function isNothingAuthorized(): bool
     {
         return ! $this->every && $this->limits === [] && $this->students === [] && $this->own === [];
     }

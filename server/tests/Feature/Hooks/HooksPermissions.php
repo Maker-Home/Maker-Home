@@ -27,10 +27,10 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
     use AnswersEachKey;
 
     /** @var array<string, list<Permission>> A person's or a key's public id to what it holds. */
-    private array $held = [];
+    private array $granted = [];
 
     /** @var array<string, list<string>> A person's public id to the public ids of the records they reach. */
-    private array $reached = [];
+    private array $authorized = [];
 
     /** @var list<Permission> The permissions for a person only, which no key alone holds (PRM-14). */
     private const array PERSON_ONLY = [Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit];
@@ -41,9 +41,9 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $holderId  The person's or the key's id.
      * @param  Permission  $permission  The permission.
      */
-    public function hold(PublicId $holderId, Permission $permission): void
+    public function grant(PublicId $holderId, Permission $permission): void
     {
-        $this->held[$holderId->value][] = $permission;
+        $this->granted[$holderId->value][] = $permission;
     }
 
     /**
@@ -52,9 +52,9 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  string  $recordId  The record's public id.
      */
-    public function reach(PublicId $personId, string $recordId): void
+    public function authorize(PublicId $personId, string $recordId): void
     {
-        $this->reached[$personId->value][] = $recordId;
+        $this->authorized[$personId->value][] = $recordId;
     }
 
     /**
@@ -64,14 +64,14 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         if ($caller->personId === null && in_array($permission, self::PERSON_ONLY, true)) {
             return StandardRefusals::permissionMissing($permission);
         }
         $holder = $caller->personId->value ?? $caller->integrationKeyId->value ?? '';
 
-        return in_array($permission, $this->held[$holder] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+        return in_array($permission, $this->granted[$holder] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -82,9 +82,9 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
+        return $this->isAuthorized($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**
@@ -94,7 +94,7 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      * @param  object  $record  The record the path named.
      */
-    private function reaches(Caller $caller, Permission $permission, object $record): bool
+    private function isAuthorized(Caller $caller, Permission $permission, object $record): bool
     {
         $recordId = match (true) {
             $record instanceof WebhookSubscription => $record->public_id,
@@ -102,7 +102,7 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
             default => null,
         };
 
-        return $recordId !== null && in_array($recordId, $this->reached[$caller->personId->value ?? ''] ?? [], true);
+        return $recordId !== null && in_array($recordId, $this->authorized[$caller->personId->value ?? ''] ?? [], true);
     }
 
     /**
@@ -114,7 +114,7 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        return $this->isGrantedEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -123,7 +123,7 @@ final class HooksPermissions implements AnswersOneKey, Authorizer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    private function holdsEverywhere(Caller $caller, Permission $permission): bool
+    private function isGrantedEverywhere(Caller $caller, Permission $permission): bool
     {
         return $this->checkOperation($caller, $permission) === true;
     }

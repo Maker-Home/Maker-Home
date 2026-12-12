@@ -127,7 +127,7 @@ final readonly class AreaRetirementPreviews
     {
         $items = [];
         foreach ($records as $record) {
-            if ($this->reads->holdsFor($caller, $read, $record)) {
+            if ($this->reads->isGrantedFor($caller, $read, $record)) {
                 $items[] = $item($record);
             }
         }

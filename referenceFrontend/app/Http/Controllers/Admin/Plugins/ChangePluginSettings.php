@@ -67,13 +67,13 @@ final readonly class ChangePluginSettings
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
@@ -89,7 +89,7 @@ final readonly class ChangePluginSettings
     {
         $plugin = $this->api->readPlugin($pluginId);
         if (! $plugin instanceof Plugin) {
-            return $this->answers->unreadable($plugin, 'readPlugin', 'Plugin');
+            return $this->responses->unreadable($plugin, 'readPlugin', 'Plugin');
         }
         $page = $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...OpenedFrom::keptOrSent($request)]);
         $typed = FormInput::named($request, 'settings');
@@ -99,7 +99,7 @@ final readonly class ChangePluginSettings
         $etag = RecordTags::sent($request);
         $kept = ['settings' => self::withoutSecrets($plugin, $typed), RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->untagged('changePluginSettings', $page, $kept, self::FORM);
+            return $this->responses->untagged('changePluginSettings', $page, $kept, self::FORM);
         }
         if ($changes === [] && $picks === []) {
             return $this->outcome->done($request, $page, 'Nothing changed');
@@ -110,7 +110,7 @@ final readonly class ChangePluginSettings
             return $this->outcome->done($request, $page, 'Settings saved');
         }
 
-        return $this->answers->settle(
+        return $this->responses->settle(
             $changed,
             'changePluginSettings',
             $page,

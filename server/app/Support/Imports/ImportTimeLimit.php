@@ -37,11 +37,11 @@ final class ImportTimeLimit
      * Count records read.
      *
      * @param  ImportType  $type  Their type.
-     * @param  list<string>  $outsideIds  The source's ids of them.
+     * @param  list<string>  $externalIds  The source's ids of them.
      */
-    public function counted(ImportType $type, array $outsideIds): void
+    public function counted(ImportType $type, array $externalIds): void
     {
-        foreach ($outsideIds as $id) {
+        foreach ($externalIds as $id) {
             $this->read[$type->value][$id] = true;
         }
     }

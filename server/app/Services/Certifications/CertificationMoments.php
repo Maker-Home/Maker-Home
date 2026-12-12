@@ -64,7 +64,7 @@ final readonly class CertificationMoments
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each moment is announced in. Its default connection is asked at each call.
      * @param  CertificationHoldings  $holdings  The last grants and where each holding stands.
-     * @param  CertificationStatuses  $standings  Which holdings are due or expired on a day.
+     * @param  CertificationStatuses  $statuses  Which holdings are due or expired on a day.
      * @param  WorkingStore  $store  The claims.
      * @param  HookAnnouncer  $hooks  Announces each moment.
      * @param  MembershipDays  $days  The organization's today, and the day a grant was recorded.
@@ -72,7 +72,7 @@ final readonly class CertificationMoments
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CertificationHoldings $holdings,
-        private CertificationStatuses $standings,
+        private CertificationStatuses $statuses,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
         private MembershipDays $days,
@@ -86,8 +86,8 @@ final readonly class CertificationMoments
     public function announce(): int
     {
         $today = $this->days->today();
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
-        [$expired, $expiredBindings] = $this->standings->condition(CertificationState::Expired, $today);
+        [$due, $dueBindings] = $this->statuses->condition(CertificationState::DueForRenewal, $today);
+        [$expired, $expiredBindings] = $this->statuses->condition(CertificationState::Expired, $today);
         $announced = 0;
         CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -101,12 +101,12 @@ final readonly class CertificationMoments
                 $last = $this->holdings->lastGrants($holdings);
                 foreach ($holdings as $holding) {
                     $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
-                    $standing = $this->holdings->standingOf($holding, $holding->certification, $grant, $today);
-                    $moment = self::momentOn($standing, $today);
+                    $status = $this->holdings->getStatus($holding, $holding->certification, $grant, $today);
+                    $moment = self::momentOn($status, $today);
                     if ($moment === null || $moment['day'] < $this->days->dayOf($grant->created_at)) {
                         continue;
                     }
-                    if ($this->announceOnce($holding, $grant, $standing, $moment['moment'])) {
+                    if ($this->announceOnce($holding, $grant, $status, $moment['moment'])) {
                         $announced++;
                     }
                 }
@@ -118,20 +118,20 @@ final readonly class CertificationMoments
     /**
      * The moment a holding that stands so is at on a day, with the day that moment began; null for none.
      *
-     * @param  CertificationStatus  $standing  Where it stands that day.
+     * @param  CertificationStatus  $status  Where it stands that day.
      * @param  string  $today  The day, `Y-m-d`.
      * @return ?array{moment: string, day: string}
      */
-    public static function momentOn(CertificationStatus $standing, string $today): ?array
+    public static function momentOn(CertificationStatus $status, string $today): ?array
     {
-        if ($standing->validUntil === null || $standing->renewableFrom === null) {
+        if ($status->validUntil === null || $status->renewableFrom === null) {
             return null;
         }
-        $endsSoon = max($standing->renewableFrom, MembershipDetails::addDays($standing->validUntil, 1 - self::ENDS_SOON_DAYS));
+        $endsSoon = max($status->renewableFrom, MembershipDetails::addDays($status->validUntil, 1 - self::ENDS_SOON_DAYS));
 
-        return match ($standing->state) {
-            CertificationState::DueForRenewal => $today >= $endsSoon ? ['moment' => self::ENDS_SOON, 'day' => $endsSoon] : ['moment' => self::RENEWAL_OPENS, 'day' => $standing->renewableFrom],
-            CertificationState::Expired => ['moment' => self::EXPIRED, 'day' => MembershipDetails::addDays($standing->validUntil, 1)],
+        return match ($status->state) {
+            CertificationState::DueForRenewal => $today >= $endsSoon ? ['moment' => self::ENDS_SOON, 'day' => $endsSoon] : ['moment' => self::RENEWAL_OPENS, 'day' => $status->renewableFrom],
+            CertificationState::Expired => ['moment' => self::EXPIRED, 'day' => MembershipDetails::addDays($status->validUntil, 1)],
             default => null,
         };
     }
@@ -141,17 +141,17 @@ final readonly class CertificationMoments
      *
      * @param  CertificationHolding  $holding  The holding, its person and certification read.
      * @param  CertificationGrant  $grant  The grant that gave the period.
-     * @param  CertificationStatus  $standing  Where the holding stands today.
+     * @param  CertificationStatus  $status  Where the holding stands today.
      * @param  string  $moment  The moment.
      * @return bool Whether it was announced now; false where it was before.
      *
      * @throws \LogicException When the standing has no last day, which a holding that is due or expired has.
      */
-    private function announceOnce(CertificationHolding $holding, CertificationGrant $grant, CertificationStatus $standing, string $moment): bool
+    private function announceOnce(CertificationHolding $holding, CertificationGrant $grant, CertificationStatus $status, string $moment): bool
     {
-        $validUntil = $standing->validUntil ?? throw new \LogicException('A holding due or expired has a last day.');
+        $validUntil = $status->validUntil ?? throw new \LogicException('A holding due or expired has a last day.');
 
-        return $this->connections->connection()->transaction(function () use ($holding, $grant, $standing, $moment, $validUntil): bool {
+        return $this->connections->connection()->transaction(function () use ($holding, $grant, $status, $moment, $validUntil): bool {
             $claimed = $this->store->statement(
                 WorkingTable::CertificationAnnouncements,
                 'INSERT INTO certification_announcements (certification_grant_id, moment, valid_until, announced_at) VALUES (?, ?, ?, ?::timestamptz) ON CONFLICT DO NOTHING',
@@ -168,7 +168,7 @@ final readonly class CertificationMoments
                 'validUntil' => $validUntil,
             ];
             if ($moment === self::EXPIRED) {
-                $this->hooks->announce(HookName::CertificationExpired, [...$about, 'renewableUntil' => $standing->renewableUntil]);
+                $this->hooks->announce(HookName::CertificationExpired, [...$about, 'renewableUntil' => $status->renewableUntil]);
             } else {
                 $this->hooks->announce(HookName::CertificationExpiring, $about);
             }

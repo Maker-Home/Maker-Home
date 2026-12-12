@@ -40,15 +40,15 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $personId = A::id('sam');
         $page = '/admin/people/'.$personId;
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/secondFactors/reset', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/secondFactors/reset', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
 
-        $answer->assertRedirect('http://localhost'.$page)->assertSessionMissing(AdminFeedback::DONE);
+        $response->assertRedirect('http://localhost'.$page)->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_resetting_ones_own_second_factor_shows_the_apis_refusal_on_ones_own_page(): void
     {
         $this->signInHolding(['members.secondFactor.reset']);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/secondFactors/reset', 422, A::refusal('ownSecondFactor', 'Another system admin resets your second factor.'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/secondFactors/reset', 422, A::refusal('ownSecondFactor', 'Another system admin resets your second factor.'));
         $page = '/admin/people/'.$this->personId;
 
         $this->from($page)->post('/admin/sessions/secondFactorResets/'.$this->personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);

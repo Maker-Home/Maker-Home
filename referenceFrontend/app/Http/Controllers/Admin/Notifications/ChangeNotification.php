@@ -55,13 +55,13 @@ final readonly class ChangeNotification
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  A refused read of the notification.
+     * @param  IntegrationScreenResponses  $responses  A refused read of the notification.
      * @param  UrlGenerator  $urls  The notification's page.
      * @param  FormOutcome  $outcome  Back to the page, or on to the dialog that confirms it is you.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
     ) {}
@@ -79,7 +79,7 @@ final readonly class ChangeNotification
     {
         $notification = $this->api->readNotification($notificationKey);
         if (! $notification instanceof Notification) {
-            return $this->answers->unreadable($notification, 'readNotification', 'Notification');
+            return $this->responses->unreadable($notification, 'readNotification', 'Notification');
         }
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey, ...OpenedFrom::keptOrSent($request)]);
         $rows = $this->outcome->rowsChanged($request, self::FORM, $page);
@@ -104,9 +104,9 @@ final readonly class ChangeNotification
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeNotification', self::FORM, $page);
         }
-        $answer = $this->api->changeNotification($notificationKey, $body, $etag);
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, self::fieldsOfTheForm($answer, array_keys(self::placeRows($sentPlaces))), 'changeNotification', self::FORM, $page, ['notificationKey' => $notificationKey]);
+        $result = $this->api->changeNotification($notificationKey, $body, $etag);
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, self::fieldsOfTheForm($result, array_keys(self::placeRows($sentPlaces))), 'changeNotification', self::FORM, $page, ['notificationKey' => $notificationKey]);
         }
 
         return $this->outcome->done($request, $page, 'Notification saved');

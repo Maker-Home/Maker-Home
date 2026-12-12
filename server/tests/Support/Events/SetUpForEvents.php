@@ -125,7 +125,7 @@ final readonly class SetUpForEvents
             $this->courses->retire($course);
         }
 
-        return $this->facts($course);
+        return $this->getDetails($course);
     }
 
     /**
@@ -137,7 +137,7 @@ final readonly class SetUpForEvents
      */
     public function twoPriceCourse(Money $memberPrice, Money $nonmemberPrice, Money $materialsFee): CourseDetails
     {
-        return $this->facts($this->courseFixture->withTwoPrices($memberPrice->amount, $nonmemberPrice->amount, $materialsFee->amount));
+        return $this->getDetails($this->courseFixture->withTwoPrices($memberPrice->amount, $nonmemberPrice->amount, $materialsFee->amount));
     }
 
     /**
@@ -160,7 +160,7 @@ final readonly class SetUpForEvents
             throw new \LogicException("The change was refused: {$changed->code->value}, {$changed->devMessage}");
         }
 
-        return $this->facts($changed);
+        return $this->getDetails($changed);
     }
 
     /**
@@ -170,7 +170,7 @@ final readonly class SetUpForEvents
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseDetails
+    private function getDetails(Course $course): CourseDetails
     {
         return $this->courses->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

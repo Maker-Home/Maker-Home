@@ -16,10 +16,10 @@ use Symfony\Component\HttpFoundation\Response;
 final class OpaqueResponse extends Response
 {
     /**
-     * @param  WebhookResponse  $answer  The body and its type, bounded in size.
+     * @param  WebhookResponse  $response  The body and its type, bounded in size.
      */
-    public function __construct(WebhookResponse $answer)
+    public function __construct(WebhookResponse $response)
     {
-        parent::__construct($answer->body, 200, ['Content-Type' => $answer->contentType]);
+        parent::__construct($response->body, 200, ['Content-Type' => $response->contentType]);
     }
 }

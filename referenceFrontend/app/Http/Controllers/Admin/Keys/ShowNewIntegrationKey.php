@@ -47,7 +47,7 @@ final readonly class ShowNewIntegrationKey
     /**
      * @param  PermissionCatalogue  $catalogue  The permissions a key may be given.
      * @param  RegisteredClients  $clients  The clients a key that passes on sign-ins may serve.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  CurrentPerson  $access  Who is making the key.
      * @param  UrlGenerator  $urls  The list of keys, which Back leads to.
      * @param  Factory  $views  Blade.
@@ -55,7 +55,7 @@ final readonly class ShowNewIntegrationKey
     public function __construct(
         private PermissionCatalogue $catalogue,
         private RegisteredClients $clients,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private CurrentPerson $access,
         private UrlGenerator $urls,
         private Factory $views,
@@ -73,16 +73,16 @@ final readonly class ShowNewIntegrationKey
         $this->catalogue->askAll();
         $me = $this->access->id();
         if ($me !== null) {
-            $this->catalogue->askHeld($me);
+            $this->catalogue->askGranted($me);
         }
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', 'New API key');
+            return $this->responses->refusedPage($grid, 'listPermissions', 'New API key');
         }
 
         $mark = $grid->permission(PermissionKey::SystemSignInPass->value);
         $clients = $mark === null ? [] : $this->clients->all();
-        $given = $me === null ? [] : $this->catalogue->givenByRoles($me);
+        $given = $me === null ? [] : $this->catalogue->listGrantedByRoles($me);
         $closed = [];
         if ($mark !== null && ($clients instanceof Refusal || $clients === [])) {
             $closed[$mark->key] = $clients instanceof Refusal ? NoPermission::WORDS : self::NO_CLIENT;

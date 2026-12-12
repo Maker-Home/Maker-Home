@@ -66,9 +66,9 @@ final class ShellAccessSettingTest extends TestCase
         $this->assertInstanceOf(SettingView::class, $this->set([$one => true, $two => true]));
         $this->assertSame([$one => true, $two => true], $this->stored());
         foreach ([[$one, $two], ['not an id' => true], [$one => false], [$one => 'yes'], 'text'] as $refused) {
-            $answer = $this->set($refused);
-            $this->assertInstanceOf(Refusal::class, $answer, (string) json_encode($refused));
-            $this->assertSame('invalidArgument', $answer->codeText());
+            $result = $this->set($refused);
+            $this->assertInstanceOf(Refusal::class, $result, (string) json_encode($refused));
+            $this->assertSame('invalidArgument', $result->codeText());
         }
         $this->assertSame([$one => true, $two => true], $this->stored(), 'A refused value leaves the setting as it was.');
         $this->assertInstanceOf(SettingView::class, $this->set([]));
@@ -100,11 +100,11 @@ final class ShellAccessSettingTest extends TestCase
         $this->assertInstanceOf(SettingView::class, $this->set([$listed => true]));
 
         foreach ([$nobody, $merged->public_id] as $wrong) {
-            $answer = $this->change((object) [$wrong => true]);
+            $result = $this->change((object) [$wrong => true]);
 
-            $this->assertInstanceOf(Refusal::class, $answer, $wrong);
-            $this->assertSame('invalidArgument', $answer->codeText());
-            $this->assertStringContainsString($wrong, $answer->fields['patch'] ?? '', 'The refusal says which id.');
+            $this->assertInstanceOf(Refusal::class, $result, $wrong);
+            $this->assertSame('invalidArgument', $result->codeText());
+            $this->assertStringContainsString($wrong, $result->fields['patch'] ?? '', 'The refusal says which id.');
         }
         $this->assertSame([$listed => true], $this->stored(), 'A refused value leaves the setting as it was.');
         $this->assertInstanceOf(SettingView::class, $this->change((object) [$kept->public_id => true]));

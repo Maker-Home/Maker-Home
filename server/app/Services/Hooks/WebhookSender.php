@@ -99,7 +99,7 @@ final readonly class WebhookSender
 
             return null;
         }
-        $address = $subscription->address ?? throw new \LogicException('A subscription an admin made has an address.');
+        $url = $subscription->address ?? throw new \LogicException('A subscription an admin made has an address.');
         $sent = HookDelivery::readBody($delivery->body);
         if ($sent === null) {
             // Kept in a form the code no longer reads, as a body from before its hook was renamed is: posted, it
@@ -112,7 +112,7 @@ final readonly class WebhookSender
         $now = CarbonImmutable::instance($this->clock->now())->utc();
         $timestamp = $now->format(WebhookSignature::TIMESTAMP_FORMAT);
         try {
-            $answer = ($forHardware ? $this->building : $this->http)->post($address, $delivery->body, [
+            $response = ($forHardware ? $this->building : $this->http)->post($url, $delivery->body, [
                 'Content-Type' => 'application/json',
                 WebhookSignature::TIMESTAMP_HEADER => $timestamp,
                 WebhookSignature::SIGNATURE_HEADER => WebhookSignature::sign($this->subscriptions->signingSecret($subscription), $timestamp, $delivery->body),
@@ -121,16 +121,16 @@ final readonly class WebhookSender
             // A secret that does not decrypt, or a call that failed in a way nobody foresaw: a failed try
             // like any other, so the delivery still reaches its failed state and can be replayed.
             $this->log->error('Webhook delivery could not be sent', [...$context, 'exception' => $failure::class, AlertHandler::ABOUT => 'webhook subscription '.$delivery->subscriptionId]);
-            $answer = new OutboundResponse(null, 'error');
+            $response = new OutboundResponse(null, 'error');
         }
-        $status = $answer instanceof Refusal ? null : $answer->status;
-        if (! $answer instanceof Refusal && $answer->succeeded()) {
+        $status = $response instanceof Refusal ? null : $response->status;
+        if (! $response instanceof Refusal && $response->succeeded()) {
             $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);
             $this->log->info('Webhook delivered', [...$context, 'status' => $status, 'waitedMs' => self::waitedMs($sent, $now)]);
 
             return null;
         }
-        $why = $answer instanceof Refusal ? $answer->code->value : ($answer->failure ?? 'status');
+        $why = $response instanceof Refusal ? $response->code->value : ($response->failure ?? 'status');
         if ($attempt >= ($forHardware ? self::HARDWARE_TRIES : QueuePayloads::TRIES)) {
             $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Failed, null);
             $this->log->warning('Webhook delivery failed for good', [...$context, 'status' => $status, 'reason' => $why, 'waitedMs' => self::waitedMs($sent, $now)]);

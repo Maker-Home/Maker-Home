@@ -152,7 +152,7 @@ final readonly class ShowPurchaseAgreement
             'signed' => $asked->signed,
             'text' => $text,
             'files' => $version === null ? [] : VersionFiles::byId($version->files),
-            'address' => $version === null ? null : VersionFiles::address($version->documentId, $version->number),
+            'address' => $version === null ? null : VersionFiles::url($version->documentId, $version->number),
             'readRefusal' => $readRefusal,
             'back' => $back,
             'backLabel' => self::BACK_LABEL,

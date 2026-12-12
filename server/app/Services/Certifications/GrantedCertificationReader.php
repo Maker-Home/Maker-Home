@@ -13,18 +13,18 @@ use App\Models\People\Person;
  * The certifications part's answer to what another part reads of a person's holdings (docs/design.md
  * CERT-6, SVC-11): a holding counts on a day where {@see CertificationStatuses::condition()} finds it
  * current or due for renewal ({@see CertificationStatuses::countingCondition()}), the same condition the doors and the lists of holders read, and the last
- * day it is valid is {@see CertificationStatuses::standing()}'s for that day. A revoked, expired or
+ * day it is valid is {@see CertificationStatuses::getStatus()}'s for that day. A revoked, expired or
  * lapsed holding does not count.
  */
 final readonly class GrantedCertificationReader implements GrantedCertifications
 {
     /**
-     * @param  CertificationStatuses  $standings  The condition of a holding that counts, and its last valid day.
+     * @param  CertificationStatuses  $statuses  The condition of a holding that counts, and its last valid day.
      * @param  CertificationHoldings  $holdings  The last grant of each holding.
      * @param  Certifications  $certifications  Finds certifications.
      */
     public function __construct(
-        private CertificationStatuses $standings,
+        private CertificationStatuses $statuses,
         private CertificationHoldings $holdings,
         private Certifications $certifications,
     ) {}
@@ -43,7 +43,7 @@ final readonly class GrantedCertificationReader implements GrantedCertifications
         if ($certificationKeys === []) {
             return [];
         }
-        [$counting, $bindings] = $this->standings->countingCondition($date);
+        [$counting, $bindings] = $this->statuses->countingCondition($date);
         $holdings = array_values(CertificationHolding::query()
             ->select('certification_holdings.*')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -59,7 +59,7 @@ final readonly class GrantedCertificationReader implements GrantedCertifications
             $grant = $last[$holding->id] ?? null;
             $certification = $certifications[$holding->certification_id] ?? null;
             if ($grant !== null && $certification !== null) {
-                $counting[$holding->certification_id] = $this->holdings->standingOf($holding, $certification, $grant, $date)->validUntil;
+                $counting[$holding->certification_id] = $this->holdings->getStatus($holding, $certification, $grant, $date)->validUntil;
             }
         }
 

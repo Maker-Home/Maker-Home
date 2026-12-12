@@ -120,7 +120,7 @@ final readonly class AssignMembership
      */
     private function shown(Person $holder, Caller $caller): bool
     {
-        if (! $this->reads->reaches($caller, $holder)) {
+        if (! $this->reads->isAuthorized($caller, $holder)) {
             return false;
         }
         $seen = $this->permissions->visibleClasses($caller, $holder->publicId());

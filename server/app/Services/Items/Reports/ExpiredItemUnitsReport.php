@@ -192,7 +192,7 @@ final readonly class ExpiredItemUnitsReport implements ReportDefinition
         foreach ($this->holdings->chunks($query->at, true) as $views) {
             foreach ($views as $view) {
                 $state = $view->stateOn($query->to);
-                if ($view->facts->undone || $view->facts->released || ! in_array($state, [RecurringItemState::Expired, RecurringItemState::Ended], true)) {
+                if ($view->details->undone || $view->details->released || ! in_array($state, [RecurringItemState::Expired, RecurringItemState::Ended], true)) {
                     continue;
                 }
                 $since = $this->holdings->overSince($view);

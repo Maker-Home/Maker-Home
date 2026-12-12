@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Documents;
 
 use App\Http\Requests\Documents\CreateDocumentRequest;
-use App\Http\Resources\Documents\Document as DocumentAnswer;
+use App\Http\Resources\Documents\Document as DocumentResource;
 use App\Services\Documents\DocumentAuthors;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentResources;
@@ -20,31 +20,31 @@ use App\Support\Refusal;
 final readonly class CreateDocument
 {
     /**
-     * @param  DocumentRepository  $book  The documents.
+     * @param  DocumentRepository  $repository  The documents.
      * @param  DocumentAuthors  $authors  Who is making it.
-     * @param  DocumentResources  $answers  The answer.
+     * @param  DocumentResources  $resources  The answer.
      */
     public function __construct(
-        private DocumentRepository $book,
+        private DocumentRepository $repository,
         private DocumentAuthors $authors,
-        private DocumentResources $answers,
+        private DocumentResources $resources,
     ) {}
 
     /**
      * Make it.
      *
      * @param  CreateDocumentRequest  $request  The document, and the request, which names the caller.
-     * @return DocumentAnswer|Refusal A refusal with code `unknownReference` for an audience that names
-     *                                nothing on record, or `unavailable` for a key while a version cannot keep it.
+     * @return DocumentResource|Refusal A refusal with code `unknownReference` for an audience that names
+     *                                  nothing on record, or `unavailable` for a key while a version cannot keep it.
      */
-    public function __invoke(CreateDocumentRequest $request): DocumentAnswer|Refusal
+    public function __invoke(CreateDocumentRequest $request): DocumentResource|Refusal
     {
         $by = $this->authors->of($request);
         if ($by instanceof Refusal) {
             return $by;
         }
-        $document = $this->book->create($request->writing(), $request->audience(), $request->inMenu(), $by);
+        $document = $this->repository->create($request->writing(), $request->audience(), $request->inMenu(), $by);
 
-        return $document instanceof Refusal ? $document : $this->answers->one(Caller::of($request), $document);
+        return $document instanceof Refusal ? $document : $this->resources->one(Caller::of($request), $document);
     }
 }

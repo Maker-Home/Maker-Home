@@ -57,9 +57,9 @@ final class TeachingOnboardingTest extends PortalTestCase
     private function signInTeaching(array $permissions = self::ONBOARDS): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, $permissions, 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, $permissions, 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
@@ -130,9 +130,9 @@ final class TeachingOnboardingTest extends PortalTestCase
     private function scriptRoster(array $event, array $registrants, array $checkIns = []): void
     {
         $id = (string) $event['id'];
-        $this->api->answer('GET', '/api/v1/events/'.$id, 200, $event);
-        $this->api->answer('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list($registrants));
-        $this->api->answer('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list($checkIns));
+        $this->api->respond('GET', '/api/v1/events/'.$id, 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list($registrants));
+        $this->api->respond('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list($checkIns));
     }
 
     /**
@@ -191,7 +191,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         [$registrants, $checkIns] = $this->people();
         $pages = [];
         foreach (['onboarding' => 'onboarding', 'standard' => RosterScreens::STANDARD, 'notInstalled' => 'fromAPlugin', 'none' => null] as $name => $type) {
-            $this->api->forgetAnswers();
+            $this->api->forgetResponses();
             $this->signInTeaching();
             $this->scriptRoster($this->tour($type), $registrants, $checkIns);
             $pages[$name] = (string) $this->get(self::card())->assertOk()->getContent();
@@ -273,7 +273,7 @@ final class TeachingOnboardingTest extends PortalTestCase
     public function test_check_in_in_place_moves_the_row_under_here_with_onboard(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, $this->checkIn('nia', 'Nia Notyet'));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, $this->checkIn('nia', 'Nia Notyet'));
         $this->scriptRoster($this->tour(), [self::registrant('nia', 'Nia Notyet', false, ['attendance' => 'attended'])], [$this->checkIn('nia', 'Nia Notyet')]);
 
         $this->call('POST', self::card().'/registrations/'.A::id('nia').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))

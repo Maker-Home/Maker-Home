@@ -32,7 +32,7 @@ final class AreaStewardTest extends AreasTestCase
         $this->assertSame([$deepTool], $this->ids($this->callOperation('GET', '/api/v1/tools', headers: $steward['headers'])));
         $hardware = $this->callOperation('GET', '/api/v1/hardware', headers: $steward['headers']);
         $this->assertEqualsCanonicalizing([$ownReader['id'], $atRoom], $this->ids($hardware));
-        $this->assertAnswersAsDeclared($hardware);
+        $this->assertRespondsAsDeclared($hardware);
         $this->assertSame([], $this->ids($this->callOperation('GET', '/api/v1/tools?areaId='.$sibling, headers: $steward['headers'])), 'A filter reaches nothing the steward may not see.');
         $this->assertSame([$deepTool], $this->ids($this->callOperation('GET', '/api/v1/tools?areaId='.$building, headers: $steward['headers'])));
         $read = $this->callOperation('GET', '/api/v1/areas/'.$own, headers: $steward['headers'])->assertStatus(200);

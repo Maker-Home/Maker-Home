@@ -112,7 +112,7 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
         $made = $this->callers->signedIn();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
         $this->assertInstanceOf(Person::class, $made['person']);
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($made['person'], $role, null, ActedBy::system()));
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];

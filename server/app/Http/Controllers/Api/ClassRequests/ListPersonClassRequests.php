@@ -20,12 +20,12 @@ final readonly class ListPersonClassRequests
 {
     /**
      * @param  ClassRequestReader  $reader  The requests.
-     * @param  ClassRequestResources  $answers  The answer for each.
+     * @param  ClassRequestResources  $resources  The answer for each.
      * @param  Courses  $courses  The course a filter names.
      */
     public function __construct(
         private ClassRequestReader $reader,
-        private ClassRequestResources $answers,
+        private ClassRequestResources $resources,
         private Courses $courses,
     ) {}
 
@@ -44,6 +44,6 @@ final readonly class ListPersonClassRequests
             return $page;
         }
 
-        return new ClassRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ClassRequestList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

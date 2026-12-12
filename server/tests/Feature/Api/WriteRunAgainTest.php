@@ -107,9 +107,9 @@ final class WriteRunAgainTest extends ApiTestCase
         $this->script->nested = true;
         $key = 'run-again-'.bin2hex(random_bytes(6));
 
-        $answer = $this->rename($thing, 'renamed-once', $key);
+        $response = $this->rename($thing, 'renamed-once', $key);
 
-        $answer->assertStatus(200)->assertJsonPath('name', 'renamed-once')->assertJsonPath('run', 2);
+        $response->assertStatus(200)->assertJsonPath('name', 'renamed-once')->assertJsonPath('run', 2);
         $this->assertSame(2, $this->script->runs);
         $this->assertSame('renamed-once', Things::find((int) $thing->getKey())->getAttribute('name'));
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $thing->getAttribute('public_id'))->where('action', 'updated')->count(), 'One audit entry.');
@@ -126,7 +126,7 @@ final class WriteRunAgainTest extends ApiTestCase
         $repeat = $this->rename($thing, 'renamed-once', $key);
 
         $repeat->assertStatus(200);
-        $this->assertSame($answer->getContent(), $repeat->getContent(), 'A repeat is answered with the kept answer.');
+        $this->assertSame($response->getContent(), $repeat->getContent(), 'A repeat is answered with the kept answer.');
         $this->assertSame(2, $this->script->runs, 'A repeat runs nothing.');
     }
 
@@ -135,9 +135,9 @@ final class WriteRunAgainTest extends ApiTestCase
         $thing = $this->thing();
         $this->script->failures = [1 => '40001', 2 => '40P01', 3 => '40P01'];
 
-        $answer = $this->rename($thing, 'never-renamed');
+        $response = $this->rename($thing, 'never-renamed');
 
-        $this->assertBusy($answer);
+        $this->assertBusy($response);
         $this->assertSame(3, $this->script->runs);
         $this->assertSame('thing', substr((string) Things::find((int) $thing->getKey())->getAttribute('name'), 0, 5), 'Nothing is written.');
         $warnings = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === self::WARNING));
@@ -190,13 +190,13 @@ final class WriteRunAgainTest extends ApiTestCase
             $holder->beginTransaction();
             $holder->prepare('SELECT id FROM audit_test_things WHERE id = ? FOR UPDATE')->execute([$thing->getKey()]);
 
-            $answer = $this->rename($thing, 'held-elsewhere');
+            $response = $this->rename($thing, 'held-elsewhere');
         } finally {
             $holder->rollBack();
             $holder = null;
         }
 
-        $this->assertBusy($answer);
+        $this->assertBusy($response);
         $this->assertSame(1, $this->script->runs);
         $this->assertSame([], array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === self::WARNING)));
     }
@@ -239,10 +239,10 @@ final class WriteRunAgainTest extends ApiTestCase
             $this->script->afterCommitFails = true;
             $key = 'run-again-'.bin2hex(random_bytes(6));
 
-            $answer = $this->rename($thing, 'committed-once', $keyed ? $key : '');
+            $response = $this->rename($thing, 'committed-once', $keyed ? $key : '');
 
-            $answer->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
-            $this->assertNull($answer->headers->get('Retry-After'), 'A write that stands is never answered as one to send again.');
+            $response->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
+            $this->assertNull($response->headers->get('Retry-After'), 'A write that stands is never answered as one to send again.');
             $this->assertSame(1, $this->script->runs, 'Run once, with a key or without.');
             $this->assertSame('committed-once', Things::find((int) $thing->getKey())->getAttribute('name'), 'The write stands.');
             $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $thing->getAttribute('public_id'))->where('action', 'updated')->count());
@@ -303,9 +303,9 @@ final class WriteRunAgainTest extends ApiTestCase
             DB::statement("CREATE TRIGGER {$name} BEFORE INSERT ON {$table} FOR EACH ROW EXECUTE FUNCTION {$name}()");
         });
 
-        $answer = $this->rename($thing, 'kept-on-the-second', $key);
+        $response = $this->rename($thing, 'kept-on-the-second', $key);
 
-        $answer->assertStatus(200)->assertJsonPath('run', 2);
+        $response->assertStatus(200)->assertJsonPath('run', 2);
         $this->assertSame(1, DB::table($table)->where('key', $key)->count());
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $thing->getAttribute('public_id'))->where('action', 'updated')->count());
     }
@@ -440,12 +440,12 @@ final class WriteRunAgainTest extends ApiTestCase
     /**
      * The answer to a write the database stopped that was not got done.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      */
-    private function assertBusy(TestResponse $answer): void
+    private function assertBusy(TestResponse $response): void
     {
-        $answer->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
+        $response->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
             ->assertJsonPath('error.message', 'That could not be done just now. Please try again in a moment.');
-        $this->assertSame('1', $answer->headers->get('Retry-After'));
+        $this->assertSame('1', $response->headers->get('Retry-After'));
     }
 }

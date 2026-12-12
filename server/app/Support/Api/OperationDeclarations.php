@@ -106,7 +106,7 @@ use Illuminate\Validation\Rules\In;
  *
  * The rate limit class takes one second word where it applies: an operation whose ordinary answers may be
  * failures declares that its step counts an answer its code marks as one
- * ({@see RateLimit::countingMarkedAnswers()}), and any other second word is a problem.
+ * ({@see RateLimit::countingMarkedResponses()}), and any other second word is a problem.
  *
  * A permission may be declared by a form that names no key ({@see PermissionRoute}): the key is worked out
  * from the route ({@see RoutePermission}), with whom it is built in for, and the keys the operation also asks
@@ -114,7 +114,7 @@ use Illuminate\Validation\Rules\In;
  * {@see BuiltInHolder}, a relationship to a path parameter the path does not have, a key it cannot work out,
  * built in as well beside built in alone, good standing beside built in alone, a holder the path cannot give
  * and a part's record the path does not name above the part are problems, as is a key also asked that is not
- * one ({@see self::reachProblems()}).
+ * one ({@see self::listAuthorizationProblems()}).
  */
 final readonly class OperationDeclarations
 {
@@ -408,7 +408,7 @@ final readonly class OperationDeclarations
         if ($found['ifMatchOf'] !== null && $found['keepsOwnTransactions']) {
             $found['problems'][] = 'declares '.class_basename(RequireIfMatch::class).' of '.$found['ifMatchOf'].' beside KeepsOwnTransactions, and the tag is compared under the record\'s lock in the layer\'s one transaction';
         }
-        if ($found['takesIdempotencyKey'] && $this->answersFile($route)) {
+        if ($found['takesIdempotencyKey'] && $this->respondsWithFile($route)) {
             $found['problems'][] = 'declares '.class_basename(KeepIdempotency::class).', and its answer may be a stored file, whose bytes are streamed and cannot be kept to answer a repeat';
         }
 
@@ -557,7 +557,7 @@ final readonly class OperationDeclarations
      *
      * @param  Route  $route  The route.
      */
-    private function answersFile(Route $route): bool
+    private function respondsWithFile(Route $route): bool
     {
         $controller = (string) $route->getControllerClass();
         if (! class_exists($controller) || ! method_exists($controller, '__invoke')) {
@@ -790,7 +790,7 @@ final readonly class OperationDeclarations
         if ($form->heldInGoodStanding() && $form->isBuiltInAlone()) {
             $problems[] = 'declares inGoodStanding beside onlyFor, which asks nothing a role is given: built in alone, good standing is named among onlyFor';
         }
-        $problems = [...$problems, ...self::reachProblems($route, $form, fn (string $uri): array => $this->routePermission->resourcesNamedAt($uri))];
+        $problems = [...$problems, ...self::listAuthorizationProblems($route, $form, fn (string $uri): array => $this->routePermission->resourcesNamedAt($uri))];
         $classes = $form->has(PermissionRoute::ADDRESSES_PERSON) ? $this->many(VisibilityClass::class, array_values(array_diff($form->part(PermissionRoute::ADDRESSES_PERSON), [PermissionRoute::MARKED])), 'visibility class', $problems) : [];
         try {
             $key = $this->routePermission->keyOf($route->methods()[0], $route->uri(), (string) $route->getControllerClass(), $form);
@@ -826,7 +826,7 @@ final readonly class OperationDeclarations
      * @param  \Closure(string): list<string>  $namedAt  The resources the routes at an address name by `resource:`.
      * @return list<string>
      */
-    private static function reachProblems(Route $route, PermissionRoute $form, \Closure $namedAt): array
+    private static function listAuthorizationProblems(Route $route, PermissionRoute $form, \Closure $namedAt): array
     {
         $problems = [];
         $namesRecord = $route->parameterNames() !== [];
@@ -949,7 +949,7 @@ final readonly class OperationDeclarations
 
     /**
      * The rate limit class, and whether its step also counts marked answers: the class's value alone, or
-     * with the one second word {@see RateLimit::COUNTS_MARKED_ANSWERS}. Any other second word is a problem.
+     * with the one second word {@see RateLimit::COUNTS_MARKED_RESPONSES}. Any other second word is a problem.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
@@ -959,8 +959,8 @@ final readonly class OperationDeclarations
      */
     private function rateLimit(array $values, array &$problems): array
     {
-        if (count($values) === 2 && $values[1] !== RateLimit::COUNTS_MARKED_ANSWERS) {
-            $problems[] = "declares its rate limit class with the word '{$values[1]}', where it takes only ".RateLimit::COUNTS_MARKED_ANSWERS;
+        if (count($values) === 2 && $values[1] !== RateLimit::COUNTS_MARKED_RESPONSES) {
+            $problems[] = "declares its rate limit class with the word '{$values[1]}', where it takes only ".RateLimit::COUNTS_MARKED_RESPONSES;
 
             return [null, false];
         }

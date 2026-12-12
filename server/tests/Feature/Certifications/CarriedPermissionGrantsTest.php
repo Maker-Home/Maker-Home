@@ -87,7 +87,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $as = [];
         foreach (['top' => $top->id, 'middle' => $middle->id, 'inside' => $inside->id, 'beside' => $beside->id] as $where => $areaId) {
             [$granter, $as[$where]] = $this->signedIn(self::GRANTING);
-            $this->giveWithin($granter, [Permission::AccessAreaView], new GrantLimit(HoldingLimitType::Area, $areaId));
+            $this->grantWithin($granter, [Permission::AccessAreaView], new GrantLimit(HoldingLimitType::Area, $areaId));
         }
 
         $this->grant($as['inside'], $this->people->person(), $steward)->assertJsonPath('error.code', 'permissionNotHeld');
@@ -102,9 +102,9 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $course = $this->courseTaughtBy($instructors);
         $another = $this->courseTaughtBy(null);
         [$elsewhere, $asElsewhere] = $this->signedIn(self::GRANTING);
-        $this->giveWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $another->public_id));
+        $this->grantWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $another->public_id));
         [$there, $asThere] = $this->signedIn(self::GRANTING);
-        $this->giveWithin($there, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $course->public_id));
+        $this->grantWithin($there, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $course->public_id));
         [, $asNoRole] = $this->signedIn(self::GRANTING);
 
         $this->grant($asNoRole, $this->people->person(), $instructors)->assertJsonPath('error.code', 'permissionNotHeld');
@@ -129,11 +129,11 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
     public function test_a_key_grants_it_where_it_holds_what_it_carries_whatever_its_maker_holds_and_never_to_its_maker(): void
     {
         $steward = $this->carrying([Permission::AccessAreaView]);
-        $carried = array_map(static fn (PermissionGrant $giving): Permission => $giving->permission, $this->app->make(CertificationGrantSources::class)->listGrants($steward));
+        $carried = array_map(static fn (PermissionGrant $permissionGrant): Permission => $permissionGrant->permission, $this->app->make(CertificationGrantSources::class)->listGrants($steward));
         $byRole = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
         $fewer = KeysAlone::make($this->app, $this->people, self::GRANTING);
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...self::GRANTING]);
+        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...self::GRANTING]);
         $this->grantTo($maker, $this->carrying([Permission::AccessAreaView]));
         $byCertification = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), [...self::GRANTING, ...$carried], null, null, $maker->publicId()));
         $given = $this->people->person();
@@ -148,7 +148,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
     public function test_a_key_whose_maker_lost_the_role_or_is_suspended_or_gone_still_grants_it_and_one_short_of_it_never_does(): void
     {
         $steward = $this->carrying([Permission::AccessAreaView]);
-        $carried = array_map(static fn (PermissionGrant $giving): Permission => $giving->permission, $this->app->make(CertificationGrantSources::class)->listGrants($steward));
+        $carried = array_map(static fn (PermissionGrant $permissionGrant): Permission => $permissionGrant->permission, $this->app->make(CertificationGrantSources::class)->listGrants($steward));
         $leaving = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
         $suspended = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
         $gone = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
@@ -198,12 +198,12 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
     public function test_one_that_carries_permissions_and_gives_nothing_now_is_guarded_as_carrying_them_and_refused(): void
     {
         $fixture = $this->app->make(AreaFixture::class);
-        $areaFacts = $fixture->area();
-        $byArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $this->area($areaFacts->id));
+        $areaDetails = $fixture->area();
+        $byArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $this->area($areaDetails->id));
         $byCourse = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($byCourse);
         $unlimitable = $this->carrying([Permission::MembersPersonView], PermissionsWithin::Area, $this->area($fixture->area('Shop')->id));
-        $fixture->retireStillNamed($areaFacts);
+        $fixture->retireStillNamed($areaDetails);
         $this->app->make(Courses::class)->retire($course);
         [$admin, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
 

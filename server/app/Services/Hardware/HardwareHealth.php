@@ -98,7 +98,7 @@ final readonly class HardwareHealth
             if ($piece->typeOf()->pointsAtAnEvent()) {
                 return new Refusal(RefusalCode::InvalidArgument, 'Hardware that is a browser takes no hooks.', 'hookPort is sent by hardware that listens, never by a check-in tablet (HW-7).', ['hookPort' => 'Hardware that is a browser takes no hooks.']);
             }
-            $address = $from === null ? null : CheckedBuildingHttp::addressOf($from, $hookPort);
+            $address = $from === null ? null : CheckedBuildingHttp::urlOf($from, $hookPort);
             $checked = $address === null ? null : $this->building->check($address);
             if ($checked !== true) {
                 return $checked ?? new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', 'The report did not come straight from the building, so it has no address to call (SEC-65).', ['hookPort' => 'The server may not call this hardware at the address its call came from.']);

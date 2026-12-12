@@ -38,7 +38,7 @@ final class PersonMessagesCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesMessageView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, self::given([])));
-        $this->api->answer('GET', self::PERSON.'/messages', 200, self::page([self::message('MessageMessageMessag03', ['source' => 'admin', 'sender' => 'The admins'])], 'nextOne'));
+        $this->api->respond('GET', self::PERSON.'/messages', 200, self::page([self::message('MessageMessageMessag03', ['source' => 'admin', 'sender' => 'The admins'])], 'nextOne'));
 
         $page = $this->get(self::PAGE.'?source=admin&registrationsCursor=regTwo')->assertOk();
 

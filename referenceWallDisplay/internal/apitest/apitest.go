@@ -255,18 +255,18 @@ func (a *API) health(w http.ResponseWriter, r *http.Request, body []byte) {
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&report); err != nil || report.Version == "" || report.Faults == nil || len(report.Faults) > 16 || report.HookPort != nil && (*report.HookPort < 1024 || *report.HookPort > 65535) {
-		refuse(w, http.StatusBadRequest, "malformed")
+		refuse(w, http.StatusBadRequest, "invalidArgument")
 		return
 	}
 	for _, fault := range report.Faults {
 		if fault.Code == "" || fault.Part == "" || fault.Text == "" || len(fault.Text) > 500 || strings.ContainsAny(fault.Text, "\n\r\t") {
-			refuse(w, http.StatusBadRequest, "malformed")
+			refuse(w, http.StatusBadRequest, "invalidArgument")
 			return
 		}
 	}
 	if report.Showing != nil {
 		if _, err := time.Parse(time.RFC3339, report.Showing.Since); err != nil || len(report.Showing.URL) > 2048 || !strings.HasPrefix(report.Showing.URL, "https://") && !strings.HasPrefix(report.Showing.URL, "http://") {
-			refuse(w, http.StatusBadRequest, "malformed")
+			refuse(w, http.StatusBadRequest, "invalidArgument")
 			return
 		}
 	}
@@ -279,7 +279,7 @@ func (a *API) health(w http.ResponseWriter, r *http.Request, body []byte) {
 	if report.HookPort != nil {
 		host, _, err := net.SplitHostPort(r.RemoteAddr)
 		if err != nil {
-			refuse(w, http.StatusBadRequest, "malformed")
+			refuse(w, http.StatusBadRequest, "invalidArgument")
 			return
 		}
 		a.hookAddress = "http://" + net.JoinHostPort(host, strconv.Itoa(*report.HookPort)) + hooks.Path
@@ -336,7 +336,7 @@ func page(w http.ResponseWriter, query url.Values, total int) (from, to int, ok 
 	if text := query.Get("limit"); text != "" {
 		n, err := strconv.Atoi(text)
 		if err != nil || n < 1 || n > 200 {
-			refuse(w, http.StatusBadRequest, "malformed")
+			refuse(w, http.StatusBadRequest, "invalidArgument")
 			return 0, 0, false
 		}
 		limit = n
@@ -344,7 +344,7 @@ func page(w http.ResponseWriter, query url.Values, total int) (from, to int, ok 
 	if text := query.Get("cursor"); text != "" {
 		n, err := strconv.Atoi(text)
 		if err != nil || n < 0 {
-			refuse(w, http.StatusBadRequest, "malformed")
+			refuse(w, http.StatusBadRequest, "invalidArgument")
 			return 0, 0, false
 		}
 		from = n
@@ -382,7 +382,7 @@ func (a *API) presences(w http.ResponseWriter, query url.Values) {
 // events answers listEvents, as a visitor sees it.
 func (a *API) events(w http.ResponseWriter, query url.Values) {
 	if query.Get("from") == "" || query.Get("until") == "" || query.Get("coming") != "true" {
-		refuse(w, http.StatusBadRequest, "malformed")
+		refuse(w, http.StatusBadRequest, "invalidArgument")
 		return
 	}
 	from, to, ok := page(w, query, len(a.Events))

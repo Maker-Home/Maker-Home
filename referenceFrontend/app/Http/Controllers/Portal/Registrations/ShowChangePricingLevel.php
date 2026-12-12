@@ -48,7 +48,7 @@ final readonly class ShowChangePricingLevel
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the API refuses the registration or its event.
+     * @param  PortalResponses  $responses  The page when the API refuses the registration or its event.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page Cancel goes back to.
@@ -59,7 +59,7 @@ final readonly class ShowChangePricingLevel
      */
     public function __construct(
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private Session $session,
         private UrlGenerator $urls,
@@ -80,11 +80,11 @@ final readonly class ShowChangePricingLevel
         $this->access->token();
         $registration = $this->pool->readEventRegistration($eventRegistrationId)->answer();
         if ($registration instanceof Refusal) {
-            return $this->answers->refusedPage($registration, 'readEventRegistration', OptionChangeWords::TITLE);
+            return $this->responses->refusedPage($registration, 'readEventRegistration', OptionChangeWords::TITLE);
         }
         $event = $this->pool->readEvent($registration->event->id)->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', OptionChangeWords::TITLE);
+            return $this->responses->refusedPage($event, 'readEvent', OptionChangeWords::TITLE);
         }
         $place = OptionChangePlace::tryFrom(FormInput::query($request, OptionChangePlace::FIELD) ?? '') ?? OptionChangePlace::Registrations;
         [$route, $parameters] = $place->back($registration->event->id);

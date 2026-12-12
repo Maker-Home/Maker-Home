@@ -78,8 +78,8 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         $lapsedHolding = $this->holdings->given($lapsed, $term, $admin);
         $goodHolding = $this->holdings->given($good, $term, $admin);
         $dues = $this->app->make(RecurringItemDues::class);
-        $lapsedDue = (string) $this->app->make(RecurringItemReader::class)->view($lapsedHolding)->facts->nextDueOn();
-        $goodDue = (string) $this->app->make(RecurringItemReader::class)->view($goodHolding)->facts->nextDueOn();
+        $lapsedDue = (string) $this->app->make(RecurringItemReader::class)->view($lapsedHolding)->details->nextDueOn();
+        $goodDue = (string) $this->app->make(RecurringItemReader::class)->view($goodHolding)->details->nextDueOn();
 
         $this->assertSame($goodDue, $lapsedDue);
         $this->assertContains($lapsed->public_id, $dues->listPayersDue($lapsedDue, MembershipBiller::Here));

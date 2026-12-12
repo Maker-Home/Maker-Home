@@ -55,7 +55,7 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
         ];
         $answers[] = $this->answer($this->passwordGiven($made['person']), 'recoveryCode', $made['recoveryCodes'][0]);
 
-        $this->assertSame([400, 400, 200, 200], array_map(static fn (TestResponse $answer): int => $answer->getStatusCode(), $answers));
+        $this->assertSame([400, 400, 200, 200], array_map(static fn (TestResponse $response): int => $response->getStatusCode(), $answers));
         $this->assertNowhere([$wrong, $right, $wrongRecovery, $made['recoveryCodes'][0]], $answers);
     }
 
@@ -65,10 +65,10 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
         $this->app->make(Passwords::class)->set($person, self::PASSWORD);
         $key = $this->passkeyAt($person, $this->frontend->origin);
         $handle = $this->passwordGiven($person);
-        $answer = $key['device']->answer((array) $this->begin($handle)->json('passkeyOptions'));
-        $signature = (string) json_decode($answer, true, 512, JSON_THROW_ON_ERROR)['response']['signature'];
+        $response = $key['device']->answer((array) $this->begin($handle)->json('passkeyOptions'));
+        $signature = (string) json_decode($response, true, 512, JSON_THROW_ON_ERROR)['response']['signature'];
 
-        $answered = $this->answer($handle, 'passkeyOrSecurityKey', $answer);
+        $answered = $this->answer($handle, 'passkeyOrSecurityKey', $response);
 
         $answered->assertStatus(200);
         $this->assertNowhere([$signature], [$answered]);
@@ -118,8 +118,8 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
         $this->app->make(Passwords::class)->set($person, self::PASSWORD);
         $key = $this->passkeyAt($person, $this->frontend->origin);
         $handle = $this->passwordGiven($person);
-        $answer = $key['device']->answer((array) $this->begin($handle)->json('passkeyOptions'));
-        $signature = (string) json_decode($answer, true, 512, JSON_THROW_ON_ERROR)['response']['signature'];
+        $response = $key['device']->answer((array) $this->begin($handle)->json('passkeyOptions'));
+        $signature = (string) json_decode($response, true, 512, JSON_THROW_ON_ERROR)['response']['signature'];
         $this->begin($handle)->assertStatus(200);
         $this->swap(LoggerInterface::class, new class($this->log) extends AbstractLogger
         {
@@ -149,7 +149,7 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
         $this->app->forgetInstance(SecondFactorCheckService::class);
         $this->app->forgetInstance(SecondFactorChecks::class);
 
-        $answered = $this->withArgumentsInTraces(fn (): TestResponse => $this->answer($handle, 'passkeyOrSecurityKey', $answer));
+        $answered = $this->withArgumentsInTraces(fn (): TestResponse => $this->answer($handle, 'passkeyOrSecurityKey', $response));
 
         $answered->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
         $this->assertSame([], $this->sessionsOf($person), 'Nothing of the sign-in stands.');
@@ -234,9 +234,9 @@ final class NothingSecretKeptTest extends FrontendSecondFactorStepTestCase
             $everything[] = (string) json_encode(DB::table($table)->where('id', '>', $this->before[$table])->get());
         }
         array_push($everything, ...$this->sessionsHeld());
-        foreach ($answers as $answer) {
-            $everything[] = (string) $answer->getContent();
-            $everything[] = (string) json_encode($answer->headers->all());
+        foreach ($answers as $response) {
+            $everything[] = (string) $response->getContent();
+            $everything[] = (string) json_encode($response->headers->all());
         }
         foreach ($values as $value) {
             $word = '/(?<![A-Za-z0-9])'.preg_quote($value, '/').'(?![A-Za-z0-9])/';

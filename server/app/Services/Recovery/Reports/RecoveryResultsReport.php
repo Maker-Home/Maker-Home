@@ -261,7 +261,7 @@ final readonly class RecoveryResultsReport implements WholeReport
             'recoveredAmount' => new Money($recovered, $currency),
             'recoveryRate' => RecoveryReportWords::rate($recovered, $failed),
             'medianDaysToRecover' => RecoveryReportWords::median($days),
-            'atRisk' => new Money($sum(static fn (RecoveryReportCase $one): int => $one->facts->owedTogether(), ...$open), $currency),
+            'atRisk' => new Money($sum(static fn (RecoveryReportCase $one): int => $one->details->owedTogether(), ...$open), $currency),
             'lost' => new Money($sum(static fn (RecoveryReportCase $one): int => $one->lost, RecoveryCaseStanding::Ended), $currency),
         ]);
     }

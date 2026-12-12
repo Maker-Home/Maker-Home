@@ -18,7 +18,7 @@ final class AreaTreeTest extends AreasTestCase
         $four = $this->chain($admin['headers'], 4);
 
         $refused = $this->callOperation('POST', '/api/v1/areas', ['name' => 'Cupboard', 'parentId' => $four[3]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertArrayHasKey('parentId', (array) $refused->json('error.fields'));
         $two = $this->chain($admin['headers'], 2);
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$two[0], ['parentId' => $four[2]], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
@@ -32,7 +32,7 @@ final class AreaTreeTest extends AreasTestCase
         $admin = $this->manager();
         [$top, $middle, $bottom] = $this->chain($admin['headers'], 3);
 
-        $this->assertAnswersAsDeclared($this->callOperationFromRead('PATCH', '/api/v1/areas/'.$top, ['parentId' => $top], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed'));
+        $this->assertRespondsAsDeclared($this->callOperationFromRead('PATCH', '/api/v1/areas/'.$top, ['parentId' => $top], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed'));
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$top, ['parentId' => $bottom], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
         $this->callOperationFromRead('PATCH', '/api/v1/areas/'.$middle, ['parentId' => $bottom, 'name' => 'Kept'], $admin['headers'])->assertStatus(422);
         $this->assertNotSame('Kept', $this->callOperation('GET', '/api/v1/areas/'.$middle, headers: $admin['headers'])->json('name'), 'A refused move changes nothing.');

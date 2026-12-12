@@ -225,9 +225,9 @@ abstract class PermissionsTestCase extends ApiTestCase
      * @param  Role  $role  The role.
      * @param  ?\DateTimeImmutable  $endsAt  When it ends.
      */
-    protected function give(Person $person, Role $role, ?\DateTimeImmutable $endsAt = null): RoleGrant
+    protected function grantRoleTo(Person $person, Role $role, ?\DateTimeImmutable $endsAt = null): RoleGrant
     {
-        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, ActedBy::system()));
+        $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->grantRole($person, $role, $endsAt, ActedBy::system()));
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;
@@ -255,7 +255,7 @@ abstract class PermissionsTestCase extends ApiTestCase
         $person ??= $this->person();
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
-        $this->give($person, $role, CarbonImmutable::now()->addDay());
+        $this->grantRoleTo($person, $role, CarbonImmutable::now()->addDay());
 
         return $person;
     }

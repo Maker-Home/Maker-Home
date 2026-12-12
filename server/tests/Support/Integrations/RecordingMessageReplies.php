@@ -19,14 +19,14 @@ final class RecordingMessageReplies implements MessageReplies
     public array $received = [];
 
     /** What it answers each reply. */
-    public ReplyReceived|Refusal $answer;
+    public ReplyReceived|Refusal $result;
 
     /**
      * Placed, until the test sets another answer.
      */
     public function __construct()
     {
-        $this->answer = new ReplyReceived(true);
+        $this->result = new ReplyReceived(true);
     }
 
     /**
@@ -39,6 +39,6 @@ final class RecordingMessageReplies implements MessageReplies
     {
         $this->received[] = $reply;
 
-        return $this->answer;
+        return $this->result;
     }
 }

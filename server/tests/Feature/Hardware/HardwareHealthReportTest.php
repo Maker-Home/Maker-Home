@@ -92,9 +92,9 @@ final class HardwareHealthReportTest extends HardwareTestCase
         $admin = $this->manager();
         $reader = $this->reader($admin['headers']);
 
-        $answer = $this->report($reader['key'], [])->assertStatus(204);
+        $response = $this->report($reader['key'], [])->assertStatus(204);
 
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_a_card_number_in_a_faults_words_is_not_kept(): void

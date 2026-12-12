@@ -28,7 +28,7 @@ final readonly class RespondAimed
     public function __invoke(AimedFailureSampleRequest $request): SampleStatus|Refusal
     {
         $this->script->runs++;
-        $answer = $this->script->answer;
+        $answer = $this->script->result;
         if ($answer instanceof \Throwable) {
             throw $answer;
         }

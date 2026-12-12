@@ -126,19 +126,19 @@ final class ConcurrentPlanChangeRefund
         $app->instance(SettingsReader::class, $given = new StaticSettings($settings));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
         GivenPaymentPluginUses::giveEveryPluginInUse($given, $app->make(PluginRegistry::class));
-        $company = new FakePaymentGateway;
-        $app->instance(FakePaymentGateway::class, $company);
+        $provider = new FakePaymentGateway;
+        $app->instance(FakePaymentGateway::class, $provider);
         $act = match ($work) {
             'moveDownNow' => self::movingDown($app, $values[0], $values[1], $values[2], (int) $values[3], $currency),
             'moveUpNow' => self::movingUp($app, $values[0], $values[1], $values[2]),
             'orderRefund' => self::ordering($app, $values[0], $values[1], (int) $values[2], $currency, $values[3] ?? null),
             'confirmRefund' => self::confirming($app, $values[0], $values[1]),
             'recordOutsideRefund' => self::recordingOutside($app, $values[0], $values[1], $values[2], (int) $values[3], $currency),
-            'carryOutRefund' => self::carrying($app, $company, $values[0]),
+            'carryOutRefund' => self::carrying($app, $provider, $values[0]),
             'spendCredit' => self::spending($app, $values[0]),
             'voidLine' => self::voiding($app, $values[0], (int) $values[1]),
             'bill' => self::billing($app, $values[0], $values[1]),
-            'carryOutCharge' => self::charging($app, $company, $values[0], $values[1]),
+            'carryOutCharge' => self::charging($app, $provider, $values[0], $values[1]),
             default => throw new \LogicException("No such work: {$work}."),
         };
         $locks = $app->make(NamedLock::class);
@@ -174,11 +174,11 @@ final class ConcurrentPlanChangeRefund
         $today = $app->make(MembershipDays::class)->today();
 
         return static function () use ($changes, $membership, $plan, $admin, $refund, $currency, $today): string {
-            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::Now, $today, new Money($refund, $currency), ShownPlanChange::of($changes, $membership, $plan, PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
-            if ($answer instanceof Refusal) {
-                return $answer->code->value;
+            $result = $changes->change($membership, $plan, PlanChangeTimeframe::Now, $today, new Money($refund, $currency), ShownPlanChange::of($changes, $membership, $plan, PlanChangeTimeframe::Now), ActedBy::person($admin), true, true);
+            if ($result instanceof Refusal) {
+                return $result->code->value;
             }
-            $order = (new MembershipPlanChange)->newQuery()->whereKey($answer->id)->value('refund_order_id');
+            $order = (new MembershipPlanChange)->newQuery()->whereKey($result->id)->value('refund_order_id');
 
             return $order === null ? 'none' : (string) (new RefundOrder)->newQuery()->whereKey($order)->value('public_id');
         };
@@ -207,11 +207,11 @@ final class ConcurrentPlanChangeRefund
         $shown = ShownPlanChange::of($changes, $membership, $plan, null);
 
         return static function () use ($changes, $membership, $plan, $admin, $today, $shown): string {
-            $answer = $changes->change($membership, $plan, null, $today, null, $shown, ActedBy::person($admin), true, true);
-            if ($answer instanceof Refusal) {
-                return $answer->code->value;
+            $result = $changes->change($membership, $plan, null, $today, null, $shown, ActedBy::person($admin), true, true);
+            if ($result instanceof Refusal) {
+                return $result->code->value;
             }
-            $charge = (new MembershipPlanChange)->newQuery()->whereKey($answer->id)->value('charge_id');
+            $charge = (new MembershipPlanChange)->newQuery()->whereKey($result->id)->value('charge_id');
 
             return $charge === null ? 'none' : (string) (new Charge)->newQuery()->whereKey($charge)->value('public_id');
         };
@@ -308,17 +308,17 @@ final class ConcurrentPlanChangeRefund
      * Work a refund as the worker's job does, the company having given the money back.
      *
      * @param  Application  $app  The application.
-     * @param  FakePaymentGateway  $company  Its own fake company.
+     * @param  FakePaymentGateway  $provider  Its own fake company.
      * @param  string  $orderId  The order's public id.
      * @return \Closure(): string The work, answering what it prints.
      *
      * @throws \RuntimeException When the order is not there.
      */
-    private static function carrying(Application $app, FakePaymentGateway $company, string $orderId): \Closure
+    private static function carrying(Application $app, FakePaymentGateway $provider, string $orderId): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
         $order = (new RefundOrder)->newQuery()->where('public_id', $orderId)->first() ?? throw new \RuntimeException('No such refund order.');
-        $company->refunds[$orderId] = new PaymentRefund($orderId, 'fake-re-'.$orderId, PaymentOutcome::Succeeded, null, new Money($order->amount, $order->currency), new \DateTimeImmutable);
+        $provider->refunds[$orderId] = new PaymentRefund($orderId, 'fake-re-'.$orderId, PaymentOutcome::Succeeded, null, new Money($order->amount, $order->currency), new \DateTimeImmutable);
         $worker = $app->make(RefundWorker::class);
 
         return static function () use ($worker, $orderId): string {
@@ -404,16 +404,16 @@ final class ConcurrentPlanChangeRefund
      * Work a charge as the worker's job does, the company taking it, or failing it where it holds no method.
      *
      * @param  Application  $app  The application.
-     * @param  FakePaymentGateway  $company  Its own fake company.
+     * @param  FakePaymentGateway  $provider  Its own fake company.
      * @param  string  $chargeId  The charge's public id.
      * @param  string  $token  The token its method has, which the company holds; empty for none.
      * @return \Closure(): string The work, answering what it prints.
      */
-    private static function charging(Application $app, FakePaymentGateway $company, string $chargeId, #[\SensitiveParameter] string $token): \Closure
+    private static function charging(Application $app, FakePaymentGateway $provider, string $chargeId, #[\SensitiveParameter] string $token): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
         if ($token !== '') {
-            $company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
+            $provider->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
         }
         $worker = $app->make(ChargeWorker::class);
 

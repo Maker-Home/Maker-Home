@@ -99,7 +99,7 @@ final class PathRuleTest extends TestCase
     private static function passing(): array
     {
         return [
-            new PathRoute('GET', '/people', 'listPeople', answersPage: true),
+            new PathRoute('GET', '/people', 'listPeople', respondsWithPage: true),
             new PathRoute('POST', '/people', 'createPerson'),
             new PathRoute('GET', '/people/{personId}', 'readPerson'),
             new PathRoute('PATCH', '/people/{personId}', 'changePerson'),
@@ -108,7 +108,7 @@ final class PathRuleTest extends TestCase
             new PathRoute('GET', '/people/{personId}/photo', 'readPersonPhoto'),
             new PathRoute('PUT', '/people/{personId}/photo', 'setPersonPhoto'),
             new PathRoute('DELETE', '/people/{personId}/photo', 'clearPersonPhoto'),
-            new PathRoute('GET', '/people/{personId}/invoices', 'listPersonInvoices', answersPage: true),
+            new PathRoute('GET', '/people/{personId}/invoices', 'listPersonInvoices', respondsWithPage: true),
             new PathRoute('PUT', '/areas/{areaId}/hours', 'setAreaHours'),
             new PathRoute('POST', '/events/{eventId}/repeat', 'repeatEvent'),
             new PathRoute('GET', '/events/{eventId}/instructors/{personId}/photo', 'readEventInstructorPhoto'),

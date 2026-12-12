@@ -63,7 +63,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
-        $this->payout($plugin, 'po-match', 1800, [$this->companyId($paid['charge'])]);
+        $this->payout($plugin, 'po-match', 1800, [$this->getProviderReference($paid['charge'])]);
         $this->readUpToDate($plugin);
 
         $rows = $this->rows(PayoutReconciliationReport::class, $plugin);
@@ -80,7 +80,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
-        $this->payout($plugin, 'po-more', 2300, [$this->companyId($paid['charge']), 'fake-ch-taken-elsewhere']);
+        $this->payout($plugin, 'po-more', 2300, [$this->getProviderReference($paid['charge']), 'fake-ch-taken-elsewhere']);
         $this->readUpToDate($plugin);
 
         $row = $this->rows(PayoutReconciliationReport::class, $plugin)[0]->cells;
@@ -102,7 +102,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
         $this->assertSame(['notPaidOut'], $this->types($differences));
         $this->assertSame($paid['payer']->public_id, $differences[0]->personId?->value);
-        $this->assertSame([$paid['payment']->public_id, $paid['payer']->display_name, $this->companyId($paid['charge'])], [$differences[0]->cells['payment'], $differences[0]->cells['payer'], $differences[0]->cells['providerReference']]);
+        $this->assertSame([$paid['payment']->public_id, $paid['payer']->display_name, $this->getProviderReference($paid['charge'])], [$differences[0]->cells['payment'], $differences[0]->cells['payer'], $differences[0]->cells['providerReference']]);
         $this->assertEquals(new Money(1800, 'USD'), $differences[0]->cells['ledgerAmount']);
     }
 
@@ -110,19 +110,19 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
-        $this->payout($plugin, 'po-reported', 1800, [$this->companyId($paid['charge'])]);
+        $this->payout($plugin, 'po-reported', 1800, [$this->getProviderReference($paid['charge'])]);
         $this->readUpToDate($plugin);
 
         $this->report($plugin,
             new PaymentReport(PaymentReportType::Charge, 'fake-ch-never-seen', Carbon::now()->subMinute()->toDateTimeImmutable(), null, null, PaymentOutcome::Succeeded, amount: new Money(700, 'USD')),
-            new PaymentReport(PaymentReportType::Charge, $this->companyId($paid['charge']), Carbon::now()->subMinute()->toDateTimeImmutable(), $paid['charge']->public_id, null, PaymentOutcome::Failed, PaymentFailureReason::CompanyFault),
+            new PaymentReport(PaymentReportType::Charge, $this->getProviderReference($paid['charge']), Carbon::now()->subMinute()->toDateTimeImmutable(), $paid['charge']->public_id, null, PaymentOutcome::Failed, PaymentFailureReason::CompanyFault),
         );
         $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
 
         $this->assertSame(['reportUnmatched', 'reportContradicts'], $this->types($differences));
         $this->assertSame('fake-ch-never-seen', $differences[0]->cells['providerReference']);
         $this->assertEquals(new Money(700, 'USD'), $differences[0]->cells['reportedAmount']);
-        $this->assertSame([$this->companyId($paid['charge']), $paid['payment']->public_id], [$differences[1]->cells['providerReference'], $differences[1]->cells['payment']]);
+        $this->assertSame([$this->getProviderReference($paid['charge']), $paid['payment']->public_id], [$differences[1]->cells['providerReference'], $differences[1]->cells['payment']]);
         $this->assertSame($paid['payer']->public_id, $differences[1]->personId?->value);
     }
 
@@ -148,7 +148,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $days = $this->app->make(MembershipDays::class);
         $paidOutDay = $days->today();
         $this->travel(3)->days();
-        $this->payout($plugin, 'po-read-late', 1800, [$this->companyId($paid['charge'])], Carbon::now()->subDays(3)->toDateTimeImmutable());
+        $this->payout($plugin, 'po-read-late', 1800, [$this->getProviderReference($paid['charge'])], Carbon::now()->subDays(3)->toDateTimeImmutable());
         $end = Carbon::parse($paidOutDay)->addDay()->format('Y-m-d');
 
         $past = new ReportQuery($paidOutDay, $end, $days->momentOf($end), ['pluginId' => $plugin->id->value]);
@@ -163,7 +163,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
-        $this->payout($plugin, 'po-one', 1800, [$this->companyId($paid['charge'])]);
+        $this->payout($plugin, 'po-one', 1800, [$this->getProviderReference($paid['charge'])]);
         $this->payout($plugin, 'po-two', 400, ['fake-ch-other'], Carbon::now()->subHours(2)->toDateTimeImmutable());
         $counts = $this->counts();
 
@@ -181,7 +181,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
     public function test_a_run_needs_the_reconciliations_permission_and_answers_as_declared(): void
     {
         $paid = $this->paid([1800], manifest: self::payoutsOnly());
-        $this->payout($paid['plugin'], 'po-api', 1800, [$this->companyId($paid['charge'])]);
+        $this->payout($paid['plugin'], 'po-api', 1800, [$this->getProviderReference($paid['charge'])]);
         [, $without] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
         [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyReconciliationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView]);
         $days = $this->app->make(MembershipDays::class);
@@ -194,11 +194,11 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $this->assertContains('reconciliationDifferences', $keys);
 
         $run = $this->callOperation('POST', '/api/v1/reports/payoutReconciliation/runs', $body, $with)->assertStatus(202);
-        $this->assertAnswersAsDeclared($run);
+        $this->assertRespondsAsDeclared($run);
         $this->assertSame('done', $run->json('state'));
         $this->assertContains(['column' => 'providerReference', 'value' => 'po-api', 'currency' => null], ApiTestCase::withoutTags((array) $run->json('result.rows.0.cells')));
         $differences = $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $with)->assertStatus(202);
-        $this->assertAnswersAsDeclared($differences);
+        $this->assertRespondsAsDeclared($differences);
         $this->assertContains(['column' => 'type', 'value' => 'readingBehind', 'currency' => null], ApiTestCase::withoutTags((array) $differences->json('result.rows.0.cells')));
     }
 
@@ -240,7 +240,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $plugin = $paid['plugin'];
         $card = $this->registerSale($plugin, 1250);
         $this->registerSale($plugin, 400);
-        $this->payout($plugin, 'po-register', 1800 + 1250, [$this->companyId($paid['charge']), $card]);
+        $this->payout($plugin, 'po-register', 1800 + 1250, [$this->getProviderReference($paid['charge']), $card]);
         $this->readUpToDate($plugin);
 
         $row = $this->rows(PayoutReconciliationReport::class, $plugin)[0]->cells;
@@ -254,7 +254,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $paid = $this->paid([1800], manifest: self::payoutsOnly());
         $plugin = $paid['plugin'];
         $elsewhere = $this->registerSale($this->fakePlugin(self::payoutsOnly()), 600);
-        $this->payout($plugin, 'po-other', 1800 + 600, [$this->companyId($paid['charge']), $elsewhere]);
+        $this->payout($plugin, 'po-other', 1800 + 600, [$this->getProviderReference($paid['charge']), $elsewhere]);
         $this->readUpToDate($plugin);
 
         $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
@@ -296,11 +296,11 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
     private function registerSale(InstalledPlugin $plugin, int $amount): string
     {
         $this->assertNotNull($plugin->recordId);
-        $companyId = 'REGISTER'.strtoupper(bin2hex(random_bytes(6)));
-        $sale = new ExternalPayment($companyId, null, new Money($amount, 'USD'), null, Carbon::now()->subHour()->toDateTimeImmutable(), 'Front desk', null, null, null, null);
+        $providerReference = 'REGISTER'.strtoupper(bin2hex(random_bytes(6)));
+        $sale = new ExternalPayment($providerReference, null, new Money($amount, 'USD'), null, Carbon::now()->subHour()->toDateTimeImmutable(), 'Front desk', null, null, null, null);
         $this->assertNotSame([], $this->app->make(OutsideSales::class)->record($plugin->recordId, $sale));
 
-        return $companyId;
+        return $providerReference;
     }
 
     /**
@@ -308,13 +308,13 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
      * subscriptions record one, received today and awaiting the treasurer's decision.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  string  $companyId  The company's id for the payment.
+     * @param  string  $providerReference  The company's id for the payment.
      * @param  int  $amount  How much, in cents.
      */
-    private function subscriptionPayment(InstalledPlugin $plugin, string $companyId, int $amount): Payment
+    private function subscriptionPayment(InstalledPlugin $plugin, string $providerReference, int $amount): Payment
     {
         $payer = $this->people->person(name: 'Subscription Payer');
-        $payment = new NewPayment($payer, new Money($amount, 'USD'), LedgerPaymentMethod::Plugin, LegacySubscriptionPayments::reference($plugin, $companyId), $this->app->make(MembershipDays::class)->today(), [], pluginId: $plugin->id->value);
+        $payment = new NewPayment($payer, new Money($amount, 'USD'), LedgerPaymentMethod::Plugin, LegacySubscriptionPayments::reference($plugin, $providerReference), $this->app->make(MembershipDays::class)->today(), [], pluginId: $plugin->id->value);
         $recorded = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->recordAwaitingDecision($payment)));
         $this->assertInstanceOf(Payment::class, $recorded);
 
@@ -409,7 +409,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
      *
      * @param  Charge  $charge  The charge.
      */
-    private function companyId(Charge $charge): string
+    private function getProviderReference(Charge $charge): string
     {
         $this->assertNotNull($charge->company_reference);
 

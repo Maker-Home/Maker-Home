@@ -189,7 +189,7 @@ final readonly class InvoiceListReport implements ListReport
     #[\Override]
     public function listPermissions(): array
     {
-        return array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), PayerVisibility::NEEDED);
+        return array_map(static fn (VisibilityClass $class): Permission => $class->getVisibilityPermission(), PayerVisibility::NEEDED);
     }
 
     /**

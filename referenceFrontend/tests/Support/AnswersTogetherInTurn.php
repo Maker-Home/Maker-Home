@@ -27,11 +27,11 @@ trait AnswersTogetherInTurn
     public function sendTogether(array $calls): array
     {
         $this->sentTogether[] = array_values(array_map(static fn (PendingCall $call): string => $call->operationId, $calls));
-        $answers = [];
+        $responses = [];
         foreach ($calls as $key => $call) {
-            $answers[$key] = $this->send('GET', $call->path, $call->query, null, $call->headers);
+            $responses[$key] = $this->send('GET', $call->path, $call->query, null, $call->headers);
         }
 
-        return $answers;
+        return $responses;
     }
 }

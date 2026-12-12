@@ -27,12 +27,12 @@ final readonly class ListCharges
     /**
      * @param  ChargeList  $charges  The charges.
      * @param  PaymentsReader  $reader  A charge as read.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's charges.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's charges.
      */
     public function __construct(
         private ChargeList $charges,
         private PaymentsReader $reader,
-        private PayerListVisibility $sight,
+        private PayerListVisibility $visibility,
     ) {}
 
     /**
@@ -47,7 +47,7 @@ final readonly class ListCharges
      */
     public function __invoke(ListChargesRequest $request): Page|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request));
+        $refused = $this->visibility->refusal(Caller::of($request));
         if ($refused !== null) {
             return $refused;
         }

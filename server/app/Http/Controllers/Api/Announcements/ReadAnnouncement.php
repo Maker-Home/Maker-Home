@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Announcements;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
+use App\Http\Resources\Announcements\Announcement as AnnouncementResource;
 use App\Models\Announcements\Announcement;
 use App\Services\Announcements\AnnouncementResources;
 use App\Services\Permissions\RecordPermissions;
@@ -24,26 +24,26 @@ use Illuminate\Http\Request;
 final readonly class ReadAnnouncement
 {
     /**
-     * @param  AnnouncementResources  $answers  Who reads it, and the answer.
+     * @param  AnnouncementResources  $resources  Who reads it, and the answer.
      */
-    public function __construct(private AnnouncementResources $answers) {}
+    public function __construct(private AnnouncementResources $resources) {}
 
     /**
      * The announcement.
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Announcement  $announcementId  The announcement the path names.
-     * @return AnnouncementAnswer|Refusal A refusal with code `permissionMissing` naming `messages.broadcast.view`
-     *                                    for one the caller may not read.
+     * @return AnnouncementResource|Refusal A refusal with code `permissionMissing` naming `messages.broadcast.view`
+     *                                      for one the caller may not read.
      */
-    public function __invoke(Request $request, Announcement $announcementId): AnnouncementAnswer|Refusal
+    public function __invoke(Request $request, Announcement $announcementId): AnnouncementResource|Refusal
     {
         $caller = Caller::of($request);
-        $readsAll = $this->answers->readsAll($caller);
-        if (! $this->answers->reads($announcementId, $caller->isSomebody(AddressDetails::of($request)), $readsAll)) {
+        $readsAll = $this->resources->readsAll($caller);
+        if (! $this->resources->reads($announcementId, $caller->isSomebody(AddressDetails::of($request)), $readsAll)) {
             return RecordPermissions::notPermitted($request, Permission::MessagesBroadcastView);
         }
 
-        return $this->answers->of([$announcementId], $caller, $readsAll)[0];
+        return $this->resources->of([$announcementId], $caller, $readsAll)[0];
     }
 }

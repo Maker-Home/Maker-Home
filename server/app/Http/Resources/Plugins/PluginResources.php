@@ -77,7 +77,7 @@ final readonly class PluginResources
         }
         $facts = $seesSource ? $source->listDetails($plugin) : [];
         if ($seesSettings) {
-            $own = $this->registry->ownFacts($plugin);
+            $own = $this->registry->getOwnDetails($plugin);
             $facts = [...$facts, ...($own instanceof Refusal ? [] : $own)];
         }
         if ($facts !== []) {

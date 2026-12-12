@@ -99,8 +99,8 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
     public function test_an_instructor_with_no_course_named_reads_what_entering_requires_shown_only_their_step(): void
     {
         [$event, $course, $orientation] = $this->scopedClass(RosterScope::NotCompleted);
-        $facts = $this->app->make(AreaFixture::class)->area('Entering area '.bin2hex(random_bytes(3)));
-        $area = $this->stored(Area::class)->where('public_id', $facts->id)->sole();
+        $details = $this->app->make(AreaFixture::class)->area('Entering area '.bin2hex(random_bytes(3)));
+        $area = $this->stored(Area::class)->where('public_id', $details->id)->sole();
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(PlaceRequirements::class)->setForArea($area, [['certificationId' => $orientation->public_id, 'required' => true]], [
             ['type' => RequirementType::IdentityCheck, 'documentId' => null, 'accepts' => null], ['type' => RequirementType::Credential, 'documentId' => null, 'accepts' => CredentialAccepts::AccessCard],
         ]));

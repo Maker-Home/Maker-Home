@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\EventListings;
 
 use App\Enums\EventListings\EventListingStatus;
-use App\Http\Resources\EventListings\EventListing as EventListingAnswer;
+use App\Http\Resources\EventListings\EventListing as EventListingResource;
 use App\Http\Resources\EventListings\PreparedEventListing;
 use App\Http\Resources\Reference;
 use App\Models\Events\Event;
@@ -27,13 +27,13 @@ final readonly class EventListingResources
 {
     /**
      * @param  IntegrationKeyService  $keys  The id of a key that marked one posted.
-     * @param  EventListingRepository  $book  The listings of a run, each as it stands.
+     * @param  EventListingRepository  $repository  The listings of a run, each as it stands.
      * @param  EventListingPlaces  $places  The places an event can be posted to now.
      * @param  EventListingOptions  $options  Whether an event is posted to each.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private EventListingRepository $book,
+        private EventListingRepository $repository,
         private EventListingPlaces $places,
         private EventListingOptions $options,
     ) {}
@@ -45,7 +45,7 @@ final readonly class EventListingResources
      *
      * @throws \LogicException When the listing names a plugin that is not on record.
      */
-    public function of(EventListingView $view): EventListingAnswer
+    public function of(EventListingView $view): EventListingResource
     {
         $listing = $view->listing;
         if ($view->place !== null) {
@@ -57,7 +57,7 @@ final readonly class EventListingResources
         $person = $listing->posted_by_person_id === null ? null : Person::query()->whereKey($listing->posted_by_person_id)->first();
         $keyId = $this->keys->referenceOf($listing->posted_by_integration_key_id);
 
-        return new EventListingAnswer(
+        return new EventListingResource(
             $publisher,
             $this->options->postsAt($view->run->head, $listing->plugin_id),
             $view->status,
@@ -75,44 +75,44 @@ final readonly class EventListingResources
      * The listings of each event, each event's run's for a repeat, worked out once for each run.
      *
      * @param  list<Event>  $events  The events.
-     * @return array<int, list<EventListingAnswer>> By the event's row key.
+     * @return array<int, list<EventListingResource>> By the event's row key.
      */
     public function ofEvents(array $events): array
     {
         $runs = [];
-        $answers = [];
+        $resources = [];
         foreach ($events as $event) {
             $headKey = $event->first_of_run_event_id ?? $event->id;
             if (! array_key_exists($headKey, $runs)) {
                 $head = $headKey === $event->id ? $event : (Event::query()->whereKey($headKey)->first() ?? $event);
                 $runs[$headKey] = $this->ofRun($head);
             }
-            $answers[$event->id] = $runs[$headKey];
+            $resources[$event->id] = $runs[$headKey];
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
      * The listings of a run, by its first event.
      *
      * @param  Event  $head  The first event of the run.
-     * @return list<EventListingAnswer> In the order of the places' names.
+     * @return list<EventListingResource> In the order of the places' names.
      */
     private function ofRun(Event $head): array
     {
-        $answers = [];
+        $resources = [];
         if ($head->published_at !== null) {
-            foreach ($this->book->listingsOf($head) as $listing) {
-                $answers[] = $this->of($this->book->viewOf($listing));
+            foreach ($this->repository->listingsOf($head) as $listing) {
+                $resources[] = $this->of($this->repository->viewOf($listing));
             }
         } else {
             foreach ($this->places->all() as $place) {
-                $answers[] = new EventListingAnswer(Reference::of($place), $this->options->postsTo($head, $place), EventListingStatus::NotPosted, null, null, null, null, null, null, null);
+                $resources[] = new EventListingResource(Reference::of($place), $this->options->postsTo($head, $place), EventListingStatus::NotPosted, null, null, null, null, null, null, null);
             }
         }
-        usort($answers, static fn (EventListingAnswer $one, EventListingAnswer $other): int => strcmp($one->publisher->name, $other->publisher->name));
+        usort($resources, static fn (EventListingResource $one, EventListingResource $other): int => strcmp($one->publisher->name, $other->publisher->name));
 
-        return $answers;
+        return $resources;
     }
 }

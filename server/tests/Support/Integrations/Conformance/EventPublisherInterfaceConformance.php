@@ -121,9 +121,9 @@ abstract class EventPublisherInterfaceConformance extends TestCase
     public function test_words_a_place_may_read_as_markup_or_a_mention_are_published(): void
     {
         $listing = $this->listing('conformance-words', '<b>Solder & "sew"</b> @everyone', "Bring *nothing*: <script>alert(1)</script>\nAsk for #help at the door.");
-        $answer = $this->publisher()->publish($listing);
+        $result = $this->publisher()->publish($listing);
 
-        $this->postedByHand() ? $this->assertWaitsForAPerson($answer) : $this->assertInstanceOf(PublishedEventListing::class, $answer);
+        $this->postedByHand() ? $this->assertWaitsForAPerson($result) : $this->assertInstanceOf(PublishedEventListing::class, $result);
     }
 
     public function test_a_run_of_repeats_is_published_with_each_of_its_dates(): void
@@ -135,22 +135,22 @@ abstract class EventPublisherInterfaceConformance extends TestCase
             $meetings[] = new EventListingMeeting($startsAt, $startsAt->modify('+2 hours'));
         }
         $listing = new EventListingRequest('conformance-run', 'A conformance run', 'A run of three evenings.', 'https://members.example.org/events/conformance-run', $meetings, 'The workshop', EventRegistration::None);
-        $answer = $this->publisher()->publish($listing);
+        $result = $this->publisher()->publish($listing);
 
-        $this->postedByHand() ? $this->assertWaitsForAPerson($answer) : $this->assertInstanceOf(PublishedEventListing::class, $answer);
+        $this->postedByHand() ? $this->assertWaitsForAPerson($result) : $this->assertInstanceOf(PublishedEventListing::class, $result);
     }
 
     /**
      * That a call of a place posted by hand refused so that the listing waits for a person: with words for
      * an admin, and a code other than `unavailable`, which would have it asked again.
      *
-     * @param  PublishedEventListing|true|Refusal  $answer  What the call answered.
+     * @param  PublishedEventListing|true|Refusal  $result  What the call answered.
      */
-    private function assertWaitsForAPerson(PublishedEventListing|true|Refusal $answer): void
+    private function assertWaitsForAPerson(PublishedEventListing|true|Refusal $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer, 'A place posted by hand refuses every call.');
-        $this->assertNotSame(RefusalCode::Unavailable, $answer->code, 'Unavailable is asked again; a place posted by hand waits for a person.');
-        $this->assertNotSame('', trim($answer->message), 'It says why, in words for an admin.');
+        $this->assertInstanceOf(Refusal::class, $result, 'A place posted by hand refuses every call.');
+        $this->assertNotSame(RefusalCode::Unavailable, $result->code, 'Unavailable is asked again; a place posted by hand waits for a person.');
+        $this->assertNotSame('', trim($result->message), 'It says why, in words for an admin.');
     }
 
     /**

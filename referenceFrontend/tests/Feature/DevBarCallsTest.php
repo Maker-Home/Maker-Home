@@ -42,10 +42,10 @@ final class DevBarCallsTest extends TestCase
     private const string PATH = '/api/v1/people/PersonId00000000000001/notes';
 
     /** The address of the token address, faked. */
-    private const string TOKEN_ADDRESS = 'https://api.mh.test/oauth/token';
+    private const string TOKEN_URL = 'https://api.mh.test/oauth/token';
 
     /** The transport the calls are answered by. */
-    private GivenAnswers $answers;
+    private GivenAnswers $responses;
 
     /** @var list<array{0: string, 1: string, 2: array<string, string>, 3: array<string, mixed>|string|null, 4: array<string, string>}> The calls the page makes. */
     private array $calls = [];
@@ -63,13 +63,13 @@ final class DevBarCallsTest extends TestCase
         foreach (['authorization', 'cookie', 'setCookie', 'integrationKey', 'password', 'code', 'token', 'key', 'secret', 'querySecret'] as $what) {
             $this->secrets[$what] = $what.'Secret'.bin2hex(random_bytes(6));
         }
-        $this->answers = new GivenAnswers([
+        $this->responses = new GivenAnswers([
             'Authorization' => 'Bearer '.$this->secrets['authorization'],
             'Cookie' => 'session='.$this->secrets['cookie'],
             'MH-Integration-Key' => $this->secrets['integrationKey'],
         ]);
         Route::middleware('web')->get('/aPageThatCalls', function (): string {
-            $recorder = new RecordingApiTransport($this->answers, $this->app->make(ApiCallLog::class));
+            $recorder = new RecordingApiTransport($this->responses, $this->app->make(ApiCallLog::class));
             foreach ($this->calls as [$method, $path, $query, $body, $headers]) {
                 $recorder->send($method, $path, $query, $body, $headers);
             }
@@ -80,7 +80,7 @@ final class DevBarCallsTest extends TestCase
 
     public function test_a_call_opened_shows_its_request_and_its_response_and_no_credential_anywhere_it_is_kept_or_drawn(): void
     {
-        $this->answers->give(201, ['Content-Type' => 'application/json', 'Set-Cookie' => 'mhOther='.$this->secrets['setCookie'].'; Secure', 'MH-Request-Id' => 'serverIdOfTheCall'],
+        $this->responses->give(201, ['Content-Type' => 'application/json', 'Set-Cookie' => 'mhOther='.$this->secrets['setCookie'].'; Secure', 'MH-Request-Id' => 'serverIdOfTheCall'],
             (string) json_encode(['id' => 'NoteId', 'etag' => '"ra8c8a2fe229c0764503db6d8937893fc"', 'text' => '<script>alert("drawn")</script>', 'grant' => ['accessToken' => $this->secrets['token']]]));
         $this->calls[] = ['POST', self::PATH, ['limit' => '5', 'secret' => $this->secrets['querySecret']], [
             'note' => 'aVisibleNote',
@@ -125,7 +125,7 @@ final class DevBarCallsTest extends TestCase
 
     public function test_a_refused_call_opened_shows_its_refusal_s_code_and_message(): void
     {
-        $this->answers->give(422, ['Content-Type' => 'application/json'], (string) json_encode(['error' => ['code' => 'invalidField', 'message' => 'The note is too long.', 'devMessage' => 'Too long.', 'fields' => ['password' => 'Use at least twelve characters.']]]));
+        $this->responses->give(422, ['Content-Type' => 'application/json'], (string) json_encode(['error' => ['code' => 'invalidField', 'message' => 'The note is too long.', 'devMessage' => 'Too long.', 'fields' => ['password' => 'Use at least twelve characters.']]]));
         $this->calls[] = ['POST', self::PATH, [], ['password' => $this->secrets['password']], []];
 
         $html = (string) $this->get($this->opened((string) $this->get('/aPageThatCalls')->getContent())[0])->assertOk()->getContent();
@@ -139,7 +139,7 @@ final class DevBarCallsTest extends TestCase
 
     public function test_another_session_cannot_read_a_call_the_session_that_made_it_can(): void
     {
-        $this->answers->give(200, ['Content-Type' => 'application/json'], '{"items":[]}');
+        $this->responses->give(200, ['Content-Type' => 'application/json'], '{"items":[]}');
         $this->calls[] = ['GET', self::PATH, [], null, []];
         $link = $this->opened((string) $this->get('/aPageThatCalls')->getContent())[0];
         $own = $this->app->make('session.store')->all();
@@ -158,7 +158,7 @@ final class DevBarCallsTest extends TestCase
     {
         config(['frontend.dev_bar_calls_kept' => 2]);
         foreach (range(1, 3) as $number) {
-            $this->answers->give(200, ['Content-Type' => 'application/json'], '{"number":'.$number.'}');
+            $this->responses->give(200, ['Content-Type' => 'application/json'], '{"number":'.$number.'}');
             $this->calls[] = ['GET', self::PATH, ['page' => (string) $number], null, []];
         }
         $links = $this->opened((string) $this->get('/aPageThatCalls')->getContent());
@@ -181,8 +181,8 @@ final class DevBarCallsTest extends TestCase
         $this->app->forgetInstance(ApiCallLog::class);
         $long = str_repeat('a', 250).'theEndOfTheBody';
         $photo = "\x89PNG\r\n\x1a\n".random_bytes(64).'photoMarker';
-        $this->answers->give(200, ['Content-Type' => 'text/plain'], $long);
-        $this->answers->give(200, ['Content-Type' => 'image/png'], $photo);
+        $this->responses->give(200, ['Content-Type' => 'text/plain'], $long);
+        $this->responses->give(200, ['Content-Type' => 'image/png'], $photo);
         $this->calls[] = ['GET', self::PATH, [], null, []];
         $this->calls[] = ['PUT', self::PATH, [], $photo, ['Content-Type' => 'image/png']];
         $links = $this->opened((string) $this->get('/aPageThatCalls')->getContent());
@@ -233,7 +233,7 @@ final class DevBarCallsTest extends TestCase
 
             return redirect('/aPageThatCalls');
         });
-        $this->answers->give(200, ['Content-Type' => 'application/json'], '{}');
+        $this->responses->give(200, ['Content-Type' => 'application/json'], '{}');
         $this->calls[] = ['GET', self::PATH, [], null, []];
         $link = $this->opened((string) $this->get('/aPageThatCalls')->getContent())[0];
         $this->assertCount(1, $this->keptFiles());
@@ -247,7 +247,7 @@ final class DevBarCallsTest extends TestCase
 
     public function test_the_call_that_fetches_a_sign_in_s_token_is_not_listed_and_not_kept(): void
     {
-        Http::fake([self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => $this->secrets['token'], 'refresh_token' => $this->secrets['key']])]);
+        Http::fake([self::TOKEN_URL => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => $this->secrets['token'], 'refresh_token' => $this->secrets['key']])]);
         Route::middleware('web')->get('/aTokenFetched', function (): string {
             $grant = $this->app->make(AuthorizationServer::class)->exchange('theCode', 'theVerifierOfTheSignInThatIsLongEnough', 'http://localhost/signIn/return');
 
@@ -265,7 +265,7 @@ final class DevBarCallsTest extends TestCase
 
     public function test_the_page_s_policy_is_the_policy_every_page_has(): void
     {
-        $this->answers->give(200, ['Content-Type' => 'application/json'], '{}');
+        $this->responses->give(200, ['Content-Type' => 'application/json'], '{}');
         $this->calls[] = ['GET', self::PATH, [], null, []];
         $link = $this->opened((string) $this->get('/aPageThatCalls')->getContent())[0];
 
@@ -283,8 +283,8 @@ final class DevBarCallsTest extends TestCase
     public function test_a_production_site_keeps_a_call_for_the_session_and_serves_its_page_as_a_development_one_does(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
-        $this->answers->give(200, ['Content-Type' => 'application/json'], '{"etag":"\\"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b\\"","status":"ok"}');
-        $this->app->instance(ApiTransport::class, $this->answers);
+        $this->responses->give(200, ['Content-Type' => 'application/json'], '{"etag":"\\"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b\\"","status":"ok"}');
+        $this->app->instance(ApiTransport::class, $this->responses);
         $this->withSession([DevBarChoice::CHECKED => true]);
         Route::middleware('web')->get('/aProductionPage', function (): string {
             $this->app->make(ApiClient::class)->readHealth();
@@ -298,7 +298,7 @@ final class DevBarCallsTest extends TestCase
         $this->assertCount(1, $shown);
         $this->assertNotNull($shown[0]->keptId, 'The line is given an id to open.');
         $this->assertCount(1, $this->keptFiles(), 'The call is kept for the session.');
-        $this->answers->give(200, ['Content-Type' => 'application/json'], '{"etag":"\\"ra856beffb3057acb98efa5afcc9d15c2\\"","name":"Sample organization","timeZone":"UTC","currency":"USD","securityContact":null}');
+        $this->responses->give(200, ['Content-Type' => 'application/json'], '{"etag":"\\"ra856beffb3057acb98efa5afcc9d15c2\\"","name":"Sample organization","timeZone":"UTC","currency":"USD","securityContact":null}');
         $this->get('/development/calls/'.$shown[0]->keptId)->assertOk()->assertSee('GET /api/v1/health');
     }
 

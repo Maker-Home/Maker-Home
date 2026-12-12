@@ -181,7 +181,7 @@ final readonly class EventImport
      * @param  ImportLinks  $links  The link of each event brought.
      * @param  ImportLinkColumns  $columns  Whether a link can name an event.
      * @param  ImportedDocuments  $documents  What is kept of each event read in full.
-     * @param  EventRepository  $book  The events part's writer.
+     * @param  EventRepository  $repository  The events part's writer.
      * @param  ImportedEventCategories  $categories  The categories a general event's tags bring.
      * @param  SettingsReader  $settings  The organization's currency, the titles and tags that mark a general event and the category of an event with no tag.
      * @param  ValidationFactory  $validation  Holds what is read to the operation's own limits.
@@ -202,7 +202,7 @@ final readonly class EventImport
         private ImportLinks $links,
         private ImportLinkColumns $columns,
         private ImportedDocuments $documents,
-        private EventRepository $book,
+        private EventRepository $repository,
         private ImportedEventCategories $categories,
         private SettingsReader $settings,
         private ValidationFactory $validation,
@@ -388,17 +388,17 @@ final readonly class EventImport
         $kept = $this->columns->keepsDigest();
         $digests = $kept ? $this->digestsOf(array_values($events)) : [];
         $matches = $this->match->ofEach(array_intersect_key($titles, $links));
-        foreach ($matches as $outsideId => $match) {
-            $link = $links[$outsideId];
+        foreach ($matches as $externalId => $match) {
+            $link = $links[$externalId];
             $event = $link->event_id === null ? null : ($events[$link->event_id] ?? null);
             if ($event === null || ($kept && self::differs($link, $digests[$event->id]))) {
                 continue;
             }
-            $reference = (string) $outsideId;
-            $carried = $general->tagsOf($tags[$outsideId] ?? []);
-            if ($general->byTitle($titles[$outsideId] ?? null)) {
+            $reference = (string) $externalId;
+            $carried = $general->tagsOf($tags[$externalId] ?? []);
+            if ($general->byTitle($titles[$externalId] ?? null)) {
                 $tally->generalEventByTitle();
-            } elseif ($carried !== [] || ($tags[$outsideId] ?? []) === []) {
+            } elseif ($carried !== [] || ($tags[$externalId] ?? []) === []) {
                 $tally->generalEvent($carried);
             }
             $whole = $match['whole'];
@@ -498,7 +498,7 @@ final readonly class EventImport
      */
     private function bring(int $pluginId, ImportedRecord $record, array $wanted, ?EventCategory $untagged, ImportTally $tally): bool
     {
-        $outsideId = $record->externalId;
+        $externalId = $record->externalId;
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
         $connection = $this->connections->connection();
         $connection->beginTransaction();
@@ -506,11 +506,11 @@ final readonly class EventImport
             [$categories, $categoryNotes] = $this->categoriesFor($wanted['tags'], $untagged);
             if ($categories === []) {
                 $connection->rollBack();
-                $tally->unplaced(self::LINE_TYPE, $outsideId, 'It has no tag, and an event here names at least one category.');
+                $tally->unplaced(self::LINE_TYPE, $externalId, 'It has no tag, and an event here names at least one category.');
 
                 return false;
             }
-            $made = $this->book->bring(
+            $made = $this->repository->bring(
                 $this->input($wanted, $categories, ['title', 'description', 'categoryIds', 'whoCanCome', 'registration', 'seats', 'pricingLevels']),
                 new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']),
                 array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $wanted['meetings']),
@@ -519,11 +519,11 @@ final readonly class EventImport
             );
             if ($made instanceof Refusal) {
                 $connection->rollBack();
-                $tally->unplaced(self::LINE_TYPE, $outsideId, self::wordsOf($made));
+                $tally->unplaced(self::LINE_TYPE, $externalId, self::wordsOf($made));
 
                 return false;
             }
-            $eventLink = $this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id);
+            $eventLink = $this->links->link($pluginId, ImportLinkType::Event, $externalId, $made->id);
             $this->keepDigest($eventLink, $made);
             $this->registrations->place($pluginId, $made, $eventLink, $record, $tally);
             $connection->commit();
@@ -534,7 +534,7 @@ final readonly class EventImport
         }
         $tally->count(ImportOutcome::Made);
         foreach ([...$categoryNotes, ...$notes] as $note) {
-            $tally->difference(self::LINE_TYPE, $outsideId, $note);
+            $tally->difference(self::LINE_TYPE, $externalId, $note);
         }
 
         return true;
@@ -557,7 +557,7 @@ final readonly class EventImport
      */
     private function bringClass(int $pluginId, ImportedRecord $record, array $wanted, CourseDetails $course, ImportTally $tally): bool
     {
-        $outsideId = $record->externalId;
+        $externalId = $record->externalId;
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, []);
         $published = $wanted['published'] && $people !== [];
         if ($people === []) {
@@ -566,7 +566,7 @@ final readonly class EventImport
         $connection = $this->connections->connection();
         $connection->beginTransaction();
         try {
-            $made = $this->book->bring(
+            $made = $this->repository->bring(
                 new EventInput(['courseId'], courseId: $course->id),
                 new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']),
                 array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $wanted['meetings']),
@@ -575,11 +575,11 @@ final readonly class EventImport
             );
             if ($made instanceof Refusal) {
                 $connection->rollBack();
-                $tally->unplaced(self::LINE_TYPE, $outsideId, self::wordsOf($made));
+                $tally->unplaced(self::LINE_TYPE, $externalId, self::wordsOf($made));
 
                 return false;
             }
-            $eventLink = $this->links->link($pluginId, ImportLinkType::Event, $outsideId, $made->id);
+            $eventLink = $this->links->link($pluginId, ImportLinkType::Event, $externalId, $made->id);
             $this->keepDigest($eventLink, $made);
             $this->registrations->place($pluginId, $made, $eventLink, $record, $tally);
             $connection->commit();
@@ -590,7 +590,7 @@ final readonly class EventImport
         }
         $tally->count(ImportOutcome::Made);
         foreach ([...self::differencesFromCourse($wanted, $course), ...$notes] as $note) {
-            $tally->difference(self::LINE_TYPE, $outsideId, $note);
+            $tally->difference(self::LINE_TYPE, $externalId, $note);
         }
         // Told as a class published here tells them, once it is on record; a draft, or a class over, tells nobody.
         if ($published) {
@@ -701,7 +701,7 @@ final readonly class EventImport
      */
     private function change(int $pluginId, ImportLink $link, Event $event, ImportedRecord $record, array $wanted, string $currency, ?EventCategory $untagged, ImportTally $tally): void
     {
-        $outsideId = $record->externalId;
+        $externalId = $record->externalId;
         $course = $event->course_id === null ? null : ($this->courses->getByKeys([$event->course_id])[$event->course_id] ?? throw new \LogicException('A class names a course that is on record.'));
         $named = array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$event])[$event->id] ?? []);
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $course, $named);
@@ -710,7 +710,7 @@ final readonly class EventImport
         if ($untaught && $people === []) {
             $wanted['published'] = false;
             $notes = [self::STILL_A_DRAFT];
-        } elseif ($untaught && $wanted['published'] && $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])) {
+        } elseif ($untaught && $wanted['published'] && $this->repository->isOver($this->repository->meetingsOf([$event])[$event->id] ?? [])) {
             $wanted['published'] = false;
         }
         $connection = $this->connections->connection();
@@ -719,7 +719,7 @@ final readonly class EventImport
         try {
             $event = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($this->changedHere($link->refresh(), $event)) {
-                $tally->refused(self::LINE_TYPE, $outsideId, self::CHANGED_HERE);
+                $tally->refused(self::LINE_TYPE, $externalId, self::CHANGED_HERE);
                 $this->registrations->place($pluginId, $event, $link, $record, $tally);
                 $connection->commit();
 
@@ -762,7 +762,7 @@ final readonly class EventImport
         }
         if ($outcome instanceof Refusal) {
             $tally->count(ImportOutcome::Unchanged);
-            $tally->difference(self::LINE_TYPE, $outsideId, 'It differs here, and is not changed: '.self::wordsOf($outcome));
+            $tally->difference(self::LINE_TYPE, $externalId, 'It differs here, and is not changed: '.self::wordsOf($outcome));
 
             return;
         }
@@ -775,7 +775,7 @@ final readonly class EventImport
             }
         }
         foreach ($notes as $note) {
-            $tally->difference(self::LINE_TYPE, $outsideId, $note);
+            $tally->difference(self::LINE_TYPE, $externalId, $note);
         }
     }
 
@@ -850,11 +850,11 @@ final readonly class EventImport
         if ($published && ! $wanted['published']) {
             return new Refusal(RefusalCode::InvalidArgument, 'The source shows it to its admins alone, and a published event is never taken back. Cancel it here if it should not be shown.', 'A published event is never made a draft.');
         }
-        $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
-        $over = $this->book->isOver($meetings);
+        $meetings = $this->repository->meetingsOf([$event])[$event->id] ?? [];
+        $over = $this->repository->isOver($meetings);
         $any = false;
         if ($categories !== null) {
-            $current = $this->book->getDetails($event);
+            $current = $this->repository->getDetails($event);
             $registration = self::registrationOf($wanted['memberPrice']?->amount, $wanted['nonmemberPrice']?->amount);
             [$member, $nonmember] = EventDetails::pricesOf($registration, $event->private, $wanted['audience'], $currency, $wanted['memberPrice'], $wanted['nonmemberPrice'], null);
             $seats = EventDetails::seatsOf($registration, $wanted['seats']);
@@ -888,7 +888,7 @@ final readonly class EventImport
                 }
             }
             if ($sent !== []) {
-                $changed = $this->book->change($event, $this->input($wanted, $categories, $sent, $current->whoCanCome?->ageLines->all() ?? [], $level));
+                $changed = $this->repository->change($event, $this->input($wanted, $categories, $sent, $current->whoCanCome?->ageLines->all() ?? [], $level));
                 if ($changed instanceof Refusal) {
                     return $changed;
                 }
@@ -896,7 +896,7 @@ final readonly class EventImport
             }
         } elseif ($published && ! $over) {
             // A class's prices are its course's and the import changes none, so it is held to the same check as it stands.
-            $rules = $this->book->rulesOf($event);
+            $rules = $this->repository->rulesOf($event);
             $lacks = EventRepository::lacksToPublish(true, true, true, $event->registration, $rules->whoCanCome->audience, $rules->offered(), true);
             if ($lacks !== []) {
                 return EventRepository::incomplete($lacks);
@@ -908,7 +908,7 @@ final readonly class EventImport
             foreach ($wanted['meetings'] as $index => $span) {
                 $inputs[] = new MeetingInput(($meetings[$index] ?? null)?->public_id, $span[0], $span[1]);
             }
-            $moved = $this->book->schedule($event, new EventSchedule($inputs, new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']), self::MOVE_REASON), true);
+            $moved = $this->repository->schedule($event, new EventSchedule($inputs, new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']), self::MOVE_REASON), true);
             if ($moved instanceof Refusal) {
                 return $moved;
             }
@@ -919,7 +919,7 @@ final readonly class EventImport
             $any = true;
         }
         if (! $published && $wanted['published']) {
-            $done = $this->book->publish($event);
+            $done = $this->repository->publish($event);
             if ($done instanceof Refusal) {
                 return $done;
             }
@@ -1009,7 +1009,7 @@ final readonly class EventImport
         }
         $moment = static fn (\DateTimeInterface $at): string => \DateTimeImmutable::createFromInterface($at)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u');
         $money = static fn (?Money $money): ?array => $money === null ? null : [$money->amount, $money->currency];
-        $meetings = $this->book->meetingsOf($events);
+        $meetings = $this->repository->meetingsOf($events);
         $instructors = [];
         foreach (EventInstructor::query()->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->get(['id', 'event_id']) as $row) {
             $instructors[$row->event_id][] = $row->id;
@@ -1258,7 +1258,7 @@ final readonly class EventImport
             }
         }
         $body['pricingLevels'] = [$level];
-        $validator = $this->validation->make($body, [...EventFields::factRules(), ...EventFields::placeRules(true), ...EventFields::meetingRules(false)]);
+        $validator = $this->validation->make($body, [...EventFields::detailRules(), ...EventFields::placeRules(true), ...EventFields::meetingRules(false)]);
 
         return $validator->fails() ? (string) $validator->errors()->first() : null;
     }

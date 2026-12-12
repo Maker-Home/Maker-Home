@@ -61,7 +61,7 @@ abstract class ApiTestCase extends TestCase
             $server['CONTENT_TYPE'] = 'application/json';
         }
         $response = $this->call($method, $uri, [], [], [], $server, $content);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
 
         return $response;
     }
@@ -432,7 +432,7 @@ abstract class ApiTestCase extends TestCase
             parse_str($body, $parameters);
         }
         $response = $this->call($method, $uri, $parameters, [], [], $server, $body);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
 
         return $response;
     }
@@ -442,7 +442,7 @@ abstract class ApiTestCase extends TestCase
      *
      * @param  TestResponse<Response>  $response  The answer.
      */
-    protected function assertAnswersAsDeclared(TestResponse $response): void
+    protected function assertRespondsAsDeclared(TestResponse $response): void
     {
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get(TraceRequest::HEADER), 'Every answer carries its request id.');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'Every answer to the API carries no-store.');
@@ -463,7 +463,7 @@ abstract class ApiTestCase extends TestCase
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');
             // A range of a file is answered 206, by an operation that declares it answers one.
             $ranged = $status === 206 && class_exists($declaration->controller) && (new \ReflectionClass($declaration->controller))->getAttributes(RespondsWithFileRange::class) !== [];
-            $this->assertSame($ranged ? 206 : ($declaration->answerStatus ?? ($content === '' ? 204 : 200)), $status, 'The answer has the status the operation declares.');
+            $this->assertSame($ranged ? 206 : ($declaration->responseStatus ?? ($content === '' ? 204 : 200)), $status, 'The answer has the status the operation declares.');
             // A text document is the text its operation declares, which the check of the contract above holds it to.
             $text = str_starts_with((string) $response->headers->get('Content-Type'), 'text/');
             if ($content !== '' && ! $text && ! $response->baseResponse instanceof OpaqueResponse && ! $response->baseResponse instanceof StreamedResponse) {

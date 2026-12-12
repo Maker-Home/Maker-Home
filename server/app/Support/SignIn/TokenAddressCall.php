@@ -42,7 +42,7 @@ final class TokenAddressCall
      *
      * @param  RefusalResponse  $refusal  The answer: a session over its brake.
      */
-    public function answerWith(RefusalResponse $refusal): void
+    public function respondWith(RefusalResponse $refusal): void
     {
         $this->refusal = $refusal;
     }

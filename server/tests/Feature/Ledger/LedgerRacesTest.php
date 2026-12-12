@@ -33,12 +33,12 @@ final class LedgerRacesTest extends LedgerTestCase
         $payer = $this->people->person();
         $origin = 'renewal.together.'.$payer->public_id;
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             ['raise', [$payer->public_id, $origin, $this->ledgerRows->day(0)]],
             ['raise', [$payer->public_id, $origin, $this->ledgerRows->day(0)]],
         ]);
 
-        $this->assertSame($answers[0], $answers[1], 'Both are answered with the one invoice.');
+        $this->assertSame($responses[0], $responses[1], 'Both are answered with the one invoice.');
         $this->assertSame(1, DB::table('invoices')->where('origin_key', $origin)->count());
         $this->assertSame(1, DB::table('invoices')->where('payer_person_id', $payer->id)->count());
     }
@@ -50,13 +50,13 @@ final class LedgerRacesTest extends LedgerTestCase
         $payer = $reader->view($invoice)->payer;
         [$line] = $reader->linesOf($invoice);
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             ['pay', [$payer->public_id, $invoice->public_id, 'charge.together.a.'.$payer->public_id, $this->ledgerRows->day(0), '1000']],
             ['pay', [$payer->public_id, $invoice->public_id, 'charge.together.b.'.$payer->public_id, $this->ledgerRows->day(0), '1000']],
         ]);
 
-        sort($answers);
-        $this->assertSame(['handled 0', 'handled 1'], $answers, 'The line\'s handler runs once, in the payment that paid it in full.');
+        sort($responses);
+        $this->assertSame(['handled 0', 'handled 1'], $responses, 'The line\'s handler runs once, in the payment that paid it in full.');
         $this->assertSame(1000, (int) $this->stored(PaymentAllocation::class)->where('invoice_line_id', $line->id)->sum('amount'));
         $this->assertSame([0, 1000], [$reader->balance($payer)->owed->amount, $reader->balance($payer)->inCredit->amount]);
     }
@@ -69,12 +69,12 @@ final class LedgerRacesTest extends LedgerTestCase
         $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(600), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             ['confirm', [$order->public_id, $admin->public_id]],
             ['confirm', [$order->public_id, $admin->public_id]],
         ]);
 
-        $this->assertSame($answers[0], $answers[1], 'Both are answered with the one confirmation.');
+        $this->assertSame($responses[0], $responses[1], 'Both are answered with the one confirmation.');
         $this->assertSame(1, DB::table('credit_payouts')->where('credit_payout_order_id', $order->id)->count());
         $this->assertSame(400, $this->app->make(LedgerReader::class)->balance($payer)->inCredit->amount);
     }
@@ -126,7 +126,7 @@ final class LedgerRacesTest extends LedgerTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -134,9 +134,9 @@ final class LedgerRacesTest extends LedgerTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

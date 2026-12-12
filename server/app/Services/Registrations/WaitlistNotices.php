@@ -123,16 +123,16 @@ final readonly class WaitlistNotices
             return false;
         }
         $event = Event::query()->whereKey($entry->event_id)->firstOrFail();
-        $facts = $this->registrationNotices->eventFacts($event);
+        $details = $this->registrationNotices->getEventDetails($event);
         $until = $entry->offer_expires_at === null ? '' : $this->days->local($entry->offer_expires_at)->format('l j F \a\t g:i a');
-        $parameters = ['event' => $facts['event'], 'when' => $facts['when'], 'until' => $until, 'terms' => $entry->offer_shared ? 'It goes to the first person on the waitlist who takes it.' : "It is held for you until {$until}."];
+        $parameters = ['event' => $details['event'], 'when' => $details['when'], 'until' => $until, 'terms' => $entry->offer_shared ? 'It goes to the first person on the waitlist who takes it.' : "It is held for you until {$until}."];
         $secrets = [];
         if ($key === self::OPENED) {
             $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
             if ($frontend === '') {
                 return false;
             }
-            $parameters = ['event' => $facts['event'], 'when' => $facts['when'], 'eventLink' => $frontend.self::EVENT_PAGE_PATH.$event->public_id];
+            $parameters = ['event' => $details['event'], 'when' => $details['when'], 'eventLink' => $frontend.self::EVENT_PAGE_PATH.$event->public_id];
         } elseif ($key !== self::PASSED) {
             $link = $this->links->link($entry);
             if ($link === null) {

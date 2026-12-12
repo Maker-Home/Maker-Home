@@ -28,10 +28,10 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $id = A::id('jack');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('jack', 'Pallet jack', [
+        $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('jack', 'Pallet jack', [
             self::agreementRequired('yard', 'Yard rules'), ['type' => 'credential', 'document' => null, 'accepts' => 'badge'], ['type' => 'identityCheck', 'document' => null, 'accepts' => null],
         ]));
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([
             A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('yard', 2, ['title' => 'Yard rules']), A::agreement('old', 1, ['title' => 'Old rules', 'retiredAt' => A::MOMENT]),
         ]));
 
@@ -78,7 +78,7 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
     public function test_a_new_certifications_form_draws_one_empty_row(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
 
         $html = self::tidy((string) $this->get('/admin/certifications/new')->assertOk()->getContent());
 
@@ -90,9 +90,9 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $id = A::id('jack');
-        $this->api->answer('POST', '/api/v1/certifications', 201, self::certification('jack', 'Pallet jack'));
-        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('jack', 'Pallet jack'));
-        $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('jack', 'Pallet jack'));
+        $this->api->respond('POST', '/api/v1/certifications', 201, self::certification('jack', 'Pallet jack'));
+        $this->api->respond('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('jack', 'Pallet jack'));
+        $this->api->respond('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('jack', 'Pallet jack'));
 
         $this->post('/admin/certifications', ['name' => 'Pallet jack', 'idempotencyKey' => str_repeat('c', 32), 'requirementsDrawn' => '1', 'requirements' => [
             0 => ['type' => 'agreement', 'documentId' => '', 'accepts' => 'either'],
@@ -137,11 +137,11 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
-        $this->api->answer('POST', '/api/v1/certifications', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', [
+        $this->api->respond('POST', '/api/v1/certifications', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', [
             'requirements.1.documentId' => 'Each agreement is named once.', 'requirements' => 'An ID check and a credential are each asked once.',
         ]));
 
-        $answer = $this->post('/admin/certifications', ['name' => 'Pallet jack', 'idempotencyKey' => str_repeat('d', 32), 'requirementsDrawn' => '1', 'requirements' => [
+        $response = $this->post('/admin/certifications', ['name' => 'Pallet jack', 'idempotencyKey' => str_repeat('d', 32), 'requirementsDrawn' => '1', 'requirements' => [
             0 => ['type' => 'agreement', 'documentId' => ''],
             2 => ['type' => 'agreement', 'documentId' => A::id('lift')],
             5 => ['type' => 'agreement', 'documentId' => A::id('lift')],
@@ -149,7 +149,7 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
             8 => ['type' => 'identityCheck'],
         ]]);
 
-        $answer->assertRedirect('/admin/certifications/new');
+        $response->assertRedirect('/admin/certifications/new');
         $page = $this->get('/admin/certifications/new');
         $page->assertSee('data-testid="refusal"', false)->assertSee('Some of what you entered is not right.');
         $this->assertMatchesRegularExpression('/<select class="form-select is-invalid" id="certification-requirements-1-documentId"/', (string) $page->getContent());
@@ -161,10 +161,10 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view']);
         $id = A::id('jack');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('jack', 'Pallet jack', [
+        $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('jack', 'Pallet jack', [
             self::agreementRequired('yard', 'Yard rules'), ['type' => 'identityCheck', 'document' => null, 'accepts' => null], ['type' => 'credential', 'document' => null, 'accepts' => 'either'],
         ]));
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('cart'), 200, self::certification('cart', 'Hand cart'));
+        $this->api->respond('GET', '/api/v1/certifications/'.A::id('cart'), 200, self::certification('cart', 'Hand cart'));
 
         $page = $this->get('/admin/certifications/'.$id);
         $none = $this->get('/admin/certifications/'.A::id('cart'));
@@ -206,7 +206,7 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
         $this->signInHolding([...self::MANAGER, 'access.area.view']);
         $yard = self::agreementRequired('yard', 'Yard rules');
         $building = self::agreementRequired('building', 'Building rules');
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('jack'), 200, ['documents' => [$yard['document']]] + self::certification('jack', 'Pallet jack', [$yard]));
+        $this->api->respond('GET', '/api/v1/certifications/'.A::id('jack'), 200, ['documents' => [$yard['document']]] + self::certification('jack', 'Pallet jack', [$yard]));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([
             A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('yard', 2, ['title' => 'Yard rules']), A::agreement('building', 1, ['title' => 'Building rules']),
         ]));

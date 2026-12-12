@@ -72,7 +72,7 @@ final readonly class MembershipDueItems implements DueItemSource
     private const string LAPSED_FIRST = 'Its membership lapsed before this term was invoiced, so it is not invoiced.';
 
     /**
-     * @param  MembershipStatuses  $standings  Each membership's facts and own standing.
+     * @param  MembershipStatuses  $statuses  Each membership's facts and own standing.
      * @param  TermPlans  $plans  The plan each term is billed at.
      * @param  HouseholdRepository  $households  Who pays for a household.
      * @param  BillingDays  $billingDays  Each account's billing day.
@@ -82,7 +82,7 @@ final readonly class MembershipDueItems implements DueItemSource
      * @param  FreeMonthCounts  $freeMonths  The free months each membership has left.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private TermPlans $plans,
         private HouseholdRepository $households,
         private BillingDays $billingDays,
@@ -175,17 +175,17 @@ final readonly class MembershipDueItems implements DueItemSource
         $memberships = $this->candidates(null, $payerPersonIds);
         $payers = $this->payersOf($memberships);
         $at = $this->days->momentOf($date);
-        $standings = $this->standings->getOwnStatusesAt($memberships, $at);
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $statuses = $this->statuses->getOwnStatusesAt($memberships, $at);
+        $details = $this->statuses->getDetailsByMembership($memberships);
         $freeMonths = $this->freeMonths->reasonsLeftOf(array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here)));
         $reads = $this->termReads($memberships);
         $things = [];
         foreach ($memberships as $membership) {
-            $standing = $standings[$membership->id];
-            if ($standing === Standing::Ended) {
+            $status = $statuses[$membership->id];
+            if ($status === Standing::Ended) {
                 continue;
             }
-            $own = $facts[$membership->id];
+            $own = $details[$membership->id];
             $paidThrough = $own->paidThrough();
             $plan = $reads->planFor($membership, $date);
             $nextDueOn = $this->renews($membership, $own) && $paidThrough !== null ? self::nextTermStartsOn($paidThrough) : null;
@@ -194,7 +194,7 @@ final readonly class MembershipDueItems implements DueItemSource
                 $membership->public_id,
                 $plan->name.' membership',
                 self::termHolding($own, $date),
-                self::wordsOf($standing),
+                self::wordsOf($status),
                 $paidThrough,
                 $nextDueOn,
                 $nextDueOn === null ? null : $this->chargedOn($membership, $nextDueOn, $freeMonths[$membership->id] ?? [], $reads),
@@ -329,10 +329,10 @@ final readonly class MembershipDueItems implements DueItemSource
         if ($membership->billed_by !== MembershipBiller::Here) {
             return null;
         }
-        $facts = $this->standings->getFactsByMembership([$membership])[$membership->id];
-        $paidThrough = $facts->paidThrough();
+        $details = $this->statuses->getDetailsByMembership([$membership])[$membership->id];
+        $paidThrough = $details->paidThrough();
 
-        return $paidThrough !== null && $this->renews($membership, $facts) ? self::nextTermStartsOn($paidThrough) : null;
+        return $paidThrough !== null && $this->renews($membership, $details) ? self::nextTermStartsOn($paidThrough) : null;
     }
 
     /**
@@ -359,10 +359,10 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public function nextTermOfHeld(Membership $membership): ?DueItem
     {
-        $facts = $this->standings->getFactsByMembership([$membership])[$membership->id];
-        $paidThrough = $facts->paidThrough();
+        $details = $this->statuses->getDetailsByMembership([$membership])[$membership->id];
+        $paidThrough = $details->paidThrough();
 
-        return $paidThrough !== null && $this->renews($membership, $facts) ? $this->itemOf($membership, self::nextTermStartsOn($paidThrough), $this->termReads([$membership])) : null;
+        return $paidThrough !== null && $this->renews($membership, $details) ? $this->itemOf($membership, self::nextTermStartsOn($paidThrough), $this->termReads([$membership])) : null;
     }
 
     /**
@@ -425,11 +425,11 @@ final readonly class MembershipDueItems implements DueItemSource
     private function evaluate(string|array $days, MembershipBiller $biller): array
     {
         $memberships = $this->candidates($biller, is_string($days) ? null : array_map(strval(...), array_keys($days)));
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $details = $this->statuses->getDetailsByMembership($memberships);
         $latest = is_string($days) ? $days : max(['', ...array_merge(...array_values($days))]);
         $renewing = [];
         foreach ($memberships as $membership) {
-            $own = $facts[$membership->id];
+            $own = $details[$membership->id];
             $paidThrough = $own->paidThrough();
             if ($paidThrough === null || ! $this->renews($membership, $own)) {
                 continue;
@@ -455,20 +455,20 @@ final readonly class MembershipDueItems implements DueItemSource
             $dueMemberships[$one['membership']->id] = $one['membership'];
         }
         $dueMemberships = array_values($dueMemberships);
-        $standings = $this->standings->getOwnStatusesAt($dueMemberships, $this->days->now());
+        $statuses = $this->statuses->getOwnStatusesAt($dueMemberships, $this->days->now());
         $freeMonths = $biller === MembershipBiller::Here ? $this->freeMonths->reasonsLeftOf($dueMemberships) : [];
-        $billed = array_values(array_filter($due, static fn (array $one): bool => self::billsInStanding($standings[$one['membership']->id], $one['from'], $one['onDay'])));
+        $billed = array_values(array_filter($due, static fn (array $one): bool => self::isBilledInStatus($statuses[$one['membership']->id], $one['from'], $one['onDay'])));
         $heldBecause = $this->heldBecause($billed);
-        $raised = $this->termsRaised(array_values(array_filter($due, static fn (array $one): bool => ! self::billsInStanding($standings[$one['membership']->id], $one['from'], $one['onDay']) && $standings[$one['membership']->id] === Standing::Lapsed)));
+        $raised = $this->termsRaised(array_values(array_filter($due, static fn (array $one): bool => ! self::isBilledInStatus($statuses[$one['membership']->id], $one['from'], $one['onDay']) && $statuses[$one['membership']->id] === Standing::Lapsed)));
         $evaluated = [];
         $position = 0;
         foreach ($due as $one) {
-            $standing = $standings[$one['membership']->id];
+            $status = $statuses[$one['membership']->id];
             $free = $freeMonths[$one['membership']->id] ?? [];
-            if (self::billsInStanding($standing, $one['from'], $one['onDay'])) {
+            if (self::isBilledInStatus($status, $one['from'], $one['onDay'])) {
                 $evaluated[] = [...$one, 'heldBecause' => $heldBecause[$position], 'lapsedFirst' => false, 'freeMonths' => $free];
                 $position++;
-            } elseif ($standing === Standing::Lapsed && ! isset($raised[$one['membership']->public_id][$one['from']])) {
+            } elseif ($status === Standing::Lapsed && ! isset($raised[$one['membership']->public_id][$one['from']])) {
                 $evaluated[] = [...$one, 'heldBecause' => self::LAPSED_FIRST, 'lapsedFirst' => true, 'freeMonths' => $free];
             }
         }
@@ -585,11 +585,11 @@ final readonly class MembershipDueItems implements DueItemSource
      * canceled, and with no end before its next term.
      *
      * @param  Membership  $membership  The membership.
-     * @param  MembershipDetails  $facts  Its facts.
+     * @param  MembershipDetails  $details  Its facts.
      */
-    private function renews(Membership $membership, MembershipDetails $facts): bool
+    private function renews(Membership $membership, MembershipDetails $details): bool
     {
-        return self::renewsAfter($membership, $facts->paidThrough());
+        return self::renewsAfter($membership, $details->paidThrough());
     }
 
     /**
@@ -616,13 +616,13 @@ final readonly class MembershipDueItems implements DueItemSource
      * first where it lapsed. The one rule the schedule decides by, which the billing switch's list asks of
      * a membership the import source bills now; a renewal hold is decided after it.
      *
-     * @param  Standing  $standing  The membership's own standing now, its holder's suspension left out.
+     * @param  Standing  $status  The membership's own standing now, its holder's suspension left out.
      * @param  string  $from  The term's first day, `Y-m-d`.
      * @param  string  $onDay  The day the run bills for, `Y-m-d`.
      */
-    public static function billsInStanding(Standing $standing, string $from, string $onDay): bool
+    public static function isBilledInStatus(Standing $status, string $from, string $onDay): bool
     {
-        return in_array($standing, self::BILLED_IN, true) || $from === $onDay;
+        return in_array($status, self::BILLED_IN, true) || $from === $onDay;
     }
 
     /**
@@ -794,13 +794,13 @@ final readonly class MembershipDueItems implements DueItemSource
     /**
      * The paid span that holds a day, or the last one before it; null where there is none.
      *
-     * @param  MembershipDetails  $facts  The membership's facts.
+     * @param  MembershipDetails  $details  The membership's facts.
      * @param  string  $onDay  The day, `Y-m-d`.
      */
-    private static function termHolding(MembershipDetails $facts, string $onDay): ?LineTerm
+    private static function termHolding(MembershipDetails $details, string $onDay): ?LineTerm
     {
         $holding = null;
-        foreach ($facts->spans as $span) {
+        foreach ($details->spans as $span) {
             if ($span->startsOn <= $onDay && $span->paidThrough !== null) {
                 $holding = $holding === null || $span->startsOn >= $holding->startsOn ? new LineTerm($span->startsOn, $span->paidThrough) : $holding;
             }
@@ -812,11 +812,11 @@ final readonly class MembershipDueItems implements DueItemSource
     /**
      * A standing, in plain words for the payer.
      *
-     * @param  Standing  $standing  The standing.
+     * @param  Standing  $status  The standing.
      */
-    private static function wordsOf(Standing $standing): string
+    private static function wordsOf(Standing $status): string
     {
-        return match ($standing) {
+        return match ($status) {
             Standing::Pending => 'waiting to start',
             Standing::Good => 'in good standing',
             Standing::Grace => 'in its grace period',

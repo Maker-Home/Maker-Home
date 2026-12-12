@@ -46,7 +46,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_the_checks_are_listed_with_their_words_and_paged_on(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [
+        $this->api->respond('GET', self::PATH, 200, ['items' => [
             self::record('RecordId00000000000001', '-5 minutes', allowed: false, reason: 'membershipLapsed'),
             self::record('RecordId00000000000002', '-1 hour', tool: null),
         ], 'previousCursor' => null, 'nextCursor' => 'nextRecords']);
@@ -79,7 +79,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_when_allowed_and_reason_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView, PermissionKey::AccessToolView, PermissionKey::AccessAreaView, PermissionKey::AccessHardwareView, PermissionKey::AccessHardwareReleaseView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PATH, 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
 
@@ -126,7 +126,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_a_filter_under_add_filter_is_sent_by_apply_with_the_others_and_drawn_as_its_pill(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000001', '-5 minutes', allowed: false, reason: 'outOfService')], 'previousCursor' => null, 'nextCursor' => 'nextRecords']);
+        $this->api->respond('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000001', '-5 minutes', allowed: false, reason: 'outOfService')], 'previousCursor' => null, 'nextCursor' => 'nextRecords']);
 
         $html = (string) $this->get('/admin/accessRecords?allowed=no&reason=outOfService&personId='.self::PERSON)->assertOk()->getContent();
 
@@ -142,7 +142,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_a_check_that_let_in_a_member_the_agreements_were_not_asked_of_says_so_and_the_filter_is_sent(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [
+        $this->api->respond('GET', self::PATH, 200, ['items' => [
             self::record('RecordId00000000000001', '-5 minutes', agreementsNotAsked: true),
             self::record('RecordId00000000000002', '-1 hour'),
         ], 'previousCursor' => null, 'nextCursor' => null]);
@@ -159,7 +159,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PATH, 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/accessRecords?checkedAtFrom=2030-01-01&checkedAtBefore=2030-02-01')->assertOk()->getContent();
 
@@ -193,7 +193,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_a_scan_off_reads_ended_and_not_refused(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [
+        $this->api->respond('GET', self::PATH, 200, ['items' => [
             self::record('RecordId00000000000004', '-2 minutes', allowed: false, reason: 'sessionEnded'),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
@@ -209,7 +209,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_a_row_draws_no_person_place_credential_or_hardware_the_api_did_not_give(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [
+        $this->api->respond('GET', self::PATH, 200, ['items' => [
             self::record('RecordId00000000000003', '-2 minutes', allowed: false, reason: 'credentialUnknown', person: null, tool: null, area: null, hardware: null, credentialType: null),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
@@ -228,7 +228,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_an_asks_row_carries_the_ask_tag_and_a_starts_does_not(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [
+        $this->api->respond('GET', self::PATH, 200, ['items' => [
             self::record('RecordId00000000000005', '-1 minute', action: 'ask'),
             self::record('RecordId00000000000006', '-2 minutes'),
         ], 'previousCursor' => null, 'nextCursor' => null]);
@@ -242,7 +242,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_an_ask_about_a_person_draws_nothing_for_the_credential_it_had_none_of(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [
+        $this->api->respond('GET', self::PATH, 200, ['items' => [
             self::record('RecordId00000000000007', '-1 minute', credentialType: null, action: 'ask'),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
@@ -255,7 +255,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_the_action_filter_is_sent_and_drawn_chosen_from_the_address(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000005', '-1 minute', action: 'ask')], 'previousCursor' => null, 'nextCursor' => 'nextRecords']);
+        $this->api->respond('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000005', '-1 minute', action: 'ask')], 'previousCursor' => null, 'nextCursor' => 'nextRecords']);
 
         $html = (string) $this->get('/admin/accessRecords?action=ask')->assertOk()->getContent();
 
@@ -270,7 +270,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
         $until = self::at('+2 hours');
         $unlock = ['person' => null, 'tool' => null, 'credentialType' => null, 'unlockedUntil' => $until];
-        $this->api->answer('GET', self::PATH, 200, ['items' => [
+        $this->api->respond('GET', self::PATH, 200, ['items' => [
             ['etag' => '"rc2d1f56c0f721571b9055e0fbb9866b5"', ...self::record('RecordId00000000000008', '-1 minute', action: 'unlock'), ...$unlock, 'event' => ['id' => 'SampleEventId000000001', 'etag' => '"r0bd6f71fd676b9ac112fd94eaade2c61"', 'name' => 'Open shop night']],
             ['etag' => '"r834ae3756cd6a4448a5060c1c357fa73"', ...self::record('RecordId00000000000009', '-2 minutes', action: 'unlock'), ...$unlock],
         ], 'previousCursor' => null, 'nextCursor' => null]);
@@ -296,7 +296,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         ];
         $time = CarbonImmutable::parse($until)->setTimezone(self::ZONE)->format('g:i A');
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView, PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => $items, 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PATH, 200, ['items' => $items, 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
 
@@ -308,7 +308,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     {
         $until = self::at('+1 hour');
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [
+        $this->api->respond('GET', self::PATH, 200, ['items' => [
             ['etag' => '"r4f0c1d2e3a4b5c6d7e8f90a1b2c3d4e5"', ...self::record('RecordId00000000000010', '-1 minute', action: 'unlock'), 'person' => null, 'tool' => null, 'credentialType' => null, 'unlockedUntil' => $until, 'unlockedBy' => ['id' => 'AdminPersonIdAdmin0001', 'etag' => '"r5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d"', 'name' => 'Sample Admin']],
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
@@ -321,7 +321,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_the_action_filter_offers_unlocked_after_start_and_ask_and_sends_it(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PATH, 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/accessRecords?action=unlock')->assertOk()->getContent();
 
@@ -350,7 +350,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_the_list_asks_for_a_recent_reauthentication_and_comes_back_to_the_page(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('GET', self::PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
 
         $this->get('/admin/accessRecords?allowed=no')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('action="/confirm"', false);
@@ -360,7 +360,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $state = $this->askedState();
 
         $this->confirmThePage()->assertRedirect('/admin/accessRecords?allowed=no');
-        $this->api->answer('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000001', '-5 minutes')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000001', '-5 minutes')], 'previousCursor' => null, 'nextCursor' => null]);
         $this->get('/admin/accessRecords?allowed=no')->assertOk()->assertSee('Bench reader')->assertDontSee('data-testid="confirmDialog"', false);
         $this->post('/confirm', [Reauthentications::STATE_FIELD => $state])->assertStatus(409);
     }
@@ -368,7 +368,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
     public function test_a_refused_list_is_shown_above_the_checks_in_the_api_words_under_the_bar(): void
     {
         $this->holding(PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PATH, 403, self::refusal('permissionMissing', 'You may not see the access record.'));
+        $this->api->respond('GET', self::PATH, 403, self::refusal('permissionMissing', 'You may not see the access record.'));
 
         $html = (string) $this->get('/admin/accessRecords?reason=outOfService')->assertForbidden()->getContent();
 

@@ -35,15 +35,15 @@ final class EventWalkInRacesTest extends EventWalkInsTestCase
         $second = $this->member();
         $gate = 'test.gate:walkIn-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
+        $responses = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
             ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, walkInCodeId: $code['id']),
             ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, walkInCodeId: $code['id']),
         ]));
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['registered', 'walkInCodeRefused'], $sorted);
-        $loser = $answers[0] === 'registered' ? $second : $first;
+        $loser = $responses[0] === 'registered' ? $second : $first;
         $codeKey = $this->stored(EventWalkInCode::class)->where('public_id', $code['id'])->sole()->id;
         $this->assertSame(1, $this->stored(Registration::class)->where('event_walk_in_code_id', $codeKey)->count(), 'One seat.');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $loser->id)->count());

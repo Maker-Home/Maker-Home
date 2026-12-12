@@ -37,14 +37,14 @@ final readonly class CheckConnection
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $facts = $this->addresses->getConnectionAddress($request);
-        if ($facts instanceof Refusal) {
-            return new RefusalResponse($facts);
+        $details = $this->addresses->getConnectionAddress($request);
+        if ($details instanceof Refusal) {
+            return new RefusalResponse($details);
         }
-        $facts->keepOn($request);
-        $this->context->add(LogContextKey::ConnectionAddress->value, $facts->connectionAddress);
-        $this->context->add(LogContextKey::StatedAddress->value, $facts->statedAddress);
-        $this->context->add(LogContextKey::AddressVouchedBy->value, $facts->vouchedBy->value);
+        $details->keepOn($request);
+        $this->context->add(LogContextKey::ConnectionAddress->value, $details->connectionAddress);
+        $this->context->add(LogContextKey::StatedAddress->value, $details->statedAddress);
+        $this->context->add(LogContextKey::AddressVouchedBy->value, $details->vouchedBy->value);
 
         return $next($request);
     }

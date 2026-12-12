@@ -21,11 +21,11 @@ final readonly class ReadApiDocumentationContract
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
     ) {}
 
     /**
@@ -35,7 +35,7 @@ final readonly class ReadApiDocumentationContract
     {
         $contract = $this->api->readSpecification();
         if ($contract instanceof Refusal) {
-            return $this->answers->refusedPage($contract, 'readSpecification', 'API documentation');
+            return $this->responses->refusedPage($contract, 'readSpecification', 'API documentation');
         }
 
         return new JsonResponse((object) $contract, 200, [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);

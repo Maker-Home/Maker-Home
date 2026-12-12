@@ -17,7 +17,7 @@ use App\Support\Contract\Example;
 final class MarkEventListingPostedRequest extends ApiRequest
 {
     /** The most characters an address has. */
-    public const int ADDRESS_MAX = 2000;
+    public const int URL_MAX = 2000;
 
     /**
      * The field.
@@ -27,7 +27,7 @@ final class MarkEventListingPostedRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['address' => ['sometimes', 'string', 'url:http,https', 'max:'.self::ADDRESS_MAX]];
+        return ['address' => ['sometimes', 'string', 'url:http,https', 'max:'.self::URL_MAX]];
     }
 
     /**

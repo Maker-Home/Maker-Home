@@ -79,10 +79,10 @@ final class ConfirmSignInAddressFromLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $signIn = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
-        $this->pass('signInAddressConfirmations', null, $this->opened(self::secretOf($signIn->address)))
+        $this->pass('signInAddressConfirmations', null, $this->opened(self::secretOf($signIn->url)))
             ->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
 
-        $this->assertNull($this->linkOf(self::secretOf($signIn->address))->used_at);
+        $this->assertNull($this->linkOf(self::secretOf($signIn->url))->used_at);
     }
 
     public function test_a_key_without_the_mark_is_refused_before_anything_is_read(): void

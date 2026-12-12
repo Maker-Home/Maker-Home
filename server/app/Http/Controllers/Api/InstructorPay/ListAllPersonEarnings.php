@@ -19,11 +19,11 @@ final readonly class ListAllPersonEarnings
 {
     /**
      * @param  PersonEarningReader  $reader  The lines.
-     * @param  PersonEarningResources  $answers  The answer for each.
+     * @param  PersonEarningResources  $resources  The answer for each.
      */
     public function __construct(
         private PersonEarningReader $reader,
-        private PersonEarningResources $answers,
+        private PersonEarningResources $resources,
     ) {}
 
     /**
@@ -39,6 +39,6 @@ final readonly class ListAllPersonEarnings
             return $page;
         }
 
-        return new PersonEarningList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PersonEarningList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

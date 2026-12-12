@@ -24,11 +24,11 @@ final readonly class ListTools
 {
     /**
      * @param  ToolList  $list  The list as the caller is given it.
-     * @param  PlaceResources  $answers  Each row.
+     * @param  PlaceResources  $resources  Each row.
      */
     public function __construct(
         private ToolList $list,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -44,6 +44,6 @@ final readonly class ListTools
             return $page;
         }
 
-        return $page->withItems($this->answers->toolRows($page->items));
+        return $page->withItems($this->resources->toolRows($page->items));
     }
 }

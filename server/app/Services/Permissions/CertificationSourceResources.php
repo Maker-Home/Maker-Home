@@ -54,16 +54,16 @@ final readonly class CertificationSourceResources
         $counting = $this->certifications->getCountingHoldings($keys);
         $used = $this->uses->lastUsedAt(GrantType::CertificationHolding, $keys);
         $seen = [];
-        $answers = [];
+        $resources = [];
         foreach ($rows as $row => $givens) {
-            $answers[$row] = [];
+            $resources[$row] = [];
             foreach ($givens as $given) {
                 $holding = $counting[$given->holdingKey] ?? null;
                 if ($holding === null) {
                     continue;
                 }
                 $seen[$given->holdingKey] ??= $this->permissions->checkRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $holding->holding) === true;
-                $answers[$row][] = new PermissionCertification(
+                $resources[$row][] = new PermissionCertification(
                     $given->certification->publicId(),
                     $seen[$given->holdingKey] ? $given->certification->name : null,
                     $given->within,
@@ -73,6 +73,6 @@ final readonly class CertificationSourceResources
             }
         }
 
-        return $answers;
+        return $resources;
     }
 }

@@ -19,9 +19,9 @@ use App\Support\Refusal;
 final readonly class ListFreeMonthGrants
 {
     /**
-     * @param  FreeMonthGrantResources  $answers  The grants, paged.
+     * @param  FreeMonthGrantResources  $resources  The grants, paged.
      */
-    public function __construct(private FreeMonthGrantResources $answers) {}
+    public function __construct(private FreeMonthGrantResources $resources) {}
 
     /**
      * One page of the grants.
@@ -32,6 +32,6 @@ final readonly class ListFreeMonthGrants
      */
     public function __invoke(PagedListRequest $request, Membership $membershipId): Page|Refusal
     {
-        return $this->answers->page($membershipId, $request->page());
+        return $this->resources->page($membershipId, $request->page());
     }
 }

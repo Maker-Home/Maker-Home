@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * sight and its filters and nowhere else. A caller who holds `certifications.certification.view` for every
  * record is given every certification, those not deleted unless the deleted ones alone are asked; a caller whose roles are limited to areas or
  * courses is given those of their areas and every area inside them, and those their courses grant
- * or refresh ({@see CertificationLimits::reach()}), and nothing where their roles' powers are not live. Each
+ * or refresh ({@see CertificationLimits::getAuthorization()}), and nothing where their roles' powers are not live. Each
  * filter narrows that reach and never widens it.
  */
 final readonly class CertificationList
@@ -93,7 +93,7 @@ final readonly class CertificationList
         $carries = $filters->carriesPermissions === null ? null : ($filters->carriesPermissions ? '' : 'NOT ').$this->sources->carriesCondition();
 
         return $this->certifications->listQuery(
-            $this->limits->reach($caller, Permission::CertificationsCertificationView),
+            $this->limits->getAuthorization($caller, Permission::CertificationsCertificationView),
             $filters->requiredToEnter,
             $filters->words,
             $carries,

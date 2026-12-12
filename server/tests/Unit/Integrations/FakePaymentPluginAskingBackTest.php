@@ -19,12 +19,12 @@ final class FakePaymentPluginAskingBackTest extends FakePaymentPluginTest
      * A company that signs nothing it sends.
      */
     #[\Override]
-    protected function company(): FakePaymentGateway
+    protected function createProvider(): FakePaymentGateway
     {
-        $company = new FakePaymentGateway;
-        $company->signsCalls = false;
+        $provider = new FakePaymentGateway;
+        $provider->signsCalls = false;
 
-        return $company;
+        return $provider;
     }
 
     /**
@@ -37,7 +37,7 @@ final class FakePaymentPluginAskingBackTest extends FakePaymentPluginTest
     #[\Override]
     protected function callOf(string $callId, string $body, \DateTimeImmutable $at): IncomingWebhook
     {
-        $this->company->send($callId, $body);
+        $this->provider->send($callId, $body);
 
         return new IncomingWebhook($body, 'application/json', [], $at);
     }

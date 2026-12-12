@@ -21,11 +21,11 @@ final readonly class RetireTool
 {
     /**
      * @param  Tools  $tools  The tools.
-     * @param  PlaceResources  $answers  The tool's answer.
+     * @param  PlaceResources  $resources  The tool's answer.
      */
     public function __construct(
         private Tools $tools,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -39,6 +39,6 @@ final readonly class RetireTool
     {
         $tool = $this->tools->retire($toolId);
 
-        return $tool instanceof Refusal ? $tool : $this->answers->tool($tool, Caller::of($request));
+        return $tool instanceof Refusal ? $tool : $this->resources->tool($tool, Caller::of($request));
     }
 }

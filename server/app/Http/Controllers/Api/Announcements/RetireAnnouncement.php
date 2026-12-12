@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Announcements;
 
-use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
+use App\Http\Resources\Announcements\Announcement as AnnouncementResource;
 use App\Models\Announcements\Announcement;
 use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Announcements\AnnouncementResources;
@@ -22,11 +22,11 @@ final readonly class RetireAnnouncement
 {
     /**
      * @param  AnnouncementRepository  $announcements  The announcements.
-     * @param  AnnouncementResources  $answers  The answer.
+     * @param  AnnouncementResources  $resources  The answer.
      */
     public function __construct(
         private AnnouncementRepository $announcements,
-        private AnnouncementResources $answers,
+        private AnnouncementResources $resources,
     ) {}
 
     /**
@@ -35,8 +35,8 @@ final readonly class RetireAnnouncement
      * @param  Request  $request  The request, which names the caller.
      * @param  Announcement  $announcementId  The announcement the path names.
      */
-    public function __invoke(Request $request, Announcement $announcementId): AnnouncementAnswer
+    public function __invoke(Request $request, Announcement $announcementId): AnnouncementResource
     {
-        return $this->answers->one($this->announcements->retire($announcementId), Caller::of($request));
+        return $this->resources->one($this->announcements->retire($announcementId), Caller::of($request));
     }
 }

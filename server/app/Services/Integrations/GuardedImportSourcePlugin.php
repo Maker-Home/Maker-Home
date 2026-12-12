@@ -83,7 +83,7 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
     #[\Override]
     public function selfTest(): SelfTestOutcome|Refusal
     {
-        return $this->guard->call($this->plugin, 'importSourceInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        return $this->guard->call($this->plugin, 'importSourceInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $result): bool => $result instanceof SelfTestOutcome);
     }
 
     /**
@@ -104,7 +104,7 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
             return StandardRefusals::invalidArgument(['outline' => "The source gives no outline of {$request->type->value}."]);
         }
 
-        return $this->guard->call($this->plugin, 'importSourceInterface.fetch', fn (): ImportPage|Refusal => $this->inner->fetch($request), static fn (mixed $answer): bool => $answer instanceof ImportPage);
+        return $this->guard->call($this->plugin, 'importSourceInterface.fetch', fn (): ImportPage|Refusal => $this->inner->fetch($request), static fn (mixed $result): bool => $result instanceof ImportPage);
     }
 
     /**
@@ -125,8 +125,8 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
         }
         $inner = $this->demand(ImportSourceAbility::WritesMemberships, MembershipRollWriter::class);
         $own = null;
-        /** @var string|Refusal|null $answer */
-        $answer = $this->guard->call(
+        /** @var string|Refusal|null $result */
+        $result = $this->guard->call(
             $this->plugin,
             self::FIND_ACTION,
             static function () use ($inner, $write, &$own): string|Refusal|null {
@@ -134,13 +134,13 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
 
                 return $own;
             },
-            static fn (mixed $answer): bool => $answer === null || (is_string($answer) && $answer !== ''),
+            static fn (mixed $result): bool => $result === null || (is_string($result) && $result !== ''),
         );
-        if ($answer instanceof Refusal && $answer === $own) {
-            $this->recordRefusal($answer, $personId);
+        if ($result instanceof Refusal && $result === $own) {
+            $this->recordRefusal($result, $personId);
         }
 
-        return $answer;
+        return $result;
     }
 
     /**
@@ -164,8 +164,8 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
         }
         $inner = $this->demand(ImportSourceAbility::WritesMemberships, MembershipRollWriter::class);
         $own = null;
-        /** @var RollWritten|Refusal $answer */
-        $answer = $this->guard->call(
+        /** @var RollWritten|Refusal $result */
+        $result = $this->guard->call(
             $this->plugin,
             self::WRITE_ACTION,
             static function () use ($inner, $write, &$own): RollWritten|Refusal {
@@ -173,14 +173,14 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
 
                 return $own;
             },
-            static fn (mixed $answer): bool => $answer instanceof RollWritten,
+            static fn (mixed $result): bool => $result instanceof RollWritten,
             keepLateAnswer: true,
         );
-        if ($answer instanceof Refusal && $answer === $own) {
-            $this->recordRefusal($answer, $personId);
+        if ($result instanceof Refusal && $result === $own) {
+            $this->recordRefusal($result, $personId);
         }
 
-        return $answer;
+        return $result;
     }
 
     /**

@@ -221,7 +221,7 @@ final class PersonPhotoTest extends PersonProfileTestCase
     private function key(array $permissions): array
     {
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
+        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
 
         return ['id' => $made->key->public_id, 'headers' => ['MH-Integration-Key' => $made->text->text()]];

@@ -61,7 +61,7 @@ final class RegistrationMessagesTest extends PortalTestCase
     public function test_the_thread_names_the_person_s_own_as_you_and_an_unnamed_writer_by_what_they_are_and_asks_the_message(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION), 200, $this->registrationRead());
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION), 200, $this->registrationRead());
 
         $page = $this->get('/portal/registrations/'.A::id(self::REGISTRATION).'/messages')->assertOk();
 
@@ -73,7 +73,7 @@ final class RegistrationMessagesTest extends PortalTestCase
     public function test_once_the_time_for_messages_has_passed_the_thread_says_so_and_draws_no_send(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION), 200, $this->registrationRead(false, '2020-01-15T09:30:00Z'));
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION), 200, $this->registrationRead(false, '2020-01-15T09:30:00Z'));
 
         $page = $this->get('/portal/registrations/'.A::id(self::REGISTRATION).'/messages')->assertOk();
 
@@ -83,7 +83,7 @@ final class RegistrationMessagesTest extends PortalTestCase
     public function test_send_sends_the_words_once_with_the_form_s_key_and_lands_on_the_thread(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION).'/messages', 201, $this->message('sent', A::personSummary('signedIn', 'Sample Member'), 'student', 'Can I come late?'));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION).'/messages', 201, $this->message('sent', A::personSummary('signedIn', 'Sample Member'), 'student', 'Can I come late?'));
 
         $this->post('/portal/registrations/'.A::id(self::REGISTRATION).'/messages', ['idempotencyKey' => str_repeat('b', 32), 'text' => "Can I come late?\nAround seven."])
             ->assertRedirect('/portal/registrations/'.A::id(self::REGISTRATION).'/messages');
@@ -106,8 +106,8 @@ final class RegistrationMessagesTest extends PortalTestCase
     public function test_the_thread_under_teaching_says_whom_it_is_with_and_asks_a_reply(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/events/'.A::id('event'), 200, C::event('event', 'Woodshop basics', new \DateTimeImmutable('2030-01-16 18:00', new \DateTimeZone('UTC'))));
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION).'/messages', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events/'.A::id('event'), 200, C::event('event', 'Woodshop basics', new \DateTimeImmutable('2030-01-16 18:00', new \DateTimeZone('UTC'))));
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION).'/messages', 200, A::list([
             $this->message('question', A::personSummary('student', 'Sample Student'), 'student', 'Do I need safety glasses?'),
         ]));
 

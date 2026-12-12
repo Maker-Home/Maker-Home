@@ -27,7 +27,7 @@ use Psr\Http\Message\ResponseInterface;
 final readonly class TurnstileApi
 {
     /** The address answers are checked at. */
-    public const string VERIFY_ADDRESS = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+    public const string VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
     /** The most seconds the call may take: a person waits on it before their payment starts. */
     public const int TIMEOUT_SECONDS = 5;
@@ -40,13 +40,13 @@ final readonly class TurnstileApi
      * calls a listener of its own, names them.
      *
      * @param  Factory  $http  Laravel's HTTP client.
-     * @param  string  $verifyAddress  {@see VERIFY_ADDRESS} in use.
+     * @param  string  $verifyUrl  {@see VERIFY_URL} in use.
      * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null for
      *                                the system's own. A certificate is verified either way.
      */
     public function __construct(
         private Factory $http,
-        private string $verifyAddress = self::VERIFY_ADDRESS,
+        private string $verifyUrl = self::VERIFY_URL,
         private ?string $authorities = null,
     ) {}
 
@@ -64,13 +64,13 @@ final readonly class TurnstileApi
     {
         $tooLarge = new \ArrayObject;
         try {
-            $response = $this->http->withOptions($this->options($tooLarge))->acceptJson()->asForm()->post($this->verifyAddress, $fields);
+            $response = $this->http->withOptions($this->options($tooLarge))->acceptJson()->asForm()->post($this->verifyUrl, $fields);
         } catch (HttpClientException|GuzzleException) {
             // The library hands back every failed transfer, the size guard's among them, as its own exception.
             throw count($tooLarge) > 0 ? new PluginFailure('Cloudflare\'s answer to checking an answer was larger than the plugin takes.') : new PluginTimedOut('Cloudflare could not be reached in time to check an answer.');
         }
 
-        return self::answerOf($response);
+        return self::readResponse($response);
     }
 
     /**
@@ -111,7 +111,7 @@ final readonly class TurnstileApi
      * @param  Response  $response  The answer.
      * @return array{0: int, 1: ?array<array-key, mixed>}
      */
-    private static function answerOf(Response $response): array
+    private static function readResponse(Response $response): array
     {
         $body = $response->body();
         if (strlen($body) > self::MAXIMUM_BYTES) {

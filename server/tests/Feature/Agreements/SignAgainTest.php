@@ -39,7 +39,7 @@ final class SignAgainTest extends AgreementsTestCase
 
         $published = $this->publishText($agreement, 'The second text.', $as, ['signAgainBy' => $day])->assertStatus(201);
 
-        $this->assertAnswersAsDeclared($published);
+        $this->assertRespondsAsDeclared($published);
         $published->assertJsonPath('version', 2);
         $this->assertSame($day, $this->stored(DocumentVersion::class)->where('document_id', $agreement->id)->where('number', 2)->value('sign_again_by'));
         $this->callOperation('GET', "{$path}/2")->assertStatus(200)->assertJsonPath('signAgainBy', $day);
@@ -94,7 +94,7 @@ final class SignAgainTest extends AgreementsTestCase
         $person = $this->people->person();
         $this->sign($agreement, $person);
         $day = $this->dayAhead(3);
-        $second = $this->book->publish($agreement, 'The second text.', $day);
+        $second = $this->repository->publish($agreement, 'The second text.', $day);
         ['lastBefore' => $lastBefore, 'first' => $first] = $this->edgeOf($day);
         $this->assertSame($day, $lastBefore->utc()->format('Y-m-d'), 'In the organization\'s zone the day begins hours after the UTC day of its date does.');
 
@@ -114,7 +114,7 @@ final class SignAgainTest extends AgreementsTestCase
         $this->sign($agreement, $minor);
         $onPaper = $this->people->person();
         $day = $this->dayAhead(2);
-        $this->book->publish($agreement, 'The second text.', $day);
+        $this->repository->publish($agreement, 'The second text.', $day);
         $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()));
 
         $this->travelTo(CarbonImmutable::now()->addDays(2));
@@ -138,7 +138,7 @@ final class SignAgainTest extends AgreementsTestCase
         $typist = $this->people->person(42);
         $this->sign($agreement, $member);
         $day = $this->dayAhead(2);
-        $this->book->publish($agreement, 'The second text.', $day);
+        $this->repository->publish($agreement, 'The second text.', $day);
         $this->signAt($agreement, $typist, AgreementSigningPlace::Registering);
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($member, $typist, $member));
 
@@ -157,14 +157,14 @@ final class SignAgainTest extends AgreementsTestCase
         $first = $this->people->person();
         $this->sign($agreement, $first);
         $secondDay = $this->dayAhead(3);
-        $this->book->publish($agreement, 'The second text.', $secondDay);
+        $this->repository->publish($agreement, 'The second text.', $secondDay);
         $second = $this->people->person();
         $this->sign($agreement, $second);
-        $this->book->publish($agreement, 'The third text.');
+        $this->repository->publish($agreement, 'The third text.');
         $third = $this->people->person();
         $this->sign($agreement, $third);
         $fourthDay = $this->dayAhead(6);
-        $this->book->publish($agreement, 'The fourth text.', $fourthDay);
+        $this->repository->publish($agreement, 'The fourth text.', $fourthDay);
         $people = [$first, $second, $third];
 
         $this->assertSame([$first->id => true, $second->id => true, $third->id => true], $this->signatures->isCurrentByPerson($people, $agreement, $this->edgeOf($secondDay)['lastBefore']));
@@ -187,8 +187,8 @@ final class SignAgainTest extends AgreementsTestCase
         $person = $this->people->person();
         $this->sign($shortLived, $person);
         $this->sign($longLived, $person);
-        $this->book->publish($shortLived, 'The second text.', $this->dayAhead(20));
-        $this->book->publish($longLived, 'The second text.', $this->dayAhead(10));
+        $this->repository->publish($shortLived, 'The second text.', $this->dayAhead(20));
+        $this->repository->publish($longLived, 'The second text.', $this->dayAhead(10));
 
         $this->travelTo(CarbonImmutable::now()->addDays(6));
         $this->assertFalse($this->signatures->isCurrent($person, $shortLived, $this->now()), 'It ran out before the day.');
@@ -207,7 +207,7 @@ final class SignAgainTest extends AgreementsTestCase
         $this->sign($agreement, $people[0]);
         $this->sign($agreement, $people[1]);
         $day = $this->dayAhead(2);
-        $this->book->publish($agreement, 'The second text.', $day);
+        $this->repository->publish($agreement, 'The second text.', $day);
         $this->sign($agreement, $people[1]);
         $this->sign($agreement, $people[2]);
         $at = $this->edgeOf($day)['first'];
@@ -238,10 +238,10 @@ final class SignAgainTest extends AgreementsTestCase
         $this->sign($agreement, $minor, $guardian);
         $this->sign($agreement, $minor);
         $secondDay = $this->dayAhead(4);
-        $this->book->publish($agreement, 'The second text.', $secondDay);
+        $this->repository->publish($agreement, 'The second text.', $secondDay);
         $this->sign($agreement, $newer);
         $thirdDay = $this->dayAhead(8);
-        $this->book->publish($agreement, 'The third text.', $thirdDay);
+        $this->repository->publish($agreement, 'The third text.', $thirdDay);
         [, $admin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
 
         $this->assertSame(['current' => false, 'signAgainBy' => null], ApiTestCase::withoutTags($this->listed($nothing, $agreement, $admin)));

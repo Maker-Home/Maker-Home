@@ -83,7 +83,7 @@ final readonly class BreakingChanges
             $changes = [...$changes, ...$this->declarations($label, $was, $is), ...$this->security($label, $was, $is), ...$this->inputs($label, $was, $is), ...$this->answers($label, $was, $is)];
         }
 
-        return [...$changes, ...$this->webhooks($released, $generated), ...$this->catalogues($released, $generated), ...$this->catalogueFacts($released, $generated),
+        return [...$changes, ...$this->webhooks($released, $generated), ...$this->catalogues($released, $generated), ...$this->getCatalogueDetails($released, $generated),
             ...$this->schemaNames($released, $generated), ...$this->signInPages($released, $generated), ...$this->securitySchemes($released, $generated)];
     }
 
@@ -253,7 +253,7 @@ final readonly class BreakingChanges
      * @param  array<string, mixed>  $generated  The contract the code generates.
      * @return list<BreakingChange>
      */
-    private function catalogueFacts(array $released, array $generated): array
+    private function getCatalogueDetails(array $released, array $generated): array
     {
         $changes = [];
         foreach (['permissions', 'visibilityClasses', 'scopes', 'rateLimitClasses', 'refusalCodes', 'relationships', 'hooks'] as $name) {
@@ -266,7 +266,7 @@ final readonly class BreakingChanges
                 }
                 $where = "x-catalogues.{$name}.{$key}";
                 $changes = [...$changes, ...match ($name) {
-                    'permissions' => $this->permissionFacts($where, $was, $is),
+                    'permissions' => $this->getPermissionDetails($where, $was, $is),
                     'visibilityClasses' => [
                         ...$this->lost($where.'.seenBy.relationships', $was['seenBy']['relationships'] ?? [], $is['seenBy']['relationships'] ?? []),
                         ...$this->differs(BreakingType::Stricter, $where.'.seenBy.permission', $was['seenBy']['permission'] ?? null, $is['seenBy']['permission'] ?? null),
@@ -295,7 +295,7 @@ final readonly class BreakingChanges
      * @param  array<mixed>  $is  The generated entry.
      * @return list<BreakingChange>
      */
-    private function permissionFacts(string $where, array $was, array $is): array
+    private function getPermissionDetails(string $where, array $was, array $is): array
     {
         $changes = $this->differs(BreakingType::Stricter, $where.'.area', $was['area'] ?? null, $is['area'] ?? null);
         $holders = static fn (mixed $entry): array => is_array($entry) ? array_values(array_filter($entry, is_string(...))) : [];
@@ -356,8 +356,8 @@ final readonly class BreakingChanges
             }
             $changes = [
                 ...$changes,
-                ...$this->differs(BreakingType::TypeChanged, $where.'.address', self::addressOrName($page['address'] ?? null), self::addressOrName($is['address'] ?? null), 'x-signInPages'),
-                ...$this->differs(BreakingType::TypeChanged, $where.'.returnsTo', self::addressOrName($page['returnsTo'] ?? null), self::addressOrName($is['returnsTo'] ?? null), 'x-signInPages'),
+                ...$this->differs(BreakingType::TypeChanged, $where.'.address', self::urlOrName($page['address'] ?? null), self::urlOrName($is['address'] ?? null), 'x-signInPages'),
+                ...$this->differs(BreakingType::TypeChanged, $where.'.returnsTo', self::urlOrName($page['returnsTo'] ?? null), self::urlOrName($is['returnsTo'] ?? null), 'x-signInPages'),
                 ...$this->keysLost('x-signInPages', $where.'.query', $page['query'] ?? [], $is['query'] ?? []),
                 ...$this->keysLost('x-signInPages', $where.'.returns', $page['returns'] ?? [], $is['returns'] ?? []),
             ];
@@ -372,7 +372,7 @@ final readonly class BreakingChanges
      *
      * @param  array<mixed>|scalar|null  $value  The page's `address` or `returnsTo`.
      */
-    private static function addressOrName(mixed $value): ?string
+    private static function urlOrName(mixed $value): ?string
     {
         return is_string($value) && preg_match('#^(/[^\s]*|[A-Za-z_][A-Za-z0-9_]*)$#', $value) === 1 ? $value : null;
     }
@@ -685,9 +685,9 @@ final readonly class BreakingChanges
 
                 continue;
             }
-            foreach (['type', 'continuedBy'] as $fact) {
-                if (($before[$fact] ?? null) !== ($after[$fact] ?? null)) {
-                    $changes[] = $this->change(BreakingType::TypeChanged, $label, $where.'.'.$fact, self::scalar($before[$fact] ?? null), self::scalar($after[$fact] ?? null));
+            foreach (['type', 'continuedBy'] as $detail) {
+                if (($before[$detail] ?? null) !== ($after[$detail] ?? null)) {
+                    $changes[] = $this->change(BreakingType::TypeChanged, $label, $where.'.'.$detail, self::scalar($before[$detail] ?? null), self::scalar($after[$detail] ?? null));
                 }
             }
             if (($before['permission'] ?? null) !== ($after['permission'] ?? null)) {

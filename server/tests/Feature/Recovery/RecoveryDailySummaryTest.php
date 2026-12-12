@@ -150,7 +150,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
      */
     private function casesNeedingContact(): int
     {
-        return count(array_filter($this->app->make(PaymentsToRecover::class)->list(), static fn (TaskDetails $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
+        return count(array_filter($this->app->make(PaymentsToRecover::class)->list(), static fn (TaskDetails $detail): bool => $detail->type === TaskRecordType::RecoveryCase));
     }
 
     /**

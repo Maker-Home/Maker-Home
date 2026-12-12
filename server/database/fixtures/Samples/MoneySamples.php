@@ -69,7 +69,7 @@ final readonly class MoneySamples implements SampleChapter
      * @param  LedgerReader  $reader  Their lines and what is owed.
      * @param  PaidLineHandlers  $handlers  Whether paying a term writes its paid days.
      * @param  MembershipRepository  $memberships  Records the paid days.
-     * @param  MembershipStatuses  $standings  A member's membership and last paid day, for a later load.
+     * @param  MembershipStatuses  $statuses  A member's membership and last paid day, for a later load.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  ClockInterface  $clock  The moment of each act, as the walk has moved it.
      */
@@ -78,7 +78,7 @@ final readonly class MoneySamples implements SampleChapter
         private LedgerReader $reader,
         private PaidLineHandlers $handlers,
         private MembershipRepository $memberships,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private SettingsReader $settings,
         private ClockInterface $clock,
     ) {}
@@ -170,9 +170,9 @@ final readonly class MoneySamples implements SampleChapter
             if ($person === null || isset($context->newPeople[$sample->number]) || ! $sample->pays() || $sample->standing !== SamplePerson::GRACE) {
                 continue;
             }
-            $standing = $this->standings->getStatusAt($person, $context->now);
-            $membership = $standing->membership;
-            if ($standing->standing !== Standing::Lapsed || $membership === null || ! isset($plans[$membership->plan_id])) {
+            $status = $this->statuses->getStatusAt($person, $context->now);
+            $membership = $status->membership;
+            if ($status->standing !== Standing::Lapsed || $membership === null || ! isset($plans[$membership->plan_id])) {
                 continue;
             }
             $plan = $plans[$membership->plan_id];
@@ -182,7 +182,7 @@ final readonly class MoneySamples implements SampleChapter
                 foreach ((new Invoice)->newQuery()->whereIn('id', $invoiceKeys)->orderBy('id')->get() as $invoice) {
                     self::accepted($this->ledger->voidWhole($invoice, SampleSetWords::REASONS['termReplaced'], $context->admin()));
                 }
-                $through = $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+                $through = $this->statuses->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
                 $made = 1;
                 if ($through !== null && $through < CarbonImmutable::parse($start)->subDay()->format('Y-m-d')) {
                     $this->term($context, $person, $membership, $plan, self::dayAfter($through), CarbonImmutable::parse($start)->subDay()->format('Y-m-d'), LedgerInvoiceType::Renewal, true, null);
@@ -215,13 +215,13 @@ final readonly class MoneySamples implements SampleChapter
             if ($person === null || isset($context->newPeople[$sample->number]) || ! $sample->pays() || $sample->standing !== SamplePerson::GOOD) {
                 continue;
             }
-            $standing = $this->standings->getStatusAt($person, $context->now);
-            $membership = $standing->membership;
-            if ($membership === null || ! in_array($standing->standing, [Standing::Good, Standing::Grace], true) || ! isset($plans[$membership->plan_id])) {
+            $status = $this->statuses->getStatusAt($person, $context->now);
+            $membership = $status->membership;
+            if ($membership === null || ! in_array($status->standing, [Standing::Good, Standing::Grace], true) || ! isset($plans[$membership->plan_id])) {
                 continue;
             }
             $plan = $plans[$membership->plan_id];
-            $through = $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+            $through = $this->statuses->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
             while ($through !== null && $through < $context->today()) {
                 $start = self::dayAfter($through);
                 $end = self::termEnd($start, $plan->term);
@@ -478,17 +478,17 @@ final readonly class MoneySamples implements SampleChapter
      *
      * @template TAnswer
      *
-     * @param  TAnswer|Refusal  $answer  The answer.
+     * @param  TAnswer|Refusal  $result  The answer.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample of money was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample of money was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

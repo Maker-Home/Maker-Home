@@ -59,11 +59,11 @@ final readonly class SampleAdminFixture
      * @param  SignInAddressRepository  $signInAddresses  Gives a person made here their sign-in address.
      * @param  PersonRepository  $people  Makes the person.
      * @param  SystemAdmins  $systemAdmins  Gives the role.
-     * @param  RoleGrantReader  $holdings  Who holds it now.
+     * @param  RoleGrantReader  $roleGrants  Who holds it now.
      * @param  Passwords  $passwords  Checks and sets the password.
      * @param  RoleGrantService  $grants  Gives the second sample sign-in their role.
      * @param  MembershipRepository  $memberships  Assigns their membership.
-     * @param  MembershipStatuses  $standings  Whether a membership covers them.
+     * @param  MembershipStatuses  $statuses  Whether a membership covers them.
      * @param  AgreementDocuments  $agreements  The current version of each agreement.
      * @param  AgreementSignatures  $signatures  Records their signatures.
      * @param  PersonFixture  $personFixture  The day an adult was born on.
@@ -76,11 +76,11 @@ final readonly class SampleAdminFixture
         private SignInAddressRepository $signInAddresses,
         private PersonRepository $people,
         private SystemAdmins $systemAdmins,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $roleGrants,
         private Passwords $passwords,
         private RoleGrantService $grants,
         private MembershipRepository $memberships,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private AgreementDocuments $agreements,
         private AgreementSignatures $signatures,
         private PersonFixture $personFixture,
@@ -112,7 +112,7 @@ final readonly class SampleAdminFixture
 
         return $this->database->transaction(function () use ($address): Person {
             $person = $this->accounts->byAddress($address) ?? $this->made($address, new NewPerson(legalName: SampleAdmin::NAME, email: $address));
-            if (! in_array($person->id, $this->holdings->lastingSystemAdmins(), true)) {
+            if (! in_array($person->id, $this->roleGrants->lastingSystemAdmins(), true)) {
                 $this->systemAdmins->grant($person);
             }
             if (! $this->passwords->matches($person, SampleAdmin::PASSWORD)) {
@@ -147,7 +147,7 @@ final readonly class SampleAdminFixture
                 email: $address,
                 displayName: SampleAdmin::MEMBERSHIP_NAME,
             ));
-            $held = $this->grants->give($person, $this->membershipRole(), null, ActedBy::system());
+            $held = $this->grants->grantRole($person, $this->membershipRole(), null, ActedBy::system());
             // A holding an admin gave another end since is theirs, and left as it is.
             if ($held instanceof Refusal && $held->code !== RefusalCode::RoleAlreadyHeld) {
                 throw new \LogicException("The second sample sign-in's role was refused: {$held->devMessage}");
@@ -156,7 +156,7 @@ final readonly class SampleAdminFixture
                 $this->passwords->set($person, SampleAdmin::MEMBERSHIP_PASSWORD);
             }
             $now = $this->clock->now();
-            if (! $this->standings->isCoveredAt($person, $now)) {
+            if (! $this->statuses->isCoveredAt($person, $now)) {
                 $membership = $this->memberships->assign($person, $plan, 'The second sample sign-in.', null, ActedBy::person($assigner));
                 if ($membership instanceof Refusal) {
                     throw new \LogicException("The second sample sign-in's membership was refused: {$membership->devMessage}");
@@ -194,7 +194,7 @@ final readonly class SampleAdminFixture
     private function membershipRole(): Role
     {
         $key = StartingRoles::keyOf(StartingRoles::MEMBERSHIP) ?? throw new \LogicException('The membership role is a starting role with a key.');
-        $role = $this->holdings->inUse()->where('starting_key', $key)->first();
+        $role = $this->roleGrants->inUse()->where('starting_key', $key)->first();
         if (! $role instanceof Role) {
             throw new \LogicException('The Membership role is not in use, so the second sample sign-in cannot hold it.');
         }
@@ -206,16 +206,16 @@ final readonly class SampleAdminFixture
      * A new person signing in with an address.
      *
      * @param  string  $address  The address, which nobody who may sign in holds.
-     * @param  NewPerson  $facts  The person to make.
+     * @param  NewPerson  $details  The person to make.
      *
      * @throws \LogicException When a person merged or suspended holds the address.
      */
-    private function made(string $address, NewPerson $facts): Person
+    private function made(string $address, NewPerson $details): Person
     {
         if ($this->signInAddresses->isSignInAddressTaken($address)) {
             throw new \LogicException('A sample admin\'s address is held by somebody who may not sign in.');
         }
-        $person = $this->people->create($facts);
+        $person = $this->people->create($details);
         if ($this->signInAddresses->changeOwnAddress($person, $address) !== SignInAddressResult::Changed) {
             throw new \LogicException('A new person is given a sign-in address nobody has.');
         }

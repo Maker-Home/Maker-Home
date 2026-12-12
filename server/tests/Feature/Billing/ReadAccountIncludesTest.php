@@ -39,21 +39,21 @@ final class ReadAccountIncludesTest extends PeopleOperationsTestCase
         $as = $this->signedIn($payer);
 
         $plain = $this->read($payer, $as)->assertStatus(200);
-        $answer = $this->read($payer, $as, self::ALL)->assertStatus(200);
+        $response = $this->read($payer, $as, self::ALL)->assertStatus(200);
 
-        $this->assertSame(['paymentMethods', 'invoices', 'payments'], $answer->json('includable'));
-        $this->assertSame([], $answer->json('includeWaiting'));
+        $this->assertSame(['paymentMethods', 'invoices', 'payments'], $response->json('includable'));
+        $this->assertSame([], $response->json('includeWaiting'));
         foreach (['paymentMethods' => 10, 'invoices' => 50, 'payments' => 50] as $list => $size) {
             $page = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/'.$list.'?limit='.$size, headers: $as)->assertStatus(200);
-            $this->assertSame([$page->json('items'), $page->json('nextCursor')], [$answer->json('included.'.$list.'.items'), $answer->json('included.'.$list.'.nextCursor')], "{$list} is its list's first page.");
+            $this->assertSame([$page->json('items'), $page->json('nextCursor')], [$response->json('included.'.$list.'.items'), $response->json('included.'.$list.'.nextCursor')], "{$list} is its list's first page.");
         }
-        $this->assertCount(2, (array) $answer->json('included.invoices.items'));
-        $this->assertCount(1, (array) $answer->json('included.payments.items'));
+        $this->assertCount(2, (array) $response->json('included.invoices.items'));
+        $this->assertCount(1, (array) $response->json('included.payments.items'));
         foreach (['included', 'includable', 'includeWaiting'] as $field) {
             $this->assertArrayNotHasKey($field, (array) $plain->json(), "The read without include carries no {$field}.");
         }
-        $this->assertSame((array) $plain->json(), array_diff_key((array) $answer->json(), array_flip(['included', 'includable', 'includeWaiting'])), 'The account is the same with includes, its tag among it.');
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $this->assertSame((array) $plain->json(), array_diff_key((array) $response->json(), array_flip(['included', 'includable', 'includeWaiting'])), 'The account is the same with includes, its tag among it.');
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_a_role_that_reads_the_account_alone_is_offered_none_and_an_admin_all(): void
@@ -74,10 +74,10 @@ final class ReadAccountIncludesTest extends PeopleOperationsTestCase
         $token = $this->ids->next()->value;
         $this->callers->accept($token, $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($adult, TokenScope::Everything, secondFactor: false)));
 
-        $answer = $this->read($payer, ['Authorization' => 'Bearer '.$token], self::ALL)->assertStatus(200);
+        $response = $this->read($payer, ['Authorization' => 'Bearer '.$token], self::ALL)->assertStatus(200);
 
-        $this->assertSame(['paymentMethods', 'invoices', 'payments'], array_keys((array) $answer->json('included')));
-        $this->assertSame([], $answer->json('includeWaiting'));
+        $this->assertSame(['paymentMethods', 'invoices', 'payments'], array_keys((array) $response->json('included')));
+        $this->assertSame([], $response->json('includeWaiting'));
     }
 
     public function test_a_name_the_account_does_not_declare_is_malformed(): void

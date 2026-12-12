@@ -32,12 +32,12 @@ final readonly class SettleGoneImportRecord
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call, with the dialog for a reauthentication.
+     * @param  IntegrationScreenResponses  $responses  Settles the call, with the dialog for a reauthentication.
      * @param  UrlGenerator  $urls  The run's page.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -59,7 +59,7 @@ final readonly class SettleGoneImportRecord
         $typed = [ShowImportRun::RECORD => $sourceReference, self::ENDS_ON_FIELD => $endsOn ?? ''];
         $type = ImportLineType::tryFrom(FormInput::sent($request, 'type') ?? '');
         if ($type === null) {
-            return $this->answers->back(new ShownRefusal('invalidArgument', 'Nothing was changed. Use the button in the record\'s row on the import run\'s page.'), $page, $typed);
+            return $this->responses->back(new ShownRefusal('invalidArgument', 'Nothing was changed. Use the button in the record\'s row on the import run\'s page.'), $page, $typed);
         }
         $body = new SettleGoneImportRecordRequest(
             FormInput::sent($request, 'pluginId') ?? '',
@@ -68,7 +68,7 @@ final readonly class SettleGoneImportRecord
             $type === ImportLineType::Memberships && $endsOn !== null ? $endsOn : Omitted::Field,
         );
 
-        return $this->answers->settleShown(
+        return $this->responses->settleShown(
             $this->api->settleGoneImportRecord($body),
             'settleGoneImportRecord',
             $page,

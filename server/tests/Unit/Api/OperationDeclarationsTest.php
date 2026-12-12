@@ -63,7 +63,7 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame([TokenScope::Everything], $declaration->scopes);
         $this->assertTrue($declaration->takesIdempotencyKey);
         $this->assertSame([RefusalCode::RoleHolder], $declaration->refusals);
-        $this->assertSame(202, $declaration->answerStatus);
+        $this->assertSame(202, $declaration->responseStatus);
         $this->assertContains(RefusalCode::ReauthenticationNeeded, $declaration->answerableRefusals());
         $this->assertContains(RefusalCode::RoleHolder, $declaration->answerableRefusals());
     }
@@ -88,7 +88,7 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame([], $declaration->scopes);
         $this->assertNotContains(RefusalCode::PermissionMissing, $declaration->answerableRefusals());
         $this->assertFalse($declaration->takesIdempotencyKey);
-        $this->assertNull($declaration->answerStatus);
+        $this->assertNull($declaration->responseStatus);
     }
 
     public function test_a_path_that_names_no_record_asks_for_every_record_unless_the_operation_acts_on_own_records_alone(): void
@@ -170,14 +170,14 @@ final class OperationDeclarationsTest extends TestCase
         $rest = [CheckPermission::byPath(resource: 'person'), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations(new RoutePermission(new ContractFrame));
 
-        $marked = $operations->read($this->route([...$rest, RateLimit::countingMarkedAnswers(RateLimitClass::Integration)]));
+        $marked = $operations->read($this->route([...$rest, RateLimit::countingMarkedResponses(RateLimitClass::Integration)]));
         $plain = $operations->read($this->route([...$rest, RateLimit::using(RateLimitClass::Integration)]));
 
-        $this->assertSame([RateLimitClass::Integration, true], [$marked->rateLimitClass, $marked->countsMarkedAnswers]);
-        $this->assertSame([RateLimitClass::Integration, false], [$plain->rateLimitClass, $plain->countsMarkedAnswers]);
-        $this->assertSame([], array_values(array_filter($this->problems([...$rest, RateLimit::countingMarkedAnswers(RateLimitClass::Integration)]), static fn (string $problem): bool => str_contains($problem, 'rate limit'))), 'The one second word it takes is no problem.');
+        $this->assertSame([RateLimitClass::Integration, true], [$marked->rateLimitClass, $marked->countsMarkedResponses]);
+        $this->assertSame([RateLimitClass::Integration, false], [$plain->rateLimitClass, $plain->countsMarkedResponses]);
+        $this->assertSame([], array_values(array_filter($this->problems([...$rest, RateLimit::countingMarkedResponses(RateLimitClass::Integration)]), static fn (string $problem): bool => str_contains($problem, 'rate limit'))), 'The one second word it takes is no problem.');
         $this->assertContains("declares its rate limit class with the word 'countsEverything', where it takes only countsMarkedAnswers", $this->problems([...$rest, RateLimit::using(RateLimitClass::Integration).',countsEverything']));
-        $this->assertContains('declares rate limit class with 3 values, where it takes one', $this->problems([...$rest, RateLimit::countingMarkedAnswers(RateLimitClass::Integration).',again']));
+        $this->assertContains('declares rate limit class with 3 values, where it takes one', $this->problems([...$rest, RateLimit::countingMarkedResponses(RateLimitClass::Integration).',again']));
     }
 
     public function test_a_field_a_limit_is_counted_by_is_one_of_one_spelling_at_the_top_of_the_input_and_always_has_a_value(): void

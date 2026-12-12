@@ -71,7 +71,7 @@ final class DocumentMarkdownTest extends TestCase
 
         foreach (self::flat($nodes) as $node) {
             if ($node->type === DocumentNodeType::Link) {
-                $this->assertMatchesRegularExpression('/^(https?|mailto):/i', (string) $node->address);
+                $this->assertMatchesRegularExpression('/^(https?|mailto):/i', (string) $node->url);
             }
             if (in_array($node->type, [DocumentNodeType::File, DocumentNodeType::Picture], true)) {
                 $this->assertContains($node->fileId, MarkdownCases::files());

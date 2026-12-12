@@ -53,12 +53,12 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
 
     /**
      * @param  EventLists  $lists  The list itself.
-     * @param  EventResources  $answers  Each row, as the list answers it.
+     * @param  EventResources  $resources  Each row, as the list answers it.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      */
     public function __construct(
         private EventLists $lists,
-        private EventResources $answers,
+        private EventResources $resources,
         private ListFilters $filters,
     ) {}
 
@@ -266,7 +266,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
             if ($page instanceof Refusal) {
                 return $rows;
             }
-            foreach ($this->answers->calendar($page->items, new CalendarViewer(null), everyEvent: true) as $event) {
+            foreach ($this->resources->calendar($page->items, new CalendarViewer(null), everyEvent: true) as $event) {
                 if ($event->createdAt > $query->at) {
                     continue;
                 }

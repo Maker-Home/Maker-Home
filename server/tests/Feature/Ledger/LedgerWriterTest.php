@@ -392,13 +392,13 @@ final class LedgerWriterTest extends LedgerTestCase
             $invoice = $this->ledgerRows->invoice(amounts: [5000], type: InvoiceLineType::MembershipTerm, forId: 'SampleMembership000000d');
             [$line] = $this->linesOf($invoice);
             foreach ($made as [$write, $amount]) {
-                $answer = match ($write) {
+                $result = match ($write) {
                     'pay' => $this->ledgerRows->pay($invoice, $amount),
                     'waive' => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, $amount, 'Forgiven.', ActedBy::system()),
                     'void' => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, $amount, 'Taken back.', ActedBy::system()),
                     default => throw new \LogicException("No such write: {$write}."),
                 };
-                $this->assertNotInstanceOf(Refusal::class, $answer, "{$write} {$amount}, {$order}");
+                $this->assertNotInstanceOf(Refusal::class, $result, "{$write} {$amount}, {$order}");
             }
             $figures = $reader->figures([$line->id])[$line->id];
             $this->assertSame(
@@ -527,9 +527,9 @@ final class LedgerWriterTest extends LedgerTestCase
             $this->ledger()->orderPayout($merged, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, ActedBy::person($kept)),
         ];
 
-        foreach ($answers as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::NotFound, $answer->code);
+        foreach ($answers as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::NotFound, $result->code);
         }
         $this->assertSame($before, $counts());
         foreach (['invoices', 'payments', 'credits', 'credit_payout_orders'] as $table) {
@@ -636,9 +636,9 @@ final class LedgerWriterTest extends LedgerTestCase
         $paid = $this->ledgerRows->pay($invoice, 900, $paidReference);
         $rows = fn (): array => [$this->stored(Payment::class)->count(), $this->stored(Credit::class)->count(), $this->stored(PaymentAllocation::class)->count()];
         $before = $rows();
-        $answer = $this->ledger()->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(900), LedgerPaymentMethod::Plugin, $paidReference, $this->ledgerRows->day(0), []));
-        $this->assertInstanceOf(Payment::class, $answer);
-        $this->assertSame($paid->id, $answer->id);
+        $result = $this->ledger()->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(900), LedgerPaymentMethod::Plugin, $paidReference, $this->ledgerRows->day(0), []));
+        $this->assertInstanceOf(Payment::class, $result);
+        $this->assertSame($paid->id, $result->id);
         $this->assertSame($before, $rows());
     }
 

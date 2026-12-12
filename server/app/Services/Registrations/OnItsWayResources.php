@@ -53,15 +53,15 @@ final readonly class OnItsWayResources
             array_map(static fn (LinkedSeat $linked): ClassSeat => $linked->seat, array_merge([], ...array_values($found['linked']))),
         );
         $titles = $this->titles($seats);
-        $answers = [];
+        $resources = [];
         foreach ($registrations as $registration) {
-            $answers[$registration->id] = [
+            $resources[$registration->id] = [
                 'restsOn' => $this->restsOnWith($found['restsOn'][$registration->id] ?? [], $titles),
                 'linked' => $this->linkedWith($found['linked'][$registration->id] ?? [], $titles),
             ];
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

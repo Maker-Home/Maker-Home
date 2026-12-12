@@ -41,15 +41,15 @@ final readonly class ReturnAddress implements DeclaresSchema, ValidationRule
     /**
      * Why an address is not allowed; null when it is.
      *
-     * @param  string  $address  The address as sent.
+     * @param  string  $url  The address as sent.
      */
-    public static function refusal(string $address): ?string
+    public static function refusal(string $url): ?string
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if ($parts === false || ($parts['scheme'] ?? null) !== 'https' || ($parts['host'] ?? '') === '') {
             return 'A redirect URI is an https address with a host.';
         }
-        if (str_contains($address, '#')) {
+        if (str_contains($url, '#')) {
             return 'A redirect URI has no fragment.';
         }
         if (isset($parts['user']) || isset($parts['pass'])) {

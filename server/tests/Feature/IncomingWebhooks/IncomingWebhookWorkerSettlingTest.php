@@ -115,7 +115,7 @@ final class IncomingWebhookWorkerSettlingTest extends IncomingWebhooksTestCase
         $stored = $rows->store((int) $plugin->recordId, $this->recordKey('r3'), new IncomingWebhook($call, 'application/json', [], CarbonImmutable::now()->toDateTimeImmutable()), $call, true, [], 'test');
         $this->signed($plugin, ['record' => 'r3', 'id' => 'held'])->assertStatus(204);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookView, Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->reach($adminId, $stored->publicId);
+        $this->permissions->authorize($adminId, $stored->publicId);
 
         $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$stored->publicId->value, headers: $as)->assertStatus(200)
             ->assertJsonPath('body', null)->assertJsonPath('keptUnreadable', true);

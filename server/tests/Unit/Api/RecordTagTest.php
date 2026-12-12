@@ -134,7 +134,7 @@ final class RecordTagTest extends TestCase
 
         $before = $writer->fields($review('First.'), $this->caller);
         $after = $writer->fields($review('Second.'), $this->caller);
-        $this->permissions->hold($this->caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::MoneyDisputeView);
+        $this->permissions->grant($this->caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::MoneyDisputeView);
         $shown = $writer->fields($review('Second.'), $this->caller);
 
         $this->assertSame($before['etag'], $after['etag']);

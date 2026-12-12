@@ -18,7 +18,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_a_job_is_scheduled_audited_and_answered_as_declared_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobCreate);
         $this->reauthentications->given = true;
         $name = $this->ownName('scheduled');
 
@@ -51,7 +51,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_a_one_off_job_needs_its_time_and_only_it_has_one(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobCreate);
         $this->reauthentications->given = true;
         $runAt = now()->addYear()->startOfSecond();
 
@@ -66,7 +66,7 @@ final class ScheduleJobTest extends JobsTestCase
     public function test_only_a_schedulable_job_with_the_parameters_it_declares_is_scheduled(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobCreate);
         $this->reauthentications->given = true;
         $before = DB::table('scheduled_jobs')->count();
 

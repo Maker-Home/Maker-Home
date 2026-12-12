@@ -65,7 +65,7 @@ final readonly class ShowWaitingEarnings
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives('listAllPersonEarnings', InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('listAllPersonEarnings', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -81,7 +81,7 @@ final readonly class ShowWaitingEarnings
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $askedRequests = $this->list->requests($query);
         $listed = $this->list->page($query);

@@ -60,7 +60,7 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
     public function test_a_browser_the_silent_finish_signs_in_is_sent_on_to_the_document(): void
     {
         Http::fake(['https://api.mh.test/oauth/token' => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
         $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/portal/documents')->assertStatus(303)->assertHeader('Location', '/portal/documents');
 
@@ -70,8 +70,8 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
     public function test_a_person_signed_in_is_let_through_to_the_documents(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $this->get('/portal/documents')->assertOk()->assertSeeText('No document yet.')->assertDontSee('membersOnlyRegister');
     }
@@ -88,7 +88,7 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
      */
     private function scriptPlans(): void
     {
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([['id' => A::id('monthlyPlan'), 'etag' => '"r6eeb25c3f36ecd62a13a9627e5a3bc1a"', 'name' => 'Sample monthly plan', 'price' => C::money(5000), 'term' => 'monthly',
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([['id' => A::id('monthlyPlan'), 'etag' => '"r6eeb25c3f36ecd62a13a9627e5a3bc1a"', 'name' => 'Sample monthly plan', 'price' => C::money(5000), 'term' => 'monthly',
             'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []]]));
     }
 }

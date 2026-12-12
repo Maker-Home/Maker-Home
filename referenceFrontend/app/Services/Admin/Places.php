@@ -247,7 +247,7 @@ final readonly class Places
      */
     public function read(HardwareLocationType $type, string $id): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool ? $this->pool->readTool($id)->answer() : $this->pool->readArea($id)->answer());
+        return self::getResult($type === HardwareLocationType::Tool ? $this->pool->readTool($id)->answer() : $this->pool->readArea($id)->answer());
     }
 
     /**
@@ -263,7 +263,7 @@ final readonly class Places
      */
     public function create(HardwareLocationType $type, string $name, ?string $areaId, ?PostalAddressInput $address, string $idempotencyKey, ToolSessionMode|Omitted $sessionMode = Omitted::Field, int|Omitted $sessionSeconds = Omitted::Field): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool
+        return self::getResult($type === HardwareLocationType::Tool
             ? $this->api->createTool(new CreateToolRequest($name, $areaId, $sessionMode, $sessionSeconds), $idempotencyKey)
             : $this->api->createArea(new CreateAreaRequest($name, $areaId, $address), $idempotencyKey));
     }
@@ -284,7 +284,7 @@ final readonly class Places
      */
     public function changePlace(HardwareLocationType $type, string $id, string $name, string|null|Omitted $areaId, ?PostalAddressInput $address, string $etag, ToolSessionMode|Omitted $sessionMode = Omitted::Field, int|Omitted $sessionSeconds = Omitted::Field): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool
+        return self::getResult($type === HardwareLocationType::Tool
             ? $this->api->changeTool($id, new ChangeToolRequest($name, $areaId, $sessionMode, $sessionSeconds), $etag)
             : $this->api->changeArea($id, new ChangeAreaRequest($name, $areaId, $address), $etag));
     }
@@ -299,7 +299,7 @@ final readonly class Places
      */
     public function takePlaceOutOfService(HardwareLocationType $type, string $id, string $reason, string $etag): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool
+        return self::getResult($type === HardwareLocationType::Tool
             ? $this->api->takeToolOutOfService($id, new TakeToolOutOfServiceRequest($reason), $etag)
             : $this->api->takeAreaOutOfService($id, new TakeAreaOutOfServiceRequest($reason), $etag));
     }
@@ -313,7 +313,7 @@ final readonly class Places
      */
     public function returnPlaceToService(HardwareLocationType $type, string $id, string $etag): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool ? $this->api->returnToolToService($id, $etag) : $this->api->returnAreaToService($id, $etag));
+        return self::getResult($type === HardwareLocationType::Tool ? $this->api->returnToolToService($id, $etag) : $this->api->returnAreaToService($id, $etag));
     }
 
     /**
@@ -327,7 +327,7 @@ final readonly class Places
      */
     public function retirePlace(HardwareLocationType $type, string $id, string $etag, ?string $moveTo = null, bool $allowDoubleBooking = false): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool ? $this->api->retireTool($id, $etag) : $this->api->retireArea($id, $etag, $moveTo, $allowDoubleBooking ? true : null));
+        return self::getResult($type === HardwareLocationType::Tool ? $this->api->retireTool($id, $etag) : $this->api->retireArea($id, $etag, $moveTo, $allowDoubleBooking ? true : null));
     }
 
     /**
@@ -354,11 +354,11 @@ final readonly class Places
     public function setAgeLines(HardwareLocationType $type, string $id, array $lines, string $etag): PlaceShown|Refusal
     {
         if ($type === HardwareLocationType::Tool) {
-            return self::answered($this->api->setToolAgeLines($id, new SetToolAgeLinesRequest(array_map(
+            return self::getResult($this->api->setToolAgeLines($id, new SetToolAgeLinesRequest(array_map(
                 static fn (array $line): SetToolAgeLinesRequestAgeLines => new SetToolAgeLinesRequestAgeLines($line['fromAge'], $line['line']), $lines)), $etag));
         }
 
-        return self::answered($this->api->setAreaAgeLines($id, new SetAreaAgeLinesRequest(array_map(
+        return self::getResult($this->api->setAreaAgeLines($id, new SetAreaAgeLinesRequest(array_map(
             static fn (array $line): SetAreaAgeLinesRequestAgeLines => new SetAreaAgeLinesRequestAgeLines($line['fromAge'], $line['line']), $lines)), $etag));
     }
 
@@ -384,11 +384,11 @@ final readonly class Places
     /**
      * An answer as the pages draw it.
      *
-     * @param  Tool|AccessArea|Refusal  $answer  What the API answered.
+     * @param  Tool|AccessArea|Refusal  $result  What the API answered.
      */
-    private static function answered(Tool|AccessArea|Refusal $answer): PlaceShown|Refusal
+    private static function getResult(Tool|AccessArea|Refusal $result): PlaceShown|Refusal
     {
-        return $answer instanceof Refusal ? $answer : self::shown($answer);
+        return $result instanceof Refusal ? $result : self::shown($result);
     }
 
     /**

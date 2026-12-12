@@ -40,14 +40,14 @@ final readonly class ShowCancelMembership
 
     /**
      * @param  PortalPerson  $person  Who is signed in, and their memberships.
-     * @param  PortalResponses  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $responses  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  UrlGenerator  $urls  Billing.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,
@@ -61,7 +61,7 @@ final readonly class ShowCancelMembership
         $this->person->draws(PersonInclude::RecurringItems);
         $record = $this->person->record();
         if (! $record instanceof Person) {
-            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $memberships = $this->person->memberships();
         $told = is_array($memberships) ? StatusWords::told($memberships) : null;

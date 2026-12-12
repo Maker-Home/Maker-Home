@@ -42,11 +42,11 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $this->grantTo($holder, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
         $this->powers->live = false;
 
-        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
-        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->checkAllRecords($this->callerNow($holder), Permission::MembersPersonListView));
-        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->checkRecord($this->callerNow($holder), Permission::AccessAreaView, $area), 'Within its limit as everywhere.');
+        $this->assertRefusedWith('secondFactorNeeded', $this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertRefusedWith('secondFactorNeeded', $this->getAuthorizer()->checkAllRecords($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertRefusedWith('secondFactorNeeded', $this->getAuthorizer()->checkRecord($this->callerNow($holder), Permission::AccessAreaView, $area), 'Within its limit as everywhere.');
         $this->powers->live = true;
-        $this->assertTrue($this->answers()->checkRecord($this->callerNow($holder), Permission::AccessAreaView, $area));
+        $this->assertTrue($this->getAuthorizer()->checkRecord($this->callerNow($holder), Permission::AccessAreaView, $area));
     }
 
     public function test_the_sign_in_step_leads_a_holder_of_powers_through_a_certification_alone_to_set_up_a_second_factor(): void
@@ -90,15 +90,15 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $keys = $this->app->make(IntegrationKeyService::class);
 
         $this->callOperation('GET', '/api/v1/certifications?limit=1', headers: KeysAlone::headers($made))->assertStatus(200);
-        $this->assertFalse($keys->standingOf($made->key)->outlivesMaker);
+        $this->assertFalse($keys->getStatus($made->key)->outlivesMaker);
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
         $this->callOperation('GET', '/api/v1/certifications?limit=1', headers: KeysAlone::headers($made))->assertStatus(200);
-        $this->assertTrue($keys->standingOf($made->key)->outlivesMaker, 'Meanwhile it is listed as having outlived its maker.');
+        $this->assertTrue($keys->getStatus($made->key)->outlivesMaker, 'Meanwhile it is listed as having outlived its maker.');
 
         $this->grantTo($maker, $certification);
         $this->callOperation('GET', '/api/v1/certifications?limit=1', headers: KeysAlone::headers($made))->assertStatus(200);
-        $this->assertFalse($keys->standingOf($made->key)->outlivesMaker, 'Renewed, the maker holds it again.');
+        $this->assertFalse($keys->getStatus($made->key)->outlivesMaker, 'Renewed, the maker holds it again.');
     }
 
     public function test_a_key_is_never_given_a_permission_its_maker_holds_only_within_a_limit(): void

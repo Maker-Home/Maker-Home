@@ -63,7 +63,7 @@ final class ConcurrentPluginUsesChange
         fflush(STDOUT);
         // Each list of a merge patch is replaced whole, so the value is the same whatever an earlier test left.
         $patch = (object) ['recurringCharges' => [], 'singlePayments' => [], 'adminCharges' => [$pluginId]];
-        $answer = $connection->transaction(static fn (): SettingView|Refusal => $store->patch($declaration, $patch));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value."\n".json_encode($answer->fields, JSON_THROW_ON_ERROR) : 'saved');
+        $result = $connection->transaction(static fn (): SettingView|Refusal => $store->patch($declaration, $patch));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value."\n".json_encode($result->fields, JSON_THROW_ON_ERROR) : 'saved');
     }
 }

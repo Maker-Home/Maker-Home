@@ -143,7 +143,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count());
 
         $checkout = $this->stored(Checkout::class)->where('purchase_id', $this->purchase($id)->id)->sole();
-        $this->company->settle((string) $checkout->charge_reference, new \DateTimeImmutable);
+        $this->provider->settle((string) $checkout->charge_reference, new \DateTimeImmutable);
         $this->settle();
         $this->work();
 

@@ -53,7 +53,7 @@ final class ClassSuggestionAreaTest extends ClassRequestsTestCase
         [, $asAdmin] = $this->eventsAdmin();
 
         $made = $this->ask($person, ['suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => $shop->public_id]], $as)->assertStatus(201);
-        $this->assertAnswersAsDeclared($made);
+        $this->assertRespondsAsDeclared($made);
         $made->assertJsonPath('suggestion.area.id', $shop->public_id)->assertJsonPath('suggestion.area.name', $shop->name)->assertJsonPath('messageCount', 0);
         $id = (string) $made->json('id');
         $this->callOperation('GET', '/api/v1/classRequests?suggestion=true&status=open', headers: $asAdmin)->assertStatus(200)->assertJsonPath('items.0.suggestion.area.name', $shop->name);
@@ -121,12 +121,12 @@ final class ClassSuggestionAreaTest extends ClassRequestsTestCase
         $id = (string) $this->ask($person, ['suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => $shop->public_id]], $as)->json('id');
 
         $asked = $this->write($id, 'Could it use the bench room?', $as)->assertStatus(201);
-        $this->assertAnswersAsDeclared($asked);
+        $this->assertRespondsAsDeclared($asked);
         $asked->assertJsonPath('writtenAs', 'member')->assertJsonPath('writtenBy.id', $person->public_id);
         $this->assertSame(1, $this->sendMessageNotices());
         $this->assertSame('Could it use the bench room?', $this->noticesTo(ClassRequestMessageNotices::FROM_MEMBER, $steward)[0]['message']);
         $listed = $this->callOperation('GET', '/api/v1/classRequests/'.$id.'/messages', headers: $asSteward)->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $listed->assertJsonPath('items.0.text', 'Could it use the bench room?');
         $this->callOperation('GET', '/api/v1/classRequests/'.$id.'/messages', headers: $asOtherSteward)->assertStatus(403);
 

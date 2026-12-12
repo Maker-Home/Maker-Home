@@ -36,7 +36,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $made = $this->apply($person, $body, $as, 'apply-once-'.$person->public_id)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
         $again = $this->apply($person, $body, $as, 'apply-once-'.$person->public_id)->assertStatus(201);
 
-        $this->assertAnswersAsDeclared($made);
+        $this->assertRespondsAsDeclared($made);
         $id = (string) $made->json('id');
         $this->assertSame($id, $again->json('id'));
         $this->assertSame(1, $this->stored(InstructorApplication::class)->where('person_id', $person->id)->count());
@@ -153,7 +153,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         [, $admin] = $this->eventsAdmin();
 
         $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/instructorApplications', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $this->assertAnswersAsDeclared($own);
+        $this->assertRespondsAsDeclared($own);
         $this->assertSame([$second, $first], array_column((array) $own->json('items'), 'id'));
         $this->assertSame([$second], array_column((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/instructorApplications?status=open', headers: $as)->json('items'), 'id'));
         $this->assertSame([$first], array_column((array) $this->callOperation('GET', '/api/v1/instructorApplications?courseId='.$course->public_id, headers: $admin)->assertStatus(200)->json('items'), 'id'));
@@ -194,7 +194,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $accepted = $this->accept($id, $as, 'accept-once-'.$id)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->accept($id, $as, 'accept-once-'.$id)->assertStatus(200)->assertJsonPath('status', 'accepted');
 
-        $this->assertAnswersAsDeclared($accepted);
+        $this->assertRespondsAsDeclared($accepted);
         $accepted->assertJsonPath('status', 'accepted')->assertJsonPath('person.id', $person->public_id);
         $this->assertNotNull($accepted->json('endedAt'));
         $course->refresh();

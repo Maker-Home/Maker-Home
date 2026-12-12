@@ -22,9 +22,9 @@ final class SeenFilesAuthorizer implements AnswersOneKey, Authorizer
     use AnswersEachKey;
 
     /**
-     * @param  list<VisibilityClass>  $seen  The classes every caller sees of every person.
+     * @param  list<VisibilityClass>  $visible  The classes every caller sees of every person.
      */
-    public function __construct(public array $seen = []) {}
+    public function __construct(public array $visible = []) {}
 
     /**
      * Yes, for every operation.
@@ -33,7 +33,7 @@ final class SeenFilesAuthorizer implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  The operation's permission.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -46,7 +46,7 @@ final class SeenFilesAuthorizer implements AnswersOneKey, Authorizer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return true;
     }
@@ -73,6 +73,6 @@ final class SeenFilesAuthorizer implements AnswersOneKey, Authorizer
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return $this->seen;
+        return $this->visible;
     }
 }

@@ -35,14 +35,14 @@ final class TimeEntryRacesTest extends TimeEntriesTestCase
         $meeting = $this->startedAnHourAgo($event);
         $gate = 'test.gate:timeEntryStart-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
+        $responses = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
             ConcurrentTimeEntryPress::command('start', $meeting->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
             ConcurrentTimeEntryPress::command('start', $meeting->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
         ]));
 
         $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole();
         $this->assertNotNull($entry->started_at);
-        $this->assertSame([$entry->started_at->getTimestamp().' -', $entry->started_at->getTimestamp().' -'], $answers, 'Both are answered the one start recorded.');
+        $this->assertSame([$entry->started_at->getTimestamp().' -', $entry->started_at->getTimestamp().' -'], $responses, 'Both are answered the one start recorded.');
     }
 
     public function test_end_class_beside_the_submitting_is_taken_first_or_refused_and_one_stop_stands(): void

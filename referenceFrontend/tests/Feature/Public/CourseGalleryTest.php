@@ -52,8 +52,8 @@ final class CourseGalleryTest extends PortalTestCase
     {
         $this->signInAsMember();
         $course = A::id('laserCourse');
-        $this->api->answer('GET', self::API_COURSE, 200, self::course([self::picture('galleryOne')]));
-        $this->api->answer('GET', self::API_COURSE, 200, self::course([]));
+        $this->api->respond('GET', self::API_COURSE, 200, self::course([self::picture('galleryOne')]));
+        $this->api->respond('GET', self::API_COURSE, 200, self::course([]));
 
         $html = (string) $this->get('/portal/classes/'.$course)->assertOk()->getContent();
         $bare = (string) $this->get('/portal/classes/'.$course)->assertOk()->getContent();

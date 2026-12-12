@@ -472,7 +472,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_message_outside_a_thread_is_answered_with_the_core_s_words_where_it_was_typed(): void
     {
-        $this->harness->replies->answer = new ReplyReceived(false, 'To answer a message, reply in its thread.');
+        $this->harness->replies->result = new ReplyReceived(false, 'To answer a message, reply in its thread.');
         $at = new \DateTimeImmutable('@1800000000');
 
         $processed = $this->harness->transport()->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Hello?', null, 'Ev0REPLY0005', $at), $at, $at)));
@@ -493,7 +493,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $transport = $this->harness->transport();
 
         $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks', self::POSTED_TS, 'Ev0REPLY0006', $at), $at, $at)));
-        $this->harness->replies->answer = new ReplyReceived(false);
+        $this->harness->replies->result = new ReplyReceived(false);
         $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks again', self::POSTED_TS, 'Ev0REPLY0007', $at), $at, $at)));
 
         $this->assertSame([], $this->harness->slack->requestsTo('chat.postMessage'));

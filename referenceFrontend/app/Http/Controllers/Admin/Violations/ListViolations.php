@@ -74,7 +74,7 @@ final readonly class ListViolations
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $violations = $this->violations->page($query);
         if ($violations instanceof Refusal) {

@@ -6,7 +6,7 @@ namespace App\Services\Items;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\ItemWaitlists\ReadItemWaitlistEntry;
-use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry as ItemWaitlistEntryAnswer;
+use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry as ItemWaitlistEntryResource;
 use App\Models\Items\Item;
 use App\Models\Items\ItemWaitlistEntry;
 use App\Support\Api\Caller;
@@ -26,11 +26,11 @@ final readonly class ItemWaitlistEntryRecordResource implements PathRecordResour
     public const string PARAMETER = 'itemWaitlistEntryId';
 
     /**
-     * @param  ItemWaitlistResources  $answers  The read's answer.
+     * @param  ItemWaitlistResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
-        private ItemWaitlistResources $answers,
+        private ItemWaitlistResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -42,15 +42,15 @@ final readonly class ItemWaitlistEntryRecordResource implements PathRecordResour
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemWaitlistEntryAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemWaitlistEntryResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof ItemWaitlistEntry || ! $this->reads->holdsFor($caller, ReadItemWaitlistEntry::class, $named)) {
+        if (! $named instanceof ItemWaitlistEntry || ! $this->reads->isGrantedFor($caller, ReadItemWaitlistEntry::class, $named)) {
             return null;
         }
         Item::query()->whereKey($named->item_id)->lockForUpdate()->first();
         $locked = ItemWaitlistEntry::query()->whereKey($named->id)->lockForUpdate()->first();
 
-        return $locked instanceof ItemWaitlistEntry ? $this->answers->one($locked, $caller) : null;
+        return $locked instanceof ItemWaitlistEntry ? $this->resources->one($locked, $caller) : null;
     }
 }

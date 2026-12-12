@@ -131,12 +131,12 @@ final class ConcurrentRenewal
         if ($act === self::RENEW_AS_PAYER) {
             $caller = new Caller(CredentialType::Token, $payer->publicId(), $payer->publicId(), [TokenScope::Everything]);
             $charges = $app->make(RenewalCharges::class);
-            $answer = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($payer), null, static fn (RecurringItemView $locked): ?Refusal => $charges->refusal($caller, $locked), new Money((int) $shown, $currency));
-            fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'renewed');
+            $result = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($payer), null, static fn (RecurringItemView $locked): ?Refusal => $charges->refusal($caller, $locked), new Money((int) $shown, $currency));
+            fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'renewed');
 
             return;
         }
-        $answer = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($holder), null, static fn (RecurringItemView $locked): ?Refusal => null, new Money((int) $shown, $currency));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'renewed');
+        $result = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($holder), null, static fn (RecurringItemView $locked): ?Refusal => null, new Money((int) $shown, $currency));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'renewed');
     }
 }

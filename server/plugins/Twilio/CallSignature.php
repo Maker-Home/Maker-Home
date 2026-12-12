@@ -40,15 +40,15 @@ final readonly class CallSignature
     /**
      * The signature Twilio gives a call, as its header carries it.
      *
-     * @param  string  $address  The address as it was given to Twilio, without its fragment.
+     * @param  string  $url  The address as it was given to Twilio, without its fragment.
      * @param  list<array{0: string, 1: string}>  $fields  The form's fields, as name and value.
      * @param  string  $secret  The secret it is signed under.
      * @param  string  $algorithm  The hash, as PHP names it: sha1 or sha256.
      */
-    public static function of(string $address, #[\SensitiveParameter] array $fields, #[\SensitiveParameter] string $secret, string $algorithm = 'sha1'): string
+    public static function of(string $url, #[\SensitiveParameter] array $fields, #[\SensitiveParameter] string $secret, string $algorithm = 'sha1'): string
     {
         usort($fields, static fn (array $one, array $other): int => strcmp($one[0], $other[0]) ?: strcmp($one[1], $other[1]));
-        $signed = $address;
+        $signed = $url;
         foreach ($fields as [$name, $value]) {
             $signed .= $name.$value;
         }

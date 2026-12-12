@@ -27,7 +27,7 @@ final class TwoRunsOfOneDirectorySyncAtOnceTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $role = $this->role();
         $joining = $this->people->person();
-        $this->give($joining, $role);
+        $this->grantRoleTo($joining, $role);
         $joiningAccount = $this->tieChat($joining, $chat);
         $leaving = $this->tieChat($this->people->person(), $chat);
         $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $leaving]);

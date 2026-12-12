@@ -26,11 +26,11 @@ final readonly class ItemUnitRecordResource implements PathRecordResource
     public const string PARAMETER = 'itemUnitId';
 
     /**
-     * @param  RecurringItemResources  $answers  The read's answer.
+     * @param  RecurringItemResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -45,12 +45,12 @@ final readonly class ItemUnitRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemUnitHolding
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof ItemUnit || ! $this->reads->holdsFor($caller, ReadItemUnit::class, $named)) {
+        if (! $named instanceof ItemUnit || ! $this->reads->isGrantedFor($caller, ReadItemUnit::class, $named)) {
             return null;
         }
         Item::query()->whereKey($named->item_id)->lockForUpdate()->first();
         $locked = ItemUnit::query()->whereKey($named->id)->lockForUpdate()->first();
 
-        return $locked instanceof ItemUnit ? $this->answers->unit($locked, $caller) : null;
+        return $locked instanceof ItemUnit ? $this->resources->unit($locked, $caller) : null;
     }
 }

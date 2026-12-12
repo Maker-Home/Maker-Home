@@ -81,12 +81,12 @@ final readonly class SwitchMembershipBiller
             return $this->outcome->untagged($request, 'switchMembershipBiller', $form, $backTo);
         }
         $reason = trim(FormInput::text($request, 'reason'));
-        $answer = $this->api->switchMembershipBiller($membershipId, new SwitchMembershipBillerRequest($billedBy, $reason === '' ? Omitted::Field : $reason), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'switchMembershipBiller', $form, $backTo, ['membershipId' => $membershipId]);
+        $result = $this->api->switchMembershipBiller($membershipId, new SwitchMembershipBillerRequest($billedBy, $reason === '' ? Omitted::Field : $reason), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, 'switchMembershipBiller', $form, $backTo, ['membershipId' => $membershipId]);
         }
-        if ($answer->billedBy !== MembershipBiller::Here) {
-            $this->outcome->keep(self::HANDED_BACK, ['words' => "{$answer->membership->person->name}'s membership is billed at the source again. Turn its automatic renewal back on there."]);
+        if ($result->billedBy !== MembershipBiller::Here) {
+            $this->outcome->keep(self::HANDED_BACK, ['words' => "{$result->membership->person->name}'s membership is billed at the source again. Turn its automatic renewal back on there."]);
         }
 
         return $this->outcome->shown($request, $backTo, ListBillerSwitches::ROWS);

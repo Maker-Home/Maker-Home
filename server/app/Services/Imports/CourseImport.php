@@ -76,7 +76,7 @@ final readonly class CourseImport
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a course is made in. Its default connection is asked at each call.
      * @param  CourseNameMatch  $match  The courses in use an event's title names.
-     * @param  CourseRepository  $book  The facts of the course found or made.
+     * @param  CourseRepository  $repository  The facts of the course found or made.
      * @param  Courses  $courses  Makes the course.
      * @param  CourseInstructors  $instructors  Adds its first instructors.
      * @param  Certifications  $certifications  Sets the certification its classes grant.
@@ -89,7 +89,7 @@ final readonly class CourseImport
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CourseNameMatch $match,
-        private CourseRepository $book,
+        private CourseRepository $repository,
         private Courses $courses,
         private CourseInstructors $instructors,
         private Certifications $certifications,
@@ -105,14 +105,14 @@ final readonly class CourseImport
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  string  $sourceName  The source's name, which the map is kept under.
-     * @param  string  $outsideId  The source's id for the event, which the line of a course made names.
+     * @param  string  $externalId  The source's id for the event, which the line of a course made names.
      * @param  array{title: ?string, description: string, audience: EventAudience, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, tags: list<string>}  $wanted  What was read of the event.
      * @param  list<Person>  $hosts  The people here its hosts are, in the source's order.
      * @param  ImportTally  $tally  What the run has done.
      * @return CourseDetails|string|null The course; the reason none can be, listed on the event; null where
      *                                   the event is a general event after all.
      */
-    public function courseFor(int $pluginId, string $sourceName, string $outsideId, array $wanted, array $hosts, ImportTally $tally): CourseDetails|string|null
+    public function courseFor(int $pluginId, string $sourceName, string $externalId, array $wanted, array $hosts, ImportTally $tally): CourseDetails|string|null
     {
         $title = $wanted['title'];
         if ($title === null || CourseNameMatch::normalized($title) === '') {
@@ -121,7 +121,7 @@ final readonly class CourseImport
         $match = $this->match->of($title);
         $whole = $match['whole'];
         if (count($whole) === 1) {
-            return $this->book->find((string) array_key_first($whole));
+            return $this->repository->find((string) array_key_first($whole));
         }
         if ($whole !== []) {
             return $this->amongSeveral($pluginId, $whole, $title, $tally);
@@ -131,10 +131,10 @@ final readonly class CourseImport
         }
         $link = $this->links->find($pluginId, ImportLinkType::Course, CourseNameMatch::normalized($title));
         if ($link !== null) {
-            return $this->book->getByKeys([$link->localId()])[$link->localId()] ?? null;
+            return $this->repository->getByKeys([$link->localId()])[$link->localId()] ?? null;
         }
 
-        return $this->make($pluginId, $sourceName, $outsideId, $title, $wanted, $hosts, $tally);
+        return $this->make($pluginId, $sourceName, $externalId, $title, $wanted, $hosts, $tally);
     }
 
     /**
@@ -155,7 +155,7 @@ final readonly class CourseImport
         }
         $tally->differenceOnce(ImportTally::COURSE_TYPE, CourseNameMatch::normalized($title), self::MADE_BY_PERSON);
 
-        return $this->book->find($ownIds[0]);
+        return $this->repository->find($ownIds[0]);
     }
 
     /**
@@ -180,13 +180,13 @@ final readonly class CourseImport
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  string  $sourceName  The source's name.
-     * @param  string  $outsideId  The source's id for the event.
+     * @param  string  $externalId  The source's id for the event.
      * @param  string  $title  The event's title.
      * @param  array{title: ?string, description: string, audience: EventAudience, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, tags: list<string>}  $wanted  What was read of the event.
      * @param  list<Person>  $hosts  The people here its hosts are.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function make(int $pluginId, string $sourceName, string $outsideId, string $title, array $wanted, array $hosts, ImportTally $tally): CourseDetails|string
+    private function make(int $pluginId, string $sourceName, string $externalId, string $title, array $wanted, array $hosts, ImportTally $tally): CourseDetails|string
     {
         $name = mb_substr(trim($title), 0, CourseFields::NAME_MAX);
         $rules = CourseFields::rules(true);
@@ -252,12 +252,12 @@ final readonly class CourseImport
             1 => '1 instructor',
             default => "{$added} instructors",
         };
-        $tally->difference(ImportTally::COURSE_TYPE, $outsideId, "A course named {$name} was made from this event and linked to its title: a member's price of {$shown($wanted['memberPrice'])} and a nonmember's price of {$shown($wanted['nonmemberPrice'])}, {$seats}, {$who}, categories {$named}, {$teachers}, and it grants {$grants}. Check its prices and seats, the ages it takes, what it grants, and who teaches it.");
+        $tally->difference(ImportTally::COURSE_TYPE, $externalId, "A course named {$name} was made from this event and linked to its title: a member's price of {$shown($wanted['memberPrice'])} and a nonmember's price of {$shown($wanted['nonmemberPrice'])}, {$seats}, {$who}, categories {$named}, {$teachers}, and it grants {$grants}. Check its prices and seats, the ages it takes, what it grants, and who teaches it.");
         foreach ([...$grantNotes, ...$categoryNotes, ...$notes] as $note) {
-            $tally->difference(ImportTally::COURSE_TYPE, $outsideId, $note);
+            $tally->difference(ImportTally::COURSE_TYPE, $externalId, $note);
         }
 
-        return $this->book->find($course->public_id) ?? throw new \LogicException('A course made is on record.');
+        return $this->repository->find($course->public_id) ?? throw new \LogicException('A course made is on record.');
     }
 
     /**

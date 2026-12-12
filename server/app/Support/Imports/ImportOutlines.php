@@ -52,10 +52,10 @@ final readonly class ImportOutlines
      * Whether a document waits for a full read this run did not make.
      *
      * @param  ImportType  $type  Invoices or payments.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    public function waits(ImportType $type, string $outsideId): bool
+    public function waits(ImportType $type, string $externalId): bool
     {
-        return isset($this->waiting[ImportedDocuments::key($type, $outsideId)]);
+        return isset($this->waiting[ImportedDocuments::key($type, $externalId)]);
     }
 }

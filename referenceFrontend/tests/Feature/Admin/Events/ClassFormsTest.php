@@ -24,8 +24,8 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         // A class that follows its course is answered its course's levels, seats and duration.
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['seats' => ['limit' => null, 'left' => null, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]));
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['seats' => ['limit' => null, 'left' => null, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]));
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]);
 
         $page = $this->get('/admin/events/'.self::EVENT);
 
@@ -51,8 +51,8 @@ final class ClassFormsTest extends EventsScreenTestCase
             PricingLevelAnswers::level('LevelLevelLevelLevel02', 'Bring a laptop', ['amount' => $laptop, 'currency' => 'USD'], null, null, ['limit' => 2, 'soldOut' => $soldOut]),
         ];
         // A class that is over answers what it recorded; its course has changed since.
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['over' => true, 'recordedAt' => self::at('-1 hour')], ['pricingLevels' => $levels(2500, true)]));
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => $levels(3000, false)]);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['over' => true, 'recordedAt' => self::at('-1 hour')], ['pricingLevels' => $levels(2500, true)]));
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => $levels(3000, false)]);
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
@@ -64,8 +64,8 @@ final class ClassFormsTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 404, A::refusal('notFound', 'There is no such course.'));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 404, A::refusal('notFound', 'There is no such course.'));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
@@ -75,7 +75,7 @@ final class ClassFormsTest extends EventsScreenTestCase
     public function test_schedule_a_class_shows_the_courses_facts_prices_and_seats_read_only_and_asks_none_of_them(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'description' => "What the course teaches.\n", 'categories' => [['id' => self::CATEGORY, 'etag' => '"r2a5c3bc58f0d08a33370f33289c032d8"', 'name' => 'Sample category']]]);
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'description' => "What the course teaches.\n", 'categories' => [['id' => self::CATEGORY, 'etag' => '"r2a5c3bc58f0d08a33370f33289c032d8"', 'name' => 'Sample category']]]);
         $this->scriptChoices();
 
         $page = $this->get('/admin/events/new?course='.self::COURSE);
@@ -115,7 +115,7 @@ final class ClassFormsTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $page = $this->get('/admin/events/new?from='.self::EVENT)->assertOk();
 
@@ -138,8 +138,8 @@ final class ClassFormsTest extends EventsScreenTestCase
     public function test_a_class_scheduled_or_chosen_is_sent_none_of_its_courses_facts_whatever_was_typed(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
-        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
         $typed = [
             'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here', 'title' => 'Typed first', 'description' => 'Typed too.',
             'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'members'], 'agreementsAsked' => '0',
@@ -157,9 +157,9 @@ final class ClassFormsTest extends EventsScreenTestCase
     public function test_a_new_class_starts_from_its_courses_terms_in_hours_or_days_and_sends_the_three_typed(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'cancelHoursBefore' => 48, 'refundPercentAfter' => 25, 'registrationClosesHoursBefore' => 5]);
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'cancelHoursBefore' => 48, 'refundPercentAfter' => 25, 'registrationClosesHoursBefore' => 5]);
         $this->scriptChoices();
-        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
         $page = $this->get('/admin/events/new?course='.self::COURSE);
         $this->post('/admin/events', [
@@ -180,7 +180,7 @@ final class ClassFormsTest extends EventsScreenTestCase
     public function test_a_general_event_is_still_sent_its_own_facts(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
         $this->post('/admin/events', [
             'idempotencyKey' => self::KEY, 'courseId' => 'none', 'registration' => 'here', 'title' => 'Open night', 'description' => 'Come and make.',
@@ -197,7 +197,7 @@ final class ClassFormsTest extends EventsScreenTestCase
     public function test_a_class_is_sent_none_of_the_prices_and_seats_typed_with_script_off_and_a_general_event_is(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
         $typed = ['idempotencyKey' => self::KEY, 'registration' => 'here', 'pricingLevels' => [['memberPrice' => '5', 'nonmemberPrice' => '10', 'materialsFee' => '2']], 'seats' => '8', 'guestLimit' => '1'];
 
         $this->post('/admin/events', [...$typed, 'courseId' => self::COURSE])->assertRedirect();
@@ -215,7 +215,7 @@ final class ClassFormsTest extends EventsScreenTestCase
     public function test_a_class_made_general_on_edit_is_sent_none_of_the_prices_and_seats(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $drawn = ['courseId' => self::COURSE, 'registration' => 'here', 'note' => ''];
 
         $this->patch('/admin/events/'.self::EVENT, ['etag' => self::EVENT_TAG, ...$drawn, 'courseId' => 'none', 'type' => 'class', 'pricingLevels' => [['memberPrice' => '5']], 'seats' => '8', 'drawn' => $drawn])->assertRedirect();
@@ -232,7 +232,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
         $words = 'A class takes its prices and seats from its course. Set them on the course.';
-        $this->api->answer('POST', '/api/v1/events', 422, self::refused('setOnTheCourse', $words, ['seats' => $words]));
+        $this->api->respond('POST', '/api/v1/events', 422, self::refused('setOnTheCourse', $words, ['seats' => $words]));
 
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE])->assertRedirect('http://localhost/admin/events/new');
 

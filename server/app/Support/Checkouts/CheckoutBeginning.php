@@ -33,8 +33,8 @@ final readonly class CheckoutBeginning
      * @param  CheckoutPurpose  $purpose  What it is for.
      * @param  CheckoutMethodSaving  $methodSaving  What it does with the method entered.
      * @param  string  $description  What it is for, as the payer's statement may show it.
-     * @param  ?string  $returnAddress  Where a payer sent away comes back after going through with it.
-     * @param  ?string  $cancelAddress  Where a payer sent away comes back after turning back.
+     * @param  ?string  $returnUrl  Where a payer sent away comes back after going through with it.
+     * @param  ?string  $cancelUrl  Where a payer sent away comes back after turning back.
      * @param  ?string  $state  The value that names it on the way back.
      * @param  CheckoutAttempt  $attempt  Who starts it, as the checkout guard counts it.
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge, as sent; null for none.
@@ -54,8 +54,8 @@ final readonly class CheckoutBeginning
         public CheckoutPurpose $purpose,
         public CheckoutMethodSaving $methodSaving,
         public string $description,
-        public ?string $returnAddress,
-        public ?string $cancelAddress,
+        public ?string $returnUrl,
+        public ?string $cancelUrl,
         public ?string $state,
         public CheckoutAttempt $attempt,
         public ?string $challengeAnswer,
@@ -75,7 +75,7 @@ final readonly class CheckoutBeginning
         if ($purpose === CheckoutPurpose::SavedMethod && ! $methodSaving->saves()) {
             throw new \InvalidArgumentException('A checkout that pays nothing saves a method.');
         }
-        $given = array_filter([$returnAddress, $cancelAddress, $state], static fn (?string $value): bool => $value !== null);
+        $given = array_filter([$returnUrl, $cancelUrl, $state], static fn (?string $value): bool => $value !== null);
         if ($given !== [] && count($given) !== 3) {
             throw new \InvalidArgumentException('The return address, the cancel address and the state are given together.');
         }

@@ -441,7 +441,7 @@ final readonly class EventPurchases
         $found = [];
         foreach ($open as $purchase) {
             $theirs = ($emailDigest !== null && $purchase->email_digest === $emailDigest) || in_array($purchase->buyer_person_id, $keys, true)
-                || ($purchase->buyer_person_id !== null && array_intersect(self::detailsOf($this->purchases->facts($purchase)->typed())->attendeeIds, $ids) !== []);
+                || ($purchase->buyer_person_id !== null && array_intersect(self::detailsOf($this->purchases->getDetails($purchase)->typed())->attendeeIds, $ids) !== []);
             if ($theirs) {
                 $found[] = $purchase;
             }
@@ -472,7 +472,7 @@ final readonly class EventPurchases
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
         $ids = array_map(static fn (Person $person): string => $person->public_id, $people);
         foreach ($open as $purchase) {
-            $details = self::detailsOf($this->purchases->facts($purchase)->typed());
+            $details = self::detailsOf($this->purchases->getDetails($purchase)->typed());
             if (($details->attends && in_array($purchase->buyer_person_id, $keys, true)) || array_intersect($details->attendeeIds, $ids) !== []) {
                 $this->purchases->endAsCanceled($this->purchases->locked($purchase));
                 $this->log->info('An open purchase of seats was let go, as its people registered another way', ['purchaseId' => $purchase->public_id, 'eventId' => $event->public_id]);

@@ -111,15 +111,15 @@ abstract class FrontendSignInTestCase extends SecondFactorPagesTestCase
      * Ask for the browser's one-time code, with a challenge made from a new verifier.
      *
      * @param  string  $handle  The browser's handle.
-     * @param  ?string  $returnAddress  The return address; the frontend's own when null.
+     * @param  ?string  $returnUrl  The return address; the frontend's own when null.
      * @return array{response: TestResponse<Response>, verifier: string}
      */
-    protected function askCode(string $handle, ?string $returnAddress = null): array
+    protected function askCode(string $handle, ?string $returnUrl = null): array
     {
         $verifier = Str::random(64);
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
         $response = $this->callOperation('POST', self::CODES, [
-            'redirectUri' => $returnAddress ?? $this->returnAddress(),
+            'redirectUri' => $returnUrl ?? $this->returnUrl(),
             'codeChallenge' => $challenge,
         ], $this->through($handle));
 
@@ -139,7 +139,7 @@ abstract class FrontendSignInTestCase extends SecondFactorPagesTestCase
             'grant_type' => 'authorization_code',
             'client_id' => $this->frontend->client->public_id,
             'client_secret' => $this->clientSecret,
-            'redirect_uri' => $this->returnAddress(),
+            'redirect_uri' => $this->returnUrl(),
             'code' => $code,
             'code_verifier' => $verifier,
         ]);
@@ -198,7 +198,7 @@ abstract class FrontendSignInTestCase extends SecondFactorPagesTestCase
     /**
      * The return address of the frontend's client.
      */
-    protected function returnAddress(): string
+    protected function returnUrl(): string
     {
         return $this->frontend->origin.'/signIn/return';
     }

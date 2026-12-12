@@ -74,7 +74,7 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="signingCodePanel"', InPlace::part($html, ShowOnboardingPerson::CODE), 'The code\'s part is empty.');
 
         $key = str_repeat('c', 32);
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('first', 'open', ['secret' => self::SECRET]));
+        $this->api->respond('POST', self::PERSON.'/signatureRequests', 201, $this->request('first', 'open', ['secret' => self::SECRET]));
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'liabilityxxxxxxxxxxxxx', 'idempotencyKey' => $key], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
@@ -115,7 +115,7 @@ final class OnboardingSigningTest extends PortalTestCase
     public function test_new_code_makes_a_code_for_the_same_agreement_and_keeps_the_newer(): void
     {
         $this->makeCode('first', self::SECRET, 'rulesxxxxxxxxxxxxxxxxx');
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('second', 'open', ['secret' => self::OTHER_SECRET, 'agreement' => ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'versionNumber' => 1, 'title' => 'House rules', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]));
+        $this->api->respond('POST', self::PERSON.'/signatureRequests', 201, $this->request('second', 'open', ['secret' => self::OTHER_SECRET, 'agreement' => ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'versionNumber' => 1, 'title' => 'House rules', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]));
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
@@ -160,21 +160,21 @@ final class OnboardingSigningTest extends PortalTestCase
     public function test_email_the_link_offers_its_agreement_and_the_address_on_record_and_sends_from_the_modal(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember([]));
+        $this->api->respond('GET', self::PERSON, 200, $this->newMember([]));
         $form = $this->get(self::PAGE.'/signatureRequests/email?documentId=rulesxxxxxxxxxxxxxxxxx');
         self::assertPortalPage($form);
         $form->assertSeeInOrder(['Email the link', 'It goes to the email address on their record.', '<input type="hidden" name="documentId" value="rulesxxxxxxxxxxxxxxxxx">', 'Or another email address', 'Send'], false);
 
-        $this->api->forgetAnswers();
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember([], ['email' => null], [$this->agreement(false)]));
+        $this->api->forgetResponses();
+        $this->api->respond('GET', self::PERSON, 200, $this->newMember([], ['email' => null], [$this->agreement(false)]));
         $this->get(self::PAGE.'/signatureRequests/email?documentId=liabilityxxxxxxxxxxxxx')->assertOk()->assertSee('<input type="hidden" name="documentId" value="liabilityxxxxxxxxxxxxx">', false)
             ->assertSee('Email address')->assertDontSee('Or another email address')->assertDontSee('It goes to the email address on their record.')->assertDontSee('data-testid="emailLinkAgreement"', false);
 
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 's•••@e•••.org']));
+        $this->api->respond('POST', self::PERSON.'/signatureRequests', 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 's•••@e•••.org']));
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'email' => '', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
-        $this->api->forgetAnswers();
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('typed', 'open', ['delivery' => 'email', 'addressTyped' => true]));
+        $this->api->forgetResponses();
+        $this->api->respond('POST', self::PERSON.'/signatureRequests', 201, $this->request('typed', 'open', ['delivery' => 'email', 'addressTyped' => true]));
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'liabilityxxxxxxxxxxxxx', 'email' => 'other@example.org', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent();
 
@@ -191,11 +191,11 @@ final class OnboardingSigningTest extends PortalTestCase
     public function test_a_refused_email_stays_in_the_modal_at_its_field_with_what_was_typed(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['email' => 'Type an email address.']));
+        $this->api->respond('POST', self::PERSON.'/signatureRequests', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['email' => 'Type an email address.']));
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'documentId' => 'liabilityxxxxxxxxxxxxx', 'email' => 'not-an-address', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE.'/signatureRequests/email');
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember([]));
+        $this->api->respond('GET', self::PERSON, 200, $this->newMember([]));
 
         $this->get(self::PAGE.'/signatureRequests/email')->assertOk()->assertSee('Type an email address.')->assertSee('value="not-an-address"', false)
             ->assertDontSee('data-mh-modal-refusal', false);
@@ -205,7 +205,7 @@ final class OnboardingSigningTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $words = 'Say whether Sam is 18 or older, or under 18, first.';
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 422, A::refusal('ageNeeded', $words));
+        $this->api->respond('POST', self::PERSON.'/signatureRequests', 422, A::refusal('ageNeeded', $words));
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => 'liabilityxxxxxxxxxxxxx', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE);
@@ -279,9 +279,9 @@ final class OnboardingSigningTest extends PortalTestCase
     private function makeCode(string $word, string $secret, string $documentId = 'liabilityxxxxxxxxxxxxx'): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request($word, 'open', ['secret' => $secret, 'agreement' => ['documentId' => $documentId, 'versionNumber' => 1, 'title' => 'Release', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]));
+        $this->api->respond('POST', self::PERSON.'/signatureRequests', 201, $this->request($word, 'open', ['secret' => $secret, 'agreement' => ['documentId' => $documentId, 'versionNumber' => 1, 'title' => 'Release', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]));
         $this->post(self::PAGE.'/signatureRequests', ['delivery' => 'code', 'documentId' => $documentId, 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303);
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
     }
 
     /**
@@ -296,11 +296,11 @@ final class OnboardingSigningTest extends PortalTestCase
      */
     private function scriptPage(array $requests, bool $signed = false, array $permissions = self::ONBOARDS, array $fields = [], ?array $agreements = null, array $required = ['liabilityxxxxxxxxxxxxx']): void
     {
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->signInAsMember(permissions: $permissions);
         $person = $this->newMember($requests, $fields, $agreements ?? ($signed ? [$this->agreement(true)] : null));
         $this->api->fallback('GET', self::PERSON, 200, $person);
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([R::orientation()]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([R::orientation()]));
         $items = [];
         foreach ($required as $documentId) {
             foreach ($person['included']['agreements']['items'] as $agreement) {
@@ -324,7 +324,7 @@ final class OnboardingSigningTest extends PortalTestCase
      */
     private function newMember(array $requests, array $fields = [], ?array $agreements = null): array
     {
-        return self::personAnswer(self::NEW_MEMBER, [
+        return self::personResponse(self::NEW_MEMBER, [
             'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'email' => 'sam@example.org', 'legalNameLocked' => false, 'privatePhoto' => null,
             'standing' => 'good', 'guardians' => [],
             'included' => [

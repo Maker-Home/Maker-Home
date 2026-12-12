@@ -27,71 +27,71 @@ final class MembershipDetailsGraceExtensionTest extends TestCase
 
     public function test_an_extension_holds_grace_to_its_day_and_the_membership_lapses_the_day_after(): void
     {
-        $facts = $this->facts([[self::LAST + 1, self::LAST + 30]]);
+        $details = $this->getDetails([[self::LAST + 1, self::LAST + 30]]);
 
-        $this->assertSame(Standing::Grace, $this->on($facts, self::LAST + self::GRACE + 1));
-        $this->assertSame(Standing::Grace, $this->on($facts, self::LAST + 30));
-        $this->assertSame(Standing::Lapsed, $this->on($facts, self::LAST + 31));
-        $this->assertSame(Standing::Good, $this->on($facts, self::LAST), 'A paid day stays good.');
+        $this->assertSame(Standing::Grace, $this->on($details, self::LAST + self::GRACE + 1));
+        $this->assertSame(Standing::Grace, $this->on($details, self::LAST + 30));
+        $this->assertSame(Standing::Lapsed, $this->on($details, self::LAST + 31));
+        $this->assertSame(Standing::Good, $this->on($details, self::LAST), 'A paid day stays good.');
     }
 
     public function test_an_extension_made_while_lapsed_brings_it_back_into_grace_and_the_days_before_it_was_made_stay_lapsed(): void
     {
-        $facts = $this->facts([[self::LAST + 20, self::LAST + 25]]);
+        $details = $this->getDetails([[self::LAST + 20, self::LAST + 25]]);
 
-        $this->assertSame(Standing::Lapsed, $this->on($facts, self::LAST + 19), 'A day before it was made reads as it did.');
-        $this->assertSame(Standing::Grace, $this->on($facts, self::LAST + 20));
-        $this->assertSame(Standing::Grace, $this->on($facts, self::LAST + 25));
-        $this->assertSame(Standing::Lapsed, $this->on($facts, self::LAST + 26));
+        $this->assertSame(Standing::Lapsed, $this->on($details, self::LAST + 19), 'A day before it was made reads as it did.');
+        $this->assertSame(Standing::Grace, $this->on($details, self::LAST + 20));
+        $this->assertSame(Standing::Grace, $this->on($details, self::LAST + 25));
+        $this->assertSame(Standing::Lapsed, $this->on($details, self::LAST + 26));
     }
 
     public function test_an_extension_earlier_than_the_plans_grace_changes_nothing(): void
     {
-        $facts = $this->facts([[self::LAST + 1, self::LAST + 5]]);
-        $without = $this->facts([]);
+        $details = $this->getDetails([[self::LAST + 1, self::LAST + 5]]);
+        $without = $this->getDetails([]);
 
         foreach (range(self::LAST - 1, self::LAST + self::GRACE + 2) as $offset) {
-            $this->assertSame($this->on($without, $offset), $this->on($facts, $offset), "Day {$offset}.");
+            $this->assertSame($this->on($without, $offset), $this->on($details, $offset), "Day {$offset}.");
         }
-        $this->assertSame($this->day(self::LAST + self::GRACE), $facts->graceEndsOn($this->day(self::LAST + 3)));
+        $this->assertSame($this->day(self::LAST + self::GRACE), $details->graceEndsOn($this->day(self::LAST + 3)));
     }
 
     public function test_a_later_extension_replaces_an_earlier_from_the_day_it_was_made(): void
     {
-        $facts = $this->facts([[self::LAST + 1, self::LAST + 40], [self::LAST + 10, self::LAST + 20]]);
+        $details = $this->getDetails([[self::LAST + 1, self::LAST + 40], [self::LAST + 10, self::LAST + 20]]);
 
-        $this->assertSame($this->day(self::LAST + 40), $facts->graceEndsOn($this->day(self::LAST + 9)));
-        $this->assertSame($this->day(self::LAST + 20), $facts->graceEndsOn($this->day(self::LAST + 10)));
-        $this->assertSame(Standing::Grace, $this->on($facts, self::LAST + 20));
-        $this->assertSame(Standing::Lapsed, $this->on($facts, self::LAST + 21));
+        $this->assertSame($this->day(self::LAST + 40), $details->graceEndsOn($this->day(self::LAST + 9)));
+        $this->assertSame($this->day(self::LAST + 20), $details->graceEndsOn($this->day(self::LAST + 10)));
+        $this->assertSame(Standing::Grace, $this->on($details, self::LAST + 20));
+        $this->assertSame(Standing::Lapsed, $this->on($details, self::LAST + 21));
     }
 
     public function test_a_clearing_puts_the_plans_grace_back_from_its_day(): void
     {
-        $facts = $this->facts([[self::LAST + 1, self::LAST + 40], [self::LAST + 20, null]]);
+        $details = $this->getDetails([[self::LAST + 1, self::LAST + 40], [self::LAST + 20, null]]);
 
-        $this->assertSame(Standing::Grace, $this->on($facts, self::LAST + 19));
-        $this->assertSame(Standing::Lapsed, $this->on($facts, self::LAST + 20), 'Past the plan\'s grace, a clearing lapses it on its day.');
-        $this->assertSame($this->day(self::LAST + self::GRACE), $facts->graceEndsOn($this->day(self::LAST + 20)));
+        $this->assertSame(Standing::Grace, $this->on($details, self::LAST + 19));
+        $this->assertSame(Standing::Lapsed, $this->on($details, self::LAST + 20), 'Past the plan\'s grace, a clearing lapses it on its day.');
+        $this->assertSame($this->day(self::LAST + self::GRACE), $details->graceEndsOn($this->day(self::LAST + 20)));
     }
 
     public function test_two_rows_made_the_same_day_are_read_in_the_order_given(): void
     {
-        $facts = $this->facts([[self::LAST + 1, self::LAST + 40], [self::LAST + 1, null]]);
+        $details = $this->getDetails([[self::LAST + 1, self::LAST + 40], [self::LAST + 1, null]]);
 
-        $this->assertSame(Standing::Lapsed, $this->on($facts, self::LAST + self::GRACE + 1));
+        $this->assertSame(Standing::Lapsed, $this->on($details, self::LAST + self::GRACE + 1));
     }
 
     public function test_the_last_day_of_grace_is_none_while_paid_or_before_any_span_and_counts_the_extension_after(): void
     {
-        $facts = $this->facts([[self::LAST + 1, self::LAST + 30]]);
+        $details = $this->getDetails([[self::LAST + 1, self::LAST + 30]]);
 
-        $this->assertNull($facts->graceEndsOn($this->day(self::LAST)));
-        $this->assertNull($facts->graceEndsOn($this->day(-1)));
-        $this->assertSame($this->day(self::LAST + 30), $facts->graceEndsOn($this->day(self::LAST + 2)));
-        $this->assertSame($this->day(self::LAST + self::GRACE), $this->facts([])->graceEndsOn($this->day(self::LAST + 2)));
-        $this->assertSame($this->day(self::LAST + 30), $facts->graceLastDay($this->day(self::LAST), $this->day(self::LAST + 1)));
-        $this->assertSame($this->day(self::LAST + self::GRACE), $facts->graceLastDay($this->day(self::LAST), $this->day(self::LAST)), 'A day before it was made counts the plan\'s grace alone.');
+        $this->assertNull($details->graceEndsOn($this->day(self::LAST)));
+        $this->assertNull($details->graceEndsOn($this->day(-1)));
+        $this->assertSame($this->day(self::LAST + 30), $details->graceEndsOn($this->day(self::LAST + 2)));
+        $this->assertSame($this->day(self::LAST + self::GRACE), $this->getDetails([])->graceEndsOn($this->day(self::LAST + 2)));
+        $this->assertSame($this->day(self::LAST + 30), $details->graceLastDay($this->day(self::LAST), $this->day(self::LAST + 1)));
+        $this->assertSame($this->day(self::LAST + self::GRACE), $details->graceLastDay($this->day(self::LAST), $this->day(self::LAST)), 'A day before it was made counts the plan\'s grace alone.');
     }
 
     public function test_an_extension_neither_starts_a_membership_nor_brings_back_one_that_ended(): void
@@ -99,23 +99,23 @@ final class MembershipDetailsGraceExtensionTest extends TestCase
         $pending = new MembershipDetails([], GracePeriods::always(self::GRACE), extensions: $this->rows([[0, 40]]));
         $ended = new MembershipDetails([new PaidSpan($this->day(0), $this->day(self::LAST))], GracePeriods::always(self::GRACE), $this->day(self::LAST), null, $this->rows([[self::LAST + 1, self::LAST + 40]]));
 
-        $this->assertSame(Standing::Pending, $pending->standingOn($this->day(5), false));
+        $this->assertSame(Standing::Pending, $pending->getStatusOn($this->day(5), false));
         $this->assertNull($pending->extensionInForceOn($this->day(5)), 'A membership with no paid day has no grace to extend.');
         $this->assertNull($pending->graceEndsOn($this->day(5)));
-        $this->assertSame(Standing::Ended, $ended->standingOn($this->day(self::LAST + 5), false));
-        $this->assertSame(Standing::Suspended, $this->facts([[self::LAST + 1, self::LAST + 30]])->standingOn($this->day(self::LAST + 20), true));
+        $this->assertSame(Standing::Ended, $ended->getStatusOn($this->day(self::LAST + 5), false));
+        $this->assertSame(Standing::Suspended, $this->getDetails([[self::LAST + 1, self::LAST + 30]])->getStatusOn($this->day(self::LAST + 20), true));
     }
 
     public function test_every_change_of_standing_with_extensions_falls_on_a_boundary_day(): void
     {
-        $facts = $this->facts([[self::LAST + 5, self::LAST + 25], [self::LAST + 30, self::LAST + 50], [self::LAST + 45, null], [self::LAST + 60, self::LAST + 62]]);
-        $boundaries = $facts->boundaryDays();
+        $details = $this->getDetails([[self::LAST + 5, self::LAST + 25], [self::LAST + 30, self::LAST + 50], [self::LAST + 45, null], [self::LAST + 60, self::LAST + 62]]);
+        $boundaries = $details->boundaryDays();
 
         foreach ([self::LAST + 5, self::LAST + 26, self::LAST + 30, self::LAST + 51, self::LAST + 45, self::LAST + 60, self::LAST + 63] as $offset) {
             $this->assertContains($this->day($offset), $boundaries, "Day {$offset} is a boundary.");
         }
         for ($offset = -5; $offset <= 130; $offset++) {
-            if ($this->on($facts, $offset - 1) !== $this->on($facts, $offset)) {
+            if ($this->on($details, $offset - 1) !== $this->on($details, $offset)) {
                 $this->assertContains($this->day($offset), $boundaries, "The change on day {$offset} is on a boundary.");
             }
         }
@@ -123,7 +123,7 @@ final class MembershipDetailsGraceExtensionTest extends TestCase
 
     public function test_an_extension_gives_nothing_once_the_term_unpaid_when_it_was_made_is_paid(): void
     {
-        $facts = new MembershipDetails(
+        $details = new MembershipDetails(
             [new PaidSpan($this->day(0), $this->day(self::LAST)), new PaidSpan($this->day(self::LAST + 1), $this->day(self::LAST + 30))],
             GracePeriods::always(self::GRACE),
             extensions: $this->rows([[self::LAST + 5, self::LAST + 80]]),
@@ -134,21 +134,21 @@ final class MembershipDetailsGraceExtensionTest extends TestCase
             extensions: $this->rows([[self::LAST + 5, self::LAST + 80]]),
         );
 
-        $this->assertSame(Standing::Grace, $this->on($facts, self::LAST + 30 + self::GRACE));
-        $this->assertSame(Standing::Lapsed, $this->on($facts, self::LAST + 30 + self::GRACE + 1), 'The later term\'s grace is the plan\'s own.');
-        $this->assertNull($facts->extensionInForceOn($this->day(self::LAST + 40)));
+        $this->assertSame(Standing::Grace, $this->on($details, self::LAST + 30 + self::GRACE));
+        $this->assertSame(Standing::Lapsed, $this->on($details, self::LAST + 30 + self::GRACE + 1), 'The later term\'s grace is the plan\'s own.');
+        $this->assertNull($details->extensionInForceOn($this->day(self::LAST + 40)));
         $this->assertSame(Standing::Grace, $this->on($partly, self::LAST + 60), 'Paid short of the day it was made, its term is still unpaid.');
         $this->assertSame(1, $partly->extensionInForceOn($this->day(self::LAST + 60)));
     }
 
     public function test_the_facts_as_of_a_moment_leave_out_a_row_made_after_it(): void
     {
-        $facts = $this->facts([[self::LAST + 1, self::LAST + 30]]);
-        $madeAt = $facts->extensions[0]['madeAt'];
+        $details = $this->getDetails([[self::LAST + 1, self::LAST + 30]]);
+        $madeAt = $details->extensions[0]['madeAt'];
 
-        $this->assertSame([], $facts->asOf($madeAt->modify('-1 second'))->extensions);
-        $this->assertSame($facts, $facts->asOf($madeAt));
-        $this->assertSame(Standing::Lapsed, $this->on($facts->asOf($madeAt->modify('-1 second')), self::LAST + 20));
+        $this->assertSame([], $details->asOf($madeAt->modify('-1 second'))->extensions);
+        $this->assertSame($details, $details->asOf($madeAt));
+        $this->assertSame(Standing::Lapsed, $this->on($details->asOf($madeAt->modify('-1 second')), self::LAST + 20));
     }
 
     /**
@@ -156,7 +156,7 @@ final class MembershipDetailsGraceExtensionTest extends TestCase
      *
      * @param  list<array{0: int, 1: ?int}>  $rows  Each row, the oldest first: the day it was made and its last day of grace, in days after the span's first; null for a clearing.
      */
-    private function facts(array $rows): MembershipDetails
+    private function getDetails(array $rows): MembershipDetails
     {
         return new MembershipDetails(
             [new PaidSpan($this->day(0), $this->day(self::LAST))],
@@ -184,12 +184,12 @@ final class MembershipDetailsGraceExtensionTest extends TestCase
     /**
      * The standing on a day, nobody suspended.
      *
-     * @param  MembershipDetails  $facts  The facts.
+     * @param  MembershipDetails  $details  The facts.
      * @param  int  $offset  Days after the span's first.
      */
-    private function on(MembershipDetails $facts, int $offset): Standing
+    private function on(MembershipDetails $details, int $offset): Standing
     {
-        return $facts->standingOn($this->day($offset), false);
+        return $details->getStatusOn($this->day($offset), false);
     }
 
     /**

@@ -39,7 +39,7 @@ final class GrantUseLocksTest extends CertificationSourcesTestCase
         $old = $this->stampedAt(GrantType::CertificationHolding, $holding->id, now()->toImmutable()->subHours(2));
         $other = $this->connection();
         $caller = $this->callerNow($holder);
-        $answers = $this->freshAnswers();
+        $answers = $this->makeAuthorizer();
 
         DB::transaction(function () use ($caller, $answers, $holding, $other, $old): void {
             $this->assertTrue($answers->checkOperation($caller, Permission::MembersPersonListView));
@@ -62,7 +62,7 @@ final class GrantUseLocksTest extends CertificationSourcesTestCase
         $other = $this->connection();
         $other->beginTransaction();
         $caller = $this->callerNow($holder);
-        $answers = $this->freshAnswers();
+        $answers = $this->makeAuthorizer();
         $other->prepare('SELECT certification_holding_id FROM certification_holding_uses WHERE certification_holding_id = ? FOR UPDATE')->execute([$holding->id]);
 
         try {
@@ -88,8 +88,8 @@ final class GrantUseLocksTest extends CertificationSourcesTestCase
     public function test_a_stamp_of_several_roles_given_takes_their_rows_in_order_of_row_key_whatever_order_it_is_given(): void
     {
         [$holder] = $this->signedIn();
-        $this->give($holder, self::CARRIED);
-        $this->give($holder, self::CARRIED);
+        $this->grantPermissionsTo($holder, self::CARRIED);
+        $this->grantPermissionsTo($holder, self::CARRIED);
         $grants = DB::table('role_grants')->where('person_id', $holder->id)->orderBy('id')->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
         $this->assertCount(2, $grants);
 
@@ -165,12 +165,12 @@ final class GrantUseLocksTest extends CertificationSourcesTestCase
     /**
      * The permission function as a new request has it: nothing remembered of what was stamped or held.
      */
-    private function freshAnswers(): PermissionFunction
+    private function makeAuthorizer(): PermissionFunction
     {
         $this->app->forgetInstance(GrantUses::class);
         $this->app->forgetInstance(PermissionFunction::class);
 
-        return $this->answers();
+        return $this->getAuthorizer();
     }
 
     /**

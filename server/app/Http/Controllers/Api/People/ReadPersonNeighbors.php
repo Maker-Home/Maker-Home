@@ -29,12 +29,12 @@ final readonly class ReadPersonNeighbors
 {
     /**
      * @param  PersonListing  $listing  The roll.
-     * @param  PersonListVisibility  $sight  Whether the caller may read the list as asked.
+     * @param  PersonListVisibility  $visibility  Whether the caller may read the list as asked.
      * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
      */
     public function __construct(
         private PersonListing $listing,
-        private PersonListVisibility $sight,
+        private PersonListVisibility $visibility,
         private PersonCourseFilters $courses,
     ) {}
 
@@ -50,12 +50,12 @@ final readonly class ReadPersonNeighbors
     public function __invoke(ReadPersonNeighborsRequest $request, Person $personId): ListNeighbors|Refusal
     {
         $caller = Caller::of($request);
-        $may = $this->sight->mayRead($caller, array_values($request->asked()), $request->permissionsAsked());
+        $may = $this->visibility->mayRead($caller, array_values($request->asked()), $request->permissionsAsked());
         if ($may !== true) {
             return $may;
         }
         $courses = $this->courses->courses($request->courseIds());
-        $filter = $this->courses->keptTo($caller, $request->filter($this->sight->searchesProfile($caller)), $courses, null, $this->courses->namesNone($request->courseIds(), $courses));
+        $filter = $this->courses->keptTo($caller, $request->filter($this->visibility->searchesProfile($caller)), $courses, null, $this->courses->namesNone($request->courseIds(), $courses));
         if ($filter instanceof Refusal) {
             return $filter;
         }

@@ -30,10 +30,10 @@ final class AccessDecisionTest extends TestCase
     {
         $standings = new ScriptedStatuses;
 
-        $answer = (new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts()))->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), true));
+        $result = (new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts()))->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), true));
 
-        $this->assertFalse($answer->allowed);
-        $this->assertSame([AccessReason::CredentialUnknown], $answer->reasons);
+        $this->assertFalse($result->allowed);
+        $this->assertSame([AccessReason::CredentialUnknown], $result->reasons);
         $this->assertSame([], $standings->askedAt);
     }
 
@@ -44,9 +44,9 @@ final class AccessDecisionTest extends TestCase
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
 
         foreach ([AccessReason::BadgeExpired, AccessReason::BadgeReplayed, AccessReason::EnrollmentRevoked] as $reason) {
-            $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), false, $reason));
+            $result = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), false, $reason));
 
-            $this->assertSame([false, [$reason]], [$answer->allowed, $answer->reasons], $reason->value);
+            $this->assertSame([false, [$reason]], [$result->allowed, $result->reasons], $reason->value);
         }
         $this->assertSame([], $standings->askedAt, 'The first step answers it, and no standing is asked.');
     }
@@ -75,9 +75,9 @@ final class AccessDecisionTest extends TestCase
         foreach ($expected as [$standing, $allowed, $reasons, $notice]) {
             $standings->standing = $standing;
 
-            $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), true));
+            $result = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), true));
 
-            $this->assertSame([$allowed, $reasons, $notice], [$answer->allowed, $answer->reasons, $answer->notice], 'For '.($standing->value ?? 'none').'.');
+            $this->assertSame([$allowed, $reasons, $notice], [$result->allowed, $result->reasons, $result->notice], 'For '.($standing->value ?? 'none').'.');
         }
     }
 
@@ -98,9 +98,9 @@ final class AccessDecisionTest extends TestCase
         foreach ($expected as [$standing, $reasons]) {
             $standings->standing = $standing;
 
-            $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), false));
+            $result = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0'), false));
 
-            $this->assertSame([false, $reasons], [$answer->allowed, $answer->reasons], 'For '.($standing->value ?? 'none').': out of service comes first, and the later reasons are collected after it.');
+            $this->assertSame([false, $reasons], [$result->allowed, $result->reasons], 'For '.($standing->value ?? 'none').': out of service comes first, and the later reasons are collected after it.');
         }
         $this->assertSame([AccessReason::CredentialUnknown], $decision->decide(new AccessQuestion(null, new \DateTimeImmutable('@0'), false))->reasons, 'A code nobody holds is still unknown.');
     }
@@ -121,9 +121,9 @@ final class AccessDecisionTest extends TestCase
         foreach ($expected as [$standing, $inService, $reasons]) {
             $standings->standing = $standing;
 
-            $answer = $decision->decide(new AccessQuestion(new Person, $at, $inService, inUse: true));
+            $result = $decision->decide(new AccessQuestion(new Person, $at, $inService, inUse: true));
 
-            $this->assertSame([false, $reasons], [$answer->allowed, $answer->reasons], 'For '.($standing->value ?? 'none').': in use comes after out of service, and the later reasons are collected after it.');
+            $this->assertSame([false, $reasons], [$result->allowed, $result->reasons], 'For '.($standing->value ?? 'none').': in use comes after out of service, and the later reasons are collected after it.');
         }
         $standings->standing = Standing::Good;
         $this->assertTrue($decision->decide(new AccessQuestion(new Person, $at, true, inUse: false))->allowed, 'A free tool lets in whom the rest lets in.');

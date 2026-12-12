@@ -69,7 +69,7 @@ final readonly class PathRule
      */
     public function judge(array $routes): array
     {
-        [$collections, $lists, $ends] = self::addresses($routes);
+        [$collections, $lists, $ends] = self::urls($routes);
         $findings = [];
         $methodsAt = [];
         foreach ($routes as $route) {
@@ -77,7 +77,7 @@ final readonly class PathRule
             if ($failure !== null) {
                 $findings[] = ['route' => $route->label(), 'failure' => $failure];
             }
-            $methodsAt[$route->address(count($route->segments()))][$route->method] = $route;
+            $methodsAt[$route->url(count($route->segments()))][$route->method] = $route;
         }
         foreach ($methodsAt as $methods) {
             if (isset($methods['POST'], $methods['PUT']) && ! in_array($methods['POST']->label(), array_column($findings, 'route'), true)) {
@@ -106,7 +106,7 @@ final readonly class PathRule
      * @return array{0: array<string, true>, 1: array<string, true>, 2: array<string, array<string, true>>} The
      *                                                                                                      collections, the lists, and the methods that end on each address.
      */
-    private static function addresses(array $routes): array
+    private static function urls(array $routes): array
     {
         $collections = [];
         $lists = [];
@@ -115,13 +115,13 @@ final readonly class PathRule
             $segments = $route->segments();
             foreach ($segments as $index => $segment) {
                 if ($index > 0 && self::isId($segment) && self::isWord($segments[$index - 1])) {
-                    $collections[$route->address($index)] = true;
+                    $collections[$route->url($index)] = true;
                 }
             }
-            $address = $route->address(count($segments));
-            $ends[$address][$route->method] = true;
-            if ($route->method === 'GET' && $route->answersPage && $segments !== [] && self::isWord($segments[count($segments) - 1])) {
-                $lists[$address] = true;
+            $url = $route->url(count($segments));
+            $ends[$url][$route->method] = true;
+            if ($route->method === 'GET' && $route->respondsWithPage && $segments !== [] && self::isWord($segments[count($segments) - 1])) {
+                $lists[$url] = true;
             }
         }
 
@@ -154,15 +154,15 @@ final readonly class PathRule
             return null;
         }
         $last = $segments[count($segments) - 1];
-        $address = $route->address(count($segments));
+        $url = $route->url(count($segments));
         if (Verb::tryFrom($last) !== null && $route->method !== 'POST') {
             return PathFailure::VerbNotPost;
         }
 
         return match ($route->method) {
             'GET', 'HEAD' => null,
-            'POST' => $this->postFailure($route, $last, $address, $collections, $lists, $ends),
-            default => $this->changeFailure($route, $last, $address, $collections),
+            'POST' => $this->postFailure($route, $last, $url, $collections, $lists, $ends),
+            default => $this->changeFailure($route, $last, $url, $collections),
         };
     }
 
@@ -171,23 +171,23 @@ final readonly class PathRule
      *
      * @param  PathRoute  $route  The route.
      * @param  string  $last  Its last segment.
-     * @param  string  $address  Its address.
+     * @param  string  $url  Its address.
      * @param  array<string, true>  $collections  The collections of the set.
      * @param  array<string, true>  $lists  The lists of the set.
      * @param  array<string, array<string, true>>  $ends  The methods that end on each address of the set.
      */
-    private function postFailure(PathRoute $route, string $last, string $address, array $collections, array $lists, array $ends): ?PathFailure
+    private function postFailure(PathRoute $route, string $last, string $url, array $collections, array $lists, array $ends): ?PathFailure
     {
         if (self::isId($last)) {
             return PathFailure::PostOnId;
         }
-        if (Verb::tryFrom($last) !== null || isset($collections[$address]) || isset($lists[$address])) {
+        if (Verb::tryFrom($last) !== null || isset($collections[$url]) || isset($lists[$url])) {
             return null;
         }
-        if (($this->createsElsewhere[$route->operationId]['path'] ?? null) === $route->path || ($route->firstParty && $this->underSignInFlow($address))) {
+        if (($this->createsElsewhere[$route->operationId]['path'] ?? null) === $route->path || ($route->firstParty && $this->underSignInFlow($url))) {
             return null;
         }
-        if (isset($this->parts[$address]) || array_diff(array_keys($ends[$address] ?? []), ['POST']) !== []) {
+        if (isset($this->parts[$url]) || array_diff(array_keys($ends[$url] ?? []), ['POST']) !== []) {
             return PathFailure::PostOnPart;
         }
         foreach (array_keys($collections) as $collection) {
@@ -204,32 +204,32 @@ final readonly class PathRule
      *
      * @param  PathRoute  $route  The route.
      * @param  string  $last  Its last segment.
-     * @param  string  $address  Its address.
+     * @param  string  $url  Its address.
      * @param  array<string, true>  $collections  The collections of the set.
      */
-    private function changeFailure(PathRoute $route, string $last, string $address, array $collections): ?PathFailure
+    private function changeFailure(PathRoute $route, string $last, string $url, array $collections): ?PathFailure
     {
         if (self::isId($last)) {
             return null;
         }
-        if (isset($collections[$address])) {
+        if (isset($collections[$url])) {
             $named = $this->wholeCollections[$route->operationId] ?? null;
 
             return $route->method !== 'PATCH' && $named !== null && $named['method'] === $route->method && $named['path'] === $route->path ? null : PathFailure::CollectionNotNamed;
         }
 
-        return in_array($route->method, $this->parts[$address] ?? [], true) ? null : PathFailure::PartNotInCensus;
+        return in_array($route->method, $this->parts[$url] ?? [], true) ? null : PathFailure::PartNotInCensus;
     }
 
     /**
      * Whether an address is one of the sign-in flows' or under one.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    private function underSignInFlow(string $address): bool
+    private function underSignInFlow(string $url): bool
     {
         foreach (array_keys($this->signInFlows) as $flow) {
-            if ($address === $flow || str_starts_with($address, $flow.'/')) {
+            if ($url === $flow || str_starts_with($url, $flow.'/')) {
                 return true;
             }
         }
@@ -249,20 +249,20 @@ final readonly class PathRule
         $byOperation = [];
         $flows = [];
         foreach ($routes as $route) {
-            $address = $route->address(count($route->segments()));
-            $at[$route->method.' '.$address] = true;
+            $url = $route->url(count($route->segments()));
+            $at[$route->method.' '.$url] = true;
             $byOperation[$route->operationId] = $route;
             foreach (array_keys($this->signInFlows) as $flow) {
-                if ($route->method === 'POST' && $route->firstParty && ($address === $flow || str_starts_with($address, $flow.'/'))) {
+                if ($route->method === 'POST' && $route->firstParty && ($url === $flow || str_starts_with($url, $flow.'/'))) {
                     $flows[$flow] = true;
                 }
             }
         }
         $unused = [];
-        foreach ($this->parts as $address => $methods) {
+        foreach ($this->parts as $url => $methods) {
             foreach ($methods as $method) {
-                if (! isset($at[$method.' '.$address])) {
-                    $unused[] = "the census of parts' line {$method} {$address}";
+                if (! isset($at[$method.' '.$url])) {
+                    $unused[] = "the census of parts' line {$method} {$url}";
                 }
             }
         }

@@ -23,18 +23,18 @@ final class ReadEventIncludesTest extends AttendanceTestCase
         [, $as] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventRosterView, Permission::MembersPersonView]);
 
         $plain = $this->read($event, $as)->assertStatus(200);
-        $answer = $this->read($event, $as, 'registrations')->assertStatus(200);
+        $response = $this->read($event, $as, 'registrations')->assertStatus(200);
         $list = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations?returnTotalSize=true&limit=50', headers: $as)->assertStatus(200);
 
-        $this->assertSame(['registrations'], $answer->json('includable'));
-        $this->assertSame([], $answer->json('includeWaiting'));
-        $this->assertCount(2, (array) $answer->json('included.registrations.items'));
-        $this->assertSame([$list->json('items'), $list->json('nextCursor'), $list->json('totalSize')], [$answer->json('included.registrations.items'), $answer->json('included.registrations.nextCursor'), $answer->json('included.registrations.totalSize')], 'The registrations are their list\'s first page, with its total.');
+        $this->assertSame(['registrations'], $response->json('includable'));
+        $this->assertSame([], $response->json('includeWaiting'));
+        $this->assertCount(2, (array) $response->json('included.registrations.items'));
+        $this->assertSame([$list->json('items'), $list->json('nextCursor'), $list->json('totalSize')], [$response->json('included.registrations.items'), $response->json('included.registrations.nextCursor'), $response->json('included.registrations.totalSize')], 'The registrations are their list\'s first page, with its total.');
         foreach (['included', 'includable', 'includeWaiting'] as $field) {
             $this->assertArrayNotHasKey($field, (array) $plain->json(), "The read without include carries no {$field}.");
         }
-        $this->assertSame((array) $plain->json(), array_diff_key((array) $answer->json(), array_flip(['included', 'includable', 'includeWaiting'])), 'The event is the same with includes.');
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $this->assertSame((array) $plain->json(), array_diff_key((array) $response->json(), array_flip(['included', 'includable', 'includeWaiting'])), 'The event is the same with includes.');
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_an_instructor_of_the_class_is_given_them_by_the_relationship_and_a_member_and_a_visitor_are_offered_none(): void
@@ -50,8 +50,8 @@ final class ReadEventIncludesTest extends AttendanceTestCase
         $visitor = $this->read($event, [], 'registrations')->assertStatus(200);
 
         $this->assertCount(2, (array) $taught->json('included.registrations.items'));
-        foreach (['member' => $member, 'visitor' => $visitor] as $who => $answer) {
-            $this->assertSame([[], [], []], [$answer->json('includable'), (array) $answer->json('included'), $answer->json('includeWaiting')], "A {$who} is offered none.");
+        foreach (['member' => $member, 'visitor' => $visitor] as $who => $response) {
+            $this->assertSame([[], [], []], [$response->json('includable'), (array) $response->json('included'), $response->json('includeWaiting')], "A {$who} is offered none.");
         }
     }
 

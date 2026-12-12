@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
  * and the way to change it ({@see ShowChangeGivenRole}, in a modal) or end it; what the person may do and which role gives each; and the way to give them a role,
  * whose form is a page of its own ({@see ShowGiveRole}) shown in a modal (docs/design.md PRM-4, PRM-6,
  * PRM-5, PRM-7, PRM-8). A holding's limit is named from the areas, courses or mailing lists the page reads,
- * each only where a holding is limited to one of its type ({@see RoleLimitChoices::forHoldings()}). The roles held now are the person's own record's, which carries them whole; what they
+ * each only where a holding is limited to one of its type ({@see RoleLimitChoices::readForGrants()}). The roles held now are the person's own record's, which carries them whole; what they
  * may do is drawn whole in the permissions component, read only, filled where all under a cell or tick is
  * held and half filled where some is, with no Advanced, and at the right of each opened permission where
  * it comes from: "From Treasurer", a certification with until when and where it gives it, "Member" where
@@ -55,7 +55,7 @@ final readonly class ShowPersonRoles
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  What the person holds, and the grid it is drawn in.
      * @param  RoleLimitChoices  $limits  The records the holdings are limited to, by which each is named.
@@ -63,7 +63,7 @@ final readonly class ShowPersonRoles
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
         private PermissionCatalogue $catalogue,
         private RoleLimitChoices $limits,
@@ -84,22 +84,22 @@ final readonly class ShowPersonRoles
             $person = UnreadableResponse::of($failure);
         }
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', 'A person\'s roles');
+            return $this->responses->refusedPage($person, 'readPerson', 'A person\'s roles');
         }
         // Once the person is given: what they hold and the catalogue, together.
-        $this->catalogue->askHeld($personId);
+        $this->catalogue->askGranted($personId);
         $this->catalogue->askAll();
-        $permissions = $this->catalogue->held($personId);
+        $permissions = $this->catalogue->listGranted($personId);
         if ($permissions instanceof Refusal) {
-            return $this->answers->refusedPage($permissions, 'listPersonPermissions', 'A person\'s roles');
+            return $this->responses->refusedPage($permissions, 'listPersonPermissions', 'A person\'s roles');
         }
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', 'A person\'s roles');
+            return $this->responses->refusedPage($grid, 'listPermissions', 'A person\'s roles');
         }
 
         $held = $person->roles ?? [];
-        $limits = $this->limits->forHoldings($held);
+        $limits = $this->limits->readForGrants($held);
         $sources = [];
         foreach ($permissions as $permission) {
             $sources[$permission->permission] = self::source($permission, $limits);

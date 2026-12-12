@@ -17,9 +17,9 @@ use App\Services\Violations\ViolationResources;
 final readonly class ReadViolation
 {
     /**
-     * @param  ViolationResources  $answers  The answer.
+     * @param  ViolationResources  $resources  The answer.
      */
-    public function __construct(private ViolationResources $answers) {}
+    public function __construct(private ViolationResources $resources) {}
 
     /**
      * Read it.
@@ -28,6 +28,6 @@ final readonly class ReadViolation
      */
     public function __invoke(ViolationRecord $violationId): Violation
     {
-        return $this->answers->one($violationId);
+        return $this->resources->one($violationId);
     }
 }

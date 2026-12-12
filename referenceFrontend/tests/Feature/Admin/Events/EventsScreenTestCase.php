@@ -96,15 +96,15 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      * only for a person who may change a field of it, since it applies once a field changes: it is left out
      * with the fields, not for want of a permission.
      *
-     * @param  string  $address  The page's address.
+     * @param  string  $url  The page's address.
      * @param  list<PermissionKey>  $viewPermissions  The permissions that open the page.
      * @param  \Closure(): void  $script  Scripts the API's answers for one drawing of the page.
      * @param  list<string>  $leftOutWithTheirRecord  The `data-testid`s of the controls left out with their record or field.
      */
     #[\Override]
-    protected function assertControlsDisabledNotLeftOut(string $address, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
+    protected function assertControlsDisabledNotLeftOut(string $url, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
     {
-        parent::assertControlsDisabledNotLeftOut($address, $viewPermissions, function () use ($script): void {
+        parent::assertControlsDisabledNotLeftOut($url, $viewPermissions, function () use ($script): void {
             $this->scriptPageReads();
             $script();
         }, [...$leftOutWithTheirRecord, 'discard', 'discardItem']);
@@ -202,7 +202,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      */
     protected static function unchangedEdit(array $event): array
     {
-        $facts = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
+        $details = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
             'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
         $rows = [];
         $ids = [];
@@ -215,8 +215,8 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
         }
         $place = ['type' => 'area', 'onlineLink' => '', 'words' => ''];
 
-        return [...$facts, 'categoryIds' => [self::CATEGORY], 'type' => 'class', 'etag' => $event['etag'], 'idempotencyKey' => '0123456789abcdef0123456789abcdef',
-            'meetings' => $rows, 'place' => $place, 'drawn' => [...$facts, 'place' => $place, 'meetingIds' => $ids, 'meetingAreas' => $signatures]];
+        return [...$details, 'categoryIds' => [self::CATEGORY], 'type' => 'class', 'etag' => $event['etag'], 'idempotencyKey' => '0123456789abcdef0123456789abcdef',
+            'meetings' => $rows, 'place' => $place, 'drawn' => [...$details, 'place' => $place, 'meetingIds' => $ids, 'meetingAreas' => $signatures]];
     }
 
     /**

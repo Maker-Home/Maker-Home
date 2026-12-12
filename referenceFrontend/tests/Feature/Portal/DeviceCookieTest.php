@@ -77,7 +77,7 @@ final class DeviceCookieTest extends PortalTestCase
 
     public function test_signing_out_leaves_the_device_id(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
 
         $response = $this->withCookie(DeviceId::COOKIE, self::HELD)->post('/signOut');
 

@@ -67,10 +67,10 @@ final class ConcurrentPhoneAnswer
         }
         $locks->releaseForSession($gate);
         $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoPhoneAnswersAtOnce');
-        $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $confirmations->answer($person, $code, $address));
+        $result = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $confirmations->answer($person, $code, $address));
         fwrite(STDOUT, match (true) {
-            $answer instanceof Refusal => $answer->code->value,
-            default => $answer->confirmed ? 'confirmed' : 'asked',
+            $result instanceof Refusal => $result->code->value,
+            default => $result->confirmed ? 'confirmed' : 'asked',
         });
     }
 }

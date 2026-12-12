@@ -24,28 +24,28 @@ final class SystemScreensFixtureTest extends TestCase
 
     public function test_its_admin_is_a_system_admin_who_signs_in_with_the_password_given(): void
     {
-        $answer = $this->postJson('/stage/fixtures/systemScreens/admin', ['arguments' => ['password' => self::PASSWORD]])->assertOk();
+        $response = $this->postJson('/stage/fixtures/systemScreens/admin', ['arguments' => ['password' => self::PASSWORD]])->assertOk();
 
-        $personId = $answer->json('made.person.publicId');
+        $personId = $response->json('made.person.publicId');
         $this->assertIsString($personId);
-        $this->assertIsString($answer->json('made.address'));
+        $this->assertIsString($response->json('made.address'));
         $person = $this->app->make(PersonRepository::class)->find($personId);
         $this->assertNotNull($person);
-        $given = $this->app->make(RoleGrantReader::class)->of($person->id)->given;
+        $given = $this->app->make(RoleGrantReader::class)->of($person->id)->granted;
         foreach ([Permission::SystemGlobalAdmin, Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete, Permission::SystemAuditEntryView, Permission::SystemLogEntryView, Permission::SystemBackupView] as $permission) {
             $this->assertArrayHasKey($permission->value, $given);
         }
         $this->assertTrue($this->app->make(Passwords::class)->has($person));
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($person));
-        $this->assertIsString($answer->json('made.authenticatorSecret'));
-        $this->assertCount(10, $answer->json('made.recoveryCodes'));
+        $this->assertIsString($response->json('made.authenticatorSecret'));
+        $this->assertCount(10, $response->json('made.recoveryCodes'));
     }
 
     public function test_its_job_stands_on_the_schedule(): void
     {
-        $answer = $this->postJson('/stage/fixtures/systemScreens/scheduledJob', ['arguments' => []])->assertOk();
+        $response = $this->postJson('/stage/fixtures/systemScreens/scheduledJob', ['arguments' => []])->assertOk();
 
-        $publicId = $answer->json('made.publicId');
+        $publicId = $response->json('made.publicId');
         $this->assertIsString($publicId);
         $row = $this->app->make(ScheduledJobs::class)->find($publicId);
         $this->assertNotNull($row);

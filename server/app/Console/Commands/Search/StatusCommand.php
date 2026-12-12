@@ -28,7 +28,7 @@ final class StatusCommand extends SearchCommand
      */
     public function handle(SearchCopy $copy): int
     {
-        $answers = $copy->answers();
+        $answers = $copy->checkAvailable();
         if ($answers instanceof Refusal) {
             $this->error($answers->message);
 

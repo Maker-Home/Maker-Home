@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class RespondInOAuthTerms
 {
     /** The two OAuth addresses, as the request's path is matched. */
-    public const array ADDRESSES = ['oauth/token', 'oauth/authorize'];
+    public const array URLS = ['oauth/token', 'oauth/authorize'];
 
     /**
      * Write a refusal of the steps behind it, or a failure thrown behind it, as OAuth's.
@@ -43,7 +43,7 @@ final readonly class RespondInOAuthTerms
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
-        if (! $request->is(...self::ADDRESSES)) {
+        if (! $request->is(...self::URLS)) {
             return $response;
         }
         if (($response instanceof JsonResponse || $response instanceof LaravelResponse) && $response->exception !== null && ! $response->exception instanceof LockTimeoutException) {

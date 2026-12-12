@@ -83,7 +83,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     private const array REFUSES_RECIPIENT = ['channel_not_found', 'not_in_channel', 'is_archived', 'user_not_found', 'user_disabled', 'cannot_dm_bot', 'restricted_action', 'msg_too_long', 'msg_blocks_too_long', 'invalid_blocks', 'no_text'];
 
     /** How long what Slack answered of the channels a post may go to is kept, in seconds. */
-    public const int POST_PLACES_SECONDS = 60;
+    public const int POST_DESTINATIONS_SECONDS = 60;
 
     /** The start of the key in the plugin's memory of the channels a post may go to; a digest of the channels set follows it. */
     private const string DESTINATIONS_KEY = 'postPlaces:';
@@ -130,14 +130,14 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
         if ($refused !== null) {
             return new SelfTestOutcome(false, $refused->message);
         }
-        $answer = $this->api->read('auth.test', [], (string) $settings->botToken);
-        if ($answer instanceof Refusal) {
-            return new SelfTestOutcome(false, $answer->message);
+        $result = $this->api->read('auth.test', [], (string) $settings->botToken);
+        if ($result instanceof Refusal) {
+            return new SelfTestOutcome(false, $result->message);
         }
-        if ($answer['ok'] !== true) {
-            return new SelfTestOutcome(false, 'Slack refused the token ('.SlackApi::errorOf($answer).'). Check the bot token and that the app is installed in the workspace.');
+        if ($result['ok'] !== true) {
+            return new SelfTestOutcome(false, 'Slack refused the token ('.SlackApi::errorOf($result).'). Check the bot token and that the app is installed in the workspace.');
         }
-        $team = is_string($answer['team'] ?? null) ? mb_substr(preg_replace('/[^\pL\pN .,&\'-]/u', '', $answer['team']) ?? '', 0, 100) : '';
+        $team = is_string($result['team'] ?? null) ? mb_substr(preg_replace('/[^\pL\pN .,&\'-]/u', '', $result['team']) ?? '', 0, 100) : '';
         $detail = 'Slack took the token, for the workspace '.($team === '' ? 'it names' : $team).'. '
             .sprintf('%d channel(s) are set for posts.', count($settings->channels));
         if (! $settings->channelsReadable) {
@@ -174,25 +174,25 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
         if ($refused !== null) {
             return $refused;
         }
-        $answer = $this->api->write('chat.postMessage', [
+        $result = $this->api->write('chat.postMessage', [
             'channel' => $to,
             'text' => self::text($message),
             'blocks' => self::blocks($message),
             'unfurl_links' => false,
             'unfurl_media' => false,
         ], (string) $settings->botToken);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        if ($answer['ok'] !== true) {
-            $error = SlackApi::errorOf($answer);
+        if ($result['ok'] !== true) {
+            $error = SlackApi::errorOf($result);
 
             return in_array($error, self::REFUSES_RECIPIENT, true)
                 ? self::channelUnsupported("Slack refused the message ({$error}).")
                 : new Refusal(RefusalCode::Unavailable, "Slack did not take the message ({$error}).", 'The outside system refused the call for a reason that is not about the message.');
         }
-        $channel = $answer['channel'] ?? null;
-        $ts = $answer['ts'] ?? null;
+        $channel = $result['channel'] ?? null;
+        $ts = $result['ts'] ?? null;
         if (! is_string($channel) || ! is_string($ts) || preg_match('/^\d+\.\d+$/', $ts) !== 1) {
             return new Refusal(RefusalCode::Unavailable, 'Slack\'s answer to chat.postMessage is not what its documentation gives.', 'The outside system did not name the message it took.');
         }
@@ -223,16 +223,16 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
         if ($refused !== null) {
             return $refused;
         }
-        $answer = $this->api->read('users.lookupByEmail', ['email' => $email], (string) $settings->botToken);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->api->read('users.lookupByEmail', ['email' => $email], (string) $settings->botToken);
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        if ($answer['ok'] !== true) {
-            $error = SlackApi::errorOf($answer);
+        if ($result['ok'] !== true) {
+            $error = SlackApi::errorOf($result);
 
             return $error === 'users_not_found' ? null : new Refusal(RefusalCode::Unavailable, "Slack did not look the address up ({$error}).", 'The outside system refused the call for a reason that is not about the address.');
         }
-        $user = $answer['user'] ?? null;
+        $user = $result['user'] ?? null;
         $id = is_array($user) ? ($user['id'] ?? null) : null;
         if (! is_string($id) || preg_match(SlackEvent::ACCOUNT_ID, $id) !== 1) {
             return new Refusal(RefusalCode::Unavailable, 'Slack\'s answer to users.lookupByEmail is not what its documentation gives.', 'The outside system did not name the account it found.');
@@ -244,7 +244,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     /**
      * The channels a post may go to ({@see SlackChannels::listDestinations()}): those its settings name that
      * Slack knows, each by Slack's name for it, asked of Slack within the seconds one call may take. What
-     * Slack answered is kept in the plugin's own memory for {@see POST_PLACES_SECONDS}, under the channels
+     * Slack answered is kept in the plugin's own memory for {@see POST_DESTINATIONS_SECONDS}, under the channels
      * set, so a form drawn again soon does not ask Slack again and a changed setting is asked at once; a
      * refusal or a failure is not kept. The ids Slack does not know are left out and logged, in one line
      * each time Slack is asked. Each channel carries the most characters of its description.
@@ -259,7 +259,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     {
         $settings = SlackSettings::read($this->context->settings);
         $key = self::DESTINATIONS_KEY.hash('sha256', implode(',', $settings->channels));
-        $kept = self::keptPlaces($this->context->cache->get($key));
+        $kept = self::readKeptDestinations($this->context->cache->get($key));
         if ($kept !== null) {
             return $kept;
         }
@@ -270,7 +270,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
         if ($found['unknown'] !== []) {
             $this->log->warning('A channel the Slack settings name is not one Slack knows, so a post cannot go there', ['plugin' => $this->context->name, 'channels' => $found['unknown']]);
         }
-        $this->context->cache->put($key, (string) json_encode(array_map(static fn (MessageDestination $place): array => [$place->id, $place->name, $place->private, $place->descriptionMaxLength], $found['places'])), self::POST_PLACES_SECONDS);
+        $this->context->cache->put($key, (string) json_encode(array_map(static fn (MessageDestination $place): array => [$place->id, $place->name, $place->private, $place->descriptionMaxLength], $found['places'])), self::POST_DESTINATIONS_SECONDS);
 
         return $found['places'];
     }
@@ -523,14 +523,14 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
         if ($taken->words === null || $settings->callRefusal() !== null) {
             return;
         }
-        $answer = $this->api->write('chat.postMessage', [
+        $result = $this->api->write('chat.postMessage', [
             'channel' => $channel,
             'text' => $taken->words,
             ...($thread === null ? [] : ['thread_ts' => $thread]),
             'unfurl_links' => false,
             'unfurl_media' => false,
         ], (string) $settings->botToken);
-        if ($answer instanceof Refusal || $answer['ok'] !== true) {
+        if ($result instanceof Refusal || $result['ok'] !== true) {
             $this->log->warning('Slack did not take the words about a reply that was not placed', ['plugin' => $this->context->name]);
         }
     }
@@ -543,7 +543,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
      * @param  ?string  $kept  The value kept.
      * @return ?list<MessageDestination>
      */
-    private static function keptPlaces(?string $kept): ?array
+    private static function readKeptDestinations(?string $kept): ?array
     {
         $values = $kept === null ? null : json_decode($kept, true);
         if (! is_array($values) || ! array_is_list($values)) {

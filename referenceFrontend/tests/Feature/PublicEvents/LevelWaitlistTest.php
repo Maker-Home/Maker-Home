@@ -64,7 +64,7 @@ final class LevelWaitlistTest extends PortalTestCase
 
         $this->assertSame(2, substr_count($side, 'data-testid="eventJoinLevelWaitlist"'));
         $this->assertStringNotContainsString('>'.WaitlistWords::JOIN.'</button>', $side, 'The event has no list of its own.');
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, $this->entry('waiting', 1));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, $this->entry('waiting', 1));
 
         $this->post('/events/'.$this->eventId.'/waitlistEntries', ['idempotencyKey' => str_repeat('b', 32), WaitlistWords::LEVEL_FIELD => self::VIP])->assertRedirect('http://localhost/events/'.$this->eventId);
 
@@ -101,7 +101,7 @@ final class LevelWaitlistTest extends PortalTestCase
         $this->scriptEvent(true, null);
         $side = self::part((string) $this->get('/events/'.$this->eventId)->assertOk()->getContent(), 'eventRegisterNonmember');
         $this->assertStringContainsString('data-testid="eventWaitlistLevel"', $side);
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
         $this->post('/events/'.$this->eventId.'/waitlistEntries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP]);
 
@@ -118,7 +118,7 @@ final class LevelWaitlistTest extends PortalTestCase
         $this->assertStringContainsString('name="emailConfirmation"', $join);
         $this->assertStringContainsString('value="'.self::VIP.'"', $join);
         $this->assertStringNotContainsString('value="'.Levels::ID.'"', $join, 'A level with seats has no list to join.');
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'event' => ['id' => $this->eventId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
         $this->post('/events/'.$this->eventId.'/waitlistEntries', ['idempotencyKey' => str_repeat('d', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP])
             ->assertRedirect('http://localhost/events/'.$this->eventId);
@@ -144,7 +144,7 @@ final class LevelWaitlistTest extends PortalTestCase
     private function scriptEvent(bool $full, ?array $yours): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'etag' => '"ra85fe1a6b1857ff70ac30e987d730de9"',
             'priceFor' => $yours === null ? 'nonmember' : 'member',
             'severalPricingLevels' => true,

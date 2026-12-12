@@ -32,7 +32,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
-        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([['etag' => '"r445ce4a572a9be669bc2395f20415663"', 'person' => A::personSummary('avery', 'Avery Example'), 'active' => true], ['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => false]]));
+        $this->api->respond('GET', self::COURSE_LIST, 200, A::list([['etag' => '"r445ce4a572a9be669bc2395f20415663"', 'person' => A::personSummary('avery', 'Avery Example'), 'active' => true], ['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => false]]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $choose = $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk();
@@ -51,8 +51,8 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     public function test_an_instructor_no_longer_certified_to_teach_the_course_is_said_so_and_kept_with_nothing_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['instructorsNotCertified' => [A::id('blake')]], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
-        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['instructorsNotCertified' => [A::id('blake')]], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
+        $this->api->respond('GET', self::COURSE_LIST, 200, A::list([]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
@@ -67,7 +67,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->scriptEvent([]);
 
         $this->scriptEvent([]);
-        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([]));
+        $this->api->respond('GET', self::COURSE_LIST, 200, A::list([]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $choose = $this->get('/admin/events/'.self::EVENT.'/instructors/choose')->assertOk();
@@ -82,7 +82,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([self::named('avery', 'Avery Example')]);
-        $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
+        $this->api->respond('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
 
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
@@ -94,7 +94,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->scriptEvent([], ['type' => 'generalEvent', 'course' => null]);
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/new" data-mh-modal data-mh-target="'.ShowEvent::INSTRUCTORS.'" data-testid="addInstructor">Add instructor</a>', false);
@@ -104,7 +104,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $found->assertSee('Casey Example')->assertSee('name="'.AddEventInstructor::PERSON.'" value="'.A::id('casey').'"', false);
         $this->assertSame('casey', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
 
-        $this->api->answer('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
+        $this->api->respond('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('casey')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $this->assertSame(['personIds' => [A::id('casey')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
     }
@@ -113,9 +113,9 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $page = 'http://localhost/admin/events/'.self::EVENT;
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
         $this->scriptEvent([], ['type' => 'generalEvent', 'course' => null]);
-        $this->api->answer('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
+        $this->api->respond('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
         $this->scriptEvent([self::named('casey', 'Casey Example')], ['type' => 'generalEvent', 'course' => null]);
 
         $search = $this->get('/admin/events/'.self::EVENT.'/instructors/new?search=casey', InPlace::fromModal($page))->assertOk();
@@ -132,7 +132,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]);
-        $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('blake', 'Blake Example')]]));
+        $this->api->respond('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('blake', 'Blake Example')]]));
 
         $this->delete('/admin/events/'.self::EVENT.'/instructors/'.A::id('avery'), ['etag' => self::EVENT_TAG])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
@@ -144,7 +144,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptEvent([]);
-        $this->api->answer('PUT', self::SET, 422, self::refused('notCourseInstructor', 'This person is not an instructor of the course.', ['personIds.0' => 'notCourseInstructor']));
+        $this->api->respond('PUT', self::SET, 422, self::refused('notCourseInstructor', 'This person is not an instructor of the course.', ['personIds.0' => 'notCourseInstructor']));
 
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
@@ -157,11 +157,11 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $page = 'http://localhost/admin/events/'.self::EVENT;
         $sent = ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('blake'), AddEventInstructor::FROM => AddEventInstructor::FROM_CHOICE];
         $this->scriptEvent([]);
-        $this->api->answer('PUT', self::SET, 422, self::refused('notCourseInstructor', 'This person is not an instructor of the course.', ['personIds.0' => 'notCourseInstructor']));
+        $this->api->respond('PUT', self::SET, 422, self::refused('notCourseInstructor', 'This person is not an instructor of the course.', ['personIds.0' => 'notCourseInstructor']));
         $this->scriptEvent([]);
-        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+        $this->api->respond('GET', self::COURSE_LIST, 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         $this->scriptEvent([]);
-        $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('blake', 'Blake Example')]]));
+        $this->api->respond('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('blake', 'Blake Example')]]));
         $this->scriptEvent([self::named('blake', 'Blake Example')]);
 
         $this->call('POST', $page.'/instructors', $sent, [], [], InPlace::fromModal($page))->assertRedirect($page.'/instructors/choose');
@@ -189,7 +189,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
     public function test_a_canceled_event_shows_the_names_alone(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
             'cancellation' => ['canceledAt' => self::at('-5 minutes'), 'reason' => 'Nobody can teach it.'],
             'instructors' => [self::named('avery', 'Avery Example')],
         ]));
@@ -246,7 +246,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
      */
     private function scriptEvent(array $instructors, array $event = []): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['instructors' => $instructors, ...$event]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['instructors' => $instructors, ...$event]));
     }
 
     /**

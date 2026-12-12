@@ -138,11 +138,11 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
      * The person a source's record was placed as.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The record's id at the source.
+     * @param  string  $externalId  The record's id at the source.
      */
-    private function linked(InstalledPlugin $source, string $outsideId): Person
+    private function linked(InstalledPlugin $source, string $externalId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

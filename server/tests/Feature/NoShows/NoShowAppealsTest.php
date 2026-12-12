@@ -137,7 +137,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $this->assertNotNull($found);
         $this->assertSame([TaskRecordType::NoShowAppeal, $person->id], [$found->type, $found->person?->id]);
         $this->assertSame($before + 1, $taskList->count());
-        $this->assertContains($appeal->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $taskList->list()));
+        $this->assertContains($appeal->public_id, array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $taskList->list()));
 
         $this->declineAppeal($appeal, $this->decider())->assertStatus(200);
         $this->assertNull($taskList->find($appeal->publicId()));
@@ -251,7 +251,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
             $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $theirs)->assertStatus(200)
                 ->assertJsonPath('noShow.appeal', null)->assertJsonPath('noShow.appealUntil', null);
             $this->callOperation('GET', '/api/v1/people/'.$second->public_id.'/noShows', headers: $reader)->assertStatus(200);
-            $this->assertSame([], array_filter($this->app->make(NoShowsTaskList::class)->list(), static fn (TaskDetails $fact): bool => $fact->type === TaskRecordType::NoShowAppeal));
+            $this->assertSame([], array_filter($this->app->make(NoShowsTaskList::class)->list(), static fn (TaskDetails $detail): bool => $detail->type === TaskRecordType::NoShowAppeal));
             $this->assertNull($this->app->make(NoShowAppealLinks::class)->link($other));
             $this->assertFalse($this->app->make(NoShowAppealLinks::class)->stands($other->public_id));
             $this->excuseThrough($other, $decider)->assertStatus(200);

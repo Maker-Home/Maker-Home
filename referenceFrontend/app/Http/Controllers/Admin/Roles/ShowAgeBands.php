@@ -30,7 +30,7 @@ final readonly class ShowAgeBands
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PermissionCatalogue  $catalogue  The catalogue of permissions.
-     * @param  AdminResponses  $answers  The page when the API refuses the catalogue.
+     * @param  AdminResponses  $responses  The page when the API refuses the catalogue.
      * @param  RefusalsForPeople  $refusals  A refused read of the setting, as its card shows it.
      * @param  Factory  $views  Blade.
      */
@@ -38,7 +38,7 @@ final readonly class ShowAgeBands
         private CurrentPerson $access,
         private ApiPool $pool,
         private PermissionCatalogue $catalogue,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -51,7 +51,7 @@ final readonly class ShowAgeBands
         $this->access->token();
         $permissions = $this->catalogue->all();
         if ($permissions instanceof Refusal) {
-            return $this->answers->refusedPage($permissions, 'listPermissions', 'Age groups');
+            return $this->responses->refusedPage($permissions, 'listPermissions', 'Age groups');
         }
         // Once the catalogue is given, the two settings, together.
         $askedSetting = $this->pool->readSetting(AgeBands::SETTING);

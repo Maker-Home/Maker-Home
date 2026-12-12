@@ -40,21 +40,21 @@ final readonly class CourseStudentSets implements CourseStudents
      * @param  ConnectionResolverInterface  $connections  The queries. Its default connection is asked at each use.
      * @param  Teaching  $teaching  The classes an instructor teaches now.
      * @param  CourseInstructorList  $instructors  The courses on whose list of instructors a person is.
-     * @param  MembershipStatuses  $standings  Who is in good standing now.
-     * @param  CertificationStatuses  $certificationStandings  Which holdings count.
+     * @param  MembershipStatuses  $statuses  Who is in good standing now.
+     * @param  CertificationStatuses  $certificationStatuses  Which holdings count.
      * @param  MembershipDays  $days  The organization's today, for which holdings count.
      * @param  RosterScopeColumn  $scopeColumn  Whether a course keeps its roster scope yet.
-     * @param  StatusCandidates  $standingCandidates  The people good standing could hold for.
+     * @param  StatusCandidates  $statusCandidates  The people good standing could hold for.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Teaching $teaching,
         private CourseInstructorList $instructors,
-        private MembershipStatuses $standings,
-        private CertificationStatuses $certificationStandings,
+        private MembershipStatuses $statuses,
+        private CertificationStatuses $certificationStatuses,
         private MembershipDays $days,
         private RosterScopeColumn $scopeColumn,
-        private StatusCandidates $standingCandidates,
+        private StatusCandidates $statusCandidates,
     ) {}
 
     /**
@@ -152,7 +152,7 @@ final readonly class CourseStudentSets implements CourseStudents
             $in->whereIn('student.id', $registered);
             if ($courses !== []) {
                 $in->orWhere(fn (QueryBuilder $waiting): QueryBuilder => $waiting
-                    ->whereIn('student.id', $this->standingCandidates->people(Standing::Good, $this->days->now())->select('id'))
+                    ->whereIn('student.id', $this->statusCandidates->people(Standing::Good, $this->days->now())->select('id'))
                     ->whereExists($this->lacking($courses)));
             }
         });
@@ -165,10 +165,10 @@ final readonly class CourseStudentSets implements CourseStudents
             $keys = array_map(static fn (Person $person): int => $person->id, $people);
             $onRoster = array_flip(array_map(intval(...), (clone $registered)->whereIn('event_registrations.person_id', $keys)->distinct()->pluck('event_registrations.person_id')->all()));
             $others = array_values(array_filter($people, static fn (Person $person): bool => ! isset($onRoster[$person->id])));
-            $standings = $others === [] ? [] : $this->standings->getPersonStatusesNow($others);
+            $statuses = $others === [] ? [] : $this->statuses->getPersonStatusesNow($others);
 
             // A member whose paid first term waits for a course is a member for classes (EVT-1, MEM-24).
-            return array_values(array_filter($people, static fn (Person $person): bool => isset($onRoster[$person->id]) || (isset($standings[$person->id]) && ($standings[$person->id]->standing === Standing::Good || $standings[$person->id]->firstTermWaits))));
+            return array_values(array_filter($people, static fn (Person $person): bool => isset($onRoster[$person->id]) || (isset($statuses[$person->id]) && ($statuses[$person->id]->standing === Standing::Good || $statuses[$person->id]->firstTermWaits))));
         });
     }
 
@@ -211,7 +211,7 @@ final readonly class CourseStudentSets implements CourseStudents
      */
     private function lacking(array $courseKeys): \Closure
     {
-        [$condition, $bindings] = $this->certificationStandings->countingCondition($this->days->today());
+        [$condition, $bindings] = $this->certificationStatuses->countingCondition($this->days->today());
 
         return static function (QueryBuilder $lacking) use ($courseKeys, $condition, $bindings): void {
             $lacking->selectRaw('1')->from('certifications', 'granted')->whereIn('granted.course_id', $courseKeys)->whereNull('granted.retired_at')

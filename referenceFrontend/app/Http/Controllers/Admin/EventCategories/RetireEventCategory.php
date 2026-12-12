@@ -28,13 +28,13 @@ final readonly class RetireEventCategory
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The list.
-     * @param  AdminResponses  $answers  Where the browser goes next.
+     * @param  AdminResponses  $responses  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the list with a refusal, named for the list.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
     ) {}
 
@@ -56,6 +56,6 @@ final readonly class RetireEventCategory
             return $this->outcome->refused($request, $retired, 'retireEventCategory', self::FORM, $list, ['eventCategoryId' => $eventCategoryId]);
         }
 
-        return $this->answers->shown($this->urls->route('admin.eventCategories.index'), 'categoriesList');
+        return $this->responses->shown($this->urls->route('admin.eventCategories.index'), 'categoriesList');
     }
 }

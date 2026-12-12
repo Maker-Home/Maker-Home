@@ -18,9 +18,9 @@ use App\Support\Notifications\NotificationTarget;
 final readonly class ClassReviewStillOpen implements NotificationReason
 {
     /**
-     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
      */
-    public function __construct(private ClassReviewStatus $standing) {}
+    public function __construct(private ClassReviewStatus $status) {}
 
     /**
      * Whether the review the message names is still open.
@@ -34,6 +34,6 @@ final readonly class ClassReviewStillOpen implements NotificationReason
         $reviewId = $target->parameters['classReviewId'] ?? null;
         $review = is_string($reviewId) ? ClassReview::query()->where('public_id', $reviewId)->first() : null;
 
-        return $review !== null && $this->standing->stateOf($review) === ClassReviewState::Open;
+        return $review !== null && $this->status->stateOf($review) === ClassReviewState::Open;
     }
 }

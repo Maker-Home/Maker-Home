@@ -82,18 +82,18 @@ final readonly class MembershipPurchaseType implements PurchaseType
     /**
      * @param  Purchases  $purchases  Whether another purchase's charge is under way.
      * @param  AgreementRepository  $agreements  What joining asks to be signed.
-     * @param  AgreementDocuments  $book  The current version of an agreement.
+     * @param  AgreementDocuments  $repository  The current version of an agreement.
      * @param  PersonRepository  $people  Makes the person.
      * @param  SignInAddressRepository  $signInAddresses  Whether an address signs somebody in, and gives a first one.
      * @param  AddressOnFile  $onFile  Whether an address is on file.
      * @param  MembershipRepository  $memberships  Opens the membership.
-     * @param  MembershipStatuses  $standings  Whether a membership already covers the person, which decides whether they join again.
+     * @param  MembershipStatuses  $statuses  Whether a membership already covers the person, which decides whether they join again.
      * @param  MembershipAnnouncements  $announcements  Announces the start.
      * @param  HouseholdRepository  $households  The household a family plan covers.
      * @param  SetUpLinks  $setUpLinks  The new person's link.
      * @param  JoinReferrals  $referrals  Records the join as a referral where a code was typed.
      * @param  NamedLock  $locks  One joining of a person at a time.
-     * @param  SignInGrantingPurchases  $signInGiving  The lock and the check of a visitor's joining, shared with every purchase that gives a sign-in.
+     * @param  SignInGrantingPurchases  $signInGranting  The lock and the check of a visitor's joining, shared with every purchase that gives a sign-in.
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
      * @param  AskedAgreements  $asked  Which of the agreements kept when the join started are still asked of the buyer.
@@ -104,18 +104,18 @@ final readonly class MembershipPurchaseType implements PurchaseType
     public function __construct(
         private Purchases $purchases,
         private AgreementRepository $agreements,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private PersonRepository $people,
         private SignInAddressRepository $signInAddresses,
         private AddressOnFile $onFile,
         private MembershipRepository $memberships,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipAnnouncements $announcements,
         private HouseholdRepository $households,
         private SetUpLinks $setUpLinks,
         private JoinReferrals $referrals,
         private NamedLock $locks,
-        private SignInGrantingPurchases $signInGiving,
+        private SignInGrantingPurchases $signInGranting,
         private MembershipDays $days,
         private LoggerInterface $log,
         private AskedAgreements $asked,
@@ -154,7 +154,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
     {
         $buyer = $purchase->buyer;
         if ($buyer === null) {
-            $refused = $this->signInGiving->refusalCode($purchase);
+            $refused = $this->signInGranting->refusalCode($purchase);
             if ($refused === RefusalCode::AccountExists) {
                 return self::accountExists();
             }
@@ -191,13 +191,13 @@ final readonly class MembershipPurchaseType implements PurchaseType
         $kept = $purchase->typed()['documentIds'] ?? [];
         $agreements = [];
         foreach (is_array($kept) ? $kept : [] as $documentId) {
-            $agreement = is_string($documentId) ? $this->book->find($documentId) : null;
+            $agreement = is_string($documentId) ? $this->repository->find($documentId) : null;
             if ($agreement !== null) {
                 $agreements[] = $agreement;
             }
         }
         $agreements = $agreements === [] ? [] : $this->asked->of($purchase->buyer, $agreements, $now);
-        foreach ($agreements === [] ? [] : $this->book->currentVersions($agreements) as $version) {
+        foreach ($agreements === [] ? [] : $this->repository->currentVersions($agreements) as $version) {
             $versions[$version->document_id] = $version;
         }
         foreach ($this->agreements->listUnsigned($purchase->buyer, $now) as $version) {
@@ -221,7 +221,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
     public function lockForPlacing(PurchaseContext $purchase): void
     {
         if ($this->grantsSignIn($purchase)) {
-            $this->signInGiving->lock($purchase);
+            $this->signInGranting->lock($purchase);
 
             return;
         }
@@ -345,7 +345,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      */
     public function refusalForBuyer(Person $person, Plan $plan): ?Refusal
     {
-        if ($this->standings->isCoveredAt($person, $this->days->now())) {
+        if ($this->statuses->isCoveredAt($person, $this->days->now())) {
             return new Refusal(
                 RefusalCode::AlreadyMember,
                 'You already have a membership, so there is nothing to join.',

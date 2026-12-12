@@ -158,7 +158,7 @@ final readonly class SearchCopy
      *
      * @return true|Refusal A refusal with code `unavailable`, saying why.
      */
-    public function answers(): true|Refusal
+    public function checkAvailable(): true|Refusal
     {
         return $this->engine->checkAvailable();
     }

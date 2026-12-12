@@ -53,8 +53,8 @@ final class PartReadSignInTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::AccessHardwareView);
         $this->refuse('GET', '/api/v1/hardware', 403, 'secondFactorNeeded', 'Give your second factor again.');
-        $this->answer('GET', '/api/v1/hardwareReleases', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
+        $this->respond('GET', '/api/v1/hardwareReleases', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $read = $this->get(self::PAGE, self::PART_READ);
 
@@ -68,8 +68,8 @@ final class PartReadSignInTest extends SystemScreenTestCase
     private function hardwareShown(): void
     {
         $this->signInHolding(PermissionKey::AccessHardwareView);
-        $this->answer('GET', '/api/v1/hardware', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->answer('GET', '/api/v1/hardwareReleases', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/hardware', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/hardwareReleases', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
     }
 
     /**

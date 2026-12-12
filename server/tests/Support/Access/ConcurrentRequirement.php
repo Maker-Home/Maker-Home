@@ -70,9 +70,9 @@ final class ConcurrentRequirement
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $act === 'delete'
+        $result = $act === 'delete'
             ? $app->make(Certifications::class)->delete($certification)
             : $app->make(PlaceRequirements::class)->setForTool($tool, [$certificationId]);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'done');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'done');
     }
 }

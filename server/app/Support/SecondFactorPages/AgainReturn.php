@@ -35,13 +35,13 @@ final readonly class AgainReturn
      *
      * @param  Session  $browser  The browser's session on the sign-in pages.
      * @param  SignInSession  $session  The browser's sign-in session.
-     * @param  string  $address  The client's return address, one it registered.
+     * @param  string  $url  The client's return address, one it registered.
      * @param  string  $state  The client's state.
      * @param  CarbonImmutable  $now  The time now.
      */
-    public static function keep(Session $browser, SignInSession $session, string $address, string $state, CarbonImmutable $now): void
+    public static function keep(Session $browser, SignInSession $session, string $url, string $state, CarbonImmutable $now): void
     {
-        $browser->put(self::SESSION_KEY, ['session' => $session->public_id, 'address' => $address, 'state' => $state, 'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp()]);
+        $browser->put(self::SESSION_KEY, ['session' => $session->public_id, 'address' => $url, 'state' => $state, 'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp()]);
     }
 
     /**
@@ -71,10 +71,10 @@ final readonly class AgainReturn
      */
     public static function take(Session $browser, SignInSession $session, CarbonImmutable $now): ?string
     {
-        $address = self::waiting($browser, $session, $now);
+        $url = self::waiting($browser, $session, $now);
         $browser->forget(self::SESSION_KEY);
 
-        return $address;
+        return $url;
     }
 
     /**
@@ -110,11 +110,11 @@ final readonly class AgainReturn
     /**
      * A client's address with what it is told added to its query.
      *
-     * @param  string  $address  The client's return address.
+     * @param  string  $url  The client's return address.
      * @param  array<string, string>  $told  The state, and the error where there is one.
      */
-    public static function to(string $address, array $told): string
+    public static function to(string $url, array $told): string
     {
-        return $address.(str_contains($address, '?') ? '&' : '?').http_build_query($told);
+        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query($told);
     }
 }

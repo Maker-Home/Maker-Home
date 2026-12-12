@@ -117,7 +117,7 @@ interface CertificationGrantSources
      * @param  list<int>  $certificationKeys  The certifications' row keys.
      * @return array<int, array<int, RequiredStatus>>
      */
-    public function getNeededStandings(array $personKeys, array $certificationKeys): array;
+    public function getNeededStatuses(array $personKeys, array $certificationKeys): array;
 
     /**
      * Whether a statement that read {@see getCountingHoldingsQuery()} failed only because the migration is

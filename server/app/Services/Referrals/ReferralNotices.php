@@ -45,12 +45,12 @@ final readonly class ReferralNotices
     /**
      * @param  Notifier  $notifier  Sends it.
      * @param  SettingsReader  $settings  Whether it is enabled, the organization's name and the frontend's address.
-     * @param  ReferralStatusService  $standing  The reward the referral gave.
+     * @param  ReferralStatusService  $status  The reward the referral gave.
      */
     public function __construct(
         private Notifier $notifier,
         private SettingsReader $settings,
-        private ReferralStatusService $standing,
+        private ReferralStatusService $status,
     ) {}
 
     /**
@@ -110,7 +110,7 @@ final readonly class ReferralNotices
         if ($referral === null) {
             return false;
         }
-        $reward = $this->standing->of([$referral])[$referral->id]->reward;
+        $reward = $this->status->of([$referral])[$referral->id]->reward;
         $referrer = Person::query()->whereKey($referral->referrer_person_id)->first();
         if ($reward === null || $referrer === null) {
             return false;

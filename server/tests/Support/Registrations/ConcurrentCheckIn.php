@@ -71,7 +71,7 @@ final class ConcurrentCheckIn
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $checkIns->checkIn($event, $registration, $meeting, false, false, ActedBy::system());
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'checkedIn');
+        $result = $checkIns->checkIn($event, $registration, $meeting, false, false, ActedBy::system());
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'checkedIn');
     }
 }

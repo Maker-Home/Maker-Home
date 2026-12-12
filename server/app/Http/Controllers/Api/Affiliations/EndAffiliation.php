@@ -52,6 +52,6 @@ final readonly class EndAffiliation
             return $ended;
         }
 
-        return $this->answers->answers($personId, [$ended])[0];
+        return $this->answers->getResources($personId, [$ended])[0];
     }
 }

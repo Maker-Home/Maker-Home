@@ -149,7 +149,7 @@ final class ChargeMattersTest extends PaymentsTestCase
             $this->assertInstanceOf(Permission::class, $permission, "{$operationId} declares a permission.");
             $holders[$operationId] = [$permission->value, ...array_values(array_filter(
                 [StartingRoles::MEMBERSHIP, StartingRoles::EVENTS, 'Treasurer'],
-                fn (string $name): bool => in_array($permission, $this->startingRole($name)->gives(), true),
+                fn (string $name): bool => in_array($permission, $this->startingRole($name)->listGrantedPermissions(), true),
             ))];
         }
 
@@ -232,7 +232,7 @@ final class ChargeMattersTest extends PaymentsTestCase
         foreach ($names as $name) {
             $starting = $this->startingRole($name);
             $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->permissions));
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($made['person'], $role, null, ActedBy::system()));
         }
 
         return $made['headers'];

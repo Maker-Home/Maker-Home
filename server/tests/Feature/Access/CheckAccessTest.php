@@ -128,15 +128,15 @@ final class CheckAccessTest extends AccessTestCase
         $reader = $this->reader();
         $this->check($this->newCode(), $reader)->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown');
 
-        $answers = [];
+        $responses = [];
         $statements = [];
         $records = [];
         $logs = [];
         foreach (['not a code at all', $this->newCode(), $this->formerPrintedCode()] as $credential) {
             $before = $this->lastRecord();
             $logged = count($this->log->entries());
-            $statements[] = $this->statementsOf(function () use ($credential, $reader, &$answers): void {
-                $answers[] = $this->check($credential, $reader)->assertStatus(200)->getContent();
+            $statements[] = $this->statementsOf(function () use ($credential, $reader, &$responses): void {
+                $responses[] = $this->check($credential, $reader)->assertStatus(200)->getContent();
             });
             $written = $this->recordsAfter($before);
             $this->assertCount(1, $written);
@@ -144,8 +144,8 @@ final class CheckAccessTest extends AccessTestCase
             $logs[] = array_values(array_filter(array_slice($this->log->entries(), $logged), static fn (array $entry): bool => $entry['message'] === 'Access checked'));
         }
 
-        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[]}', $answers[0]);
-        $this->assertSame([$answers[0], $answers[0]], [$answers[1], $answers[2]], 'Equal bodies.');
+        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[]}', $responses[0]);
+        $this->assertSame([$responses[0], $responses[0]], [$responses[1], $responses[2]], 'Equal bodies.');
         $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]], 'Equal records, but for their ids and moments.');
         $this->assertNull($records[0]['person_id']);
         $this->assertNull($records[0]['credential_type']);

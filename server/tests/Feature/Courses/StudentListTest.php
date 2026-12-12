@@ -62,7 +62,7 @@ final class StudentListTest extends StudentsTestCase
         [$event] = $this->scopedClass(RosterScope::Registered);
         $instructor = $this->member(null);
         $this->teach($event, [$instructor]);
-        $this->give($instructor, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
+        $this->grantPermissionsTo($instructor, [Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         [$student, $nobody] = [$this->member(null), $this->member(null)];
         $this->registered($event, $student);
         $area = $this->personalToken($instructor, [TokenScope::MembersRead]);

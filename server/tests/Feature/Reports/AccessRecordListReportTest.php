@@ -320,8 +320,8 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->storage();
         $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessAccessRecordView, Permission::AccessAreaView, Permission::AccessToolSessionView, Permission::MembersPersonView]);
         $holder = $this->people->withSignIn();
-        $this->give($holder, [Permission::ReportsReportRunExportPersonalData]);
-        $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
+        $this->grantPermissionsTo($holder, [Permission::ReportsReportRunExportPersonalData]);
+        $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system())));
         $viewId = (string) $this->saveView($maker, ['personId' => $person->public_id])->assertStatus(201)->json('id');
         $schedule = (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'accessRecordList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'roleId' => $role->public_id], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         $this->useRealActors();
@@ -561,7 +561,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
     private function runReport(array $filters, array $headers): TestResponse
     {
         $response = $this->callOperation('POST', '/api/v1/reports/accessRecordList/runs', $filters === [] ? [] : ['parameters' => $filters], $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

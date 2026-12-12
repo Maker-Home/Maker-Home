@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\MembershipRenewals;
 
-use App\Http\Resources\Memberships\Membership as MembershipAnswer;
+use App\Http\Resources\Memberships\Membership as MembershipResource;
 use App\Models\Memberships\Membership;
 use App\Services\Billing\RenewalsByInvoice;
 use App\Services\Memberships\MembershipService;
@@ -30,10 +30,10 @@ final readonly class ClearRenewalByInvoice
      * @param  Request  $request  The call, which takes no input.
      * @param  Membership  $membershipId  The membership the path named.
      */
-    public function __invoke(Request $request, Membership $membershipId): MembershipAnswer
+    public function __invoke(Request $request, Membership $membershipId): MembershipResource
     {
         $this->renewals->change($membershipId, false);
 
-        return MembershipAnswer::of($this->memberships->views([$membershipId])[0]);
+        return MembershipResource::of($this->memberships->views([$membershipId])[0]);
     }
 }

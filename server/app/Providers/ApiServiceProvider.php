@@ -80,7 +80,7 @@ use Illuminate\Support\ServiceProvider;
  * whose kept answers are a store `mh oneoff reencrypt-secrets` encrypts again (SEC-64) and are purged
  * daily once no repeat is answered from them.
  *
- * The seams the layer stands on belong to later parts, and each is bound here only when no part has
+ * The contracts the layer stands on belong to later parts, and each is bound here only when no part has
  * bound it already, to a stand-in that refuses or answers plainly: no person's token and no key is
  * known, nobody holds a permission and no field of a person is shown, the address is the connection's,
  * no reauthentication has been given, a hook cannot be announced, and neither a refused credential, a failure nor a target is counted. A part binds its own with `singleton`
@@ -90,7 +90,7 @@ use Illuminate\Support\ServiceProvider;
 final class ApiServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the layer's services, and the stand-ins for the seams.
+     * Bind the layer's services, and the stubs for the contracts.
      */
     #[\Override]
     public function register(): void

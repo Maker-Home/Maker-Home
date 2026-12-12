@@ -105,11 +105,11 @@ final readonly class TokenAddressLimiter
      */
     public function prepareCall(Request $request): ?RefusalResponse
     {
-        $facts = $this->addressOf($request);
-        if ($facts instanceof RefusalResponse) {
-            return $facts;
+        $details = $this->addressOf($request);
+        if ($details instanceof RefusalResponse) {
+            return $details;
         }
-        $facts->keepOn($request);
+        $details->keepOn($request);
 
         return null;
     }
@@ -122,37 +122,37 @@ final readonly class TokenAddressLimiter
      * given its own answer.
      *
      * @param  Request  $request  The call, which {@see prepareCall()} let go on.
-     * @param  Response  $answer  What the token address answered.
+     * @param  Response  $response  What the token address answered.
      * @return Response The answer, or `overLimit` with `Retry-After` in place of an answer without tokens
      *                  once the address is past the sign-in class's number of calls or of failures;
      *                  `invalid_grant` to a call a live frontend's key vouched for is given as it is.
      */
-    public function judgeAnswer(Request $request, Response $answer): Response
+    public function judgeResponse(Request $request, Response $response): Response
     {
-        $status = $answer->getStatusCode();
+        $status = $response->getStatusCode();
         if ($status === 200) {
-            return $answer;
+            return $response;
         }
-        $facts = AddressDetails::of($request);
-        $address = $facts->callerAddress();
-        $error = self::errorOf($answer);
+        $details = AddressDetails::of($request);
+        $address = $details->callerAddress();
+        $error = self::errorOf($response);
         $refusedClient = $status === 401 && $error === self::INVALID_CLIENT;
         $limited = $this->limiter->limitCounts(RateLimitClass::SignIn, [
             [CountedBy::Address, SourceLimiter::countedAs($address), $this->settings->integer(RateLimitSettings::perSource(RateLimitClass::SignIn))],
         ], self::COUNTED_AS);
-        $vouchedGrant = $error === self::INVALID_GRANT && $facts->vouchedBy === AddressVoucher::FrontendKey;
+        $vouchedGrant = $error === self::INVALID_GRANT && $details->vouchedBy === AddressVoucher::FrontendKey;
         if ($limited instanceof RefusalResponse && ! $vouchedGrant) {
             // Past the limits nothing more is counted, but a refused credential is still written.
             return $refusedClient ? ($this->failures->countRefusedCredential(RateLimitClass::SignIn, $address) ?? $limited) : $limited;
         }
         if ($refusedClient) {
-            return $this->failures->countRefusedCredential(RateLimitClass::SignIn, $address) ?? $answer;
+            return $this->failures->countRefusedCredential(RateLimitClass::SignIn, $address) ?? $response;
         }
         if ($status >= 400 && $status < 500 && $status !== 429) {
             $this->failures->countFailure(RateLimitClass::SignIn, $request);
         }
 
-        return $answer;
+        return $response;
     }
 
     /**
@@ -170,19 +170,19 @@ final readonly class TokenAddressLimiter
         if ($key === null) {
             return $this->failures->countRefusedCredential(RateLimitClass::SignIn, $connection->callerAddress()) ?? new RefusalResponse(StandardRefusals::noCredential());
         }
-        $facts = $this->addresses->getCallerAddress($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
+        $details = $this->addresses->getCallerAddress($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
 
-        return $facts instanceof Refusal ? new RefusalResponse($facts) : $facts;
+        return $details instanceof Refusal ? new RefusalResponse($details) : $details;
     }
 
     /**
      * OAuth's error in an answer of the token address; null for an answer that names none.
      *
-     * @param  Response  $answer  The answer.
+     * @param  Response  $response  The answer.
      */
-    private static function errorOf(Response $answer): ?string
+    private static function errorOf(Response $response): ?string
     {
-        $body = json_decode((string) $answer->getContent(), true);
+        $body = json_decode((string) $response->getContent(), true);
         $error = is_array($body) ? ($body['error'] ?? null) : null;
 
         return is_string($error) ? $error : null;
@@ -199,7 +199,7 @@ final readonly class TokenAddressLimiter
      */
     public function limitSession(SignInSession $session): ?RefusalResponse
     {
-        $answer = $this->limiter->limitCounts(RateLimitClass::SignIn, [[
+        $response = $this->limiter->limitCounts(RateLimitClass::SignIn, [[
             CountedBy::Target,
             'signInSession:'.$session->public_id,
             $this->settings->integer(RateLimitSettings::perTarget(RateLimitClass::SignIn)),
@@ -207,6 +207,6 @@ final readonly class TokenAddressLimiter
             $this->log->error('A count of the token address could not be written after its tokens were committed; the tokens are given', ['signInSessionId' => $session->public_id, 'exception' => $failure]);
         });
 
-        return $answer instanceof RefusalResponse ? $answer : null;
+        return $response instanceof RefusalResponse ? $response : null;
     }
 }

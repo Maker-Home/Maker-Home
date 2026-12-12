@@ -23,12 +23,12 @@ final readonly class ResetSecondFactor
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  Back to the person's page.
+     * @param  AdminResponses  $responses  Back to the person's page.
      * @param  UrlGenerator  $urls  The person's page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -43,9 +43,9 @@ final readonly class ResetSecondFactor
         $backTo = $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]);
         $reset = $this->api->resetSecondFactor($personId);
         if ($reset instanceof Refusal) {
-            return $this->answers->actionRefused($reset, 'resetSecondFactor', ['personId' => $personId], $request, $backTo);
+            return $this->responses->actionRefused($reset, 'resetSecondFactor', ['personId' => $personId], $request, $backTo);
         }
 
-        return $this->answers->shown($backTo, ShowPerson::SECOND_FACTOR);
+        return $this->responses->shown($backTo, ShowPerson::SECOND_FACTOR);
     }
 }

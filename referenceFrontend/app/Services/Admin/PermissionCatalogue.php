@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
  * the rows, the tags, the areas and the holders of built-in permissions as the generated client carries
  * them. No call reads the contract. The catalogue is a few hundred rows, so it is read in pages of the
  * largest size until the API says there are no more. A page that reads it with other things asks for the
- * first page of each list it draws ({@see askAll()}, {@see askRoles()}, {@see askHeld()}), which is then
+ * first page of each list it draws ({@see askAll()}, {@see askRoles()}, {@see askGranted()}), which is then
  * sent with the page's other reads and read from that call; one instance serves the request.
  */
 #[Scoped]
@@ -48,7 +48,7 @@ final class PermissionCatalogue
     private ?PendingCall $askedRoles = null;
 
     /** @var array<string, PendingCall<PersonPermissionList>> The first page of what a person holds, asked in the request's pool, by the person's id. */
-    private array $askedHeld = [];
+    private array $askedGranted = [];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -75,15 +75,15 @@ final class PermissionCatalogue
     }
 
     /**
-     * Ask for the first page of the permissions a person holds in the request's pool, so {@see held()}
+     * Ask for the first page of the permissions a person holds in the request's pool, so {@see listGranted()}
      * reads it from that call.
      *
      * @param  string  $personId  The person.
      */
-    public function askHeld(string $personId): void
+    public function askGranted(string $personId): void
     {
-        if ($this->pool !== null && ! isset($this->askedHeld[$personId])) {
-            $this->askedHeld[$personId] = $this->pool->listPersonPermissions($personId, null, self::PAGE_SIZE);
+        if ($this->pool !== null && ! isset($this->askedGranted[$personId])) {
+            $this->askedGranted[$personId] = $this->pool->listPersonPermissions($personId, null, self::PAGE_SIZE);
         }
     }
 
@@ -179,12 +179,12 @@ final class PermissionCatalogue
      * @param  string  $personId  The person.
      * @return list<PersonPermission>|Refusal
      */
-    public function held(string $personId): array|Refusal
+    public function listGranted(string $personId): array|Refusal
     {
         $held = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $page === 0 && isset($this->askedHeld[$personId]) ? $this->askedHeld[$personId]->answer() : $this->api->listPersonPermissions($personId, $cursor, self::PAGE_SIZE);
+            $list = $page === 0 && isset($this->askedGranted[$personId]) ? $this->askedGranted[$personId]->answer() : $this->api->listPersonPermissions($personId, $cursor, self::PAGE_SIZE);
             if ($list instanceof Refusal) {
                 return $list;
             }
@@ -207,9 +207,9 @@ final class PermissionCatalogue
      * @param  string  $personId  The person, the caller themselves.
      * @return list<string>|Refusal
      */
-    public function givenByRoles(string $personId): array|Refusal
+    public function listGrantedByRoles(string $personId): array|Refusal
     {
-        $held = $this->held($personId);
+        $held = $this->listGranted($personId);
         if ($held instanceof Refusal) {
             return $held;
         }

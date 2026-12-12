@@ -23,7 +23,7 @@ final class SignInPages
     /** Each address, with what it is for, what it takes and what it gives back. */
     public const array PAGES = [
         'signIn' => [
-            'address' => '/'.SignInServiceProvider::AUTHORIZATION_ADDRESS,
+            'address' => '/'.SignInServiceProvider::AUTHORIZATION_URL,
             'purpose' => 'A client sends the person\'s browser here to sign in (API-14, step 1). A browser that is not signed in at the server is shown the sign-in page first. A browser already signed in is not asked again.',
             'query' => [
                 'response_type' => 'Always `code`.',
@@ -41,7 +41,7 @@ final class SignInPages
             ],
         ],
         'token' => [
-            'address' => '/'.SignInServiceProvider::TOKEN_ADDRESS,
+            'address' => '/'.SignInServiceProvider::TOKEN_URL,
             'purpose' => 'The client exchanges the code for the person\'s token, and later renews it, as OAuth 2 says (RFC 6749 sections 4.1.3 and 6, RFC 7636). The request is form-encoded: `grant_type` `authorization_code` with `code`, `redirect_uri`, `client_id`, `client_secret` and `code_verifier`; or `grant_type` `refresh_token` with `refresh_token`, `client_id` and `client_secret`. A frontend also sends its key in `MH-Integration-Key` and the browser\'s address in `MH-Caller-Address`, and the limit here is counted by the address stated, where that key may state one, and otherwise by the connection\'s (API-17, R109). A key that is not live is answered `invalid_client`. A refusal here is OAuth\'s (`error`, `error_description`), not this API\'s envelope. This address is not an operation of the API and carries none of an operation\'s declarations.',
             'returns' => [
                 'token_type' => 'Always `Bearer`.',

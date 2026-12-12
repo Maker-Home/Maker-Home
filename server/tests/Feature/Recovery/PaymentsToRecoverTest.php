@@ -104,6 +104,6 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
      */
     private function itemIds(): array
     {
-        return array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $this->app->make(PaymentsToRecover::class)->list());
+        return array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $this->app->make(PaymentsToRecover::class)->list());
     }
 }

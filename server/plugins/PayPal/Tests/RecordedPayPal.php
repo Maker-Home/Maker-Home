@@ -52,8 +52,8 @@ use Psr\Http\Message\ResponseInterface;
  * as its payment source and a stored credential the merchant started: a vault id it does not hold is
  * denied with `PERMISSION_DENIED`, as the sandbox answers it, and a test chooses how the
  * charges of the next method saved end ({@see nextMethodChargesEndWith()}). A test can also have PayPal answer the next call of a type as it says
- * ({@see answerNext()}), act on the next capture or refund and lose its answer on the way back
- * ({@see losesNextAnswer()}), or change an order between the plugin's read of it and its capture
+ * ({@see respondNext()}), act on the next capture or refund and lose its answer on the way back
+ * ({@see losesNextResponse()}), or change an order between the plugin's read of it and its capture
  * ({@see afterNextRead()}). The legacy confirmation address answers `VERIFIED` for a message it sent,
  * byte for byte, and `INVALID` for any other; the certificate host serves the one signing certificate it
  * was given. Nothing leaves the process.
@@ -195,7 +195,7 @@ final class RecordedPayPal
         $this->http->fake(function (Request $request): PromiseInterface {
             $this->sentRequests[] = $request;
 
-            return $this->answer($request);
+            return $this->respond($request);
         });
     }
 
@@ -298,7 +298,7 @@ final class RecordedPayPal
      * @param  string  $body  The body.
      * @param  string  $type  Its content type.
      */
-    public function answerNext(string $method, string $path, int $status, string $body, string $type = 'application/json'): void
+    public function respondNext(string $method, string $path, int $status, string $body, string $type = 'application/json'): void
     {
         $this->nextAnswers[] = ['method' => $method, 'path' => $path, 'status' => $status, 'body' => $body, 'type' => $type];
     }
@@ -309,7 +309,7 @@ final class RecordedPayPal
      *
      * @param  string  $call  `capture` or `refund`.
      */
-    public function losesNextAnswer(string $call): void
+    public function losesNextResponse(string $call): void
     {
         $this->losing[] = $call;
     }
@@ -513,7 +513,7 @@ final class RecordedPayPal
      * @param  string  $body  The body.
      * @param  string  $type  Its content type.
      */
-    public function answersNextSearch(int $status, string $body, string $type): void
+    public function respondsNextSearch(int $status, string $body, string $type): void
     {
         $this->nextSearchAnswer = ['status' => $status, 'body' => $body, 'type' => $type];
     }
@@ -637,7 +637,7 @@ final class RecordedPayPal
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): PromiseInterface
+    private function respond(Request $request): PromiseInterface
     {
         if ($this->unreachable) {
             return Factory::failedConnection('Could not resolve host: api-m.sandbox.paypal.com')($request);
@@ -691,7 +691,7 @@ final class RecordedPayPal
             throw new ApiException('Could not resolve host: api-m.sandbox.paypal.com', $sent, null);
         }
         $path = substr($request->url(), strlen(PayPalSettings::API[PayPalSettings::SANDBOX]));
-        $answer = $this->restAnswer($request, $path);
+        $answer = $this->restResponse($request, $path);
         if ($answer === null) {
             throw new ApiException('Operation timed out after 10000 milliseconds with 0 bytes received', $sent, null);
         }
@@ -746,7 +746,7 @@ final class RecordedPayPal
      * @param  Request  $request  The request, as the library writes it.
      * @param  string  $path  Its path.
      */
-    private function restAnswer(Request $request, string $path): ?PromiseInterface
+    private function restResponse(Request $request, string $path): ?PromiseInterface
     {
         if ($this->failing) {
             return self::json(['name' => 'INTERNAL_SERVER_ERROR', 'message' => 'An internal server error occurred.', 'debug_id' => '90957fca61718'], 500);

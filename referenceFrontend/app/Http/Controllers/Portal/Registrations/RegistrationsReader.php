@@ -118,9 +118,9 @@ final class RegistrationsReader implements PooledReader
     public function coming(): array|ShownRefusal
     {
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $answer = $this->comingRead($now);
+        $result = $this->comingRead($now);
 
-        return $answer instanceof ShownRefusal ? $answer : $this->rows($answer, $now);
+        return $result instanceof ShownRefusal ? $result : $this->rows($result, $now);
     }
 
     /**
@@ -133,9 +133,9 @@ final class RegistrationsReader implements PooledReader
     public function next(int $count): array|ShownRefusal
     {
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $answer = $this->comingRead($now);
+        $result = $this->comingRead($now);
 
-        return $answer instanceof ShownRefusal ? $answer : array_slice($this->rows($answer, $now), 0, $count);
+        return $result instanceof ShownRefusal ? $result : array_slice($this->rows($result, $now), 0, $count);
     }
 
     /**
@@ -147,9 +147,9 @@ final class RegistrationsReader implements PooledReader
      */
     private function comingRead(\DateTimeImmutable $now): array|ShownRefusal
     {
-        $answer = $this->coming !== null ? $this->coming->answer() : $this->pool->listEvents(...self::comingAsked($now->setTimezone($this->organization->zone())))->answer();
+        $result = $this->coming !== null ? $this->coming->answer() : $this->pool->listEvents(...self::comingAsked($now->setTimezone($this->organization->zone())))->answer();
 
-        return $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listEvents') : $answer->items;
+        return $result instanceof Refusal ? $this->refusals->forPerson($result, 'listEvents') : $result->items;
     }
 
     /**

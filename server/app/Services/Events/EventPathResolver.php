@@ -16,9 +16,9 @@ use App\Models\Events\Event;
 final readonly class EventPathResolver implements PathRecordResolver
 {
     /**
-     * @param  EventRepository  $book  The events.
+     * @param  EventRepository  $repository  The events.
      */
-    public function __construct(private EventRepository $book) {}
+    public function __construct(private EventRepository $repository) {}
 
     /**
      * The event an id names.
@@ -29,7 +29,7 @@ final readonly class EventPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?Event
     {
-        return $this->book->find($value);
+        return $this->repository->find($value);
     }
 
     /**

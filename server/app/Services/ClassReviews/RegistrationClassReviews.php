@@ -14,9 +14,9 @@ use App\Models\ClassReviews\ClassReview;
 final readonly class RegistrationClassReviews
 {
     /**
-     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
      */
-    public function __construct(private ClassReviewStatus $standing) {}
+    public function __construct(private ClassReviewStatus $status) {}
 
     /**
      * The review of each registration that has one.
@@ -31,7 +31,7 @@ final readonly class RegistrationClassReviews
         }
         $found = [];
         foreach (ClassReview::query()->whereIn('event_registration_id', $registrationKeys)->get()->all() as $review) {
-            $found[$review->event_registration_id] = new RegistrationClassReview($review->publicId(), $this->standing->stateOf($review), $this->standing->closesAt($review), $review->quotable);
+            $found[$review->event_registration_id] = new RegistrationClassReview($review->publicId(), $this->status->stateOf($review), $this->status->closesAt($review), $review->quotable);
         }
 
         return $found;

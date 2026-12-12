@@ -41,10 +41,10 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
     public const int MOST_MONTHS = 24;
 
     /**
-     * @param  ContinuousStatus  $standing  Who is covered on a day, and since when each has been in good standing.
+     * @param  ContinuousStatus  $status  Who is covered on a day, and since when each has been in good standing.
      * @param  MembershipPlans  $plans  The plan each membership is on, on the day.
      */
-    public function __construct(private ContinuousStatus $standing, private MembershipPlans $plans) {}
+    public function __construct(private ContinuousStatus $status, private MembershipPlans $plans) {}
 
     /**
      * Its key.
@@ -206,7 +206,7 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
     {
         $day = $query->to;
         $months = (int) ($query->parameter('months') ?? self::MONTHS);
-        $covered = $this->standing->coveredOn($day);
+        $covered = $this->status->coveredOn($day);
         if ($covered === []) {
             return [];
         }
@@ -219,8 +219,8 @@ final readonly class VotingRollReport implements DownloadableReport, PeopleRows
             /** @var list<Person> $people */
             $people = array_values($chunk->all());
             $keys = array_map(static fn (Person $person): int => $person->id, $people);
-            $since = $this->standing->goodSince($keys, $day);
-            $sinceBefore = $this->standing->goodSince($keys, $dayBefore);
+            $since = $this->status->goodSince($keys, $day);
+            $sinceBefore = $this->status->goodSince($keys, $dayBefore);
             foreach ($people as $person) {
                 $before = $sinceBefore[$person->id] ?? null;
                 $rows[] = new ReportRowValues($person->publicId(), [

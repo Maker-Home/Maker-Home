@@ -80,7 +80,7 @@ final readonly class AdminCertificationDocumentsScreensFixture
             throw new \LogicException("The steward's area was refused: {$area->devMessage}");
         }
         $role = $this->roles->create(new RoleDefinition($name, AreaPermissions::every(PermissionArea::Certifications)));
-        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)) instanceof Refusal) {
+        if ($this->grants->grantRole($signIn['person'], $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person, limited to a new area.');
         }
         $app = $this->secondFactors->authenticatorFor($signIn['person']);

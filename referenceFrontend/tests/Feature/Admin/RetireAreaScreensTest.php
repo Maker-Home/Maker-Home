@@ -31,9 +31,9 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $page = 'http://localhost/admin/areas/'.$id;
         $wood = PlaceScreensTest::area('wood', 'Wood shop', parent: 'main');
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + $wood);
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [], 'retiredAt' => PlaceScreensTest::moment()] + $wood);
-        $this->api->answer('GET', '/api/v1/areas/'.$id.'/retirementPreview', 200, self::preview([
+        $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + $wood);
+        $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [], 'retiredAt' => PlaceScreensTest::moment()] + $wood);
+        $this->api->respond('GET', '/api/v1/areas/'.$id.'/retirementPreview', 200, self::preview([
             'areas' => self::part(['room' => 'Wood room']),
             'tools' => self::part(['saw' => 'Track saw']),
             'hardware' => self::part(['door' => 'Shop door reader']),
@@ -47,10 +47,10 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
             'notifiedPeople' => 14,
         ], [['fromAge' => 18, 'line' => 'notAtAll']]));
         $seen = A::list([PlaceScreensTest::area('main', 'Main building'), $wood, PlaceScreensTest::area('room', 'Wood room', parent: 'wood'), PlaceScreensTest::area('annex', 'Annex', parent: 'main')]);
-        $this->api->answer('GET', '/api/v1/areas', 200, $seen);
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([$wood, PlaceScreensTest::area('room', 'Wood room', parent: 'wood'), PlaceScreensTest::area('annex', 'Annex', parent: 'main')]));
-        $this->api->answer('GET', '/api/v1/areas', 200, $seen);
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/areas', 200, $seen);
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([$wood, PlaceScreensTest::area('room', 'Wood room', parent: 'wood'), PlaceScreensTest::area('annex', 'Annex', parent: 'main')]));
+        $this->api->respond('GET', '/api/v1/areas', 200, $seen);
+        $this->api->respond('GET', '/api/v1/tools', 200, A::list([]));
 
         $dialog = $this->get('/admin/areas/'.$id.'/delete');
 
@@ -66,7 +66,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->assertSame(['manageable' => 'true'], array_intersect_key($this->api->callsTo('GET', '/api/v1/areas')[1]['query'], ['manageable' => true]));
         $dialog->assertSee('Each reader keeps working. From then on it lets people in by what the area you choose requires.');
 
-        $this->api->answer('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
+        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
         $this->call('DELETE', $page, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertSame(['moveTo' => A::id('annex')], $this->api->callsTo('DELETE', '/api/v1/areas/'.$id)[0]['query']);
         $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
@@ -82,11 +82,11 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $wood = PlaceScreensTest::area('wood', 'Wood shop');
         $this->scriptDialog($id, $wood);
-        $this->api->answer('DELETE', '/api/v1/areas/'.$id, 422, A::refusal('parentNotAllowed', 'The areas inside can\'t move to that area: they would be more than four levels deep. Choose an area with fewer levels above it.', ['moveTo' => 'Choose another area.']));
+        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 422, A::refusal('parentNotAllowed', 'The areas inside can\'t move to that area: they would be more than four levels deep. Choose an area with fewer levels above it.', ['moveTo' => 'Choose another area.']));
 
-        $answer = $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']]);
+        $response = $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']]);
 
-        $this->assertBackWithRefusal($answer, '/admin/areas/'.$id.'/delete', 'they would be more than four levels deep', 'retireMoveTo');
+        $this->assertBackWithRefusal($response, '/admin/areas/'.$id.'/delete', 'they would be more than four levels deep', 'retireMoveTo');
     }
 
     public function test_a_double_booking_is_drawn_in_place_with_delete_it_anyway_which_sends_the_double_booking_allowed(): void
@@ -97,12 +97,12 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $page = 'http://localhost/admin/areas/'.$id.'/delete';
         $this->scriptDialog($id, $wood);
         $words = 'Annex is held then by Open shop night, at the same time.';
-        $this->api->answer('DELETE', '/api/v1/areas/'.$id, 409, A::refusal('areaClash', $words, ['meetings' => $words]));
-        $this->api->answer('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
+        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 409, A::refusal('areaClash', $words, ['meetings' => $words]));
+        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
         $form = [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => $wood['etag']];
 
-        $answer = $this->from($page)->delete('/admin/areas/'.$id, $form);
-        $answer->assertRedirect($page);
+        $response = $this->from($page)->delete('/admin/areas/'.$id, $form);
+        $response->assertRedirect($page);
         $dialog = $this->get($page)->assertOk();
         $dialog->assertSee('data-testid="doubleBooking"', false)->assertSee('Annex is held then by Open shop night')->assertSee('Delete anyway');
         $this->assertMatchesRegularExpression('/name="'.PlaceAct::DOUBLE_BOOKING.'" value="1" data-testid="retireAnyway"/', (string) $dialog->getContent());
@@ -117,14 +117,14 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
         $id = A::id('shed');
         $shed = PlaceScreensTest::area('shed', 'Shed');
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + $shed);
-        $this->api->answer('GET', '/api/v1/areas/'.$id.'/retirementPreview', 200, self::preview([], [['fromAge' => 18, 'line' => 'notAtAll']], false));
+        $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + $shed);
+        $this->api->respond('GET', '/api/v1/areas/'.$id.'/retirementPreview', 200, self::preview([], [['fromAge' => 18, 'line' => 'notAtAll']], false));
 
         $this->get('/admin/areas/'.$id.'/delete')->assertOk()->assertSee('Nothing uses this area.')->assertSee('Past events keep this area as where they were held.')
             ->assertDontSee('Move what is inside to')->assertDontSee('Age rules')->assertDontSee('data-testid="retireUnlocksOff"', false)->assertDontSee('data-testid="retireNotified"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'), 'No area is asked for.');
 
-        $this->api->answer('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $shed);
+        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $shed);
         $this->from('/admin/areas/'.$id.'/delete')->delete('/admin/areas/'.$id, [PlaceAct::DIALOG_FIELD => '1', 'etag' => PlaceScreensTest::area('wood', 'Wood shop')['etag']])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/areas/'.$id)[0]['query']);
     }
@@ -149,9 +149,9 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $wood = PlaceScreensTest::area('wood', 'Wood shop');
         $shed = PlaceScreensTest::area('shed', 'Shed');
         $room = PlaceScreensTest::area('room', 'Paint room');
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([$room, $shed, $wood]));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('saw', 'Track saw', area: ['id' => A::id('wood'), 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])]));
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['location' => ['type' => 'area', 'id' => A::id('room'), 'etag' => '"r15ce9ab954e46e13734079096b387fcc"', 'name' => 'Paint room']] + self::piece('door', 'Room reader')]));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([$room, $shed, $wood]));
+        $this->api->respond('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('saw', 'Track saw', area: ['id' => A::id('wood'), 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])]));
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([['location' => ['type' => 'area', 'id' => A::id('room'), 'etag' => '"r15ce9ab954e46e13734079096b387fcc"', 'name' => 'Paint room']] + self::piece('door', 'Room reader')]));
 
         $html = (string) $this->get('/admin/areas')->assertOk()->getContent();
 
@@ -164,8 +164,8 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.area.view']);
         $id = A::id('wood');
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + PlaceScreensTest::area('wood', 'Wood shop'));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop')]));
+        $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + PlaceScreensTest::area('wood', 'Wood shop'));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop')]));
 
         $page = $this->get('/admin/areas/'.$id);
 
@@ -207,9 +207,9 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $id = A::id('wood');
         $wood = PlaceScreensTest::area('wood', 'Wood shop');
         $this->signInHolding($permissions);
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => $reader ? [self::piece('door', 'Shop door reader')] : []] + $wood);
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([$wood]));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list($tool ? [PlaceScreensTest::tool('saw', 'Track saw', area: ['id' => $id, 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])] : []));
+        $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['hardware' => $reader ? [self::piece('door', 'Shop door reader')] : []] + $wood);
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([$wood]));
+        $this->api->respond('GET', '/api/v1/tools', 200, A::list($tool ? [PlaceScreensTest::tool('saw', 'Track saw', area: ['id' => $id, 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])] : []));
 
         return $this->get('/admin/areas/'.$id)->assertOk();
     }

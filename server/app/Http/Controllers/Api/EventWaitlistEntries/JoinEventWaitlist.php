@@ -38,7 +38,7 @@ final readonly class JoinEventWaitlist
 {
     /**
      * @param  Waitlists  $waitlists  Joins it.
-     * @param  WaitlistResources  $answers  The answer.
+     * @param  WaitlistResources  $resources  The answer.
      * @param  PersonRepository  $people  The person signed in.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
@@ -46,7 +46,7 @@ final readonly class JoinEventWaitlist
      */
     public function __construct(
         private Waitlists $waitlists,
-        private WaitlistResources $answers,
+        private WaitlistResources $resources,
         private PersonRepository $people,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
@@ -87,6 +87,6 @@ final readonly class JoinEventWaitlist
         }
         $joined = $this->waitlists->join($eventId, $person, $email, $request->quantity(), AddressDetails::of($request)->callerAddress(), $request->pricingLevelId());
 
-        return $joined instanceof Refusal ? $joined : $this->answers->of([$joined], $person !== null)[0];
+        return $joined instanceof Refusal ? $joined : $this->resources->of([$joined], $person !== null)[0];
     }
 }

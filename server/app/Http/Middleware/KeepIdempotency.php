@@ -150,8 +150,8 @@ final readonly class KeepIdempotency
             }
         }
         foreach ($first->reached as $person) {
-            $reach = $this->container->make($person->type->authorization());
-            if (! $reach instanceof PersonAuthorization || ! $reach->isStillGranted($caller, $person)) {
+            $authorization = $this->container->make($person->type->authorization());
+            if (! $authorization instanceof PersonAuthorization || ! $authorization->isStillGranted($caller, $person)) {
                 return false;
             }
         }

@@ -89,17 +89,17 @@ final readonly class RegistrationFixture
      *
      * @template T of object
      *
-     * @param  T|Refusal  $answer  The answer.
+     * @param  T|Refusal  $result  The answer.
      * @return T
      *
      * @throws \LogicException When it is a refusal.
      */
-    private static function accepted(object $answer): object
+    private static function accepted(object $result): object
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("The fixture was refused: {$answer->code->value}, {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("The fixture was refused: {$result->code->value}, {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

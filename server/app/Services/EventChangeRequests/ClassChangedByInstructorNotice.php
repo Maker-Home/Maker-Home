@@ -124,14 +124,14 @@ final readonly class ClassChangedByInstructorNotice
         }
         $areaKey = $this->events->firstAreasOf([$event])[$event->id] ?? null;
         $area = $areaKey === null ? null : ($this->areas->getByKeys([$areaKey])[$areaKey] ?? null);
-        $address = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
         $values = [
             'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,
             'class' => $this->rules->one($event)->title,
             'when' => $first === null ? 'a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
             'until' => $lastEnd === null ? 'a time still to be set' : $this->days->local($lastEnd)->format('l j F \a\t g:i a'),
             'area' => $area->name ?? 'no area',
-            'link' => $address === '' ? '' : $address.ClassScheduledNotice::EVENT_PAGE_PATH.$event->public_id,
+            'link' => $url === '' ? '' : $url.ClassScheduledNotice::EVENT_PAGE_PATH.$event->public_id,
         ];
         $origin = $key.'.'.$request->public_id;
         [$told, $reached] = RoleHoldersOfEntry::told($this->roles->holdersOf($entry), $this->roles->systemAdmins(...), $instructor?->public_id, fn (Person $holder): bool => $this->reaches($entry, $holder));

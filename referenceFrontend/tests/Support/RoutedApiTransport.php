@@ -15,11 +15,11 @@ use Illuminate\Http\Client\Response;
  * last, so a page that asks twice in one request, or the menu that asks on every page, needs one answer.
  * A call nobody scripted fails the test. Every answer scripted is one the contract gives
  * ({@see ContractAnswers}), or the test fails as it scripts it, but for the two that say they are not.
- * Answers scripted with {@see answerFor()} are given to a call of that method, path and query, in order
+ * Answers scripted with {@see respondTo()} are given to a call of that method, path and query, in order
  * and then the last again, before any scripted by method and path: two calls of one route sent together
  * take their answers by what they ask, not by the order they are sent in.
  *
- * An answer scripted with {@see answerWithHeaders()} carries headers, as the server's does: on a call
+ * An answer scripted with {@see respondWithHeaders()} carries headers, as the server's does: on a call
  * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
  * would, each time it is given, and the call is recorded with the handle it sent ({@see ScriptedHeaders}).
  */
@@ -29,7 +29,7 @@ final class RoutedApiTransport implements ApiTransport
     use GivesIncludes;
 
     /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers still to give, by method and path. */
-    private array $answers = [];
+    private array $responses = [];
 
     /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers still to give, by method, path and query. */
     private array $byQuery = [];
@@ -51,9 +51,9 @@ final class RoutedApiTransport implements ApiTransport
      * @param  int  $status  The answer's status.
      * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
      */
-    public function answer(string $method, string $path, int $status, ?array $body = null): self
+    public function respond(string $method, string $path, int $status, ?array $body = null): self
     {
-        $this->answers[$method.' '.$path][] = self::given($method, $path, $status, $body, false);
+        $this->responses[$method.' '.$path][] = self::given($method, $path, $status, $body, false);
 
         return $this;
     }
@@ -67,8 +67,8 @@ final class RoutedApiTransport implements ApiTransport
      */
     public function cutOff(string $method, string $path): self
     {
-        $answer = HttpApiTransport::mayHaveGoneThrough();
-        $this->answers[$method.' '.$path][] = [$answer->status(), $answer->body(), []];
+        $response = HttpApiTransport::mayHaveGoneThrough();
+        $this->responses[$method.' '.$path][] = [$response->status(), $response->body(), []];
 
         return $this;
     }
@@ -82,7 +82,7 @@ final class RoutedApiTransport implements ApiTransport
      * @param  int  $status  The answer's status.
      * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
      */
-    public function answerFor(string $method, string $path, array $query, int $status, ?array $body = null): self
+    public function respondTo(string $method, string $path, array $query, int $status, ?array $body = null): self
     {
         $this->byQuery[self::queryKey($method, $path, $query)][] = self::given($method, $path, $status, $body, false);
 
@@ -100,9 +100,9 @@ final class RoutedApiTransport implements ApiTransport
      * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
      * @param  array<string, string>  $headers  The answer's headers beyond its content type.
      */
-    public function answerWithHeaders(string $method, string $path, int $status, ?array $body, array $headers): self
+    public function respondWithHeaders(string $method, string $path, int $status, ?array $body, array $headers): self
     {
-        $this->answers[$method.' '.$path][] = self::given($method, $path, $status, $body, false, $headers);
+        $this->responses[$method.' '.$path][] = self::given($method, $path, $status, $body, false, $headers);
 
         return $this;
     }
@@ -117,10 +117,10 @@ final class RoutedApiTransport implements ApiTransport
      * @param  string  $mediaType  The type the server says they are.
      * @param  string  $name  The name it is saved under.
      */
-    public function answerFile(string $method, string $path, string $bytes, string $mediaType, string $name): self
+    public function respondWithFile(string $method, string $path, string $bytes, string $mediaType, string $name): self
     {
         ContractAnswers::assertGiven($method, $path, 200, '');
-        $this->answers[$method.' '.$path][] = [200, $bytes, ['Content-Type' => $mediaType, 'Content-Disposition' => 'attachment; filename="'.$name.'"']];
+        $this->responses[$method.' '.$path][] = [200, $bytes, ['Content-Type' => $mediaType, 'Content-Disposition' => 'attachment; filename="'.$name.'"']];
 
         return $this;
     }
@@ -148,9 +148,9 @@ final class RoutedApiTransport implements ApiTransport
      * @param  int  $status  The answer's status.
      * @param  array<array-key, mixed>  $body  The answer's JSON body.
      */
-    public function answerWithAValueAdded(string $method, string $path, int $status, array $body): self
+    public function respondWithAValueAdded(string $method, string $path, int $status, array $body): self
     {
-        $this->answers[$method.' '.$path][] = self::given($method, $path, $status, $body, true);
+        $this->responses[$method.' '.$path][] = self::given($method, $path, $status, $body, true);
 
         return $this;
     }
@@ -164,9 +164,9 @@ final class RoutedApiTransport implements ApiTransport
      * @param  int  $status  The answer's status.
      * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
      */
-    public function answerOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
+    public function respondOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
     {
-        $this->answers[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), []];
+        $this->responses[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), []];
 
         return $this;
     }
@@ -175,9 +175,9 @@ final class RoutedApiTransport implements ApiTransport
      * Forget every answer scripted and not yet given, keeping the answers given to a route nothing is
      * scripted for: a test that draws a page a second time scripts its answers again from the start.
      */
-    public function forgetAnswers(): void
+    public function forgetResponses(): void
     {
-        $this->answers = [];
+        $this->responses = [];
         $this->byQuery = [];
     }
 
@@ -253,13 +253,13 @@ final class RoutedApiTransport implements ApiTransport
         $route = $method.' '.$path;
         $byQuery = self::queryKey($method, $path, $query);
         if (($this->byQuery[$byQuery] ?? []) !== []) {
-            [$status, $answer, $answerHeaders] = count($this->byQuery[$byQuery]) > 1 ? array_shift($this->byQuery[$byQuery]) : $this->byQuery[$byQuery][0];
+            [$status, $response, $answerHeaders] = count($this->byQuery[$byQuery]) > 1 ? array_shift($this->byQuery[$byQuery]) : $this->byQuery[$byQuery][0];
 
-            return ScriptedHeaders::answer($headers, $this->handle, $status, $answer, $answerHeaders);
+            return ScriptedHeaders::respond($headers, $this->handle, $status, $response, $answerHeaders);
         }
-        [$status, $answer, $answerHeaders] = $this->takeAnswer($method, $path) ?? throw new \LogicException("The fake transport has no answer for {$route}.");
+        [$status, $response, $answerHeaders] = $this->takeResponse($method, $path) ?? throw new \LogicException("The fake transport has no answer for {$route}.");
 
-        return ScriptedHeaders::answer($headers, $this->handle, $status, $this->withIncludes($path, $query, $status, $answer), $answerHeaders);
+        return ScriptedHeaders::respond($headers, $this->handle, $status, $this->withIncludes($path, $query, $status, $response), $answerHeaders);
     }
 
     /**
@@ -270,11 +270,11 @@ final class RoutedApiTransport implements ApiTransport
      * @return array{0: int, 1: string, 2: array<string, string>}|null
      */
     #[\Override]
-    private function peekAnswer(string $method, string $path): ?array
+    private function peekResponse(string $method, string $path): ?array
     {
         $route = $method.' '.$path;
 
-        return ($this->answers[$route] ?? [])[0] ?? $this->fallbacks[$route] ?? null;
+        return ($this->responses[$route] ?? [])[0] ?? $this->fallbacks[$route] ?? null;
     }
 
     /**
@@ -287,7 +287,7 @@ final class RoutedApiTransport implements ApiTransport
     private function scriptedPaths(string $method): array
     {
         $paths = [];
-        foreach ([...array_keys($this->answers), ...array_keys($this->fallbacks)] as $key) {
+        foreach ([...array_keys($this->responses), ...array_keys($this->fallbacks)] as $key) {
             if (str_starts_with($key, $method.' ')) {
                 $paths[] = substr($key, strlen($method) + 1);
             }
@@ -305,15 +305,15 @@ final class RoutedApiTransport implements ApiTransport
      * @return array{0: int, 1: string, 2: array<string, string>}|null
      */
     #[\Override]
-    private function takeAnswer(string $method, string $path): ?array
+    private function takeResponse(string $method, string $path): ?array
     {
         $route = $method.' '.$path;
-        $queued = $this->answers[$route] ?? (isset($this->fallbacks[$route]) ? [$this->fallbacks[$route]] : []);
+        $queued = $this->responses[$route] ?? (isset($this->fallbacks[$route]) ? [$this->fallbacks[$route]] : []);
         if ($queued === []) {
             return null;
         }
-        if (count($queued) > 1 && isset($this->answers[$route])) {
-            array_shift($this->answers[$route]);
+        if (count($queued) > 1 && isset($this->responses[$route])) {
+            array_shift($this->responses[$route]);
         }
 
         return $queued[0];

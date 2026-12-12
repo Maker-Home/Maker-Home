@@ -24,12 +24,12 @@ use Illuminate\Http\Request;
 final readonly class PublishEvent
 {
     /**
-     * @param  EventRepository  $book  The events.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventRepository  $repository  The events.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
-        private EventRepository $book,
-        private EventReadResources $answers,
+        private EventRepository $repository,
+        private EventReadResources $resources,
     ) {}
 
     /**
@@ -42,8 +42,8 @@ final readonly class PublishEvent
      */
     public function __invoke(Request $request, Event $eventId): CalendarEvent|Refusal
     {
-        $event = $this->book->publish($eventId);
+        $event = $this->repository->publish($eventId);
 
-        return $event instanceof Refusal ? $event : $this->answers->of([$event], Caller::of($request))[0];
+        return $event instanceof Refusal ? $event : $this->resources->of([$event], Caller::of($request))[0];
     }
 }

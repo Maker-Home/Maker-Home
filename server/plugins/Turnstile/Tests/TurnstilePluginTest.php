@@ -78,7 +78,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertNull(PluginFolders::unfit($manifest));
         $this->assertSame(Capability::ChallengeInterface, $manifest->capability);
         $this->assertSame([ChallengeAbility::PassesWithoutAsking], $manifest->abilities);
-        $this->assertTrue(PluginFolders::reachesOutside($manifest), 'It reaches Cloudflare.');
+        $this->assertTrue(PluginFolders::hasExternalServices($manifest), 'It reaches Cloudflare.');
         $this->assertNotNull($manifest->devModeCredentials, 'A development site gives it Cloudflare\'s test keys.');
         foreach (['siteKey' => false, 'secretKey' => true] as $key => $secret) {
             $this->assertSame($secret, $manifest->setting($key)?->secret, $key);
@@ -145,7 +145,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $this->assertTrue($verdict->passed);
         $requests = $this->harness->cloudflare->requests();
         $this->assertCount(2, $requests);
-        $this->assertSame(['POST', TurnstileApi::VERIFY_ADDRESS], [$requests[0]->method(), $requests[0]->url()]);
+        $this->assertSame(['POST', TurnstileApi::VERIFY_URL], [$requests[0]->method(), $requests[0]->url()]);
         $this->assertTrue($requests[0]->isForm());
         $data = $requests[0]->data();
         $this->assertSame(['secret', 'response', 'idempotency_key', 'remoteip'], array_keys($data));

@@ -30,13 +30,13 @@ final readonly class SetTemporaryPassword
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  Back to the person's page with a refusal.
+     * @param  AdminResponses  $responses  Back to the person's page with a refusal.
      * @param  UrlGenerator  $urls  The person's page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -52,7 +52,7 @@ final readonly class SetTemporaryPassword
         $backTo = $this->urls->route('admin.people.show', ['personId' => $personId, ...OpenedFrom::keptOrSent($request)]);
         $set = $this->api->setTemporaryPassword($personId);
         if ($set instanceof Refusal) {
-            return $this->answers->actionRefused($set, 'setTemporaryPassword', ['personId' => $personId], $request, $backTo);
+            return $this->responses->actionRefused($set, 'setTemporaryPassword', ['personId' => $personId], $request, $backTo);
         }
         $person = $this->api->readPerson($personId);
 

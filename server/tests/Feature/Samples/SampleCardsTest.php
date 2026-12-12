@@ -49,8 +49,8 @@ final class SampleCardsTest extends SampleSetTestCase
     {
         // Other tests of the run open disputes and hold payments of their own: only the set's are counted.
         $samples = $this->samplePeople();
-        $disputes = array_filter($this->items(TaskListKey::Disputes), static fn (TaskDetails $fact): bool => $fact->person !== null && in_array($fact->person->id, $samples, true));
-        $people = array_values(array_unique(array_map(static fn (TaskDetails $fact): ?string => $fact->person?->public_id, $disputes)));
+        $disputes = array_filter($this->items(TaskListKey::Disputes), static fn (TaskDetails $detail): bool => $detail->person !== null && in_array($detail->person->id, $samples, true));
+        $people = array_values(array_unique(array_map(static fn (TaskDetails $detail): ?string => $detail->person?->public_id, $disputes)));
         sort($people);
         $expected = [$this->person('Dev')->public_id, $this->person('Eli')->public_id, $this->person($this->firstName(4))->public_id];
         sort($expected);
@@ -58,7 +58,7 @@ final class SampleCardsTest extends SampleSetTestCase
         $this->assertSame($expected, $people, 'Each of the three members has a dispute open.');
         $this->assertSame(1, DB::table('disputes')->join('charges', 'charges.id', '=', 'disputes.charge_id')->join('charge_lines', 'charge_lines.charge_id', '=', 'charges.id')->join('invoice_lines', 'invoice_lines.id', '=', 'charge_lines.invoice_line_id')->whereIn('disputes.person_id', $samples)->where('invoice_lines.type', 'classSeat')->count(), 'One dispute is of a seat in a class.');
         $sampleHeld = DB::table('held_payments')->where('payment_reference', 'sample-subpay-unmatched')->value('public_id');
-        $held = array_filter($this->items(TaskListKey::PaymentsWithNoMember), static fn (TaskDetails $fact): bool => $fact->type === TaskRecordType::HeldPayment && $fact->recordId->value === $sampleHeld);
+        $held = array_filter($this->items(TaskListKey::PaymentsWithNoMember), static fn (TaskDetails $detail): bool => $detail->type === TaskRecordType::HeldPayment && $detail->recordId->value === $sampleHeld);
         $this->assertCount(1, $held, 'The payment that matched nobody is held.');
     }
 

@@ -61,7 +61,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_a_notification_is_read_with_what_its_part_declares_and_an_unknown_key_is_not_found(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesNotificationView]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
 
         $response = $this->callOperation('GET', '/api/v1/notifications/security.signInAddressChanged', headers: $as);
 
@@ -91,8 +91,8 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $posted->assertStatus(200)->assertJsonPath('channels', ['chatChannel'])->assertJsonPath('shortVersion.channels', ['chatChannel'])
             ->assertJsonPath('shortVersion.body', '{taskListName}: a new task is waiting. {link}');
         $this->assertArrayNotHasKey('longVersion', (array) $posted->json());
-        $this->assertAnswersAsDeclared($emailOnly);
-        $this->assertAnswersAsDeclared($posted);
+        $this->assertRespondsAsDeclared($emailOnly);
+        $this->assertRespondsAsDeclared($posted);
     }
 
     public function test_reading_and_listing_need_the_permission_and_a_token_of_the_everything_scope(): void
@@ -113,7 +113,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $response = $this->callOperation('PATCH', '/api/v1/notifications/security.passwordChanged', ['longVersion' => $long], $this->withTagOf('/api/v1/notifications/security.passwordChanged', $as));
 
         $response->assertStatus(200)->assertJsonPath('longVersion', [...$long, 'channels' => ['email']])->assertJsonPath('shortVersion', $shortBefore);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame([['fresh' => 'recent', 'operation' => 'changeNotification']], ApiTestCase::withoutTags(array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked)));
         $entry = DB::table('audit_entries')->where('record_type', 'notificationWording')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
@@ -214,7 +214,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         foreach (['Hello {name}.', 'Hello {name}. {person} was made a system admin of {organization}.'] as $saysNothing) {
             $refused = $this->callOperation('PATCH', $path, ['shortVersion' => ['body' => $saysNothing]], $as);
             $refused->assertStatus(422)->assertJsonPath('error.code', 'wordingDropsParameter')->assertJsonStructure(['error' => ['fields' => ['shortVersion.body']]]);
-            $this->assertAnswersAsDeclared($refused);
+            $this->assertRespondsAsDeclared($refused);
         }
         $default = 'Hello {name}. {person} was given the role {record}, which makes them a system admin of {organization}, at {when}.';
         $long = $this->callOperation('PATCH', $path, ['longVersion' => ['subject' => 'A system admin was made', 'body' => 'Hello {name}.'], 'shortVersion' => ['body' => $default]], $as);
@@ -260,11 +260,11 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $saved->assertStatus(200)->assertJsonPath('version', 'long')->assertJsonPath('subject', 'A new device signed in to your account');
         $this->assertSame('no-store', $saved->headers->get('Cache-Control'));
-        $this->assertAnswersAsDeclared($saved);
+        $this->assertRespondsAsDeclared($saved);
         $this->assertStringContainsString('Hello Sample Person.', (string) $saved->json('body'));
         $unsaved->assertStatus(200)->assertJsonPath('version', 'short')->assertJsonPath('body', 'Hi Sample Person <there>');
         $this->assertArrayNotHasKey('subject', (array) $unsaved->json(), 'The short version has no subject.');
-        $this->assertAnswersAsDeclared($unsaved);
+        $this->assertRespondsAsDeclared($unsaved);
         $this->assertSame($before, [DB::table('messages')->count(), DB::table('audit_entries')->count()], 'Nothing is sent and nothing is stored.');
         $this->assertSame([], $this->outbox->carried);
         $this->callOperation('POST', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK.'/preview', ['version' => 'short'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['version']]]);
@@ -285,7 +285,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $saved = $this->callOperation('PATCH', $path, $saysNothing, $as);
 
         $previewed->assertStatus(422)->assertJsonPath('error.code', 'wordingDropsParameter')->assertJsonStructure(['error' => ['fields' => ['shortVersion.body']]]);
-        $this->assertAnswersAsDeclared($previewed);
+        $this->assertRespondsAsDeclared($previewed);
         $this->assertSame($saved->json('error'), $previewed->json('error'), 'The preview and the save judge the wording alike.');
         $kept = 'At {when}, {person} was given {record}, and is now a system admin of {organization}. Hello {name}.';
         $this->callOperation('POST', $path.'/preview', ['version' => 'short', 'shortVersion' => ['body' => $kept]], $as)->assertStatus(200);
@@ -323,8 +323,8 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertTrue($this->app->make(PersonRepository::class)->confirmEmail($other, $this->emailOf($other)), 'A separate address takes messages once its link is pressed (MEM-21).');
         $keyId = $this->ids->next();
         $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
-        $this->permissions->hold($keyId, Permission::MessagesNotificationEdit);
-        $this->permissions->reach($keyId, $admin->public_id);
+        $this->permissions->grant($keyId, Permission::MessagesNotificationEdit);
+        $this->permissions->authorize($keyId, $admin->public_id);
         $key = ['Authorization' => 'Bearer key-'.$keyId->value];
         $path = '/api/v1/notifications/security.roleGiven/sendTest';
 
@@ -332,7 +332,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
             ->assertJsonPath('error.message', 'Name the person the test goes to.');
         $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $other->public_id], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(202);
-        $this->permissions->reach($admin->publicId(), $other->public_id);
+        $this->permissions->authorize($admin->publicId(), $other->public_id);
         $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $other->public_id], [...$as, 'Idempotency-Key' => 'other-'.bin2hex(random_bytes(8))])->assertStatus(202);
 
         $this->assertCount(1, $this->outbox->to($this->emailOf($admin)), 'The key\'s test went to the person it named.');

@@ -122,19 +122,19 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $this->assertSame([$unused, $credit->id, PaymentReportsRefundState::Ordered, $own['person']->id, $own['person']->id], [$order->amount, $order->credit_id, $order->state, $order->ordered_by_person_id, $order->confirmed_by_person_id], 'One refund of the credit, ordered and confirmed in the person\'s own name.');
         $invitation = $this->stored(MembershipInvitation::class)->where('public_id', $invited['id'])->sole();
         $this->assertSame([$own['membership']->id, $own['person']->id], [$invitation->ended_membership_id, $invitation->person_id]);
-        $standings = $this->app->make(MembershipStatusService::class);
+        $statuses = $this->app->make(MembershipStatusService::class);
         $midnight = $this->app->make(MembershipDays::class)->startOf($own['today']);
-        $before = $standings->getStatusAt($own['person'], $midnight->modify('-1 second'));
-        $after = $standings->getStatusAt($own['person'], $midnight);
+        $before = $statuses->getStatusAt($own['person'], $midnight->modify('-1 second'));
+        $after = $statuses->getStatusAt($own['person'], $midnight);
         $this->assertSame([Standing::Good, $own['membership']->id, Standing::Good, $invited['family']->id], [$before->standing, $before->membership?->id, $after->standing, $after->membership?->id], 'The last second of yesterday is theirs by their own membership and the first of today by the plan: no moment without access they paid for.');
-        $this->assertSame(Standing::Ended, $standings->getMembershipStatusAt($ended, $midnight), 'Their own gives no access from today, which they were refunded.');
+        $this->assertSame(Standing::Ended, $statuses->getMembershipStatusAt($ended, $midnight), 'Their own gives no access from today, which they were refunded.');
 
         $this->work();
 
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->whereKey($order->id)->sole()->state);
         $refund = $this->stored(Refund::class)->where('reference', $order->public_id)->sole();
         $this->assertSame([[$credit->id, $unused]], $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->get()->map(static fn (RefundCredit $row): array => [$row->credit_id, $row->amount])->all(), 'The credit is paid out once.');
-        $this->assertSame([$order->public_id => 1], $this->company->givenBack);
+        $this->assertSame([$order->public_id => 1], $this->provider->givenBack);
         $this->assertSame([], $this->app->make(LedgerReader::class)->creditsToSpend($own['person']), 'Nothing is left as credit.');
         $renewalDay = MembershipTermDays::after($own['last'], 1);
         $this->onDay($renewalDay);
@@ -482,7 +482,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
     private function paidByCardFirst(int $paid, bool $restByCard = false): array
     {
         $own = $this->ownTerm(paidBy: 'none', days: 0);
-        $reference = $this->company->chargedElsewhere($paid, self::CURRENCY, CarbonImmutable::now());
+        $reference = $this->provider->chargedElsewhere($paid, self::CURRENCY, CarbonImmutable::now());
         $charge = DB::transaction(function () use ($own, $paid, $reference): Charge {
             $charge = new Charge([
                 'person_id' => $own['person']->id, 'plugin_id' => $this->plugin->recordId, 'payment_method_id' => null,

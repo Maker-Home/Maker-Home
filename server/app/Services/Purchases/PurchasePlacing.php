@@ -90,7 +90,7 @@ final readonly class PurchasePlacing
      * @param  Ledger  $ledger  Raises the invoice.
      * @param  LedgerReader  $reader  The invoice's lines and what each owes.
      * @param  AgreementRepository  $agreements  Records the signatures.
-     * @param  AgreementDocuments  $book  The versions signed.
+     * @param  AgreementDocuments  $repository  The versions signed.
      * @param  PersonRepository  $people  Puts a buyer on record in the last resort.
      * @param  PurchasePrices  $prices  Claims the code kept with a purchase completed with nothing to pay.
      * @param  DiscountRedemptions  $redemptions  Gives a purchase's claim of a code its payer.
@@ -106,7 +106,7 @@ final readonly class PurchasePlacing
         private Ledger $ledger,
         private LedgerReader $reader,
         private AgreementRepository $agreements,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private PersonRepository $people,
         private PurchasePrices $prices,
         private DiscountRedemptions $redemptions,
@@ -142,7 +142,7 @@ final readonly class PurchasePlacing
         if ($purchase === null || $purchase->completed_at !== null || $purchase->unfulfilled_reason !== null) {
             return;
         }
-        $this->types->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
+        $this->types->of($purchase->type)->lockForPlacing($this->purchases->getDetails($purchase));
     }
 
     /**
@@ -184,7 +184,7 @@ final readonly class PurchasePlacing
 
             return $purchase->unfulfilled_reason === null;
         }
-        $facts = $this->purchases->facts($purchase);
+        $facts = $this->purchases->getDetails($purchase);
         $placed = match (true) {
             $placeNothing => new PurchaseRefused(null, self::NOT_CREATED),
             in_array($this->purchases->stateOf($purchase), [PurchaseState::Canceled, PurchaseState::Expired], true) => new PurchaseRefused(null, self::TIME_RAN_OUT),
@@ -253,7 +253,7 @@ final readonly class PurchasePlacing
                 }
                 // The buyer's credit covers it: it is kept as its hold, which placing it spends.
                 $this->credits->hold($fresh, $credit);
-                $placed = $this->tryPlacing($this->purchases->facts($fresh), null, 1, false);
+                $placed = $this->tryPlacing($this->purchases->getDetails($fresh), null, 1, false);
                 if (! $placed instanceof Person) {
                     throw new PlacingFailed('A purchase with nothing to pay could not be given.', $placed);
                 }
@@ -284,7 +284,7 @@ final readonly class PurchasePlacing
     public function lockToComplete(Purchase $purchase): Purchase
     {
         if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
-            $this->types->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
+            $this->types->of($purchase->type)->lockForPlacing($this->purchases->getDetails($purchase));
         }
 
         return $this->purchases->locked($purchase);
@@ -324,7 +324,7 @@ final readonly class PurchasePlacing
      */
     private function afterPlaced(Purchase $purchase): void
     {
-        $this->types->of($purchase->type)->afterPlaced($this->purchases->facts($purchase));
+        $this->types->of($purchase->type)->afterPlaced($this->purchases->getDetails($purchase));
         $this->details->delete($purchase);
     }
 
@@ -475,13 +475,13 @@ final readonly class PurchasePlacing
         $required = [];
         foreach ($this->types->of($facts->purchase->type)->listRequiredAgreements($facts) as $asked) {
             if ($asked->required) {
-                $required[$this->book->agreementOf($asked->version)->public_id.':'.$asked->attendee] = true;
+                $required[$this->repository->agreementOf($asked->version)->public_id.':'.$asked->attendee] = true;
             }
         }
         foreach ($facts->details === null ? [] : $facts->details->signatures as $signature) {
             $person = $placed->people[$signature->attendee] ?? null;
-            $agreement = $this->book->find($signature->documentId);
-            $version = $agreement === null ? null : $this->book->findVersion($agreement, $signature->versionNumber);
+            $agreement = $this->repository->find($signature->documentId);
+            $version = $agreement === null ? null : $this->repository->findVersion($agreement, $signature->versionNumber);
             $recorded = null;
             if ($person !== null && $version !== null) {
                 $guardian = $signature->attendee === 0 ? null : $placed->payer;

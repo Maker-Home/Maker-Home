@@ -19,7 +19,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Http\Requests\Messages\ChangePersonNotificationPreferenceRequest;
-use App\Http\Resources\Memberships\Membership as MembershipAnswer;
+use App\Http\Resources\Memberships\Membership as MembershipResource;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
@@ -175,7 +175,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
         $hiding = $this->hiding();
         $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
-        $classes = FieldPresence::classesToGive(MembershipAnswer::class);
+        $classes = FieldPresence::classesToGive(MembershipResource::class);
         $this->assertNotSame([], $classes);
 
         foreach ($classes as $class) {

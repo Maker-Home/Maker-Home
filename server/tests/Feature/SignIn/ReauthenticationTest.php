@@ -75,7 +75,7 @@ final class ReauthenticationTest extends SignInTestCase
         $this->assertSame(Reauthentication::None, $this->declaredReauthentication('retireArea'), 'Retiring an area asks one only where hardware moves.');
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'retireArea', array_values($area)));
 
-        $this->give($this->ask($signedIn, 'retireArea', $area));
+        $this->grant($this->ask($signedIn, 'retireArea', $area));
 
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'retireArea', array_values($area)));
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'raiseInvoice', []), 'What is given is a recent reauthentication.');
@@ -94,7 +94,7 @@ final class ReauthenticationTest extends SignInTestCase
     {
         $signedIn = $this->callers->signedIn();
         $verifier = $this->app->make(ReauthenticationVerifier::class);
-        $this->give($this->ask($signedIn, 'changeClient', ['clientId' => 'ClientOne000000000000a']));
+        $this->grant($this->ask($signedIn, 'changeClient', ['clientId' => 'ClientOne000000000000a']));
         $caller = $this->callerOf($signedIn['headers']);
 
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientTwo000000000000a']));
@@ -110,11 +110,11 @@ final class ReauthenticationTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $verifier = $this->app->make(ReauthenticationVerifier::class);
         $caller = $this->callerOf($signedIn['headers']);
-        $this->give($this->ask($signedIn, 'changeOwnPassword', ['personId' => $signedIn['person']->public_id]));
+        $this->grant($this->ask($signedIn, 'changeOwnPassword', ['personId' => $signedIn['person']->public_id]));
 
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'listIncomingWebhooks', []), 'A reauthentication for one call does not count as a recent reauthentication for any other.');
 
-        $this->give($this->ask($signedIn, 'listIncomingWebhooks', []));
+        $this->grant($this->ask($signedIn, 'listIncomingWebhooks', []));
 
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'listIncomingWebhooks', []));
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'readIncomingWebhook', ['Inc0mingWebhook0000000a']));
@@ -132,7 +132,7 @@ final class ReauthenticationTest extends SignInTestCase
         $this->ask($signedIn, 'reactivateMembership', $membership)->assertStatus(201);
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'cancelMembership', array_values($membership)), 'Asked for and not given, it counts for nothing.');
 
-        $this->give($this->ask($signedIn, 'cancelMembership', $membership));
+        $this->grant($this->ask($signedIn, 'cancelMembership', $membership));
 
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'cancelMembership', array_values($membership)));
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::RecentForOthers, 'payInvoiceWithSavedMethod', ['Invoice00000000000000b']));
@@ -149,7 +149,7 @@ final class ReauthenticationTest extends SignInTestCase
             $this->assertFalse($verifier->hasReauthentication($caller, $this->declaredReauthentication($id), $id, ['Record0000000000000000a']), "{$id} is refused with no reauthentication.");
         }
 
-        $this->give($this->ask($signedIn, 'listIncomingWebhooks', []));
+        $this->grant($this->ask($signedIn, 'listIncomingWebhooks', []));
 
         $caller = $this->callerOf($signedIn['headers']);
         foreach ($standing as $id) {
@@ -161,7 +161,7 @@ final class ReauthenticationTest extends SignInTestCase
     public function test_of_two_calls_holding_one_reauthentication_the_second_finds_it_claimed_and_is_refused(): void
     {
         $signedIn = $this->callers->signedIn();
-        $this->give($this->ask($signedIn, 'registerClient', []));
+        $this->grant($this->ask($signedIn, 'registerClient', []));
         $caller = $this->callerOf($signedIn['headers']);
         $first = $this->app->make(ReauthenticationService::class, ['pending' => new PendingReauthenticationUses]);
         $second = $this->app->make(ReauthenticationService::class, ['pending' => new PendingReauthenticationUses]);
@@ -178,7 +178,7 @@ final class ReauthenticationTest extends SignInTestCase
     {
         $signedIn = $this->callers->signedIn();
         $verifier = $this->app->make(ReauthenticationVerifier::class);
-        $this->give($this->ask($signedIn, 'registerClient', []));
+        $this->grant($this->ask($signedIn, 'registerClient', []));
         $caller = $this->callerOf($signedIn['headers']);
 
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Each, 'registerClient', []));
@@ -197,7 +197,7 @@ final class ReauthenticationTest extends SignInTestCase
         $asked = $this->ask($signedIn, 'registerClient', []);
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'registerClient', []));
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'registerClient', []));
-        $this->give($asked);
+        $this->grant($asked);
         $this->settings->set('reauthenticationSeconds', 300);
 
         $this->travel(301)->seconds();
@@ -211,9 +211,9 @@ final class ReauthenticationTest extends SignInTestCase
     {
         $signedIn = $this->callers->signedIn();
         $verifier = $this->app->make(ReauthenticationVerifier::class);
-        $this->give($this->ask($signedIn, 'assignMembership', []));
+        $this->grant($this->ask($signedIn, 'assignMembership', []));
         $own = [$signedIn['person']->public_id];
-        $this->give($this->ask($signedIn, 'changeOwnPassword', ['personId' => $own[0]]));
+        $this->grant($this->ask($signedIn, 'changeOwnPassword', ['personId' => $own[0]]));
 
         $this->travel(50)->minutes();
 
@@ -353,15 +353,15 @@ final class ReauthenticationTest extends SignInTestCase
      * @param  array{session: SignInSession, client: Client, headers: array<string, string>}  $caller  The caller.
      * @param  string  $operationId  The operation.
      * @param  array<string, string>  $pathParameters  Its path parameters.
-     * @param  ?string  $returnAddress  Where to come back; the client's own when null.
+     * @param  ?string  $returnUrl  Where to come back; the client's own when null.
      * @return TestResponse<Response>
      */
-    private function ask(array $caller, string $operationId, array $pathParameters, ?string $returnAddress = null): TestResponse
+    private function ask(array $caller, string $operationId, array $pathParameters, ?string $returnUrl = null): TestResponse
     {
         return $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => $operationId,
             'pathParameters' => (object) $pathParameters,
-            'returnAddress' => $returnAddress ?? $caller['client']->redirect_uris[0],
+            'returnAddress' => $returnUrl ?? $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
     }
@@ -372,7 +372,7 @@ final class ReauthenticationTest extends SignInTestCase
      *
      * @param  TestResponse<Response>  $asked  The answer that asked for it.
      */
-    private function give(TestResponse $asked): void
+    private function grant(TestResponse $asked): void
     {
         $asked->assertStatus(201);
         $reauthentications = $this->app->make(ReauthenticationRepository::class);

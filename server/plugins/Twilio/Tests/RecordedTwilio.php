@@ -51,7 +51,7 @@ final class RecordedTwilio
     public readonly Factory $http;
 
     /** The address the service gives for incoming messages. */
-    public ?string $inboundAddress = TwilioHarness::CALL_ADDRESS;
+    public ?string $inboundUrl = TwilioHarness::CALL_URL;
 
     /** Whether the service says its sender is registered with the carriers. */
     public bool $registered = true;
@@ -71,7 +71,7 @@ final class RecordedTwilio
     public function __construct()
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): mixed => $this->answer($request));
+        $this->http->fake(fn (Request $request): mixed => $this->respond($request));
     }
 
     /**
@@ -89,7 +89,7 @@ final class RecordedTwilio
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): mixed
+    private function respond(Request $request): mixed
     {
         if ($this->unreachable) {
             return Factory::failedConnection('Could not resolve host: api.twilio.com')($request);
@@ -104,8 +104,8 @@ final class RecordedTwilio
         }
 
         return match (true) {
-            $request->method() === 'POST' && $request->url() === TwilioApi::API_ADDRESS.self::ACCOUNT.'/Messages.json' => $this->created($request),
-            $request->method() === 'GET' && $request->url() === TwilioApi::MESSAGING_ADDRESS.self::SERVICE => $this->service(),
+            $request->method() === 'POST' && $request->url() === TwilioApi::API_URL.self::ACCOUNT.'/Messages.json' => $this->created($request),
+            $request->method() === 'GET' && $request->url() === TwilioApi::MESSAGING_URL.self::SERVICE => $this->service(),
             default => self::refused(404, 20404, 'The requested resource was not found'),
         };
     }
@@ -162,12 +162,12 @@ final class RecordedTwilio
             'account_sid' => self::ACCOUNT,
             'sid' => self::SERVICE,
             'friendly_name' => 'Member texts',
-            'inbound_request_url' => $this->inboundAddress,
+            'inbound_request_url' => $this->inboundUrl,
             'inbound_method' => 'POST',
             'status_callback' => null,
             'us_app_to_person_registered' => $this->registered,
             'validity_period' => 14400,
-            'url' => TwilioApi::MESSAGING_ADDRESS.self::SERVICE,
+            'url' => TwilioApi::MESSAGING_URL.self::SERVICE,
         ]), 200, ['Content-Type' => 'application/json']);
     }
 

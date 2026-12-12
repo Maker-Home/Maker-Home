@@ -33,7 +33,7 @@ use Psr\Http\Message\ResponseInterface;
 final readonly class SlackApi
 {
     /** The Web API's address; a method's name follows it. */
-    public const string ADDRESS = 'https://slack.com/api/';
+    public const string URL = 'https://slack.com/api/';
 
     /** The type of a body of JSON: Slack warns of one that does not name its character set. */
     public const string JSON = 'application/json; charset=utf-8';
@@ -52,13 +52,13 @@ final readonly class SlackApi
      * calls a listener of its own, names them.
      *
      * @param  Factory  $http  Laravel's HTTP client.
-     * @param  string  $address  The Web API's address; {@see ADDRESS} in use.
+     * @param  string  $url  The Web API's address; {@see URL} in use.
      * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null for
      *                                the system's own. A certificate is verified either way.
      */
     public function __construct(
         private Factory $http,
-        private string $address = self::ADDRESS,
+        private string $url = self::URL,
         private ?string $authorities = null,
     ) {}
 
@@ -74,7 +74,7 @@ final readonly class SlackApi
      */
     public function write(string $method, array $arguments, #[\SensitiveParameter] string $token): array|Refusal
     {
-        return $this->answerOf($this->send($method, $token, static fn (Factory $http, string $address, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asJson()->contentType(self::JSON)->post($address, $arguments)), $method);
+        return $this->readResponse($this->send($method, $token, static fn (Factory $http, string $url, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asJson()->contentType(self::JSON)->post($url, $arguments)), $method);
     }
 
     /**
@@ -90,7 +90,7 @@ final readonly class SlackApi
      */
     public function read(string $method, array $arguments, #[\SensitiveParameter] string $token, ?float $seconds = null): array|Refusal
     {
-        return $this->answerOf($this->send($method, $token, static fn (Factory $http, string $address, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asForm()->post($address, $arguments), $seconds), $method);
+        return $this->readResponse($this->send($method, $token, static fn (Factory $http, string $url, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asForm()->post($url, $arguments), $seconds), $method);
     }
 
     /**
@@ -124,7 +124,7 @@ final readonly class SlackApi
         }
         $tooLarge = new \ArrayObject;
         try {
-            return $request($this->http, $this->address.$method, $this->options($tooLarge, min(self::TIMEOUT_SECONDS, $seconds ?? self::TIMEOUT_SECONDS)));
+            return $request($this->http, $this->url.$method, $this->options($tooLarge, min(self::TIMEOUT_SECONDS, $seconds ?? self::TIMEOUT_SECONDS)));
         } catch (HttpClientException|GuzzleException) {
             // The library hands back every failed transfer, the size guard's among them, as its own exception.
             throw count($tooLarge) > 0 ? new PluginFailure("Slack's answer to {$method} was larger than the plugin takes.") : new PluginTimedOut("Slack's {$method} could not be reached in time.");
@@ -171,7 +171,7 @@ final readonly class SlackApi
      * @param  string  $method  The method, for the message.
      * @return array<array-key, mixed>|Refusal
      */
-    private function answerOf(Response $response, string $method): array|Refusal
+    private function readResponse(Response $response, string $method): array|Refusal
     {
         $status = $response->status();
         if ($status === 429) {

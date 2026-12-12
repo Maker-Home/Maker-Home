@@ -16,9 +16,9 @@ use App\Services\Reimbursements\ReimbursementRequestResources;
 final readonly class ReadReimbursementRequest
 {
     /**
-     * @param  ReimbursementRequestResources  $answers  The answer.
+     * @param  ReimbursementRequestResources  $resources  The answer.
      */
-    public function __construct(private ReimbursementRequestResources $answers) {}
+    public function __construct(private ReimbursementRequestResources $resources) {}
 
     /**
      * The request.
@@ -27,6 +27,6 @@ final readonly class ReadReimbursementRequest
      */
     public function __invoke(ReimbursementRequestRecord $reimbursementRequestId): ReimbursementRequest
     {
-        return $this->answers->one($reimbursementRequestId);
+        return $this->resources->one($reimbursementRequestId);
     }
 }

@@ -33,7 +33,7 @@ final readonly class BlockAddress
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  On to the blocked addresses.
+     * @param  AdminResponses  $responses  On to the blocked addresses.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you, where the API asks for it.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
@@ -42,7 +42,7 @@ final readonly class BlockAddress
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
         private Reauthentications $reauthentications,
         private RefusalsForPeople $refusals,
@@ -73,7 +73,7 @@ final readonly class BlockAddress
             return $next instanceof RedirectResponse ? $next : $this->backToTheForm($next, $request);
         }
 
-        return $this->answers->shown($this->urls->route('admin.limits.blocked'), 'blockedList');
+        return $this->responses->shown($this->urls->route('admin.limits.blocked'), 'blockedList');
     }
 
     /**

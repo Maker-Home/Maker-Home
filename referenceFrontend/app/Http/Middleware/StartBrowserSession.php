@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * two things kept out of the session's entry (docs/design.md LOG-3, SEC-18, D199).
  *
  * The address of a link's landing page is never kept as the previous address, since its query carries
- * the link's secret once ({@see SecretFields::inAddress()}); the previous address stays what it was.
+ * the link's secret once ({@see SecretFields::inUrl()}); the previous address stays what it was.
  * And a field that carries a sign-in secret is taken out of the fields flashed for a form drawn again,
  * whoever flashed them, just before the session is written, so no controller's slip keeps one. Before it
  * is written, and so before a form's old input is let go, it notes whether the session held what a
@@ -93,7 +93,7 @@ final class StartBrowserSession extends StartSession
     #[\Override]
     protected function storeCurrentUrl(Request $request, mixed $session): void
     {
-        if (SecretFields::inAddress($request)) {
+        if (SecretFields::inUrl($request)) {
             return;
         }
         parent::storeCurrentUrl($request, $session);

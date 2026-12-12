@@ -41,7 +41,7 @@ final readonly class NoShowAppeals
      * @param  ConnectionResolverInterface  $connections  The transaction of each. Its default connection is asked at each call.
      * @param  StandingPeople  $people  Holds the registration's person.
      * @param  NoShowLadder  $ladder  Whether the no-show counts.
-     * @param  NoShowAppealStatusService  $standings  When appeals of it close, and an appeal's status.
+     * @param  NoShowAppealStatusService  $statuses  When appeals of it close, and an appeal's status.
      * @param  RegistrationBlockTerms  $terms  The moment now.
      * @param  HookAnnouncer  $hooks  Announces an appeal.
      * @param  Dispatcher  $jobs  Pushes the notice of a decline.
@@ -52,7 +52,7 @@ final readonly class NoShowAppeals
         private ConnectionResolverInterface $connections,
         private StandingPeople $people,
         private NoShowLadder $ladder,
-        private NoShowAppealStatusService $standings,
+        private NoShowAppealStatusService $statuses,
         private RegistrationBlockTerms $terms,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
@@ -84,7 +84,7 @@ final readonly class NoShowAppeals
             if ($noShow === null) {
                 return new Refusal(RefusalCode::NotANoShow, 'You can\'t appeal this class, because you weren\'t marked as missing it.', 'The registration is not a no-show.');
             }
-            $standing = $this->standings->of([$locked->id => $locked], [$locked->id => $noShow->counts])[$locked->id];
+            $standing = $this->statuses->of([$locked->id => $locked], [$locked->id => $noShow->counts])[$locked->id];
             if ($standing->appeal !== null) {
                 return new Refusal(RefusalCode::AppealClosed, 'You can\'t appeal this class again.', 'The no-show is appealed already.');
             }

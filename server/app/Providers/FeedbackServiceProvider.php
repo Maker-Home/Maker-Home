@@ -10,7 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\Feedback\ReadFeedbackReport;
-use App\Http\Resources\Feedback\FeedbackReport as FeedbackReportAnswer;
+use App\Http\Resources\Feedback\FeedbackReport as FeedbackReportResource;
 use App\Jobs\Feedback\DeleteClosedFeedbackFiles;
 use App\Models\Feedback\FeedbackReport;
 use App\Services\Feedback\FeedbackFiles;
@@ -64,7 +64,7 @@ final class FeedbackServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('feedbackReportId', fn (): PathRecordResolver => $this->app->make(FeedbackReportPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('feedbackReportId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'feedbackReportId', FeedbackReport::class, ReadFeedbackReport::class, fn (FeedbackReport $report): FeedbackReportAnswer => $this->app->make(FeedbackReportResources::class)->of([$report])[0]));
+        $this->app->make(PathRecords::class)->registerResource('feedbackReportId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'feedbackReportId', FeedbackReport::class, ReadFeedbackReport::class, fn (FeedbackReport $report): FeedbackReportResource => $this->app->make(FeedbackReportResources::class)->of([$report])[0]));
         $this->app->make(FilePurposes::class)->declare(FeedbackFiles::screenshot());
         $this->app->make(FilePurposes::class)->declare(FeedbackFiles::video());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(FeedbackReportReferenceHolder::class));

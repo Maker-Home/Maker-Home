@@ -40,14 +40,14 @@ final readonly class ClassReviews
      * @param  ConnectionResolverInterface  $connections  The transactions it writes in. Its default connection is asked at each call.
      * @param  SettingsReader  $settings  The questions and the days a review stays open.
      * @param  Sequences  $sequences  Starts the notice that asks for each review.
-     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
      * @param  ClockInterface  $clock  The moment now.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private SettingsReader $settings,
         private Sequences $sequences,
-        private ClassReviewStatus $standing,
+        private ClassReviewStatus $status,
         private ClockInterface $clock,
     ) {}
 
@@ -121,7 +121,7 @@ final readonly class ClassReviews
     {
         return $this->connections->connection()->transaction(function () use ($review, $answers, $quotable): ClassReview|Refusal {
             $locked = ClassReview::query()->whereKey($review->id)->lockForUpdate()->firstOrFail();
-            $state = $this->standing->stateOf($locked);
+            $state = $this->status->stateOf($locked);
             if ($state === ClassReviewState::Answered) {
                 return new Refusal(RefusalCode::AlreadyAnswered, 'You already sent this review. A review is sent once.', 'The class review was answered already.');
             }

@@ -409,7 +409,7 @@ final readonly class PaymentMethods
      * @param  ?SavedPaymentMethod  $now  The method as it now is, for one updated; null for one removed.
      * @return ?PaymentMethod The method as it now stands; null where the plugin keeps none with that token.
      */
-    public function changedAtCompany(InstalledPlugin $plugin, #[\SensitiveParameter] string $token, #[\SensitiveParameter] ?SavedPaymentMethod $now): ?PaymentMethod
+    public function findChangedAtProvider(InstalledPlugin $plugin, #[\SensitiveParameter] string $token, #[\SensitiveParameter] ?SavedPaymentMethod $now): ?PaymentMethod
     {
         $method = $this->keptByToken($plugin)[$token] ?? null;
         if ($method === null) {

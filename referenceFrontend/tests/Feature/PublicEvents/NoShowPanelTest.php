@@ -83,12 +83,12 @@ final class NoShowPanelTest extends PortalTestCase
     public function test_appeal_from_the_panel_comes_back_to_the_events_page_and_redraws_its_side_with_the_notice(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::missed());
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::missed());
         $this->scriptEvent(self::noShow());
         $modal = (string) $this->get('/portal/noShows/'.A::id('missed').'/appeal?from=event&eventId='.$this->eventId)->assertOk()->getContent();
         $this->assertStringContainsString('href="http://localhost/events/'.$this->eventId.'" data-mh-modal-close>Cancel</a>', $modal);
         $this->assertStringContainsString('name="'.NoShowAppealForm::EVENT.'" value="'.$this->eventId.'"', $modal);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
 
         $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'event', 'eventId' => $this->eventId], [], [], InPlace::fromModal(url('/events/'.$this->eventId)))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/events/'.$this->eventId));
@@ -106,7 +106,7 @@ final class NoShowPanelTest extends PortalTestCase
     public function test_an_appeal_that_names_no_event_it_can_go_back_to_comes_back_to_the_registrations(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
 
         $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32), 'from' => 'event', 'eventId' => 'https://elsewhere.example'], [], [], InPlace::fromModal(url('/portal/registrations')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
@@ -120,7 +120,7 @@ final class NoShowPanelTest extends PortalTestCase
      */
     private function scriptEvent(?array $noShow): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('missedEvent', 'Sample laser class', self::ended(), [
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('missedEvent', 'Sample laser class', self::ended(), [
             'priceFor' => 'member',
             'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null),
             'yours' => ['registration' => C::yoursRegistration(A::id('missed'), mayCancel: false, noShow: $noShow), 'mayRegister' => false, 'missing' => null, 'toSign' => [],

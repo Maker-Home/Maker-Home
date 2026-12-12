@@ -8,7 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\ClassReviews\ClassReviewQuestionType;
 use App\Http\Resources\ClassReviews\ClassReviewComment;
 use App\Http\Resources\ClassReviews\ClassReviewFigure;
-use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureAnswer;
+use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureResource;
 use App\Http\Resources\ClassReviews\ClassReviewSummary;
 use App\Http\Resources\ClassReviews\ClassReviewSummaryClass;
 use App\Http\Resources\Reference;
@@ -31,12 +31,12 @@ use App\Support\ClassReviews\ClassReviewSettings;
 final readonly class ClassReviewSummaries
 {
     /**
-     * @param  ClassReviewResources  $answers  Each class named with its first meeting.
+     * @param  ClassReviewResources  $resources  Each class named with its first meeting.
      * @param  SettingsReader  $settings  The fewest answered reviews a class needs.
      * @param  ClassReviewPictures  $pictures  The pictures of the reviews.
      */
     public function __construct(
-        private ClassReviewResources $answers,
+        private ClassReviewResources $resources,
         private SettingsReader $settings,
         private ClassReviewPictures $pictures,
     ) {}
@@ -57,7 +57,7 @@ final readonly class ClassReviewSummaries
         }
         /** @var list<Event> $events */
         $events = array_values(Event::query()->whereKey(array_keys($byEvent))->get()->all());
-        $summaries = $this->answers->summariesOf($events);
+        $summaries = $this->resources->summariesOf($events);
         usort($events, static fn (Event $one, Event $other): int => [$summaries[$other->id]->startsAt, $other->id] <=> [$summaries[$one->id]->startsAt, $one->id]);
         $answeredKeys = array_map(static fn (ClassReview $review): int => $review->id, array_values(array_filter($reviews, static fn (ClassReview $review): bool => $review->answered_at !== null)));
         $questionsOf = [];
@@ -94,7 +94,7 @@ final readonly class ClassReviewSummaries
      *
      * @param  list<ClassReview>  $reviews  The class's reviews.
      * @param  array<int, list<ClassReviewPicture>>  $picturesOf  The pictures of the course's reviews, by review row key.
-     * @return list<ClassReviewPictureAnswer>
+     * @return list<ClassReviewPictureResource>
      */
     private function picturesOfClass(array $reviews, array $picturesOf): array
     {
@@ -104,7 +104,7 @@ final readonly class ClassReviewSummaries
         }
         usort($pictures, static fn (ClassReviewPicture $one, ClassReviewPicture $other): int => [$other->created_at, $other->id] <=> [$one->created_at, $one->id]);
 
-        return $this->answers->picturesOf($pictures);
+        return $this->resources->picturesOf($pictures);
     }
 
     /**

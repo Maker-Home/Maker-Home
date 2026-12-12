@@ -42,10 +42,10 @@ final readonly class ReimbursementsTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        $facts = $this->getDetails([...array_values($this->reader->waiting()->get()->all()), ...array_values($this->reader->owed()->get()->all())]);
-        usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => $one->since <=> $other->since);
+        $details = $this->getDetails([...array_values($this->reader->waiting()->get()->all()), ...array_values($this->reader->owed()->get()->all())]);
+        usort($details, static fn (TaskDetails $one, TaskDetails $other): int => $one->since <=> $other->since);
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -92,14 +92,14 @@ final readonly class ReimbursementsTaskList implements TaskListReader
         foreach ($this->rules->of($events) as $key => $set) {
             $titles[$key] = $set->title;
         }
-        $facts = [];
+        $details = [];
         foreach ($requests as $request) {
             $person = $people->get($request->person_id);
             if (! $person instanceof Person) {
                 continue;
             }
             $approved = $request->approvedMoney();
-            $facts[] = new TaskDetails(
+            $details[] = new TaskDetails(
                 TaskRecordType::ReimbursementRequest,
                 $request->publicId(),
                 $person,
@@ -114,6 +114,6 @@ final readonly class ReimbursementsTaskList implements TaskListReader
             );
         }
 
-        return $facts;
+        return $details;
     }
 }

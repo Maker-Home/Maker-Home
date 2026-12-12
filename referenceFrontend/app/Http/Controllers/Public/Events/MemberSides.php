@@ -653,9 +653,9 @@ final readonly class MemberSides
     private static function whenAndWhere(EventPanel $panel): ?string
     {
         $parts = [];
-        foreach ($panel->facts as $fact) {
-            if (in_array($fact['label'], ['When', 'Location'], true)) {
-                array_push($parts, ...(is_array($fact['value']) ? $fact['value'] : [$fact['value']]));
+        foreach ($panel->details as $detail) {
+            if (in_array($detail['label'], ['When', 'Location'], true)) {
+                array_push($parts, ...(is_array($detail['value']) ? $detail['value'] : [$detail['value']]));
             }
         }
 

@@ -25,13 +25,13 @@ final readonly class ListEventCheckIns
 {
     /**
      * @param  CheckIns  $checkIns  The check-ins.
-     * @param  RegistrationResources  $answers  The answer for each.
-     * @param  RosterAuthorization  $reach  Whose check-ins the caller is given.
+     * @param  RegistrationResources  $resources  The answer for each.
+     * @param  RosterAuthorization  $authorization  Whose check-ins the caller is given.
      */
     public function __construct(
         private CheckIns $checkIns,
-        private RegistrationResources $answers,
-        private RosterAuthorization $reach,
+        private RegistrationResources $resources,
+        private RosterAuthorization $authorization,
     ) {}
 
     /**
@@ -51,11 +51,11 @@ final readonly class ListEventCheckIns
             return new EventCheckInList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $caller = Caller::of($request);
-        $page = $this->checkIns->page($eventId, $meeting, $request->page(), fn (array $registrations): array => $this->reach->shown($caller, $eventId, $registrations));
+        $page = $this->checkIns->page($eventId, $meeting, $request->page(), fn (array $registrations): array => $this->authorization->shown($caller, $eventId, $registrations));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new EventCheckInList($this->answers->checkIns($eventId, $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new EventCheckInList($this->resources->checkIns($eventId, $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

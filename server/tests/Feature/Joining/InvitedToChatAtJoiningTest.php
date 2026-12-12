@@ -113,7 +113,7 @@ final class InvitedToChatAtJoiningTest extends NotificationsTestCase
     {
         $person = $this->knownPerson();
         $role = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
 
         return $person;
     }

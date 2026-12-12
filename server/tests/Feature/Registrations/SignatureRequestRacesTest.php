@@ -40,13 +40,13 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $number = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id]->number;
         $gate = 'test.gate:signatureRequest-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentSignatureRequestSigning::command($request->public_id, $this->placeAgreement->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
             ConcurrentSignatureRequestSigning::command($request->public_id, $this->placeAgreement->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['signatureRequestRefused', 'signed'], $answers);
+        sort($responses);
+        $this->assertSame(['signatureRequestRefused', 'signed'], $responses);
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->count());
     }
 
@@ -58,13 +58,13 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $number = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id]->number;
         $gate = 'test.gate:signatureRequestLink-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentSignatureRequestSigning::command($request->public_id, $this->placeAgreement->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
             ConcurrentSignatureRequestSigning::command($request->public_id, $this->placeAgreement->public_id, $number, CarbonImmutable::now()->format('U.u'), $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['signatureRequestRefused', 'signed'], $answers);
+        sort($responses);
+        $this->assertSame(['signatureRequestRefused', 'signed'], $responses);
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->count());
     }
 
@@ -78,12 +78,12 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $gate = 'test.gate:minorRequestParts-'.bin2hex(random_bytes(4));
         $now = CarbonImmutable::now()->format('U.u');
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentSignatureRequestSigning::command($request->public_id, $this->placeAgreement->public_id, $number, $now, $gate, AgreementSigner::Person),
             ConcurrentSignatureRequestSigning::command($request->public_id, $this->placeAgreement->public_id, $number, $now, $gate, AgreementSigner::Guardian),
         ]);
 
-        $this->assertSame(['signed', 'signed'], $answers);
+        $this->assertSame(['signed', 'signed'], $responses);
         $this->assertSame(2, $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->count());
         $this->assertSame('signed', $this->statusOf($made));
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
@@ -100,13 +100,13 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $gate = 'test.gate:signatureRequestEmail-'.bin2hex(random_bytes(4));
         $now = CarbonImmutable::now()->format('U.u');
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentSignatureRequestEmail::command($at['checkInId'], $at['teacher']->public_id, 1, $now, $gate),
             ConcurrentSignatureRequestEmail::command($secondCheckIn, $at['teacher']->public_id, 1, $now, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['overLimit', 'sent'], $answers);
+        sort($responses);
+        $this->assertSame(['overLimit', 'sent'], $responses);
         $this->assertSame($before + 1, $this->stored(SignatureRequest::class)->whereIn('event_check_in_id', [$this->checkInNow($at['checkInId'])->id, $this->checkInNow($secondCheckIn)->id])->count());
     }
 }

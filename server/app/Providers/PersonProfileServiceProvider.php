@@ -11,7 +11,7 @@ use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\People\ListProfileFields;
 use App\Http\Controllers\Api\WebsiteDirectory\ReadWebsiteDirectoryListing;
-use App\Http\Resources\People\ProfileField as ProfileFieldAnswer;
+use App\Http\Resources\People\ProfileField as ProfileFieldResource;
 use App\Http\Resources\WebsiteDirectory\WebsiteDirectoryListing;
 use App\Jobs\People\LookUpGravatars;
 use App\Models\People\Person;
@@ -122,7 +122,7 @@ final class PersonProfileServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));
         // A field has no read of one: its answer is its row of the list of fields.
-        $paths->registerResource('profileFieldKey', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'profileFieldKey', ProfileField::class, ListProfileFields::class, fn (ProfileField $field): ProfileFieldAnswer => ProfileFieldAnswer::of($field, $this->app->make(ProfileFields::class)->valueCount($field))));
+        $paths->registerResource('profileFieldKey', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'profileFieldKey', ProfileField::class, ListProfileFields::class, fn (ProfileField $field): ProfileFieldResource => ProfileFieldResource::of($field, $this->app->make(ProfileFields::class)->valueCount($field))));
         // A person's listing is named by nothing of its own, and is answered under its type, held by the person's row.
         $paths->registerResource('websiteDirectoryListing', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'personId', Person::class, ReadWebsiteDirectoryListing::class, fn (Person $person): WebsiteDirectoryListing => WebsiteDirectoryListing::read($person, $this->app->make(WebsiteDirectoryListings::class))));
         $this->app->make(PathParameterSchemas::class)->declare('profileFieldKey', 'The key of a field in use.', pattern: ProfileFieldPathResolver::KEY_PATTERN, maxLength: ProfileFieldPathResolver::KEY_MAX_LENGTH);

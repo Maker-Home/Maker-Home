@@ -168,7 +168,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
             'secretAccessKey' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
             'fromAddress' => 'Notices <notices@example.org>',
             'topicArn' => SigningKey::TOPIC,
-            'signingCertificateAddress' => SigningKey::ADDRESS,
+            'signingCertificateAddress' => SigningKey::URL,
         ]);
         $person = $this->people->person();
         $entry = $this->declareNotification();
@@ -200,7 +200,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
     public function test_a_notice_is_proven_through_the_registry_and_the_real_checked_call_and_one_fetch_serves_two_door_calls(): void
     {
         $key = new SigningKey;
-        $host = (string) parse_url(SigningKey::ADDRESS, PHP_URL_HOST);
+        $host = (string) parse_url(SigningKey::URL, PHP_URL_HOST);
         $amazonsCertificate = TlsListener::issue($host);
         $listener = TlsListener::start($amazonsCertificate, 'body', $key->certificate);
         $this->listeners[] = $listener;
@@ -217,7 +217,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
             'secretAccessKey' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
             'fromAddress' => 'Notices <notices@example.org>',
             'topicArn' => SigningKey::TOPIC,
-            'signingCertificateAddress' => SigningKey::ADDRESS,
+            'signingCertificateAddress' => SigningKey::URL,
         ]);
         $at = CarbonImmutable::now()->toDateTimeImmutable();
         $prove = function (string $noticeId) use ($ses, $key, $at): mixed {
@@ -240,13 +240,13 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         }
         $requests = $listener->requests();
         $this->assertCount(1, $requests, 'The certificate fetched in a call that rolled back is kept for the next call.');
-        $this->assertSame('GET '.parse_url(SigningKey::ADDRESS, PHP_URL_PATH).' HTTP/1.1', $requests[0]['line']);
+        $this->assertSame('GET '.parse_url(SigningKey::URL, PHP_URL_PATH).' HTTP/1.1', $requests[0]['line']);
     }
 
     public function test_two_proofs_inside_open_transactions_make_one_fetch_of_the_certificate(): void
     {
         $key = new SigningKey;
-        $host = (string) parse_url(SigningKey::ADDRESS, PHP_URL_HOST);
+        $host = (string) parse_url(SigningKey::URL, PHP_URL_HOST);
         $amazonsCertificate = TlsListener::issue($host);
         $listener = TlsListener::start($amazonsCertificate, 'body', $key->certificate);
         $this->listeners[] = $listener;
@@ -267,7 +267,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
             'secretAccessKey' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
             'fromAddress' => 'Notices <notices@example.org>',
             'topicArn' => SigningKey::TOPIC,
-            'signingCertificateAddress' => SigningKey::ADDRESS,
+            'signingCertificateAddress' => SigningKey::URL,
         ]);
         $at = CarbonImmutable::now()->toDateTimeImmutable();
         $prove = function (string $noticeId) use ($ses, $key, $at): mixed {

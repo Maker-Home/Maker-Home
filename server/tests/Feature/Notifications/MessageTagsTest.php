@@ -102,8 +102,8 @@ final class MessageTagsTest extends NotificationChoicesTestCase
         $tie = [
             'record' => function () use ($admin, $editor): string {
                 $person = $this->people->person();
-                $this->permissions->reach($admin->publicId(), $person->public_id);
-                $this->permissions->reach($editor->publicId(), $person->public_id);
+                $this->permissions->authorize($admin->publicId(), $person->public_id);
+                $this->permissions->authorize($editor->publicId(), $person->public_id);
 
                 return '/api/v1/people/'.$person->public_id;
             },

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Http\Resources\Memberships\Plan as PlanAnswer;
+use App\Http\Resources\Memberships\Plan as PlanResource;
 use App\Models\Memberships\Plan;
 
 /**
@@ -28,7 +28,7 @@ final readonly class PlanResources
      *
      * @param  Plan  $plan  The plan, saved.
      */
-    public function one(Plan $plan): PlanAnswer
+    public function one(Plan $plan): PlanResource
     {
         return $this->page([$plan])[0];
     }
@@ -37,7 +37,7 @@ final readonly class PlanResources
      * The answers for some plans, in their order, in three statements however many.
      *
      * @param  list<Plan>  $plans  The plans, saved.
-     * @return list<PlanAnswer>
+     * @return list<PlanResource>
      */
     public function page(array $plans): array
     {
@@ -45,6 +45,6 @@ final readonly class PlanResources
         $hours = $this->limits->hoursOf($plans);
         $courses = $this->firstTerms->coursesOf($plans);
 
-        return array_map(static fn (Plan $plan): PlanAnswer => PlanAnswer::of($plan, $areas[$plan->id] ?? [], $hours[$plan->id] ?? null, $courses[$plan->id] ?? null), $plans);
+        return array_map(static fn (Plan $plan): PlanResource => PlanResource::of($plan, $areas[$plan->id] ?? [], $hours[$plan->id] ?? null, $courses[$plan->id] ?? null), $plans);
     }
 }

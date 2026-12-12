@@ -446,7 +446,7 @@ final readonly class EventInstructors implements Teaching
      *
      * @param  \DateTimeInterface  $lastEnd  When its last meeting ends.
      */
-    public function reachEndsAt(\DateTimeInterface $lastEnd): \DateTimeImmutable
+    public function getAuthorizationEndsAt(\DateTimeInterface $lastEnd): \DateTimeImmutable
     {
         return $this->days->movedByDays($lastEnd, $this->daysAfterEnd());
     }
@@ -456,7 +456,7 @@ final readonly class EventInstructors implements Teaching
      * `instructor` alike: they are an instructor of it, it is published, or private, which is never
      * published and counts as any other event does, it is not canceled, it takes registrations here, and it
      * has a meeting yet to end, or its attendance is not submitted and the organization's number of days
-     * have not passed since its last meeting ended ({@see self::reachEndsAt()}). From then on its
+     * have not passed since its last meeting ended ({@see self::getAuthorizationEndsAt()}). From then on its
      * instructors reach it no more, as once its attendance is submitted, and an admin who manages events
      * takes and submits it.
      *

@@ -52,14 +52,14 @@ final class StandardsCacheTest extends TestCase
         file_put_contents($this->root.'/server/app/Base.php', 'class Base {}');
         $folder = $this->root.'/cache';
         $hashes = ['server/app/Child.php' => 'child', 'server/app/Base.php' => 'base'];
-        $facts = ['findings' => [new Finding('server/app/Child.php', '-', 'propertyType', '$table has no type')], 'traits' => [], 'traitUsers' => [], 'clocks' => []];
+        $details = ['findings' => [new Finding('server/app/Child.php', '-', 'propertyType', '$table has no type')], 'traits' => [], 'traitUsers' => [], 'clocks' => []];
         $cache = StandardsCache::open($folder, 'rules', $this->root);
-        $cache->keepPhp('server/app/Child.php', 'child', $hashes, $facts, ['files' => ['server/app/Base.php'], 'absent' => ['Tests\Unit\NoSuchClassAnywhere']]);
+        $cache->keepPhp('server/app/Child.php', 'child', $hashes, $details, ['files' => ['server/app/Base.php'], 'absent' => ['Tests\Unit\NoSuchClassAnywhere']]);
         $cache->save();
 
         $kept = StandardsCache::open($folder, 'rules', $this->root)->php('server/app/Child.php', 'child', $hashes);
 
-        $this->assertEquals($facts, $kept);
+        $this->assertEquals($details, $kept);
         $this->assertNull(StandardsCache::open($folder, 'rules', $this->root)->php('server/app/Child.php', 'changed', $hashes));
         $this->assertNull(StandardsCache::open($folder, 'rules', $this->root)->php('server/app/Child.php', 'child', [...$hashes, 'server/app/Base.php' => 'other']));
         $this->assertNull(StandardsCache::open($folder, 'other rules', $this->root)->php('server/app/Child.php', 'child', $hashes));

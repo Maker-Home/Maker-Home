@@ -42,7 +42,7 @@ final readonly class ViolationsTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return $this->facts(null);
+        return $this->getDetails(null);
     }
 
     /**
@@ -51,7 +51,7 @@ final readonly class ViolationsTaskList implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->facts(null));
+        return count($this->getDetails(null));
     }
 
     /**
@@ -62,7 +62,7 @@ final readonly class ViolationsTaskList implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        return $this->facts($recordId)[0] ?? null;
+        return $this->getDetails($recordId)[0] ?? null;
     }
 
     /**
@@ -72,7 +72,7 @@ final readonly class ViolationsTaskList implements TaskListReader
      * @param  ?PublicId  $only  Only the task about this violation; null for every one.
      * @return list<TaskDetails>
      */
-    private function facts(?PublicId $only): array
+    private function getDetails(?PublicId $only): array
     {
         $points = $this->violations->peopleAtThreshold();
         if ($points === []) {
@@ -102,7 +102,7 @@ final readonly class ViolationsTaskList implements TaskListReader
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey($keys)->get()->keyBy('id')->all();
         $types = $this->types->byKeys(array_values(array_map(static fn (Violation $violation): int => $violation->violation_type_id, $open)));
-        $facts = [];
+        $details = [];
         foreach ($open as $personKey => $violation) {
             $person = $people[$personKey] ?? null;
             if ($person === null || $person->isMerged()) {
@@ -119,9 +119,9 @@ final readonly class ViolationsTaskList implements TaskListReader
             }
             $type = $types[$violation->violation_type_id] ?? null;
             $review = $type === null ? null : new ViolationReviewDetails($points[$personKey], $threshold, $type->publicId(), $type->name, $violation->occurred_at->toDateTimeImmutable());
-            $facts[] = new TaskDetails(TaskRecordType::Violation, $violation->publicId(), $person, $violation->recorded_at->toDateTimeImmutable(), violationReview: $review);
+            $details[] = new TaskDetails(TaskRecordType::Violation, $violation->publicId(), $person, $violation->recorded_at->toDateTimeImmutable(), violationReview: $review);
         }
 
-        return $facts;
+        return $details;
     }
 }

@@ -26,13 +26,13 @@ final readonly class ExcuseNoShow
 {
     /**
      * @param  NoShowExcuses  $excuses  Excuses it.
-     * @param  RegistrationResources  $answers  The answer.
+     * @param  RegistrationResources  $resources  The answer.
      * @param  DecidingAdmin  $admin  Who excuses it.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private NoShowExcuses $excuses,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private DecidingAdmin $admin,
         private KeyColumns $keyColumns,
     ) {}
@@ -56,6 +56,6 @@ final readonly class ExcuseNoShow
         }
         $excused = $this->excuses->excuse($eventRegistrationId, $by, $request->reason());
 
-        return $excused instanceof Refusal ? $excused : $this->answers->read($excused, Caller::of($request));
+        return $excused instanceof Refusal ? $excused : $this->resources->read($excused, Caller::of($request));
     }
 }

@@ -37,7 +37,7 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
 
         $response = $this->list('toolId='.$tool);
 
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $response->assertHeader('Cache-Control', 'no-store');
         $items = $response->json('items');
         $this->assertIsArray($items);

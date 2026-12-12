@@ -12,11 +12,11 @@ use Illuminate\Http\Client\Response;
 /**
  * A transport that answers each operation by its method and path, as a test scripts it, and records
  * every call whole: its query, its body and its headers. Every answer scripted is one the contract gives
- * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see answer()} is
+ * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see respond()} is
  * given once, in order; one scripted with {@see always()} is given to every call after the scripted ones
  * run out. A call nobody scripted fails the test.
  *
- * An answer scripted with {@see answerWithHeaders()} carries headers, as the server's does: on a call
+ * An answer scripted with {@see respondWithHeaders()} carries headers, as the server's does: on a call
  * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
  * would, and the call is recorded with the handle it sent ({@see ScriptedHeaders}).
  */
@@ -60,7 +60,7 @@ final class ScriptedApiTransport implements ApiTransport
      * @param  int  $status  The answer's status.
      * @param  array<string, mixed>|null  $body  The answer's JSON; null for no body.
      */
-    public function answer(string $method, string $path, int $status, ?array $body = null): self
+    public function respond(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->once[$method.' '.$path][] = self::given($method, $path, $status, $body);
 
@@ -80,7 +80,7 @@ final class ScriptedApiTransport implements ApiTransport
      *
      * @throws \LogicException When the contract does not give it.
      */
-    public function answerWithHeaders(string $method, string $path, int $status, ?array $body, array $headers): self
+    public function respondWithHeaders(string $method, string $path, int $status, ?array $body, array $headers): self
     {
         $this->once[$method.' '.$path][] = self::given($method, $path, $status, $body, $headers);
 
@@ -112,7 +112,7 @@ final class ScriptedApiTransport implements ApiTransport
      *
      * @throws \LogicException When the contract does not give it, a list aside.
      */
-    public function answerWithAValueAdded(string $method, string $path, int $status, array $body): self
+    public function respondWithAValueAdded(string $method, string $path, int $status, array $body): self
     {
         $json = (string) json_encode($body, JSON_THROW_ON_ERROR);
         ContractAnswers::assertGiven($method, $path, $status, $json, listsMayGrow: true);
@@ -130,7 +130,7 @@ final class ScriptedApiTransport implements ApiTransport
      * @param  int  $status  The answer's status.
      * @param  array<string, mixed>|null  $body  The answer's JSON; null for no body.
      */
-    public function answerOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
+    public function respondOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->once[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR), []];
 
@@ -146,8 +146,8 @@ final class ScriptedApiTransport implements ApiTransport
      */
     public function cutOff(string $method, string $path): self
     {
-        $answer = HttpApiTransport::mayHaveGoneThrough();
-        $this->once[$method.' '.$path][] = [$answer->status(), $answer->body(), []];
+        $response = HttpApiTransport::mayHaveGoneThrough();
+        $this->once[$method.' '.$path][] = [$response->status(), $response->body(), []];
 
         return $this;
     }
@@ -209,12 +209,12 @@ final class ScriptedApiTransport implements ApiTransport
             $observer($method, $path);
         }
         $key = $method.' '.$path;
-        $answer = isset($this->once[$key]) && $this->once[$key] !== [] ? array_shift($this->once[$key]) : ($this->standing[$key] ?? null);
-        if ($answer === null) {
+        $response = isset($this->once[$key]) && $this->once[$key] !== [] ? array_shift($this->once[$key]) : ($this->standing[$key] ?? null);
+        if ($response === null) {
             throw new \LogicException("The test scripted no answer for {$key}.");
         }
 
-        return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $answer[1], $answer[2]);
+        return ScriptedHeaders::respond($headers, $this->handle, $response[0], $response[1], $response[2]);
     }
 
     /**

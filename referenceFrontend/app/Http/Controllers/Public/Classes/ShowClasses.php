@@ -141,12 +141,12 @@ final readonly class ShowClasses
             'coming' => $coming,
             'search' => $search,
             'chips' => [
-                ['label' => 'All', 'href' => self::address($page, $kept), 'current' => $group === null],
-                ...array_map(static fn (array $one): array => ['label' => $one['name'], 'href' => self::address($page, [...$kept, self::GROUP => $one['id']]), 'current' => $one['id'] === $group], $groups),
+                ['label' => 'All', 'href' => self::url($page, $kept), 'current' => $group === null],
+                ...array_map(static fn (array $one): array => ['label' => $one['name'], 'href' => self::url($page, [...$kept, self::GROUP => $one['id']]), 'current' => $one['id'] === $group], $groups),
             ],
             'views' => [
-                ['label' => 'All classes', 'href' => self::address($page, [self::SEARCH => $search, self::GROUP => $group]), 'current' => ! $coming],
-                ['label' => 'Coming up', 'href' => self::address($page, [self::VIEW => self::COMING, self::SEARCH => $search, self::GROUP => $group]), 'current' => $coming],
+                ['label' => 'All classes', 'href' => self::url($page, [self::SEARCH => $search, self::GROUP => $group]), 'current' => ! $coming],
+                ['label' => 'Coming up', 'href' => self::url($page, [self::VIEW => self::COMING, self::SEARCH => $search, self::GROUP => $group]), 'current' => $coming],
             ],
             'page' => $page,
             // The fold stands under every group, and under none chosen alone or in the view of what is coming.
@@ -162,7 +162,7 @@ final readonly class ShowClasses
      * @param  string  $page  The page's address.
      * @param  array<string, ?string>  $words  Each word of the query, null or empty where it is not set.
      */
-    private static function address(string $page, array $words): string
+    private static function url(string $page, array $words): string
     {
         $query = http_build_query(array_filter($words, static fn (?string $value): bool => $value !== null && $value !== ''));
 
@@ -249,15 +249,15 @@ final readonly class ShowClasses
         $items = [];
         $call = $first;
         for ($page = 0; $page < CalendarFeed::MOST_PAGES; $page++) {
-            $answer = $this->answerOf($call, 'listCourses');
-            if (! $answer instanceof CourseList) {
-                return $answer;
+            $result = $this->getResult($call, 'listCourses');
+            if (! $result instanceof CourseList) {
+                return $result;
             }
-            array_push($items, ...$answer->items);
-            if ($answer->nextCursor === null) {
+            array_push($items, ...$result->items);
+            if ($result->nextCursor === null) {
                 break;
             }
-            $call = $this->pool->listCourses(search: $search, cursor: $answer->nextCursor, limit: CalendarFeed::PAGE);
+            $call = $this->pool->listCourses(search: $search, cursor: $result->nextCursor, limit: CalendarFeed::PAGE);
         }
 
         return $items;
@@ -274,15 +274,15 @@ final readonly class ShowClasses
         $items = [];
         $call = $first;
         for ($page = 0; $page < CalendarFeed::MOST_PAGES; $page++) {
-            $answer = $this->answerOf($call, 'listEvents');
-            if (! $answer instanceof CalendarEventList) {
-                return $answer;
+            $result = $this->getResult($call, 'listEvents');
+            if (! $result instanceof CalendarEventList) {
+                return $result;
             }
-            array_push($items, ...$answer->items);
-            if ($answer->nextCursor === null) {
+            array_push($items, ...$result->items);
+            if ($result->nextCursor === null) {
                 break;
             }
-            $call = $this->pool->listEvents(state: 'published', audience: EventAudience::Everyone, type: EventType::ClassValue, coming: true, cursor: $answer->nextCursor, limit: CalendarFeed::PAGE);
+            $call = $this->pool->listEvents(state: 'published', audience: EventAudience::Everyone, type: EventType::ClassValue, coming: true, cursor: $result->nextCursor, limit: CalendarFeed::PAGE);
         }
 
         return $items;
@@ -297,16 +297,16 @@ final readonly class ShowClasses
      * @param  string  $operation  Its operation, for the words of a refusal.
      * @return TList|string The page; the server's words where it refused, or empty where it could not be read.
      */
-    private function answerOf(PendingCall $call, string $operation): object|string
+    private function getResult(PendingCall $call, string $operation): object|string
     {
         try {
-            $answer = $call->answer();
+            $result = $call->answer();
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('A list of the Classes page could not be read', ['operation' => $operation, 'reason' => $failure->getMessage()]);
 
             return '';
         }
 
-        return $answer instanceof Refusal ? $this->refusals->forPerson($answer, $operation)->message : $answer;
+        return $result instanceof Refusal ? $this->refusals->forPerson($result, $operation)->message : $result;
     }
 }

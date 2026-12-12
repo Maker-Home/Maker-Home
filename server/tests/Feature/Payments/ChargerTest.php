@@ -55,7 +55,7 @@ final class ChargerTest extends PaymentsTestCase
 
         $stored = $this->stored(Charge::class)->whereKey($charge->id)->sole();
         $this->assertSame(PaymentsChargeState::Succeeded, $stored->state);
-        $this->assertSame([$charge->public_id => 1], $this->company->taken, 'The company took the money once.');
+        $this->assertSame([$charge->public_id => 1], $this->provider->taken, 'The company took the money once.');
         $this->assertSame(2500, $stored->amount);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count(), 'One payment, under the charge\'s own id.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
@@ -83,7 +83,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertSame(0, $this->waiting());
         $this->assertSame($hooks, DB::table('hook_outbox')->count());
-        $this->assertSame([], $this->company->taken);
+        $this->assertSame([], $this->provider->taken);
     }
 
     public function test_the_same_order_made_twice_is_one_charge_and_an_open_charge_answers_another_order_of_its_lines(): void
@@ -102,7 +102,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertSame(1, $this->waiting());
         $this->work();
-        $this->assertSame([$first->public_id => 1], $this->company->taken);
+        $this->assertSame([$first->public_id => 1], $this->provider->taken);
         $stranger = $this->people->person();
         $this->savedFake($stranger, $plugin);
         $this->expectException(\LogicException::class);
@@ -156,7 +156,7 @@ final class ChargerTest extends PaymentsTestCase
 
         $this->assertSame(PaymentsChargeState::Dropped, $this->stored(Charge::class)->whereKey($present->id)->sole()->state);
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($renewal->id)->sole()->state);
-        $this->assertSame([$renewal->public_id => 1], $this->company->taken, 'The dropped order was never sent.');
+        $this->assertSame([$renewal->public_id => 1], $this->provider->taken, 'The dropped order was never sent.');
         $this->assertContains([$present->public_id, PaymentsChargeState::Dropped], $told);
     }
 
@@ -171,14 +171,14 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(PaymentsChargeState::Pending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
 
-        $held = $this->company->charges[$charge->public_id];
-        $this->company->charges[$charge->public_id] = new PaymentCharge($held->referenceId, 'fake-ch-'.$held->referenceId, PaymentOutcome::Succeeded, null, $held->amount, $held->at);
+        $held = $this->provider->charges[$charge->public_id];
+        $this->provider->charges[$charge->public_id] = new PaymentCharge($held->referenceId, 'fake-ch-'.$held->referenceId, PaymentOutcome::Succeeded, null, $held->amount, $held->at);
         $this->settle();
         $this->work();
 
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
-        $this->assertSame([$charge->public_id => 1], $this->company->taken);
+        $this->assertSame([$charge->public_id => 1], $this->provider->taken);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
 
@@ -189,7 +189,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [3000]);
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
 
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state, 'An outcome not known is never a failure.');
@@ -202,7 +202,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->work();
 
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
-        $this->assertSame([$charge->public_id => 1], $this->company->taken, 'Settled by reading it, never charged again.');
+        $this->assertSame([$charge->public_id => 1], $this->provider->taken, 'Settled by reading it, never charged again.');
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
     }
 
@@ -216,7 +216,7 @@ final class ChargerTest extends PaymentsTestCase
 
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
-        $this->assertSame([], $this->company->taken);
+        $this->assertSame([], $this->provider->taken);
 
         $this->script->misbehave($plugin->name(), 'chargePaymentMethod', 'none');
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
@@ -224,7 +224,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->work();
 
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
-        $this->assertSame([$charge->public_id => 1], $this->company->taken);
+        $this->assertSame([$charge->public_id => 1], $this->provider->taken);
     }
 
     public function test_an_answer_after_the_guard_s_limit_is_recorded_as_it_came_and_charges_once(): void
@@ -239,11 +239,11 @@ final class ChargerTest extends PaymentsTestCase
 
         $stored = $this->stored(Charge::class)->whereKey($charge->id)->sole();
         $this->assertSame(PaymentsChargeState::Succeeded, $stored->state, 'A late answer is an answer.');
-        $this->assertSame([$charge->public_id => 1], $this->company->taken);
+        $this->assertSame([$charge->public_id => 1], $this->provider->taken);
         $this->assertGreaterThan(0, DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->count(), 'Its lateness is recorded against the plugin.');
         $this->settle();
         $this->work();
-        $this->assertSame([$charge->public_id => 1], $this->company->taken);
+        $this->assertSame([$charge->public_id => 1], $this->provider->taken);
     }
 
     public function test_a_charge_that_fails_is_announced_and_told_to_its_origin_and_pays_nothing(): void
@@ -274,12 +274,12 @@ final class ChargerTest extends PaymentsTestCase
         $payer = $this->people->person();
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [400]));
-        $this->company->answersWrong['chargePaymentMethod'] = 'emptyRefusal';
+        $this->provider->answersWrong['chargePaymentMethod'] = 'emptyRefusal';
 
         $this->work();
         $this->assertSame(PaymentsChargeState::Ordered, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state, 'A refusal says nothing was done.');
 
-        unset($this->company->answersWrong['chargePaymentMethod']);
+        unset($this->provider->answersWrong['chargePaymentMethod']);
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
         $this->settle();
         $this->work();

@@ -45,13 +45,13 @@ use App\Support\Reports\ReportSort;
 final readonly class MembershipListReport implements ListReport, SortedReport
 {
     /**
-     * @param  MembershipStatuses  $standings  Where a membership stood at a moment.
+     * @param  MembershipStatuses  $statuses  Where a membership stood at a moment.
      * @param  MembershipPlans  $plans  The plan a membership was on at a moment.
      * @param  MembershipService  $memberships  The list's own query.
      * @param  ListFilters  $filters  Checks the values by the list's rules.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipPlans $plans,
         private MembershipService $memberships,
         private ListFilters $filters,
@@ -107,7 +107,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
     public function parameters(): array
     {
         return [
-            new ReportParameter('standing', 'Only the memberships that stood so.', array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), filters: VisibilityClass::Account),
+            new ReportParameter('standing', 'Only the memberships that stood so.', array_map(static fn (Standing $status): string => $status->value, Standing::cases()), filters: VisibilityClass::Account),
             new ReportParameter('planId', 'Only the memberships on this plan now, by its id.', filters: VisibilityClass::Account),
             new ReportParameter('householdId', 'Only the memberships of this household, by its id.', filters: VisibilityClass::Account),
         ];
@@ -187,7 +187,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
     #[\Override]
     public function listPermissions(): array
     {
-        return [VisibilityClass::Account->seenWith()];
+        return [VisibilityClass::Account->getVisibilityPermission()];
     }
 
     /**
@@ -258,22 +258,22 @@ final readonly class MembershipListReport implements ListReport, SortedReport
         foreach ($this->memberships->listQuery($filter, null)->where('created_at', '<=', $query->atText())->lazy(500)->chunk(500) as $chunk) {
             /** @var list<Membership> $memberships */
             $memberships = array_values($chunk->all());
-            $standings = $this->standings->getOwnStatusesAt($memberships, $query->at);
+            $statuses = $this->statuses->getOwnStatusesAt($memberships, $query->at);
             $planKeys = $this->plans->keysAt($memberships, $query->at);
             $holders = [];
             foreach (Person::query()->whereIn('id', array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))->get() as $holder) {
                 $holders[$holder->id] = $holder;
             }
             foreach ($memberships as $membership) {
-                $standing = $standings[$membership->id] ?? null;
+                $status = $statuses[$membership->id] ?? null;
                 $holder = $holders[$membership->person_id] ?? null;
-                if ($holder === null || ($only !== null && $standing?->value !== $only)) {
+                if ($holder === null || ($only !== null && $status?->value !== $only)) {
                     continue;
                 }
                 $rows[] = new ReportRowValues($holder->publicId(), [
                     'holder' => $holder->display_name,
                     'plan' => $plans[$planKeys[$membership->id]] ?? null,
-                    'standing' => $standing?->value,
+                    'standing' => $status?->value,
                     'endsOn' => $membership->ends_on,
                 ]);
                 if (count($rows) > $limit) {

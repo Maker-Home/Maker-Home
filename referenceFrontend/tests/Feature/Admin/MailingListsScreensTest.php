@@ -61,7 +61,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_the_list_names_each_lists_type_recipients_and_status_and_each_row_leads_to_its_page_with_the_lists_address(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::LISTS, 200, A::list([
+        $this->api->respond('GET', self::LISTS, 200, A::list([
             self::list('news', 'Newsletter', 'subscribed', size: 40),
             self::list('members', 'All members', 'computed', ['set' => 'goodStanding', 'record' => null], size: 120),
             self::list('old', 'Old announcements', 'subscribed', retiredAt: A::MOMENT),
@@ -84,26 +84,26 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_not_manage_lists_is_shown_each_change_disabled(): void
     {
         $this->signInHolding(['messages.mailingList.view', 'messages.mailingListMember.view']);
-        $this->api->answer('GET', self::LISTS, 200, A::list([self::list('news', 'Newsletter', 'subscribed')]));
+        $this->api->respond('GET', self::LISTS, 200, A::list([self::list('news', 'Newsletter', 'subscribed')]));
 
         self::assertControlDisabled($this->get('/admin/mailingLists'), 'newMailingList');
         $this->assertControlsDisabledNotLeftOut('/admin/mailingLists', [PermissionKey::MessagesMailingListView], function (): void {
-            $this->api->answer('GET', self::LISTS, 200, A::list([self::list('news', 'Newsletter', 'subscribed')]));
+            $this->api->respond('GET', self::LISTS, 200, A::list([self::list('news', 'Newsletter', 'subscribed')]));
         });
         foreach (['news' => 'system', 'imported' => 'source'] as $word => $charge) {
             $this->assertControlsDisabledNotLeftOut('/admin/mailingLists/'.A::id($word), [PermissionKey::MessagesMailingListView], function () use ($word, $charge): void {
-                $this->api->answer('GET', self::LISTS.'/'.A::id($word), 200, self::list($word, 'A list', 'subscribed', inCharge: $charge));
-                $this->api->answer('GET', self::LISTS.'/'.A::id($word).'/members', 200, A::list([]));
+                $this->api->respond('GET', self::LISTS.'/'.A::id($word), 200, self::list($word, 'A list', 'subscribed', inCharge: $charge));
+                $this->api->respond('GET', self::LISTS.'/'.A::id($word).'/members', 200, A::list([]));
             }, ['discard', 'discardItem']);
         }
         $this->signInHolding(['messages.mailingList.view']);
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
         $page = (string) $this->get('/admin/mailingLists/'.A::id('news'))->assertOk()->getContent();
         $head = InPlace::part($page, 'mailingListHead');
         InPlace::assertDisabledIn($head, 'save');
         InPlace::assertDisabledIn($head, 'retireMailingList');
         $this->assertMatchesRegularExpression('#<fieldset disabled data-testid="mailingListFields">\s*<div class="form-hint mb-3" data-testid="mailingListNoPermission">'.preg_quote(NoPermission::WORDS, '#').'</div>#', $page);
-        $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported', 'subscribed', inCharge: 'source'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported', 'subscribed', inCharge: 'source'));
         InPlace::assertDisabledIn(InPlace::part((string) $this->get('/admin/mailingLists/'.A::id('imported'))->getContent(), 'mailingListHead'), 'takeOverMailingList');
         $this->scriptChoices();
         $new = (string) $this->get('/admin/mailingLists/new')->assertOk()->getContent();
@@ -128,7 +128,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, ['messages.mailingList.view']));
         $this->api->fallback('GET', self::LISTS, 200, A::list([self::list('news', 'Newsletter', 'subscribed', openToPublic: true)]));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
 
         $refused = $this->get('/admin/mailingLists');
 
@@ -167,8 +167,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['messages.mailingList.create', 'messages.mailingList.edit']);
         $chosen = ['onPlan' => ['planId', 'plan'], 'roleHolders' => ['roleId', 'role'], 'certificationHolders' => ['certificationId', 'laser'], 'eventRegistrants' => ['eventId', 'weld'], 'completedCourse' => ['courseId', 'lathe'], 'goodStanding' => null];
         foreach ($chosen as $set => $record) {
-            $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
-            $this->api->answer('POST', self::LISTS, 201, self::list('made', 'Made', 'computed', ['set' => $set, 'record' => null]));
+            $this->api->respond('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
+            $this->api->respond('POST', self::LISTS, 201, self::list('made', 'Made', 'computed', ['set' => $set, 'record' => null]));
             $fields = ['name' => 'Made', 'description' => '', 'type' => 'computed', 'set' => $set, 'planId' => A::id('plan'), 'roleId' => A::id('role'), 'certificationId' => A::id('laser'), 'eventId' => A::id('weld'), 'courseId' => A::id('lathe'), IdempotencyKeys::FIELD => self::KEY];
 
             $this->post('/admin/mailingLists', $fields)->assertRedirect('/admin/mailingLists/'.A::id('made'));
@@ -183,8 +183,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_a_subscribed_list_open_to_the_public_is_made_with_no_set(): void
     {
         $this->signInHolding(['messages.mailingList.create', 'messages.mailingList.edit']);
-        $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
-        $this->api->answer('POST', self::LISTS, 201, self::list('news', 'Newsletter', 'subscribed', openToPublic: true));
+        $this->api->respond('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
+        $this->api->respond('POST', self::LISTS, 201, self::list('news', 'Newsletter', 'subscribed', openToPublic: true));
 
         $this->post('/admin/mailingLists', ['name' => 'Newsletter', 'description' => 'News once a month.', 'type' => 'subscribed', 'set' => 'onPlan', 'openToPublic' => '1', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect('/admin/mailingLists/'.A::id('news'));
@@ -218,8 +218,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.mailingList.create', 'messages.mailingList.edit']);
         $this->scriptChoices();
-        $this->api->answer('POST', self::LISTS, 422, A::refusal('unknownReference', 'That certification is not on record.', ['peopleSet.recordId' => 'Not on record.']));
-        $this->api->answer('POST', self::LISTS, 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
+        $this->api->respond('POST', self::LISTS, 422, A::refusal('unknownReference', 'That certification is not on record.', ['peopleSet.recordId' => 'Not on record.']));
+        $this->api->respond('POST', self::LISTS, 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
         $fields = ['name' => 'Laser people', 'type' => 'computed', 'set' => 'certificationHolders', 'certificationId' => A::id('gone'), IdempotencyKeys::FIELD => self::KEY];
 
         $this->assertBackWithRefusal($this->post('/admin/mailingLists', $fields), '/admin/mailingLists/new', 'That certification is not on record.');
@@ -234,15 +234,15 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::ALL, 'members.person.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => ['id' => A::id('cert'), 'etag' => '"rf6572dd0ba4f5d5ce8a9256f2c6cb8d2"', 'name' => 'Laser engraver']], size: 2, description: 'Who may use the laser.'));
-        $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
-        $this->api->answer('GET', self::LISTS.'/'.$id.'/members', 200, A::list([
+        $this->api->respond('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => ['id' => A::id('cert'), 'etag' => '"rf6572dd0ba4f5d5ce8a9256f2c6cb8d2"', 'name' => 'Laser engraver']], size: 2, description: 'Who may use the laser.'));
+        $this->api->respond('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
+        $this->api->respond('GET', self::LISTS.'/'.$id.'/members', 200, A::list([
             ['etag' => '"r44a22a7b84c472ab6783e988601a0bcd"', 'address' => 'alex@example.org', 'person' => A::personSummary('alex', 'Alex Sample')],
             ['etag' => '"rf51d0d682f40ef7f684d74de56ef9c6f"', 'address' => 'sub@example.org', 'person' => null],
         ], 'nextAddress'));
-        $this->api->answer('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => null]));
-        $this->api->answer('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
-        $this->api->answer('GET', self::LISTS.'/'.$id.'/members', 200, A::list([]));
+        $this->api->respond('GET', self::LISTS.'/'.$id, 200, self::list('laser', 'Laser people', 'computed', ['set' => 'certificationHolders', 'record' => null]));
+        $this->api->respond('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
+        $this->api->respond('GET', self::LISTS.'/'.$id.'/members', 200, A::list([]));
 
         $page = $this->get('/admin/mailingLists/'.$id.'?cursor=here&'.ListAddress::FIELD.'='.rawurlencode('/admin/people'));
 
@@ -282,9 +282,9 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
         $page = url('/admin/mailingLists/'.A::id('news')).'?'.$kept;
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true, description: 'News.'));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true, description: 'News.'));
+        $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
         $this->scriptNeighbors('news');
 
@@ -309,7 +309,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
         $this->scriptNeighbors('news');
         $fields = self::fieldsOf((string) $this->get('/admin/mailingLists/'.A::id('news').'?'.$kept)->assertOk()->getContent());
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
 
         $this->patch('/admin/mailingLists/'.A::id('news').'?'.$kept, $fields)->assertRedirect(url('/admin/mailingLists/'.A::id('news')).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->patch('/admin/mailingLists/'.A::id('news').'?'.$kept, array_diff_key($fields, ['openToPublic' => true]));
@@ -324,9 +324,9 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $page = url('/admin/mailingLists/'.A::id('news'));
         $drawn = '"r0000000000000000000000000000a5a5"';
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::list('news', 'News and notes', 'subscribed'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::list('news', 'News and notes', 'subscribed'));
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
 
         $this->call('PATCH', '/admin/mailingLists/'.A::id('news'), ['etag' => $drawn, 'drawn' => '[]', 'name' => 'The newsletter'], [], [], InPlace::pressed(ShowMailingList::PARTS, $page))->assertRedirect($page);
@@ -343,7 +343,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news').'/neighbors', 200, [
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news').'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('first'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'First list'],
             'next' => ['id' => A::id('third'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Third list'],
@@ -372,9 +372,9 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
         $page = url('/admin/mailingLists/'.A::id('imported')).'?'.$kept;
-        $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed', inCharge: 'source'));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed', inCharge: 'source'));
+        $this->api->respond('PATCH', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
         $this->api->fallback('GET', self::LISTS.'/'.A::id('imported').'/members', 200, A::list([]));
         $this->scriptNeighbors('imported');
 
@@ -402,11 +402,11 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
         $page = url('/admin/mailingLists/'.A::id('news')).'?'.$kept;
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
-        $this->api->answer('PATCH', self::LISTS.'/'.A::id('news'), 422, A::refusal('inChargeElsewhere', 'The import keeps this list. Take it over before you change it.'));
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
+        $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
+        $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 422, A::refusal('inChargeElsewhere', 'The import keeps this list. Take it over before you change it.'));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
         $this->scriptNeighbors('news');
 
@@ -430,7 +430,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_not_see_who_is_on_a_list_is_told_so(): void
     {
         $this->signInHolding(['messages.mailingList.view']);
-        $this->api->answer('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true));
+        $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true));
 
         $page = $this->get('/admin/mailingLists/'.A::id('news'))->assertOk();
 

@@ -98,7 +98,7 @@ final class RecordTagClockWalkTest extends ApiTestCase
             // their roles' powers are live; a record of the sign-in before is of another credential.
             $token = $this->asSystem(static fn (): array => $callers->admin($admin));
             foreach ($read as $url => $before) {
-                $after = $this->records($url, $this->answerOf($url, $token['headers']));
+                $after = $this->records($url, $this->getResponse($url, $token['headers']));
                 foreach ($before as $at => [$schema, $record]) {
                     if (! isset($after[$at]) || $after[$at][1]->{RecordTag::FIELD} === $record->{RecordTag::FIELD}
                         || str_contains((string) json_encode($record), $first)) {
@@ -147,7 +147,7 @@ final class RecordTagClockWalkTest extends ApiTestCase
                 continue;
             }
             foreach ($this->filled($template, $headers, $filled) as $url) {
-                $records = $this->records($url, $this->answerOf($url, $headers));
+                $records = $this->records($url, $this->getResponse($url, $headers));
                 if ($records !== []) {
                     $read[$url] = $records;
                 }
@@ -184,7 +184,7 @@ final class RecordTagClockWalkTest extends ApiTestCase
         }
         $urls = [];
         foreach ($this->filled($before, $headers, $filled) as $list) {
-            $page = $this->answerOf($list, $headers);
+            $page = $this->getResponse($list, $headers);
             $items = $page instanceof \stdClass && is_array($page->items ?? null) ? array_slice($page->items, 0, self::IDS_PER_PARAMETER) : [];
             foreach ($items as $row) {
                 $value = $row instanceof \stdClass ? ($row->{$parameter} ?? (str_ends_with($parameter, 'Id') ? ($row->id ?? null) : ($row->key ?? null))) : null;
@@ -203,7 +203,7 @@ final class RecordTagClockWalkTest extends ApiTestCase
      * @param  string  $url  The address.
      * @param  array<string, string>  $headers  The caller's headers.
      */
-    private function answerOf(string $url, array $headers): ?\stdClass
+    private function getResponse(string $url, array $headers): ?\stdClass
     {
         $response = $this->call('GET', $url, [], [], [], $this->transformHeadersToServerVars($headers));
         if ($response->getStatusCode() !== 200 || ! str_starts_with((string) $response->headers->get('Content-Type'), 'application/json')) {
@@ -226,7 +226,7 @@ final class RecordTagClockWalkTest extends ApiTestCase
         if ($body === null) {
             return [];
         }
-        $schema = $this->answerSchema($url);
+        $schema = $this->getResponseSchema($url);
         $found = [];
         $this->walk($body, $schema, '', $found);
 
@@ -289,7 +289,7 @@ final class RecordTagClockWalkTest extends ApiTestCase
      * @param  string  $url  The address.
      * @return ?array<string, mixed>
      */
-    private function answerSchema(string $url): ?array
+    private function getResponseSchema(string $url): ?array
     {
         $found = null;
         $fewest = PHP_INT_MAX;

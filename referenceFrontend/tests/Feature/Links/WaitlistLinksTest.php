@@ -62,7 +62,7 @@ final class WaitlistLinksTest extends PortalTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_the_places_page_and_changes_nothing(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, ['token' => self::LINK_TOKEN, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(15)->format(C::MOMENT), 'type' => 'waitlistEntry', 'recordId' => $this->entryId]);
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, ['token' => self::LINK_TOKEN, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(15)->format(C::MOMENT), 'type' => 'waitlistEntry', 'recordId' => $this->entryId]);
 
         $this->get('/waitlist/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/waitlist/'.$this->entryId)->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -75,7 +75,7 @@ final class WaitlistLinksTest extends PortalTestCase
 
     public function test_a_link_that_does_not_work_leads_to_the_page_that_says_so(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/waitlist/open?secret='.self::LINK_SECRET)->assertRedirect('/waitlist/notWorking');
 
@@ -148,8 +148,8 @@ final class WaitlistLinksTest extends PortalTestCase
 
         $this->assertSame(2, substr_count($take, 'data-testid="eventLevelChoice"'), 'One choice for each of the place\'s two seats.');
         $this->assertStringContainsString('name="'.PricingLevelChoices::OF_FIELD.'[seat2]"', $take);
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32), 'name' => 'Sample Visitor', PricingLevelChoices::OF_FIELD => ['seat1' => PricingLevelAnswers::ID, 'seat2' => 'LevelLevelLevelLevel02']]);
 
@@ -159,7 +159,7 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_a_place_in_a_levels_list_says_its_level_and_draws_no_choice(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, ['etag' => '"rc9d6952d71b2e7c3d1883a66e17a5f63"', ...$this->entry('offered', 1, false), 'pricingLevel' => PricingLevelAnswers::summary('VIP', 'LevelLevelLevelLevel02')]);
+        $this->api->respond('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, ['etag' => '"rc9d6952d71b2e7c3d1883a66e17a5f63"', ...$this->entry('offered', 1, false), 'pricingLevel' => PricingLevelAnswers::summary('VIP', 'LevelLevelLevelLevel02')]);
         $this->scriptEvent(['severalPricingLevels' => true, 'pricingLevels' => [
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(0), C::money(0)),
             PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(0), C::money(0), null, ['limit' => 1, 'soldOut' => true]),
@@ -174,8 +174,8 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_taking_a_free_seat_opens_its_purchase_with_the_name_and_key_completes_it_and_goes_to_the_event(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32), 'name' => 'Sample Visitor'])->assertStatus(303)->assertRedirect('/events/'.$this->eventId);
 
@@ -193,7 +193,7 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_taking_a_seat_that_costs_money_goes_to_the_checkout_for_the_total_the_server_answered_and_completes_nothing(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500));
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500));
         $checkoutId = $this->scriptCheckout();
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('e', 32), 'name' => 'Sample Visitor', 'dateOfBirth' => '1990-04-02'])
@@ -213,12 +213,12 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->holdToken();
         $this->scriptEntry('offered', 1, false);
         $this->scriptEvent();
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rfaf124a2aa7e49160726e7d2c9cfc1b6"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"rce3da5aa90fc8ebabd012ba93e8d010e"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rfaf124a2aa7e49160726e7d2c9cfc1b6"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"rce3da5aa90fc8ebabd012ba93e8d010e"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
         $page = $this->get('/waitlist/'.$this->entryId)->assertOk();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500));
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500));
         $checkoutId = $this->scriptCheckout();
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('c', 32), 'name' => 'Sample Visitor', 'challengeAnswer' => 'aChallengeId.aToken'])
@@ -234,7 +234,7 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_taking_a_seat_whose_purchase_asks_a_agreement_not_signed_goes_to_the_event_and_neither_pays_nor_completes(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500, ['agreements' => [
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500, ['agreements' => [
             ['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver', 'attendee' => 0, 'required' => true, 'signed' => false, 'guardianSigns' => false],
         ]]));
 
@@ -250,10 +250,10 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->holdToken();
         $this->scriptEntry('offered', 1, false);
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'))
-            ->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0))
-            ->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'))
+            ->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0))
+            ->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
         $key = str_repeat('a', 32);
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => $key, 'name' => 'Sample Visitor'])->assertRedirect('/waitlist/'.$this->entryId);
@@ -274,7 +274,7 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_an_offer_that_ended_is_drawn_again_in_the_servers_words_and_opens_nothing(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 409, A::refusal('offerRanOut', 'The seat offered to you is no longer held. You are back on the waiting list.'));
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 409, A::refusal('offerRanOut', 'The seat offered to you is no longer held. You are back on the waiting list.'));
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('b', 32), 'name' => 'Sample Visitor'])->assertStatus(303)->assertRedirect('/waitlist/'.$this->entryId);
         $this->scriptEntry('waiting', 4, null);
@@ -290,7 +290,7 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_no_page_says_the_seat_is_the_persons_before_its_purchase_is_paid_or_completed(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500));
+        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500));
         $checkoutId = $this->scriptCheckout();
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('c', 32), 'name' => 'Sample Visitor'])->assertRedirect('/checkout/'.$checkoutId);
         $this->scriptEntry('accepted', null, null);
@@ -320,8 +320,8 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->scriptEvent();
         $html = (string) $this->get('/waitlist/'.$this->entryId)->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-target="'.ShowWaitlistPlace::PART.'"', self::element($html, 'waitlistLeave'));
-        $this->api->forgetAnswers();
-        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null, null));
+        $this->api->forgetResponses();
+        $this->api->respond('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null, null));
 
         $this->call('DELETE', '/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowWaitlistPlace::PART, url('/waitlist/'.$this->entryId)))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/waitlist/'.$this->entryId));
@@ -338,7 +338,7 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_leave_the_list_while_waiting_ends_the_place_and_comes_back_to_it(): void
     {
         $this->holdToken();
-        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null, null));
+        $this->api->respond('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null, null));
 
         $this->delete('/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertStatus(303)->assertRedirect('http://localhost/waitlist/'.$this->entryId);
         $this->scriptEntry('left', null, null);
@@ -362,7 +362,7 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_a_refused_press_that_leaves_draws_the_servers_refusal_on_the_place_as_it_stands(string $state, ?int $position, ?bool $shared, string $button, int $status, string $code, string $words): void
     {
         $this->holdToken();
-        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, $status, A::refusal($code, $words));
+        $this->api->respond('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, $status, A::refusal($code, $words));
 
         $this->delete('/waitlist/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertStatus(303)->assertRedirect('http://localhost/waitlist/'.$this->entryId);
         $this->scriptEntry($state, $position, $shared);
@@ -390,7 +390,7 @@ final class WaitlistLinksTest extends PortalTestCase
     public function test_a_place_taken_says_what_became_of_its_purchase_in_the_servers_state_alone(string $purchaseState, string $words): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, ['etag' => '"ra28f91949e9385bbb1965d98675420f1"', ...$this->entry('accepted', null, null), 'purchaseState' => $purchaseState]);
+        $this->api->respond('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, ['etag' => '"ra28f91949e9385bbb1965d98675420f1"', ...$this->entry('accepted', null, null), 'purchaseState' => $purchaseState]);
 
         $page = $this->get('/waitlist/'.$this->entryId)->assertOk();
 
@@ -407,8 +407,8 @@ final class WaitlistLinksTest extends PortalTestCase
         $changed = 'Someone changed this since you opened it. Open it again and make your change there.';
         $drawn = $this->entry('waiting', 3, null);
         $this->scriptEntry('waiting', 3, null);
-        $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, [...$this->entry('waiting', 1, null), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']);
-        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 412, A::refusal('changedSinceRead', $changed));
+        $this->api->respond('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, [...$this->entry('waiting', 1, null), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']);
+        $this->api->respond('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 412, A::refusal('changedSinceRead', $changed));
 
         $before = (string) $this->get('/waitlist/'.$this->entryId)->assertOk()->getContent();
         $this->delete('/waitlist/'.$this->entryId, ['etag' => $drawn['etag']])->assertRedirect('http://localhost/waitlist/'.$this->entryId);
@@ -439,7 +439,7 @@ final class WaitlistLinksTest extends PortalTestCase
      */
     private function scriptEntry(string $state, ?int $position, ?bool $shared): void
     {
-        $this->api->answer('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry($state, $position, $shared));
+        $this->api->respond('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry($state, $position, $shared));
     }
 
     /**
@@ -467,7 +467,7 @@ final class WaitlistLinksTest extends PortalTestCase
      */
     private function scriptEvent(array $fields = []): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0), $fields));
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0), $fields));
     }
 
     /**
@@ -480,8 +480,8 @@ final class WaitlistLinksTest extends PortalTestCase
         $checkoutId = A::id('checkout');
         $hosts = ['script' => [], 'frame' => [], 'connect' => [], 'image' => [], 'style' => [], 'font' => []];
         $this->api->fallback('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase(3500));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r10ba71ae387acecd441e5704fa48b88c"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, ['checkout' => [
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r10ba71ae387acecd441e5704fa48b88c"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, ['checkout' => [
             'id' => $checkoutId,
             'etag' => '"r0dc09b299b6d57f9b1961c3247e54c1e"', 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId, 'pluginId' => A::id('plugin'),
             'amount' => C::money(3500), 'savesMethod' => false, 'description' => 'Sample class', 'expiresAt' => null, 'failureReason' => null, 'paymentId' => null,

@@ -24,32 +24,32 @@ final class SecureOnConnectorTest extends TestCase
         $served = false;
         $request = self::onConnector('POST', 'http://server.example.org/signIn/password?next=%2Fhome', ['HTTP_X_FORWARDED_PROTO' => 'http']);
 
-        $answer = self::middleware()->handle($request, static function () use (&$served): Response {
+        $response = self::middleware()->handle($request, static function () use (&$served): Response {
             $served = true;
 
             return new Response('page');
         });
 
         $this->assertFalse($served, 'Nothing of a plain request is served or taken.');
-        $this->assertSame(308, $answer->getStatusCode(), 'The redirect keeps the method.');
-        $this->assertSame('https://server.example.org/signIn/password?next=%2Fhome', $answer->headers->get('Location'));
+        $this->assertSame(308, $response->getStatusCode(), 'The redirect keeps the method.');
+        $this->assertSame('https://server.example.org/signIn/password?next=%2Fhome', $response->headers->get('Location'));
     }
 
     public function test_a_request_whose_scheme_the_front_does_not_state_is_sent_to_the_https_address(): void
     {
-        $answer = self::middleware()->handle(self::onConnector('GET', 'http://server.example.org/signIn', []), static fn (): Response => new Response('page'));
+        $response = self::middleware()->handle(self::onConnector('GET', 'http://server.example.org/signIn', []), static fn (): Response => new Response('page'));
 
-        $this->assertSame(308, $answer->getStatusCode());
-        $this->assertSame('https://server.example.org/signIn', $answer->headers->get('Location'));
+        $this->assertSame(308, $response->getStatusCode());
+        $this->assertSame('https://server.example.org/signIn', $response->headers->get('Location'));
     }
 
     public function test_a_request_the_front_states_came_over_https_is_marked_secure(): void
     {
         $request = self::onConnector('GET', 'http://server.example.org/signIn', ['HTTP_X_FORWARDED_PROTO' => 'HTTPS']);
 
-        $answer = self::middleware()->handle($request, static fn (Request $passed): Response => new Response($passed->isSecure() ? 'secure' : 'plain'));
+        $response = self::middleware()->handle($request, static fn (Request $passed): Response => new Response($passed->isSecure() ? 'secure' : 'plain'));
 
-        $this->assertSame('secure', $answer->getContent());
+        $this->assertSame('secure', $response->getContent());
     }
 
     public function test_the_scheme_is_read_from_the_header_the_setting_names_and_no_other(): void
@@ -67,9 +67,9 @@ final class SecureOnConnectorTest extends TestCase
     {
         $request = Request::create('http://server.example.org/signIn', 'GET', [], [], [], ['MH_LISTENER' => 'direct', 'HTTP_X_FORWARDED_PROTO' => 'https']);
 
-        $answer = self::middleware()->handle($request, static fn (Request $passed): Response => new Response($passed->isSecure() ? 'secure' : 'plain'));
+        $response = self::middleware()->handle($request, static fn (Request $passed): Response => new Response($passed->isSecure() ? 'secure' : 'plain'));
 
-        $this->assertSame('plain', $answer->getContent(), 'Served as it came, and no header makes it secure.');
+        $this->assertSame('plain', $response->getContent(), 'Served as it came, and no header makes it secure.');
     }
 
     public function test_the_setting_must_name_a_header(): void
@@ -96,11 +96,11 @@ final class SecureOnConnectorTest extends TestCase
      * A request as the web server hands it to PHP from the connector's listener.
      *
      * @param  string  $method  The method.
-     * @param  string  $address  The address, as PHP sees it over the socket.
+     * @param  string  $url  The address, as PHP sees it over the socket.
      * @param  array<string, string>  $server  The headers and server values sent beside it.
      */
-    private static function onConnector(string $method, string $address, array $server): Request
+    private static function onConnector(string $method, string $url, array $server): Request
     {
-        return Request::create($address, $method, [], [], [], ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:', ...$server]);
+        return Request::create($url, $method, [], [], [], ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:', ...$server]);
     }
 }

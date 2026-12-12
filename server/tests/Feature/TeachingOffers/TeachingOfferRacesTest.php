@@ -30,13 +30,13 @@ final class TeachingOfferRacesTest extends TeachingOffersTestCase
         $before = $this->stored(Event::class)->where('course_id', $course->id)->count();
         $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentAcceptance::command($id, $starts[0], $admin->public_id, $gate),
             ConcurrentAcceptance::command($id, $starts[0], $admin->public_id, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['accepted', 'offerEnded'], $answers);
+        sort($responses);
+        $this->assertSame(['accepted', 'offerEnded'], $responses);
         $this->assertSame($before + 1, $this->stored(Event::class)->where('course_id', $course->id)->count());
     }
 
@@ -53,9 +53,9 @@ final class TeachingOfferRacesTest extends TeachingOffersTestCase
         [$admin] = $this->eventsAdmin();
         $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(static fn (string $id): string => ConcurrentAcceptance::command($id, '', $admin->public_id, $gate), $ids));
+        $responses = $this->runTogether($gate, array_map(static fn (string $id): string => ConcurrentAcceptance::command($id, '', $admin->public_id, $gate), $ids));
 
-        $this->assertSame(['accepted', 'accepted'], $answers);
+        $this->assertSame(['accepted', 'accepted'], $responses);
         $this->assertSame([$first->id, $second->id], $this->teachers($class));
     }
 
@@ -69,12 +69,12 @@ final class TeachingOfferRacesTest extends TeachingOffersTestCase
         [$admin] = $this->eventsAdmin();
         $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentAcceptance::command($id, '', $admin->public_id, $gate),
             ConcurrentAcceptance::naming($class->public_id, [$named->public_id], $gate),
         ]);
 
-        $this->assertSame(['accepted', 'named'], $answers);
+        $this->assertSame(['accepted', 'named'], $responses);
         // The admin names the class whole: one named after the acceptance leaves the offer's instructor off.
         $this->assertContains($named->id, $this->teachers($class), 'The acceptance took off nobody the admin named.');
     }
@@ -119,7 +119,7 @@ final class TeachingOfferRacesTest extends TeachingOffersTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -127,9 +127,9 @@ final class TeachingOfferRacesTest extends TeachingOffersTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -202,7 +202,7 @@ final readonly class ReportEngine
         }
         $pastDay = $definition->pastDayClass();
         if ($pastDay !== null && $to < $this->days->today()) {
-            $needed[] = $pastDay->seenWith();
+            $needed[] = $pastDay->getVisibilityPermission();
         }
         if (self::asksEveryRecord($definition)) {
             $needed[] = $definition->permissions()[0];
@@ -226,7 +226,7 @@ final readonly class ReportEngine
             return false;
         }
 
-        return $this->holdsListPermissions($caller, $definition);
+        return $this->hasListPermissions($caller, $definition);
     }
 
     /**
@@ -236,7 +236,7 @@ final readonly class ReportEngine
      * @param  Caller  $caller  Who.
      * @param  ReportDefinition  $definition  The report.
      */
-    private function holdsListPermissions(Caller $caller, ReportDefinition $definition): bool
+    private function hasListPermissions(Caller $caller, ReportDefinition $definition): bool
     {
         foreach ($definition instanceof ListReport ? $definition->listPermissions() : [] as $permission) {
             if ($this->permissions->checkAllRecords($caller, $permission) !== true) {
@@ -330,7 +330,7 @@ final readonly class ReportEngine
      * @param  Caller  $caller  Who reads.
      * @param  ReportDefinition  $definition  The report.
      */
-    private function holdsNotEveryRowPermission(Caller $caller, ReportDefinition $definition): bool
+    private function lacksEveryRowPermission(Caller $caller, ReportDefinition $definition): bool
     {
         foreach ($definition instanceof RowPermissionReport ? $definition->rowPermissions() : [] as $permission) {
             if ($this->everywhere($caller, $permission) !== true) {
@@ -617,9 +617,9 @@ final readonly class ReportEngine
      * where the caller holds it for every record; then the counts are added up, the rows are grouped
      * where the run asked, each group with how many rows it holds. A money column's totals are the
      * definition's, kept with the run, and are given only where they are over nothing the caller is not
-     * given ({@see moneyTotalsSeen()}, {@see overRowsGiven()}); of a run that was cut, none is given, of
+     * given ({@see getVisibleMoneyTotals()}, {@see overRowsGiven()}); of a run that was cut, none is given, of
      * either period, to a reader who lacks a permission the report's rows may ask
-     * ({@see holdsNotEveryRowPermission()}), since a row past the cut may ask it.
+     * ({@see lacksEveryRowPermission()}), since a row past the cut may ask it.
      *
      * @param  Caller  $caller  Who reads.
      * @param  ReportDefinition  $definition  The report.
@@ -636,13 +636,13 @@ final readonly class ReportEngine
         $people = $this->peopleOf([...$result->rows, ...($result->previous ?? [])]);
         $everyRecord = $this->permissions->checkAllRecords($caller, $definition->permissions()[0]) === true;
         $mine = array_slice($definition->permissions(), 1);
-        $listsEveryone = $mine === [] || $this->holdsListPermissions($caller, $definition);
+        $listsEveryone = $mine === [] || $this->hasListPermissions($caller, $definition);
         $visible = $this->classes->listVisibleClasses($caller, array_values($people));
         $given = [];
         foreach ($people as $publicId => $person) {
             $classes = $visible[$publicId] ?? [];
             if (($definition->rowClass() === null || in_array($definition->rowClass(), $classes, true))
-                && (! $definition instanceof PeopleRows || $this->reads->reaches($caller, $person))
+                && (! $definition instanceof PeopleRows || $this->reads->isAuthorized($caller, $person))
                 && ($listsEveryone ? ($everyRecord || $this->permissions->checkRecord($caller, $definition->permissions(), $person) === true)
                     : $this->permissions->checkRecord($caller, $mine, $person) === true)) {
                 $given[$publicId] = $classes;
@@ -650,17 +650,17 @@ final readonly class ReportEngine
         }
         $withheld = $this->withheldColumns($caller, $definition);
         $unheld = $this->unheldRowPermissions($caller, [...$result->rows, ...($result->previous ?? [])]);
-        $cutPastUnheld = $result->truncated && $this->holdsNotEveryRowPermission($caller, $definition);
+        $cutPastUnheld = $result->truncated && $this->lacksEveryRowPermission($caller, $definition);
         $shown = [];
         $rows = $this->visibleRows($definition, $result->rows, $people, $given, $shown, $withheld, $unheld);
         $totals = self::totals($definition, $rows);
-        $moneyTotals = $cutPastUnheld ? [] : array_diff_key(self::overRowsGiven($this->moneyTotalsSeen($caller, $definition, $result->moneyTotals, $result->rows, $result->truncated, $given, $everyRecord), $result->rows, $unheld), $withheld);
+        $moneyTotals = $cutPastUnheld ? [] : array_diff_key(self::overRowsGiven($this->getVisibleMoneyTotals($caller, $definition, $result->moneyTotals, $result->rows, $result->truncated, $given, $everyRecord), $result->rows, $unheld), $withheld);
         $previousTotals = null;
         $previousMoneyTotals = null;
         if ($result->previous !== null) {
             $ignored = [];
             $previousTotals = self::totals($definition, $this->visibleRows($definition, $result->previous, $people, $given, $ignored, $withheld, $unheld));
-            $previousMoneyTotals = $cutPastUnheld ? [] : array_diff_key(self::overRowsGiven($this->moneyTotalsSeen($caller, $definition, $result->previousMoneyTotals ?? [], $result->previous, $result->truncated, $given, $everyRecord), $result->previous, $unheld), $withheld);
+            $previousMoneyTotals = $cutPastUnheld ? [] : array_diff_key(self::overRowsGiven($this->getVisibleMoneyTotals($caller, $definition, $result->previousMoneyTotals ?? [], $result->previous, $result->truncated, $given, $everyRecord), $result->previous, $unheld), $withheld);
         }
         if ($run->groupBy !== null) {
             $rows = self::grouped($definition, $run->groupBy, $rows);
@@ -769,7 +769,7 @@ final readonly class ReportEngine
      * @param  bool  $everyRecord  Whether the caller holds the report's permission for every record.
      * @return array<string, list<Money>>
      */
-    private function moneyTotalsSeen(Caller $caller, ReportDefinition $definition, array $totals, array $rows, bool $truncated, array $given, bool $everyRecord): array
+    private function getVisibleMoneyTotals(Caller $caller, ReportDefinition $definition, array $totals, array $rows, bool $truncated, array $given, bool $everyRecord): array
     {
         $seen = [];
         foreach ($definition->columns() as $column) {
@@ -779,7 +779,7 @@ final readonly class ReportEngine
             $classes = array_filter([$definition->rowClass(), $column->visibility]);
             $forEveryone = $everyRecord;
             foreach ($classes as $class) {
-                $forEveryone = $forEveryone && $this->permissions->checkAllRecords($caller, $class->seenWith()) === true;
+                $forEveryone = $forEveryone && $this->permissions->checkAllRecords($caller, $class->getVisibilityPermission()) === true;
             }
             $whole = ! $truncated;
             foreach ($rows as $row) {

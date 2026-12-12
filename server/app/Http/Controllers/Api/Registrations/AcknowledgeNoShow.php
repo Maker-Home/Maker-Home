@@ -24,12 +24,12 @@ final readonly class AcknowledgeNoShow
 {
     /**
      * @param  NoShowAcknowledgments  $acknowledgments  Writes it.
-     * @param  RegistrationResources  $answers  The answer.
+     * @param  RegistrationResources  $resources  The answer.
      * @param  PersonRepository  $people  The caller.
      */
     public function __construct(
         private NoShowAcknowledgments $acknowledgments,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private PersonRepository $people,
     ) {}
 
@@ -50,6 +50,6 @@ final readonly class AcknowledgeNoShow
         }
         $acknowledged = $this->acknowledgments->acknowledge($eventRegistrationId, $by);
 
-        return $acknowledged instanceof Refusal ? $acknowledged : $this->answers->read($acknowledged, $caller);
+        return $acknowledged instanceof Refusal ? $acknowledged : $this->resources->read($acknowledged, $caller);
     }
 }

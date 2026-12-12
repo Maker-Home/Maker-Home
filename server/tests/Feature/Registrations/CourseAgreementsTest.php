@@ -264,8 +264,8 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->assertSame([$this->named($this->placeAgreement, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $this->signedIn(person: $person)[1])->json('yours.toSign')));
 
         $this->signAgreement($person);
-        $facts = $this->app->make(AreaFixture::class)->area();
-        $door = (new Area)->newQuery()->where('public_id', $facts->id)->firstOrFail();
+        $details = $this->app->make(AreaFixture::class)->area();
+        $door = (new Area)->newQuery()->where('public_id', $details->id)->firstOrFail();
         $this->app->make(SignedAgreementFixture::class)->requireOn($door, $this->placeAgreement);
         $this->assertSame([], $this->app->make(AccessAgreements::class)->listNotCurrent($person, $door->chain(), $this->app->make(MembershipDays::class)->now()), 'The course\'s agreement unsigned, a door asks what its area lists alone.');
     }
@@ -420,10 +420,10 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         $this->byHand($this->courseOf($event), ['seats' => 40]);
         // The answer the roster and the check-ins give; who the caller may see is asked before, person by person, as it is already.
-        $answers = $this->app->make(RegistrationResources::class);
+        $resources = $this->app->make(RegistrationResources::class);
         $registrations = fn (): array => array_values($this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
-        $roster = function () use ($answers, $event, $registrations): void {
-            $answers->registrants($event, $registrations());
+        $roster = function () use ($resources, $event, $registrations): void {
+            $resources->registrants($event, $registrations());
         };
         $add = function (int $count) use ($event): void {
             for ($made = 0; $made < $count; $made++) {
@@ -440,7 +440,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $many = $this->statementsOf($roster);
 
         $this->assertSame($few, $many);
-        $listed = $answers->registrants($event, $registrations());
+        $listed = $resources->registrants($event, $registrations());
         $this->assertCount(30, $listed);
         $this->assertCount(16, array_filter($listed, fn (Registrant $registrant): bool => array_map(static fn (CheckInToSign $one): string => $one->documentId->value, $registrant->toSign) === [$this->placeAgreement->public_id]), 'Those who signed the course\'s agreement have the agreement alone left.');
     }
@@ -590,12 +590,12 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     /**
      * What a check-in's or a roster row's `toSign` holds: each document's id, who still signs it and its parts.
      *
-     * @param  TestResponse<Response>|array<string, mixed>  $answer  The check-in's answer, or a roster row.
+     * @param  TestResponse<Response>|array<string, mixed>  $response  The check-in's answer, or a roster row.
      * @return list<array{0: string, 1: array<mixed>, 2: array<mixed>}>
      */
-    private function toSignOf(TestResponse|array $answer): array
+    private function toSignOf(TestResponse|array $response): array
     {
-        $rows = $answer instanceof TestResponse ? (array) $answer->json('toSign') : (array) ($answer['toSign'] ?? []);
+        $rows = $response instanceof TestResponse ? (array) $response->json('toSign') : (array) ($response['toSign'] ?? []);
 
         return array_values(array_map(static fn (mixed $row): array => is_array($row) ? [(string) $row['documentId'], (array) $row['stillToSign'], (array) $row['signers']] : ['', [], []], $rows));
     }

@@ -59,7 +59,7 @@ final class PathPersonClassesAskedTest extends HolderWorldTestCase
             }
         }
         $records = $this->app->make(PathRecords::class);
-        $givable = array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGiven());
+        $givable = array_map(static fn (Permission $permission): string => $permission->value, self::everyPermissionARoleCanBeGranted());
         $unasked = [];
         $wrong = [];
         $asked = 0;
@@ -90,7 +90,7 @@ final class PathPersonClassesAskedTest extends HolderWorldTestCase
             $asked++;
             $keys = [(string) $permission, ...array_map('strval', (array) ($operation['x-alsoAsks'] ?? []))];
             foreach ((array) $operation['x-namesPerson'] as $class) {
-                $keys[] = VisibilityClass::from((string) $class)->seenWith()->value;
+                $keys[] = VisibilityClass::from((string) $class)->getVisibilityPermission()->value;
             }
             $token = $this->holding(array_values(array_intersect(array_unique($keys), $givable)));
             $record = $this->answerAs($asker, $token, $values);

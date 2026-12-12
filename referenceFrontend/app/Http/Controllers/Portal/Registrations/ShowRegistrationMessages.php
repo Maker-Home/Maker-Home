@@ -42,7 +42,7 @@ final readonly class ShowRegistrationMessages
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the registration cannot be read.
+     * @param  PortalResponses  $responses  The page when the registration cannot be read.
      * @param  PortalPerson  $person  Who is signed in, whose own messages read "You".
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
@@ -53,7 +53,7 @@ final readonly class ShowRegistrationMessages
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private PortalPerson $person,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
@@ -73,7 +73,7 @@ final readonly class ShowRegistrationMessages
         $this->access->token();
         $registration = $this->pool->readEventRegistration($eventRegistrationId, RegistrationInclude::Messages->value)->answer();
         if ($registration instanceof Refusal) {
-            return $this->answers->refusedPage($registration, 'readEventRegistration', 'Messages');
+            return $this->responses->refusedPage($registration, 'readEventRegistration', 'Messages');
         }
         $zone = $this->organization->zone();
         $token = $this->person->token();

@@ -392,10 +392,10 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
         $this->decline(2, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($this->ownEmail()));
         $challenge = $this->challenge();
 
-        foreach ([$challenge.'.wrong', 'no-full-stop', '.response', $challenge.'.', '!!.response'] as $answer) {
-            $refused = $this->guard()->checkStart($this->checkoutAttempt(), $answer);
-            $this->assertInstanceOf(Refusal::class, $refused, $answer);
-            $this->assertSame(RefusalCode::ChallengeNeeded, $refused->code, $answer);
+        foreach ([$challenge.'.wrong', 'no-full-stop', '.response', $challenge.'.', '!!.response'] as $result) {
+            $refused = $this->guard()->checkStart($this->checkoutAttempt(), $result);
+            $this->assertInstanceOf(Refusal::class, $refused, $result);
+            $this->assertSame(RefusalCode::ChallengeNeeded, $refused->code, $result);
             $this->assertSame(['challengeAnswer'], array_keys($refused->fields));
         }
     }
@@ -554,12 +554,12 @@ final class CountingCheckoutGuardTest extends CheckoutGuardTestCase
     /**
      * The code of a refusal, failing where the answer is none.
      *
-     * @param  true|Refusal  $answer  The guard's answer.
+     * @param  true|Refusal  $result  The guard's answer.
      */
-    private function refusalOf(true|Refusal $answer): RefusalCode
+    private function refusalOf(true|Refusal $result): RefusalCode
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->code;
+        return $result->code;
     }
 }

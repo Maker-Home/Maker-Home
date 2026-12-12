@@ -74,7 +74,7 @@ final readonly class AuditPath
      * @param  NamedLock  $locks  The lock on one record's kept-apart values, which their removal and their encryption again both take.
      * @param  DeleteGuards  $deleteGuards  What must hold before a record of a type is deleted.
      * @param  MigrationWindow  $migrations  Whether a database migration runs now, which alone records a rename.
-     * @param  RequestAuthorization  $reach  How the request reached its records, which each change entry names.
+     * @param  RequestAuthorization  $authorization  How the request reached its records, which each change entry names.
      */
     public function __construct(
         private ActorContext $actors,
@@ -83,7 +83,7 @@ final readonly class AuditPath
         private NamedLock $locks,
         private DeleteGuards $deleteGuards,
         private MigrationWindow $migrations,
-        private RequestAuthorization $reach,
+        private RequestAuthorization $authorization,
     ) {}
 
     /**
@@ -255,7 +255,7 @@ final readonly class AuditPath
         if ($changes === []) {
             return null;
         }
-        $reached = self::facts($this->reach->factsFor($actor));
+        $reached = self::getDetails($this->authorization->getDetailsFor($actor));
         if ($action === AuditAction::Updated) {
             $written = array_map(static fn (PendingChange $change): string => $change->field, $changes);
             // A column written with another is named wherever that one changed, unchanged or not, where the
@@ -338,19 +338,19 @@ final readonly class AuditPath
             $record->getAuditRecordType(),
             $publicId,
             $this->tableOf($model),
-            [...$changes, ...self::facts($this->reach->factsFor($actor))],
+            [...$changes, ...self::getDetails($this->authorization->getDetailsFor($actor))],
         ));
     }
 
     /**
      * Facts as an entry carries them: each a field with no value before.
      *
-     * @param  array<string, string>  $facts  The facts, by camelCase name.
+     * @param  array<string, string>  $details  The facts, by camelCase name.
      * @return list<PendingChange>
      */
-    private static function facts(array $facts): array
+    private static function getDetails(array $details): array
     {
-        return array_map(static fn (string $name, string $value): PendingChange => new PendingChange($name, AuditClass::Ordinary, false, null, true, $value), array_keys($facts), array_values($facts));
+        return array_map(static fn (string $name, string $value): PendingChange => new PendingChange($name, AuditClass::Ordinary, false, null, true, $value), array_keys($details), array_values($details));
     }
 
     /**
@@ -514,11 +514,11 @@ final readonly class AuditPath
      * @param  string  $field  The field the file stands for, camelCase.
      * @param  ?string  $before  The id of the stored file it had; null for none.
      * @param  string  $after  The id of the stored file it has now.
-     * @param  array<string, string>  $facts  Other facts of the change, by camelCase name.
+     * @param  array<string, string>  $details  Other facts of the change, by camelCase name.
      *
      * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
      */
-    public function recordFileSet(Model $model, string $field, ?string $before, string $after, array $facts = []): void
+    public function recordFileSet(Model $model, string $field, ?string $before, string $after, array $details = []): void
     {
         $record = $this->recordOf($model);
         $connection = $this->connectionOf($model);
@@ -537,7 +537,7 @@ final readonly class AuditPath
             $this->tableOf($model),
             [
                 new PendingChange($field, AuditClass::Ordinary, $before !== null, $before, true, $after),
-                ...self::facts([...$facts, ...$this->reach->factsFor($actor)]),
+                ...self::getDetails([...$details, ...$this->authorization->getDetailsFor($actor)]),
             ],
         ));
     }
@@ -552,11 +552,11 @@ final readonly class AuditPath
      *
      * @param  Model  $model  The record, which implements {@see AuditedRecord}.
      * @param  string  $sentTo  The address it went to.
-     * @param  array<string, string|int|bool|null>  $facts  Other facts of the send, by camelCase name.
+     * @param  array<string, string|int|bool|null>  $details  Other facts of the send, by camelCase name.
      *
      * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
      */
-    public function recordSent(Model $model, string $sentTo, array $facts = []): void
+    public function recordSent(Model $model, string $sentTo, array $details = []): void
     {
         $record = $this->recordOf($model);
         $connection = $this->connectionOf($model);
@@ -566,7 +566,7 @@ final readonly class AuditPath
             throw new AuditPathViolation($model::class.' was sent without its public id, so its entry could not name the record.');
         }
         $changes = [];
-        foreach (['sentTo' => $sentTo, ...$facts] as $name => $value) {
+        foreach (['sentTo' => $sentTo, ...$details] as $name => $value) {
             $changes[] = new PendingChange($name, AuditClass::Ordinary, false, null, true, $value);
         }
         $connection->holdAuditEntry(new PendingEntry(

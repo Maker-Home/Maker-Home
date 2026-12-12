@@ -19,23 +19,23 @@ final class RecordsOfPersonTest extends PermissionsTestCase
 {
     public function test_a_membership_is_reached_through_its_holder(): void
     {
-        $answers = $this->app->make(Authorizer::class);
+        $authorizer = $this->app->make(Authorizer::class);
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
         $holder = $this->person();
 
-        $this->assertTrue($answers->checkRecord($this->callerOf($holder), Permission::MembersMembershipMineView, self::membershipOf($holder)));
-        $this->assertTrue($answers->checkRecord($this->callerOf($payer), Permission::MembersMembershipMineView, self::membershipOf($adult)));
-        $this->assertNotTrue($answers->checkRecord($this->callerOf($this->person()), Permission::MembersMembershipMineView, self::membershipOf($holder)));
+        $this->assertTrue($authorizer->checkRecord($this->callerOf($holder), Permission::MembersMembershipMineView, self::membershipOf($holder)));
+        $this->assertTrue($authorizer->checkRecord($this->callerOf($payer), Permission::MembersMembershipMineView, self::membershipOf($adult)));
+        $this->assertNotTrue($authorizer->checkRecord($this->callerOf($this->person()), Permission::MembersMembershipMineView, self::membershipOf($holder)));
     }
 
     public function test_a_sign_in_session_is_reached_by_its_own_person_and_no_one_else(): void
     {
-        $answers = $this->app->make(Authorizer::class);
+        $authorizer = $this->app->make(Authorizer::class);
         $person = $this->person();
         $session = new SignInSession(['person_id' => $person->id]);
 
-        $this->assertTrue($answers->checkRecord($this->callerOf($person), Permission::MembersSignInMineView, $session));
-        $this->assertNotTrue($answers->checkRecord($this->callerOf($this->person()), Permission::MembersSignInMineView, $session));
+        $this->assertTrue($authorizer->checkRecord($this->callerOf($person), Permission::MembersSignInMineView, $session));
+        $this->assertNotTrue($authorizer->checkRecord($this->callerOf($this->person()), Permission::MembersSignInMineView, $session));
     }
 
     /**

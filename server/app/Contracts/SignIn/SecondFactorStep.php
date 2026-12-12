@@ -99,9 +99,9 @@ interface SecondFactorStep
      * recovery codes of that set-up leads on there and nothing later does.
      *
      * @param  SignInSession  $session  The sign-in session the browser was just signed in to.
-     * @param  string  $address  An address on the sign-in pages, with its query.
+     * @param  string  $url  An address on the sign-in pages, with its query.
      */
-    public function storeSetUpReturn(SignInSession $session, string $address): void;
+    public function storeSetUpReturn(SignInSession $session, string $url): void;
 
     /**
      * Finish a sign-in in progress once the second factor is proven: the browser's sign-in session,
@@ -110,13 +110,13 @@ interface SecondFactorStep
      * @param  SignInInProgress  $signIn  The sign-in the first factor began.
      * @param  SignInFactor  $secondFactor  The second factor proven, an authenticator code or a passkey.
      * @param  string  $device  A few words naming the device and browser.
-     * @param  string  $address  The caller's address, as the caller-address function gave it.
+     * @param  string  $url  The caller's address, as the caller-address function gave it.
      * @return SignInSession|Refusal A refusal with code `noCredential` when the sign-in has waited past
      *                               its time or its person may no longer sign in (suspended, merged), so
      *                               nothing is started. A page that finishes inside its own transaction
      *                               rolls that transaction back on it.
      */
-    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): SignInSession|Refusal;
+    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $url): SignInSession|Refusal;
 
     /**
      * Record a reauthentication once the second factor is proven in the browser signed in to the session that

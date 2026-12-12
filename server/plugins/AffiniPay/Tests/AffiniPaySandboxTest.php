@@ -201,10 +201,10 @@ final class AffiniPaySandboxTest extends TestCase
         $taken = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->sandbox()['savedCardId'], 'auto_capture' => true, 'source_id' => $reference, 'data' => ['systemReference' => $reference]], $this->secretKey());
         $this->assertTrue($taken->succeeded(), $taken->describe());
 
-        $answer = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('usedTokenId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
+        $response = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('usedTokenId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
         $read = $this->plugin()->getCharge($reference);
 
-        $this->assertTrue($answer->hasCode('resource_exists') || $answer->hasCode('no_payment_method'), 'Which refusal is given first is what this case shows: '.$answer->describe());
+        $this->assertTrue($response->hasCode('resource_exists') || $response->hasCode('no_payment_method'), 'Which refusal is given first is what this case shows: '.$response->describe());
         $this->assertInstanceOf(PaymentCharge::class, $read);
         $this->assertSame($taken->record()['id'] ?? null, $read->providerReference, 'Either way the first charge stands under the id, which the plugin reads again.');
     }
@@ -240,9 +240,9 @@ final class AffiniPaySandboxTest extends TestCase
     {
         $reference = 'sandbox-used-'.AffiniPayHarness::randomPart();
 
-        $answer = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('usedTokenId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
+        $response = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('usedTokenId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
 
-        $this->assertSame([422, true], [$answer->status, $answer->hasCode('no_payment_method')], $answer->describe());
+        $this->assertSame([422, true], [$response->status, $response->hasCode('no_payment_method')], $response->describe());
         $this->assertSame(404, $this->api()->get('/v1/transactions/source-id', ['id' => $reference], $this->secretKey())->status, 'A token refused takes nothing and keeps nothing.');
     }
 
@@ -253,11 +253,11 @@ final class AffiniPaySandboxTest extends TestCase
     {
         $reference = 'sandbox-declined-'.AffiniPayHarness::randomPart();
 
-        $answer = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('declinedCardId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
+        $response = $this->api()->post('/v1/charges', ['amount' => 100, 'currency' => 'USD', 'method' => $this->given('declinedCardId'), 'auto_capture' => true, 'source_id' => $reference], $this->secretKey());
         $kept = $this->api()->get('/v1/transactions/source-id', ['id' => $reference], $this->secretKey());
 
-        $this->assertSame(422, $answer->status, $answer->describe());
-        $this->assertTrue(GatewayRecords::isDecline((string) $answer->firstCode()), $answer->describe());
+        $this->assertSame(422, $response->status, $response->describe());
+        $this->assertTrue(GatewayRecords::isDecline((string) $response->firstCode()), $response->describe());
         $this->assertSame('FAILED', $kept->record()['status'] ?? null, $kept->describe());
     }
 
@@ -267,15 +267,15 @@ final class AffiniPaySandboxTest extends TestCase
     public function test_an_event_the_account_was_sent_is_read_back_by_its_id_with_its_type_and_processing_reports_from_it(): void
     {
         $id = $this->given('eventId');
-        $answer = $this->api()->get('/v1/events/'.$id, [], $this->secretKey());
-        $event = GatewayEvent::fromArray($answer->body ?? []);
+        $response = $this->api()->get('/v1/events/'.$id, [], $this->secretKey());
+        $event = GatewayEvent::fromArray($response->body ?? []);
         $now = $this->app->make(ClockInterface::class)->now();
         $stored = new IncomingWebhook((string) json_encode(['id' => $id, 'type' => $this->given('eventType')]), 'application/json', [], $now);
 
         $proof = $this->plugin()->verifyWithSender($stored);
         $processed = $this->plugin()->handle($stored);
 
-        $this->assertNotNull($event, $answer->describe());
+        $this->assertNotNull($event, $response->describe());
         $this->assertSame([$id, $this->given('eventType')], [$event->id, $event->type]);
         $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, 'Asking back proves the event by its id and its type alone.');

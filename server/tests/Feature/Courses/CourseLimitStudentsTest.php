@@ -119,7 +119,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
         $this->limitedRole($outsider, $course);
         $this->limitedRole($guide, $course);
         // Who sees everyone's names, so only the limit stands between them and the person.
-        $this->give($outsider, [Permission::MembersPersonView]);
+        $this->grantPermissionsTo($outsider, [Permission::MembersPersonView]);
         $outside = $this->live($outsider);
         $this->readPerson($waiting, $outside)->assertStatus(200);
 
@@ -193,7 +193,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
     private function limitedRole(Person $person, Course $course): void
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steps '.$this->ids->next()->value, self::FOUR_STEPS_OF_A_PERSON));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $course->public_id)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $course->public_id)));
     }
 
     /**

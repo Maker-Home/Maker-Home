@@ -14,20 +14,20 @@ final readonly class LocalPath
     /**
      * Whether an address is a path on the frontend.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    public static function is(string $address): bool
+    public static function is(string $url): bool
     {
-        return str_starts_with($address, '/') && ! str_starts_with($address, '//') && ! str_contains($address, '\\') && preg_match('/[\x00-\x1f\x7f]/', $address) !== 1;
+        return str_starts_with($url, '/') && ! str_starts_with($url, '//') && ! str_contains($url, '\\') && preg_match('/[\x00-\x1f\x7f]/', $url) !== 1;
     }
 
     /**
      * The address when it is a path on the frontend, and the home page for anything else.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    public static function orHome(string $address): string
+    public static function orHome(string $url): string
     {
-        return self::is($address) ? $address : '/';
+        return self::is($url) ? $url : '/';
     }
 }

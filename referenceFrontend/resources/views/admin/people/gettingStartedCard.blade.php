@@ -62,7 +62,7 @@
                         @elseif ($key === 'signIn')
                             <x-button :href="route('admin.people.signInAddress.new', ['personId' => $person->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\People\ShowPerson::SIGN_IN" testid="gettingStartedChangeSignIn" operation="changeSignInAddressForPerson">Add sign-in email</x-button>
                         @else
-                            <x-button :href="route('portal.onboarding.person', ['personId' => $person->id])" data-mh-page testid="gettingStartedOnboarding" operation="readPerson" :when="\App\Support\Portal\OnboardingPermissions::anyHeld($currentPerson)">Open Onboarding</x-button>
+                            <x-button :href="route('portal.onboarding.person', ['personId' => $person->id])" data-mh-page testid="gettingStartedOnboarding" operation="readPerson" :when="\App\Support\Portal\OnboardingPermissions::canCallAny($currentPerson)">Open Onboarding</x-button>
                         @endif
                     @endunless
                 </x-feature::onboarding.onboarding.step>

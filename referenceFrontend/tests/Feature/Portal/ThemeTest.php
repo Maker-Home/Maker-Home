@@ -70,9 +70,9 @@ final class ThemeTest extends PortalTestCase
     {
         $this->readAppData();
         $this->signInAsMember();
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'light']));
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'light']));
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'light']));
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['theme' => 'light']));
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['theme' => 'light']));
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['theme' => 'light']));
 
         $this->from('https://elsewhere.example/portal/lists')->post('/theme', ['theme' => 'light'])->assertRedirect('/');
         $this->from('http://localhost//elsewhere.example/')->post('/theme', ['theme' => 'light'])->assertRedirect('/');
@@ -95,7 +95,7 @@ final class ThemeTest extends PortalTestCase
     public function test_the_account_menu_of_an_admins_page_holds_no_theme_control_and_offers_preferences(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([]));
         $this->withSession([ThemeChoice::CHECKED => true]);
 
         $page = $this->withCookie(ThemeChoice::COOKIE, 'auto')->get('/admin/keys');
@@ -110,9 +110,9 @@ final class ThemeTest extends PortalTestCase
     {
         $this->readAppData();
         $this->signInAsMember();
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'light']));
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'dark']));
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer(['theme' => 'auto']));
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['theme' => 'light']));
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['theme' => 'dark']));
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['theme' => 'auto']));
 
         foreach (['light', 'dark', 'auto'] as $theme) {
             $this->from('http://localhost/portal/lists')->post('/theme', ['theme' => $theme])->assertRedirect('/portal/lists')->assertCookie(ThemeChoice::COOKIE, $theme);
@@ -128,7 +128,7 @@ final class ThemeTest extends PortalTestCase
     {
         $this->readAppData();
         $this->signInAsMember();
-        $this->api->answer('PATCH', $this->appData(), 503, A::refusal('unavailable', 'Later.'));
+        $this->api->respond('PATCH', $this->appData(), 503, A::refusal('unavailable', 'Later.'));
 
         $this->from('http://localhost/portal/lists')->post('/theme', ['theme' => 'light'])->assertRedirect('/portal/lists')->assertCookie(ThemeChoice::COOKIE, 'light');
     }
@@ -138,7 +138,7 @@ final class ThemeTest extends PortalTestCase
         $this->readAppData();
         $this->signInAsMember();
         $this->givenNoLists();
-        $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer(['tours' => (object) ['listBar' => 1], 'theme' => 'light']));
+        $this->api->respond('GET', $this->appData(), 200, $this->appDataResponse(['tours' => (object) ['listBar' => 1], 'theme' => 'light']));
 
         $first = $this->withCookie(ThemeChoice::COOKIE, 'dark')->get('/portal/lists');
 
@@ -162,7 +162,7 @@ final class ThemeTest extends PortalTestCase
         $this->readAppData();
         $this->signInAsMember();
         $this->givenNoLists();
-        $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer(['theme' => 'blue']));
+        $this->api->respond('GET', $this->appData(), 200, $this->appDataResponse(['theme' => 'blue']));
 
         $page = $this->get('/portal/lists');
 
@@ -175,7 +175,7 @@ final class ThemeTest extends PortalTestCase
      */
     private function givenNoLists(): void
     {
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/listSubscriptions', 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/listSubscriptions', 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
     }
 
     /**
@@ -192,7 +192,7 @@ final class ThemeTest extends PortalTestCase
      * @param  array<string, mixed>  $data  What it holds.
      * @return array<string, mixed>
      */
-    private function appDataAnswer(array $data): array
+    private function appDataResponse(array $data): array
     {
         $clientId = $this->app->make(FrontendWiring::class)->clientId();
 

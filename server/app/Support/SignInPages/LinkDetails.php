@@ -30,8 +30,8 @@ final readonly class LinkDetails
      * @param  ?string  $stepFirst  For a link that sets a password, the path of the second factor's step the
      *                              person gives first, in this browser, before the password is set; null
      *                              where none is asked, and for any other link.
-     * @param  ?string  $address  The address a confirming link names: the new sign-in address, or the
-     *                            address for messages; null for any other link.
+     * @param  ?string  $url  The address a confirming link names: the new sign-in address, or the
+     *                        address for messages; null for any other link.
      * @param  bool  $messagesMove  For a link that confirms a new sign-in address, whether confirming moves
      *                              the person's messages there too; false for any other link.
      */
@@ -43,7 +43,7 @@ final readonly class LinkDetails
         public ?int $minPasswordLength,
         public ?int $suggestedPasswordLength,
         public ?string $stepFirst,
-        public ?string $address = null,
+        public ?string $url = null,
         public bool $messagesMove = false,
     ) {}
 }

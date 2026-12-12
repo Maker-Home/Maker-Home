@@ -38,7 +38,7 @@ final readonly class ListToolSessions
 {
     /**
      * @param  ToolSessions  $sessions  The sessions.
-     * @param  ToolSessionResources  $answers  Their answers.
+     * @param  ToolSessionResources  $resources  Their answers.
      * @param  AccessRecords  $records  What the caller's limits reach.
      * @param  PersonRepository  $people  A person a filter names.
      * @param  Authorizer  $permissions  Whether the caller may view tools anywhere.
@@ -49,7 +49,7 @@ final readonly class ListToolSessions
      */
     public function __construct(
         private ToolSessions $sessions,
-        private ToolSessionResources $answers,
+        private ToolSessionResources $resources,
         private AccessRecords $records,
         private PersonRepository $people,
         private Authorizer $permissions,
@@ -81,7 +81,7 @@ final readonly class ListToolSessions
         $tool = $request->toolId() === null ? null : $this->tools->record($request->toolId());
         if (! $this->sessions->kept()
             || ($request->personId() !== null && $person === null)
-            || ($request->toolId() !== null && ($tool === null || ! $this->records->reachesArea($caller, Permission::AccessToolView, $tool->area_id)))) {
+            || ($request->toolId() !== null && ($tool === null || ! $this->records->isAuthorizedForArea($caller, Permission::AccessToolView, $tool->area_id)))) {
             $none = Page::empty($request->page());
 
             return new ToolSessionList([], null, null, $none->totalSize, $none->totalSizeIsMore);
@@ -98,7 +98,7 @@ final readonly class ListToolSessions
             return $page;
         }
 
-        return new ToolSessionList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ToolSessionList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

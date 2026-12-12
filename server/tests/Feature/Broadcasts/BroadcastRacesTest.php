@@ -36,9 +36,9 @@ final class BroadcastRacesTest extends BroadcastsTestCase
         $addresses = [$this->lists->subscribedTo($list)->address, $this->lists->subscribedTo($list)->address, $this->lists->subscribedTo($list)->address];
         $broadcast = $this->broadcasts->ordered($this->broadcasts->draft([$list]), now()->subMinute()->toImmutable());
 
-        $answers = $this->together($broadcast, [ConcurrentBroadcastAct::RUN, ConcurrentBroadcastAct::RUN]);
+        $responses = $this->together($broadcast, [ConcurrentBroadcastAct::RUN, ConcurrentBroadcastAct::RUN]);
 
-        $this->assertContains('ran', $answers);
+        $this->assertContains('ran', $responses);
         $this->assertSame(3, DB::table('broadcast_recipients')->where('broadcast_id', $broadcast->id)->count(), 'The recipients are written once.');
         $messages = $this->messagesOf($broadcast);
         $this->assertSame($addresses, array_map(static fn (Message $message): string => (string) $message->address, $messages), 'Each recipient is reached once.');
@@ -53,12 +53,12 @@ final class BroadcastRacesTest extends BroadcastsTestCase
         $this->lists->subscribedTo($list);
         $broadcast = $this->broadcasts->ordered($this->broadcasts->draft([$list]), now()->subMinute()->toImmutable());
 
-        $answers = $this->together($broadcast, [ConcurrentBroadcastAct::RUN, ConcurrentBroadcastAct::CANCEL]);
+        $responses = $this->together($broadcast, [ConcurrentBroadcastAct::RUN, ConcurrentBroadcastAct::CANCEL]);
         $this->work($broadcast);
 
         $status = (new Broadcast)->newQuery()->whereKey($broadcast->id)->firstOrFail()->status()->value;
         $this->assertContains($status, ['draft', 'canceled']);
-        $this->assertContains($status, $answers, 'The cancel answers what it left.');
+        $this->assertContains($status, $responses, 'The cancel answers what it left.');
         $this->assertSame([], $this->carried(), 'Nothing is handed over once the send is canceled.');
         if ($status === 'draft') {
             $this->assertSame([], $this->messagesOf($broadcast), 'A send canceled before it started reached nobody.');
@@ -144,7 +144,7 @@ final class BroadcastRacesTest extends BroadcastsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -152,9 +152,9 @@ final class BroadcastRacesTest extends BroadcastsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

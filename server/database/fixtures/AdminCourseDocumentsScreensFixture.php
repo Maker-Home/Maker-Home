@@ -65,7 +65,7 @@ final readonly class AdminCourseDocumentsScreensFixture
     {
         $signIn = $this->signIns->withPassword($password);
         $role = $this->roles->create(new RoleDefinition('Course documents screens '.$signIn['person']->public_id, [...AreaPermissions::every(Area::Events), ...AreaPermissions::viewing(Area::Messages)]));
-        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
+        if ($this->grants->grantRole($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }
         $app = $this->secondFactors->authenticatorFor($signIn['person']);
@@ -99,12 +99,12 @@ final readonly class AdminCourseDocumentsScreensFixture
     /**
      * A document the documents made.
      *
-     * @param  Document|Refusal  $answer  What they answered.
+     * @param  Document|Refusal  $result  What they answered.
      *
      * @throws \LogicException When they refused it.
      */
-    private static function accepted(Document|Refusal $answer): Document
+    private static function accepted(Document|Refusal $result): Document
     {
-        return $answer instanceof Refusal ? throw new \LogicException("A document was refused: {$answer->devMessage}") : $answer;
+        return $result instanceof Refusal ? throw new \LogicException("A document was refused: {$result->devMessage}") : $result;
     }
 }

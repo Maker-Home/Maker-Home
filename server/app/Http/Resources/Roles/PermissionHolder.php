@@ -35,12 +35,12 @@ final readonly class PermissionHolder implements PersonRecordResource
     /**
      * The answer for one holder.
      *
-     * @param  PermissionHolderGrants  $holding  The person and the roles.
+     * @param  PermissionHolderGrants  $holderGrants  The person and the roles.
      * @param  list<PermissionCertification>  $certifications  The answers for the certifications that give it to them.
      */
-    public static function of(PermissionHolderGrants $holding, array $certifications): self
+    public static function of(PermissionHolderGrants $holderGrants, array $certifications): self
     {
-        return new self(Reference::of($holding->person), array_map(Reference::of(...), $holding->roles), $certifications, array_map(GivenRoleLimit::of(...), $holding->limitedTo));
+        return new self(Reference::of($holderGrants->person), array_map(Reference::of(...), $holderGrants->roles), $certifications, array_map(GivenRoleLimit::of(...), $holderGrants->limitedTo));
     }
 
     /**

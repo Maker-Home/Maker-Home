@@ -50,13 +50,13 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     /**
      * Whether an address may be called now.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return true|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function check(string $address): true|Refusal
+    public function check(string $url): true|Refusal
     {
-        $target = $this->target($address);
+        $target = $this->target($url);
 
         return $target instanceof Refusal ? $target : true;
     }
@@ -64,47 +64,47 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     /**
      * Send a body by POST to an address that passes the checks.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $body  The body.
      * @param  array<string, string>  $headers  The headers.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function post(string $address, string $body, array $headers): OutboundResponse|Refusal
+    public function post(string $url, string $body, array $headers): OutboundResponse|Refusal
     {
         if (strlen($body) > $this->settings->integer(OutboundHttpSettings::MAX_BYTES)) {
-            $target = $this->target($address);
+            $target = $this->target($url);
 
             return $target instanceof Refusal ? $target : new OutboundResponse(null, 'bodyTooLarge');
         }
 
-        return $this->call($address, static fn (PendingRequest $request): Response => $request->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address), false);
+        return $this->call($url, static fn (PendingRequest $request): Response => $request->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($url), false);
     }
 
     /**
      * Fetch by GET from an address that passes the checks.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  array<string, string>  $headers  The headers.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function get(string $address, array $headers = []): OutboundResponse|Refusal
+    public function get(string $url, array $headers = []): OutboundResponse|Refusal
     {
-        return $this->call($address, static fn (PendingRequest $request): Response => $request->withHeaders($headers)->get($address), true);
+        return $this->call($url, static fn (PendingRequest $request): Response => $request->withHeaders($headers)->get($url), true);
     }
 
     /**
      * Make one call to an address that passes the checks, pinned to the address checked.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  \Closure(PendingRequest): Response  $send  Sends the request.
      * @param  bool  $withBody  Whether the answer carries the body of a whole answer.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
-    private function call(string $address, \Closure $send, bool $withBody): OutboundResponse|Refusal
+    private function call(string $url, \Closure $send, bool $withBody): OutboundResponse|Refusal
     {
-        $target = $this->target($address);
+        $target = $this->target($url);
         if ($target instanceof Refusal) {
             return $target;
         }
@@ -126,13 +126,13 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
      *
      * @param  string  $host  The host, as the URL names it.
      * @param  int  $port  The port.
-     * @param  string  $address  The address the host was checked to resolve to.
+     * @param  string  $url  The address the host was checked to resolve to.
      * @param  int  $timeoutSeconds  The time limit.
      * @param  int  $maxBytes  The size limit of the answer.
      * @param  \ArrayObject<int, true>  $tooLarge  Gains an entry when the answer passes the size limit.
      * @return array<string, mixed>
      */
-    public function options(string $host, int $port, string $address, int $timeoutSeconds, int $maxBytes, \ArrayObject $tooLarge): array
+    public function options(string $host, int $port, string $url, int $timeoutSeconds, int $maxBytes, \ArrayObject $tooLarge): array
     {
         $guard = static function (int|float $expected, int|float $received) use ($maxBytes, $tooLarge): void {
             if ($expected > $maxBytes || $received > $maxBytes) {
@@ -143,7 +143,7 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
         };
         $curl = [];
         if (filter_var($host, FILTER_VALIDATE_IP) === false) {
-            $curl[CURLOPT_RESOLVE] = [$host.':'.$port.':'.(str_contains($address, ':') ? '['.$address.']' : $address)];
+            $curl[CURLOPT_RESOLVE] = [$host.':'.$port.':'.(str_contains($url, ':') ? '['.$url.']' : $url)];
         }
 
         return [
@@ -170,11 +170,11 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
      * 64:ff9b:1::/48, whose embedding the network chooses, so it is refused; and the site-local
      * fec0::/10, which is refused.
      *
-     * @param  string  $address  An IPv4 or IPv6 address.
+     * @param  string  $url  An IPv4 or IPv6 address.
      */
-    public static function isGlobal(string $address): bool
+    public static function isGlobal(string $url): bool
     {
-        $packed = inet_pton($address);
+        $packed = inet_pton($url);
         if ($packed === false) {
             return false;
         }
@@ -188,7 +188,7 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
                 return false;
             }
         }
-        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
+        if (filter_var($url, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
             return false;
         }
         $first = ord($packed[0]);
@@ -199,12 +199,12 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     /**
      * Where a call to an address goes: its host, its port and the address checked; or why it may not.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return array{host: string, port: int, address: string}|Refusal A refusal with code `addressRefused`.
      */
-    private function target(string $address): array|Refusal
+    private function target(string $url): array|Refusal
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if ($parts === false || strtolower($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') === '') {
             return self::refused('The address is not an HTTPS address.');
         }

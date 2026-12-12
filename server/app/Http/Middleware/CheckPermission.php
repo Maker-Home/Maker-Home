@@ -220,11 +220,11 @@ final readonly class CheckPermission
         if (! in_array($permission, PermissionRoute::FORMS, true)) {
             throw new \LogicException("A route declares its permission in no form of the rule: {$permission}.");
         }
-        $answer = $this->byForm($request, $caller, PermissionRoute::parse([$permission, ...array_values($rest)]));
-        if ($answer instanceof Refusal) {
+        $result = $this->byForm($request, $caller, PermissionRoute::parse([$permission, ...array_values($rest)]));
+        if ($result instanceof Refusal) {
             $this->refusals->countPermissionRefusal($caller->logName());
 
-            return new RefusalResponse($answer);
+            return new RefusalResponse($result);
         }
 
         return $next($request);

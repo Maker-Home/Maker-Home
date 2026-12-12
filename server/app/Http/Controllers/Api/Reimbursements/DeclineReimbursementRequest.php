@@ -22,12 +22,12 @@ final readonly class DeclineReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Declines it.
-     * @param  ReimbursementRequestResources  $answers  The answer.
+     * @param  ReimbursementRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the person signed in, or an integration key.
      */
     public function __construct(
         private ReimbursementRequests $requests,
-        private ReimbursementRequestResources $answers,
+        private ReimbursementRequestResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -48,6 +48,6 @@ final readonly class DeclineReimbursementRequest
         }
         $declined = $this->requests->decline($reimbursementRequestId, $request->reason(), $by);
 
-        return $declined instanceof Refusal ? $declined : $this->answers->one($declined);
+        return $declined instanceof Refusal ? $declined : $this->resources->one($declined);
     }
 }

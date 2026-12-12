@@ -35,13 +35,13 @@ final readonly class ReadEventChangeRequestNeighbors
 {
     /**
      * @param  EventChangeRequestReader  $reader  The list.
-     * @param  EventChangeRequestVisibility  $sight  Whose requests the caller is given.
+     * @param  EventChangeRequestVisibility  $visibility  Whose requests the caller is given.
      * @param  RecordPermissions  $records  Refuses a request the caller is not given as one that does not exist.
      * @param  EventRules  $rules  The class's title, its course's for a class.
      */
     public function __construct(
         private EventChangeRequestReader $reader,
-        private EventChangeRequestVisibility $sight,
+        private EventChangeRequestVisibility $visibility,
         private RecordPermissions $records,
         private EventRules $rules,
     ) {}
@@ -58,11 +58,11 @@ final readonly class ReadEventChangeRequestNeighbors
     public function __invoke(Request $request, Event $eventId, EventChangeRequest $eventChangeRequestId): ListNeighbors|Refusal
     {
         $caller = Caller::of($request);
-        if ($eventChangeRequestId->event_id !== $eventId->id || ! $this->sight->sees($caller, $eventChangeRequestId)) {
+        if ($eventChangeRequestId->event_id !== $eventId->id || ! $this->visibility->sees($caller, $eventChangeRequestId)) {
             return $this->records->asMissing($request, 'eventChangeRequestId');
         }
         $title = $this->rules->of([$eventId])[$eventId->id]->title ?? '';
-        $neighbors = $this->reader->neighbors($eventChangeRequestId, $this->sight->askedBy($caller));
+        $neighbors = $this->reader->neighbors($eventChangeRequestId, $this->visibility->askedBy($caller));
 
         return ListNeighbors::of($neighbors->map(static fn (EventChangeRequest $neighbor): ListNeighbor => new ListNeighbor($neighbor->publicId(), $title)));
     }

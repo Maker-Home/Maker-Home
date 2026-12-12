@@ -100,7 +100,7 @@ final readonly class ToolSessionActivitySource implements ActivitySource
     private function sessions(Person $person): Builder
     {
         $query = ToolSession::query()->where('person_id', $person->id);
-        AccessRecords::keepToAreasBy($query, $this->records->reach(($this->caller)(), Permission::AccessToolSessionView), ToolSessions::AREA_SQL);
+        AccessRecords::keepToAreasBy($query, $this->records->getAuthorization(($this->caller)(), Permission::AccessToolSessionView), ToolSessions::AREA_SQL);
 
         return $query;
     }
@@ -131,14 +131,14 @@ final readonly class ToolSessionActivitySource implements ActivitySource
         // A key is named only to a caller who may see integration keys, as everywhere a key is named.
         $seesKeys = $this->permissions->checkAllRecords($caller, Permission::SystemIntegrationKeyView) === true;
         $keys = $seesKeys ? AccessRecords::byKey(IntegrationKey::query(), array_map(static fn (ToolSession $session): int => $session->integration_key_id, $sessions)) : [];
-        $toolReach = $this->records->reach($caller, Permission::AccessToolView);
+        $toolAuthorization = $this->records->getAuthorization($caller, Permission::AccessToolView);
         $now = $this->clock->now();
         $lines = [];
         foreach ($sessions as $session) {
             $state = ToolSessionState::of($session, $now);
             $facts = [];
             $tool = $tools[$session->tool_id] ?? null;
-            if ($tool !== null && AccessRecords::reaches($toolReach, $tool->area_id)) {
+            if ($tool !== null && AccessRecords::isAuthorized($toolAuthorization, $tool->area_id)) {
                 $facts['toolId'] = $tool->public_id;
                 $facts['tool'] = $tool->name;
             }

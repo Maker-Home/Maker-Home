@@ -48,9 +48,9 @@ final class VersionPdfs
      */
     public static function assertDrawn(string $html, string $documentId, int $number, string $title, string $words = self::OPEN_AGREEMENT): void
     {
-        $address = '/documents/'.$documentId.'/versions/'.$number.'/pdf';
+        $url = '/documents/'.$documentId.'/versions/'.$number.'/pdf';
         Assert::assertMatchesRegularExpression('#data-testid="versionPdf">\s*<p class="fw-bold mb-1">'.preg_quote(e($title), '#').'</p>\s*<p class="text-secondary">PDF, '.preg_quote(self::SIZE, '#')
-            .'</p>\s*<a class="btn btn-primary" href="'.preg_quote($address, '#').'" data-testid="openVersionPdf">'.preg_quote(e($words), '#').'</a>#', $html, 'The page draws the PDF\'s title, size and link.');
+            .'</p>\s*<a class="btn btn-primary" href="'.preg_quote($url, '#').'" data-testid="openVersionPdf">'.preg_quote(e($words), '#').'</a>#', $html, 'The page draws the PDF\'s title, size and link.');
         Assert::assertSame(1, substr_count($html, 'data-testid="versionPdf"'), 'The PDF is drawn once.');
         foreach (['<iframe', '<embed', '<object', 'pdf.js', 'data-testid="pageEmpty"'] as $never) {
             Assert::assertStringNotContainsString($never, $html, 'The PDF is never drawn inside the page.');

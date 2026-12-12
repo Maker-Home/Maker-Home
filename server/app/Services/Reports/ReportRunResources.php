@@ -59,7 +59,7 @@ final readonly class ReportRunResources
             return $run;
         }
 
-        return $this->answer($caller, $definition, $run);
+        return $this->getResource($caller, $definition, $run);
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class ReportRunResources
         $caller = Caller::of($request);
         $definition = $this->ownRunsReport($request, $run);
 
-        return $definition instanceof Refusal ? $definition : $this->answer($caller, $definition, $run);
+        return $definition instanceof Refusal ? $definition : $this->getResource($caller, $definition, $run);
     }
 
     /**
@@ -151,7 +151,7 @@ final readonly class ReportRunResources
      * @param  ReportDefinition  $definition  The report.
      * @param  KeptReportRun  $run  The run.
      */
-    private function answer(Caller $caller, ReportDefinition $definition, KeptReportRun $run): RunRead
+    private function getResource(Caller $caller, ReportDefinition $definition, KeptReportRun $run): RunRead
     {
         if ($run->state !== ReportRunState::Done) {
             return new RunRead($run, null);

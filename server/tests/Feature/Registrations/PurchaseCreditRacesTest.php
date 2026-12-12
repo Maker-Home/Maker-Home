@@ -45,26 +45,26 @@ final class PurchaseCreditRacesTest extends EventPurchasesTestCase
         $dues = $this->ledgerRows->invoice($member, [800]);
         $gate = 'test.gate:purchaseCreditAgainstRun-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentPurchaseCheckout::command($purchase->public_id, $this->plugin->id->value, 1500, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentCreditSpend::command($dues->public_id, self::CURRENCY, $gate),
         ]);
 
-        $this->assertContains($answers, [['begun', '0'], ['priceChanged', '800']]);
+        $this->assertContains($responses, [['begun', '0'], ['priceChanged', '800']]);
         $held = $this->stored(Purchase::class)->whereKey($purchase->id)->sole()->credit_applied;
         $spent = (int) $this->stored(PaymentAllocation::class)->whereNotNull('credit_id')->whereIn('invoice_line_id', DB::table('invoice_lines')->select('id')->where('invoice_id', $dues->id))->sum('amount');
-        $this->assertSame($answers[0] === 'begun' ? [1000, 0] : [0, 800], [$held, $spent], 'The credit is held or spent, once.');
-        $this->assertSame($answers[0] === 'begun' ? [1500] : [], $this->stored(Checkout::class)->where('purchase_id', $purchase->id)->pluck('amount')->all(), 'A refused checkout writes nothing.');
-        $this->assertSame($answers[0] === 'begun' ? 0 : 200, $this->app->make(LedgerReader::class)->spendableTotal($member));
+        $this->assertSame($responses[0] === 'begun' ? [1000, 0] : [0, 800], [$held, $spent], 'The credit is held or spent, once.');
+        $this->assertSame($responses[0] === 'begun' ? [1500] : [], $this->stored(Checkout::class)->where('purchase_id', $purchase->id)->pluck('amount')->all(), 'A refused checkout writes nothing.');
+        $this->assertSame($responses[0] === 'begun' ? 0 : 200, $this->app->make(LedgerReader::class)->spendableTotal($member));
 
         // The hold, whoever won: where the run did, a checkout begun now holds what credit is left.
-        if ($answers[0] === 'priceChanged') {
+        if ($responses[0] === 'priceChanged') {
             $this->callOperation('POST', '/api/v1/purchases/'.$purchase->public_id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ['amount' => 2300, 'currency' => self::CURRENCY]], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
                 ->assertStatus(201)->assertJsonPath('checkout.amount.amount', 2300);
         }
         $later = $this->ledgerRows->invoice($member, [5000]);
         $this->assertSame(0, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->spendCredit($later)), 'A later run spends none of what the purchase holds.');
-        $this->assertSame($answers[0] === 'begun' ? 1000 : 200, $this->stored(Purchase::class)->whereKey($purchase->id)->sole()->credit_applied);
+        $this->assertSame($responses[0] === 'begun' ? 1000 : 200, $this->stored(Purchase::class)->whereKey($purchase->id)->sole()->credit_applied);
     }
 
     public function test_two_purchases_of_one_member_begun_at_once_hold_the_credit_once(): void
@@ -79,15 +79,15 @@ final class PurchaseCreditRacesTest extends EventPurchasesTestCase
         }
         $gate = 'test.gate:twoPurchasesCredit-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(fn (Purchase $purchase): string => ConcurrentPurchaseCheckout::command($purchase->public_id, $this->plugin->id->value, 1500, self::CURRENCY, $this->folders->root, $gate), $purchases));
+        $responses = $this->runTogether($gate, array_map(fn (Purchase $purchase): string => ConcurrentPurchaseCheckout::command($purchase->public_id, $this->plugin->id->value, 1500, self::CURRENCY, $this->folders->root, $gate), $purchases));
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['begun', 'priceChanged'], $sorted, 'One begins, the other is refused.');
         $held = array_map(fn (Purchase $purchase): int => $this->stored(Purchase::class)->whereKey($purchase->id)->sole()->credit_applied, $purchases);
         $this->assertSame(1000, array_sum($held), 'The credit is held once.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->spendableTotal($member));
-        $refused = $purchases[$answers[0] === 'begun' ? 1 : 0];
+        $refused = $purchases[$responses[0] === 'begun' ? 1 : 0];
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $refused->id)->count(), 'The refused one writes nothing.');
     }
 
@@ -117,7 +117,7 @@ final class PurchaseCreditRacesTest extends EventPurchasesTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -125,9 +125,9 @@ final class PurchaseCreditRacesTest extends EventPurchasesTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

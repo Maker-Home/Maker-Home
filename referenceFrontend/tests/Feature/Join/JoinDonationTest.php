@@ -23,20 +23,20 @@ final class JoinDonationTest extends JoinTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('fund', 'General fund', ['donation' => true, 'numbered' => false, 'units' => null, 'freeUnits' => null, 'waitlistLength' => null, 'takenBy' => 'anyone',
+        $this->api->respond('GET', '/api/v1/items', 200, A::list([S::item('fund', 'General fund', ['donation' => true, 'numbered' => false, 'units' => null, 'freeUnits' => null, 'waitlistLength' => null, 'takenBy' => 'anyone',
             'prices' => [['id' => A::id('giveOther'), 'etag' => '"r16e3909f8d35ce045ea1815843ad5cb1"', 'term' => 'once', 'price' => null, 'offered' => true]]])]));
         $this->keepPurchase();
     }
 
     public function test_other_amount_sets_the_donation_in_place_and_the_page_draws_its_line_and_the_new_total(): void
     {
-        $this->api->answer('PUT', $this->purchaseApi().'/donation', 200, $this->given(true));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->given(true));
+        $this->api->respond('PUT', $this->purchaseApi().'/donation', 200, $this->given(true));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->given(true));
 
-        $answer = $this->call('PUT', $this->purchasePath().'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveOther'), DonationLine::AMOUNT_FIELD => '12.50'], [], [],
+        $response = $this->call('PUT', $this->purchasePath().'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveOther'), DonationLine::AMOUNT_FIELD => '12.50'], [], [],
             InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())));
 
-        $answer->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $this->purchasePath());
+        $response->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $this->purchasePath());
         $this->assertSame(['secret' => self::PURCHASE_SECRET, 'itemPriceId' => A::id('giveOther'), 'amount' => ['amount' => 1250, 'currency' => 'USD']], $this->api->callsTo('PUT', $this->purchaseApi().'/donation')[0]['body']);
         $parts = InPlace::parts((string) $this->get($this->purchasePath(), InPlace::read(ShowJoining::PRICE))->assertOk()->getContent(), ShowJoining::PRICE);
         $this->assertInOrder($parts['joinPrice'], ['Donation: General fund', '$12.50', 'Total', '$62.50', DonationLine::TITLE, DonationLine::OTHER, '>'.DonationLine::NONE.'</button>']);
@@ -45,12 +45,12 @@ final class JoinDonationTest extends JoinTestCase
 
     public function test_no_donation_clears_it_in_place_and_the_page_draws_the_total_again(): void
     {
-        $this->api->answer('DELETE', $this->purchaseApi().'/donation', 200, $this->given(false));
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->given(false));
+        $this->api->respond('DELETE', $this->purchaseApi().'/donation', 200, $this->given(false));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->given(false));
 
-        $answer = $this->call('DELETE', $this->purchasePath().'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())));
+        $response = $this->call('DELETE', $this->purchasePath().'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())));
 
-        $answer->assertNoContent();
+        $response->assertNoContent();
         $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('DELETE', $this->purchaseApi().'/donation')[0]['query']['secret'] ?? null);
         $parts = InPlace::parts((string) $this->get($this->purchasePath(), InPlace::read(ShowJoining::PRICE))->assertOk()->getContent(), ShowJoining::PRICE);
         $this->assertStringNotContainsString('Donation: ', $parts['joinPrice']);
@@ -60,7 +60,7 @@ final class JoinDonationTest extends JoinTestCase
 
     public function test_an_amount_that_cannot_be_read_is_sent_to_nobody_and_said_under_the_line(): void
     {
-        $this->api->answer('GET', $this->purchaseApi(), 200, $this->given(false));
+        $this->api->respond('GET', $this->purchaseApi(), 200, $this->given(false));
 
         $this->put($this->purchasePath().'/donation', ['idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveOther'), DonationLine::AMOUNT_FIELD => 'lots'])->assertRedirect($this->purchasePath());
 

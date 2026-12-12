@@ -22,12 +22,12 @@ final class LimitRequestSizeTest extends TestCase
         $limit = new LimitRequestSize(new StaticSettings([LimitRequestSize::SETTING => 8]));
         $request = Request::create('/api/v1/sample', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{"name":"too long"}');
 
-        $answer = $limit->handle($request, static fn (Request $request): Response => new Response('passed'));
+        $response = $limit->handle($request, static fn (Request $request): Response => new Response('passed'));
 
-        $this->assertInstanceOf(RefusalResponse::class, $answer);
-        $this->assertSame(RefusalCode::RequestTooLarge, $answer->refusal->code);
-        $this->assertSame(413, $answer->getStatusCode());
-        $this->assertStringContainsString('8 bytes at most', $answer->refusal->devMessage);
+        $this->assertInstanceOf(RefusalResponse::class, $response);
+        $this->assertSame(RefusalCode::RequestTooLarge, $response->refusal->code);
+        $this->assertSame(413, $response->getStatusCode());
+        $this->assertStringContainsString('8 bytes at most', $response->refusal->devMessage);
     }
 
     public function test_a_request_within_the_limit_goes_on(): void

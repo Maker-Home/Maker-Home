@@ -20,9 +20,9 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
         $id = A::id('wood');
         $building = ['id' => A::id('building'), 'etag' => '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'name' => 'Building'];
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, self::hours([self::period('monday', '09:00', '17:00')], [['area' => $building, 'hours' => [self::period('friday', '18:00', '24:00')]]])
+        $this->api->respond('GET', '/api/v1/areas/'.$id, 200, self::hours([self::period('monday', '09:00', '17:00')], [['area' => $building, 'hours' => [self::period('friday', '18:00', '24:00')]]])
             + PlaceScreensTest::area('wood', 'Wood shop', 'building'));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', 'building')]));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', 'building')]));
 
         $page = $this->get('/admin/areas/'.$id);
 
@@ -33,7 +33,7 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
         $page->assertDontSee('Edit hours');
 
         $tool = A::id('saw');
-        $this->api->answer('GET', '/api/v1/tools/'.$tool, 200, PlaceScreensTest::tool('saw', 'Track saw'));
+        $this->api->respond('GET', '/api/v1/tools/'.$tool, 200, PlaceScreensTest::tool('saw', 'Track saw'));
         $this->get('/admin/tools/'.$tool)->assertOk()->assertDontSee('placeHoursGroup', false);
     }
 

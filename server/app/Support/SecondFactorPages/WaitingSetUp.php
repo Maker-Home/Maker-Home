@@ -59,7 +59,7 @@ final readonly class WaitingSetUp
             'had' => $hadSecondFactor,
             'shown' => false,
             'secret' => $authenticator->secret,
-            'address' => $authenticator->setUpAddress,
+            'address' => $authenticator->setUpUrl,
         ]);
     }
 

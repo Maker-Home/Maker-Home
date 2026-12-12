@@ -70,17 +70,17 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         // One no relationship gives, so only what the certification carries gives it.
         $seen = Permission::MembersPersonListView;
 
-        $answer = $this->set($certification, [$seen, Permission::MembersPersonChangeSignInAddress], 'everywhere', $as)->assertStatus(200);
-        $this->assertEqualsCanonicalizing([$seen->value, Permission::MembersPersonChangeSignInAddress->value], $answer->json('permissions'));
-        $this->assertSame('everywhere', $answer->json('permissionsWithin'));
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), $seen), 'The holder holds it at the next call.');
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress), 'And one of account recovery.');
+        $response = $this->set($certification, [$seen, Permission::MembersPersonChangeSignInAddress], 'everywhere', $as)->assertStatus(200);
+        $this->assertEqualsCanonicalizing([$seen->value, Permission::MembersPersonChangeSignInAddress->value], $response->json('permissions'));
+        $this->assertSame('everywhere', $response->json('permissionsWithin'));
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), $seen), 'The holder holds it at the next call.');
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress), 'And one of account recovery.');
         $read = $this->callOperation('GET', '/api/v1/certifications/'.$certification->public_id, headers: $as)->assertStatus(200);
         $this->assertContains($seen->value, $read->json('permissions'), 'The read shows what it carries.');
 
         $this->set($certification, [Permission::AccessAreaView], 'area', $as)->assertStatus(200)->assertJsonPath('permissionsWithin', 'area');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), $seen), 'What it no longer carries is gone at the next call.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress));
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($holder), $seen), 'What it no longer carries is gone at the next call.');
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress));
         $this->assertSame([[HoldingLimitType::Area, $area->public_id]], $this->limitsOf($holder, Permission::AccessAreaView), 'Within its area, it gives under the area.');
 
         $this->set($certification, [Permission::CertificationsCertificationHoldingView], 'course', $as)->assertStatus(200)->assertJsonPath('permissionsWithin', 'course');
@@ -421,7 +421,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
     private function limitsOf(Person $person, Permission $permission): array
     {
         return array_map(
-            static fn (LimitedGrant $giving): array => [$giving->limit->type, $giving->limit->recordId],
+            static fn (LimitedGrant $permissionGrant): array => [$permissionGrant->limit->type, $permissionGrant->limit->recordId],
             $this->app->make(RoleGrantReader::class)->of($person->id)->limited[$permission->value] ?? [],
         );
     }
@@ -435,9 +435,9 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
     private function announced(Certification $certification): array
     {
         $about = [];
-        foreach ($this->hooks->announced as [$name, $facts]) {
-            if ($name === HookName::CertificationPermissionsChanged && ($facts['certificationId'] ?? null) === $certification->public_id) {
-                $about[] = $facts;
+        foreach ($this->hooks->announced as [$name, $details]) {
+            if ($name === HookName::CertificationPermissionsChanged && ($details['certificationId'] ?? null) === $certification->public_id) {
+                $about[] = $details;
             }
         }
 
@@ -472,8 +472,8 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
      */
     private function area(string $stem = 'Area one', ?Area $inside = null): Area
     {
-        $facts = $inside === null ? null : new AreaDetails($inside->id, $inside->public_id, $inside->name, false, null);
-        $made = $this->app->make(AreaFixture::class)->area($stem, $facts);
+        $details = $inside === null ? null : new AreaDetails($inside->id, $inside->public_id, $inside->name, false, null);
+        $made = $this->app->make(AreaFixture::class)->area($stem, $details);
 
         return $this->app->make(Areas::class)->record($made->id) ?? throw new \LogicException('The area is on record.');
     }
@@ -488,7 +488,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
     {
         [$steward, $headers] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), self::everyPermissionOf([PermissionArea::Certifications])));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($steward, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($steward, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)));
 
         return $headers;
     }

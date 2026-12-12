@@ -33,12 +33,12 @@ final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInc
     private const int STATEMENTS = 8;
 
     /**
-     * @param  DocumentRepository  $book  The versions, and who reads them.
-     * @param  DocumentResources  $answers  The answer for each.
+     * @param  DocumentRepository  $repository  The versions, and who reads them.
+     * @param  DocumentResources  $resources  The answer for each.
      */
     public function __construct(
-        private DocumentRepository $book,
-        private DocumentResources $answers,
+        private DocumentRepository $repository,
+        private DocumentResources $resources,
     ) {}
 
     /**
@@ -50,9 +50,9 @@ final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInc
      */
     public function page(Document $document, PageRequest $page): DocumentVersionList|Refusal
     {
-        $versions = $this->book->versions($document, $page);
+        $versions = $this->repository->versions($document, $page);
 
-        return $versions instanceof Refusal ? $versions : new DocumentVersionList($this->answers->versions($document, $versions->items), $versions->nextCursor, $versions->previousCursor, $versions->totalSize, $versions->totalSizeIsMore);
+        return $versions instanceof Refusal ? $versions : new DocumentVersionList($this->resources->versions($document, $versions->items), $versions->nextCursor, $versions->previousCursor, $versions->totalSize, $versions->totalSizeIsMore);
     }
 
     /**
@@ -150,7 +150,7 @@ final readonly class DocumentVersionsInclude implements GrantedToSome, RecordInc
     #[\Override]
     public function isGrantedTo(object $record, Caller $caller): bool
     {
-        return $record instanceof Document && $this->book->readsVersions($caller, $record);
+        return $record instanceof Document && $this->repository->readsVersions($caller, $record);
     }
 
     /**

@@ -80,12 +80,12 @@ final class ConcurrentHandLink
         $locks->releaseForSession($gate);
         $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoHandLinksAtOnce');
         try {
-            $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): ImportLink|Refusal => $database->transaction(static fn (): ImportLink|Refusal => $links->linkPerson($source, $reference, $person)));
+            $result = $app->make(ActorContext::class)->actingAs($actor, static fn (): ImportLink|Refusal => $database->transaction(static fn (): ImportLink|Refusal => $links->linkPerson($source, $reference, $person)));
         } catch (QueryException) {
             fwrite(STDOUT, 'databaseError');
 
             return;
         }
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'linked');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'linked');
     }
 }

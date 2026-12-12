@@ -173,13 +173,13 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
         if ($refused !== null) {
             return new SelfTestOutcome(false, $refused->message);
         }
-        $answer = $this->api->get('/v1/merchant', [], (string) $settings->secretKey);
-        if ($answer->status === 401) {
+        $response = $this->api->get('/v1/merchant', [], (string) $settings->secretKey);
+        if ($response->status === 401) {
             return new SelfTestOutcome(false, 'The payment gateway did not accept the secret key.');
         }
-        $merchant = $answer->record();
-        if (! $answer->succeeded() || $merchant === null) {
-            return new SelfTestOutcome(false, 'The payment gateway answered the test with '.$answer->describe().'.');
+        $merchant = $response->record();
+        if (! $response->succeeded() || $merchant === null) {
+            return new SelfTestOutcome(false, 'The payment gateway answered the test with '.$response->describe().'.');
         }
         $account = self::accountRefusal($merchant, $settings->accountId);
         $mode = match ($merchant['test_mode'] ?? null) {
@@ -401,17 +401,17 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
             // exactly what the payment the import brought says it charged.
             return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The charge made elsewhere was not taken, was voided, or took another amount than the refund says it charged.');
         }
-        $answer = $this->api->post('/v1/charges/'.$request->chargeProviderReference.'/refund', [
+        $response = $this->api->post('/v1/charges/'.$request->chargeProviderReference.'/refund', [
             'amount' => $request->amount->amount,
             'currency' => $request->amount->currency,
             'source_id' => $request->referenceId,
             'data' => [GatewayEvent::REFERENCE_KEY => $request->referenceId],
         ], $secretKey);
-        $refund = $answer->record();
-        if ($answer->succeeded() && $refund !== null) {
+        $refund = $response->record();
+        if ($response->succeeded() && $refund !== null) {
             return self::refundOf($refund, $request, $now);
         }
-        if ($answer->hasCode('resource_exists')) {
+        if ($response->hasCode('resource_exists')) {
             $again = $this->bySource($request->referenceId, $secretKey);
             if (! is_array($again)) {
                 throw new PluginFailure('The payment gateway holds a refund under the system\'s id and did not answer it when read, so its status is not known.');
@@ -419,22 +419,22 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
 
             return self::refundOf($again, $request, $now);
         }
-        if ($answer->hasCode('resource_not_found')) {
+        if ($response->hasCode('resource_not_found')) {
             return new Refusal(RefusalCode::NotFound, 'The payment gateway has no such charge.', 'The gateway answered the refund with resource_not_found.');
         }
-        if ($answer->hasCode('refund_exceeds_transaction')) {
+        if ($response->hasCode('refund_exceeds_transaction')) {
             // A refund made under this id whose answer was lost exceeds what is left when it is asked again.
             return $this->refundStanding($request, $secretKey, PaymentFailureReason::NeverWorks);
         }
-        $decline = self::declineOf($answer);
+        $decline = self::declineOf($response);
         if ($decline !== null) {
             return $this->refundStanding($request, $secretKey, GatewayRecords::reasonOf($decline));
         }
-        if ($answer->status >= 400 && $answer->status < 500 && $answer->hasCode('not_valid_for_transaction_status')) {
-            return $this->refundOfChargeNotTaken($request, $answer, $secretKey);
+        if ($response->status >= 400 && $response->status < 500 && $response->hasCode('not_valid_for_transaction_status')) {
+            return $this->refundOfChargeNotTaken($request, $response, $secretKey);
         }
 
-        return $this->refusedOrUnknown('give the refund', $answer);
+        return $this->refusedOrUnknown('give the refund', $response);
     }
 
     /**
@@ -527,9 +527,9 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
         if ($secretKey instanceof Refusal) {
             return $secretKey;
         }
-        $answer = $this->api->delete('/v1/cards/'.$token, $secretKey);
+        $response = $this->api->delete('/v1/cards/'.$token, $secretKey);
 
-        return $answer->succeeded() || $answer->hasCode('resource_not_found') ? true : $this->refusedOrUnknown('delete the card', $answer);
+        return $response->succeeded() || $response->hasCode('resource_not_found') ? true : $this->refusedOrUnknown('delete the card', $response);
     }
 
     /**
@@ -734,7 +734,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
             return self::completing();
         }
         $accountId = AffiniPaySettings::read($this->context->settings)->accountId;
-        $answer = $this->api->post('/v1/charges', array_filter([
+        $response = $this->api->post('/v1/charges', array_filter([
             'amount' => $amount->amount,
             'currency' => $amount->currency,
             'method' => $method,
@@ -744,13 +744,13 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
             'reference' => mb_substr($description, 0, self::REFERENCE_MAX_LENGTH),
             'data' => [GatewayEvent::REFERENCE_KEY => $reference],
         ], static fn (mixed $value): bool => $value !== null), $secretKey);
-        $charge = $answer->record();
-        if ($answer->succeeded() && $charge !== null) {
+        $charge = $response->record();
+        if ($response->succeeded() && $charge !== null) {
             $this->log->info('Charge answered by the payment gateway', ['reference' => $reference, 'status' => GatewayRecords::text($charge, 'status')]);
 
             return self::inCurrency(GatewayRecords::charge($charge, $reference, $now), $amount);
         }
-        if ($answer->hasCode('resource_exists')) {
+        if ($response->hasCode('resource_exists')) {
             $again = $this->bySource($reference, $secretKey);
             if (! is_array($again)) {
                 throw new PluginFailure('The payment gateway holds a charge under the system\'s id and did not answer it when read, so its status is not known.');
@@ -758,27 +758,27 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
 
             return self::inCurrency(GatewayRecords::charge($again, $reference, $now), $amount);
         }
-        $decline = self::declineOf($answer);
+        $decline = self::declineOf($response);
         if ($decline !== null) {
             $this->log->info('Charge declined by the payment gateway', ['reference' => $reference, 'code' => $decline]);
 
             return new PaymentCharge($reference, null, PaymentOutcome::Failed, GatewayRecords::reasonOf($decline), $amount, $now, true, $decline);
         }
-        if ($answer->hasCode(...self::SETUP_FAULT)) {
-            return $this->setupFault('make the charge', $answer);
+        if ($response->hasCode(...self::SETUP_FAULT)) {
+            return $this->setupFault('make the charge', $response);
         }
-        if ($answer->status >= 400 && $answer->status < 500 && $answer->hasCode(...self::METHOD_GONE)) {
-            if ($answer->hasCode('resource_not_found')) {
+        if ($response->status >= 400 && $response->status < 500 && $response->hasCode(...self::METHOD_GONE)) {
+            if ($response->hasCode('resource_not_found')) {
                 $gone = $this->cardGone($method, $secretKey);
                 if ($gone !== true) {
-                    return $gone instanceof Refusal ? $gone : $this->setupFault('make the charge', $answer);
+                    return $gone instanceof Refusal ? $gone : $this->setupFault('make the charge', $response);
                 }
             }
 
             return $this->madeAfterAll($reference, $amount, $secretKey);
         }
 
-        return $this->refusedOrUnknown('make the charge', $answer);
+        return $this->refusedOrUnknown('make the charge', $response);
     }
 
     /**
@@ -818,12 +818,12 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      */
     private function cardGone(#[\SensitiveParameter] string $method, #[\SensitiveParameter] string $secretKey): bool|Refusal
     {
-        $answer = $this->api->get('/v1/cards/'.$method, [], $secretKey);
-        if (self::notFound($answer)) {
+        $response = $this->api->get('/v1/cards/'.$method, [], $secretKey);
+        if (self::notFound($response)) {
             return true;
         }
 
-        return $answer->succeeded() && $answer->record() !== null ? false : $this->unavailable('read the card', $answer);
+        return $response->succeeded() && $response->record() !== null ? false : $this->unavailable('read the card', $response);
     }
 
     /**
@@ -872,23 +872,23 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      */
     private function saveCard(string $reference, #[\SensitiveParameter] string $token, #[\SensitiveParameter] string $secretKey): array|PaymentFailureReason|Refusal|false
     {
-        $answer = $this->api->post('/v1/cards', ['token_id' => $token, 'reference' => self::cardReference($reference)], $secretKey);
-        $card = $answer->record();
-        if ($answer->succeeded() && $card !== null) {
+        $response = $this->api->post('/v1/cards', ['token_id' => $token, 'reference' => self::cardReference($reference)], $secretKey);
+        $card = $response->record();
+        if ($response->succeeded() && $card !== null) {
             return $card;
         }
-        $decline = self::declineOf($answer);
+        $decline = self::declineOf($response);
         if ($decline !== null) {
             return GatewayRecords::reasonOf($decline);
         }
-        if ($answer->hasCode(...self::SETUP_FAULT)) {
-            return $this->setupFault('save the card', $answer);
+        if ($response->hasCode(...self::SETUP_FAULT)) {
+            return $this->setupFault('save the card', $response);
         }
-        if ($answer->status >= 400 && $answer->status < 500 && $answer->hasCode(...self::METHOD_GONE)) {
+        if ($response->status >= 400 && $response->status < 500 && $response->hasCode(...self::METHOD_GONE)) {
             return false;
         }
 
-        return $this->refusedOrUnknown('save the card', $answer);
+        return $this->refusedOrUnknown('save the card', $response);
     }
 
     /**
@@ -904,13 +904,13 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      */
     private function bySource(string $sourceId, #[\SensitiveParameter] string $secretKey): array|Refusal|null
     {
-        $answer = $this->api->get('/v1/transactions/source-id', ['id' => $sourceId], $secretKey);
-        if (self::notFound($answer)) {
+        $response = $this->api->get('/v1/transactions/source-id', ['id' => $sourceId], $secretKey);
+        if (self::notFound($response)) {
             return null;
         }
-        $record = $answer->record();
-        if (! $answer->succeeded() || $record === null) {
-            return $this->unavailable('read the transaction', $answer);
+        $record = $response->record();
+        if (! $response->succeeded() || $record === null) {
+            return $this->unavailable('read the transaction', $response);
         }
         $data = $record['data'] ?? null;
         if (! is_array($data) || ($data[GatewayEvent::REFERENCE_KEY] ?? null) !== $sourceId) {
@@ -936,13 +936,13 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
         if (preg_match(self::GATEWAY_ID, $id) !== 1) {
             return null;
         }
-        $answer = $this->api->get('/v1/transactions/'.$id, [], $secretKey);
-        if (self::notFound($answer)) {
+        $response = $this->api->get('/v1/transactions/'.$id, [], $secretKey);
+        if (self::notFound($response)) {
             return null;
         }
-        $record = $answer->record();
-        if (! $answer->succeeded() || $record === null) {
-            return $this->unavailable('read the transaction', $answer);
+        $record = $response->record();
+        if (! $response->succeeded() || $record === null) {
+            return $this->unavailable('read the transaction', $response);
         }
         if (($record['id'] ?? null) !== $id) {
             throw new PluginNonsense('The payment gateway answered a read of a transaction with another.');
@@ -963,13 +963,13 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      */
     private function event(KeptEvent $kept, #[\SensitiveParameter] string $secretKey): GatewayEvent|Refusal|null
     {
-        $answer = $this->api->get('/v1/events/'.$kept->id, [], $secretKey);
-        if (self::notFound($answer)) {
+        $response = $this->api->get('/v1/events/'.$kept->id, [], $secretKey);
+        if (self::notFound($response)) {
             return null;
         }
-        $record = $answer->record();
-        if (! $answer->succeeded() || $record === null) {
-            return $this->unavailable('answer for the event', $answer);
+        $record = $response->record();
+        if (! $response->succeeded() || $record === null) {
+            return $this->unavailable('answer for the event', $response);
         }
         $held = GatewayEvent::fromArray($record);
         if ($held === null || $held->id !== $kept->id) {
@@ -1027,21 +1027,21 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * unavailable and is asked again.
      *
      * @param  PaymentRefundRequest  $request  The refund asked.
-     * @param  GatewayResponse  $answer  The gateway's refusal.
+     * @param  GatewayResponse  $response  The gateway's refusal.
      * @param  string  $secretKey  The account's secret key.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginFailure When it cannot be read, so whether the refund was made is not known.
      * @throws PluginNonsense When what it answers is not the charge.
      */
-    private function refundOfChargeNotTaken(PaymentRefundRequest $request, GatewayResponse $answer, #[\SensitiveParameter] string $secretKey): PaymentRefund|Refusal
+    private function refundOfChargeNotTaken(PaymentRefundRequest $request, GatewayResponse $response, #[\SensitiveParameter] string $secretKey): PaymentRefund|Refusal
     {
         $charge = $this->transaction($request->chargeProviderReference, $secretKey);
         if (is_array($charge) && in_array($charge['status'] ?? null, ['VOIDED', 'FAILED'], true)) {
             return $this->refundStanding($request, $secretKey, PaymentFailureReason::NeverWorks);
         }
 
-        return $this->unavailable('give the refund', $answer);
+        return $this->unavailable('give the refund', $response);
     }
 
     /**
@@ -1060,12 +1060,12 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * until an admin corrects the account, a key refused or a currency it does not take.
      *
      * @param  string  $what  What the gateway was asked to do.
-     * @param  GatewayResponse  $answer  Its answer.
+     * @param  GatewayResponse  $response  Its answer.
      */
-    private function unavailable(string $what, GatewayResponse $answer): Refusal
+    private function unavailable(string $what, GatewayResponse $response): Refusal
     {
-        $context = ['asked' => $what, 'status' => $answer->status, 'code' => $answer->firstCode()];
-        if ($answer->status === 401 || $answer->hasCode(...self::CURRENCY_FAULT)) {
+        $context = ['asked' => $what, 'status' => $response->status, 'code' => $response->firstCode()];
+        if ($response->status === 401 || $response->hasCode(...self::CURRENCY_FAULT)) {
             // A key refused and a currency the account does not take last until an admin corrects them.
             $this->log->error('The payment gateway refused a call for the merchant account\'s setup', $context);
         } else {
@@ -1074,8 +1074,8 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
 
         return new Refusal(
             RefusalCode::Unavailable,
-            $answer->status === 401 ? 'The payment gateway did not accept the secret key.' : "The payment gateway could not {$what} now.",
-            "The gateway answered with {$answer->describe()}.",
+            $response->status === 401 ? 'The payment gateway did not accept the secret key.' : "The payment gateway could not {$what} now.",
+            "The gateway answered with {$response->describe()}.",
         );
     }
 
@@ -1086,17 +1086,17 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * failure, or an answer that cannot be read, leaves the outcome unknown.
      *
      * @param  string  $what  What the gateway was asked to do.
-     * @param  GatewayResponse  $answer  Its answer.
+     * @param  GatewayResponse  $response  Its answer.
      *
      * @throws PluginFailure When the outcome is not known.
      */
-    private function refusedOrUnknown(string $what, GatewayResponse $answer): Refusal
+    private function refusedOrUnknown(string $what, GatewayResponse $response): Refusal
     {
-        if ($answer->status === 401 || ($answer->status >= 400 && $answer->status < 500 && $answer->hasCode(...self::REFUSED_BEFORE_ACTING))) {
-            return $this->unavailable($what, $answer);
+        if ($response->status === 401 || ($response->status >= 400 && $response->status < 500 && $response->hasCode(...self::REFUSED_BEFORE_ACTING))) {
+            return $this->unavailable($what, $response);
         }
 
-        throw new PluginFailure("The payment gateway was asked to {$what} and answered with {$answer->describe()}, so whether it did is not known.");
+        throw new PluginFailure("The payment gateway was asked to {$what} and answered with {$response->describe()}, so whether it did is not known.");
     }
 
     /**
@@ -1104,28 +1104,28 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * no fault of the payer's: logged as an error, for an admin to correct the account.
      *
      * @param  string  $what  What the gateway was asked to do.
-     * @param  GatewayResponse  $answer  Its answer.
+     * @param  GatewayResponse  $response  Its answer.
      */
-    private function setupFault(string $what, GatewayResponse $answer): Refusal
+    private function setupFault(string $what, GatewayResponse $response): Refusal
     {
-        $this->log->error('The payment gateway refused a call for the merchant account\'s setup', ['asked' => $what, 'status' => $answer->status, 'code' => $answer->firstCode()]);
+        $this->log->error('The payment gateway refused a call for the merchant account\'s setup', ['asked' => $what, 'status' => $response->status, 'code' => $response->firstCode()]);
 
-        return new Refusal(RefusalCode::Unavailable, "The payment gateway could not {$what} now.", "The gateway answered with {$answer->describe()}, a fault of the merchant account's setup.");
+        return new Refusal(RefusalCode::Unavailable, "The payment gateway could not {$what} now.", "The gateway answered with {$response->describe()}, a fault of the merchant account's setup.");
     }
 
     /**
      * The decline an answer carries: a refusal at 400 to 499 whose code says why a charge or a refund was
      * refused; null for any other.
      *
-     * @param  GatewayResponse  $answer  The answer.
+     * @param  GatewayResponse  $response  The answer.
      */
-    private static function declineOf(GatewayResponse $answer): ?string
+    private static function declineOf(GatewayResponse $response): ?string
     {
-        if ($answer->status < 400 || $answer->status >= 500) {
+        if ($response->status < 400 || $response->status >= 500) {
             return null;
         }
 
-        return array_values(array_filter($answer->codes, GatewayRecords::isDecline(...)))[0] ?? null;
+        return array_values(array_filter($response->codes, GatewayRecords::isDecline(...)))[0] ?? null;
     }
 
     /**
@@ -1198,11 +1198,11 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * Whether an answer is the gateway's own that it has no such thing: a 404 whose body names
      * `resource_not_found`. A 404 of anything else, an edge or a proxy, says nothing of the gateway.
      *
-     * @param  GatewayResponse  $answer  The answer.
+     * @param  GatewayResponse  $response  The answer.
      */
-    private static function notFound(GatewayResponse $answer): bool
+    private static function notFound(GatewayResponse $response): bool
     {
-        return $answer->status === 404 && $answer->hasCode('resource_not_found');
+        return $response->status === 404 && $response->hasCode('resource_not_found');
     }
 
     /**

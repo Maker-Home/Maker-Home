@@ -53,7 +53,7 @@ final readonly class MergePeople
     public function __invoke(MergePeopleRequest $request, PersonRecord $personId): Person|Refusal
     {
         $caller = Caller::of($request);
-        $shown = fn (PersonRecord $person): bool => $this->names->reaches($caller, $person);
+        $shown = fn (PersonRecord $person): bool => $this->names->isAuthorized($caller, $person);
         $merged = InputRecords::of($request)->one('mergedPersonId', PersonRecord::class);
         if ($merged === null || ! $shown($merged)) {
             return ResolveInputIds::unknown('mergedPersonId');

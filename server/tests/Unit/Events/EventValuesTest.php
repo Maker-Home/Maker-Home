@@ -29,7 +29,7 @@ final class EventValuesTest extends TestCase
 {
     public function test_an_event_nobody_registers_for_is_free_with_no_fee_and_no_limit(): void
     {
-        $settled = self::facts(EventRegistration::None)->settled('XXX', EventAudience::Everyone);
+        $settled = self::getDetails(EventRegistration::None)->settled('XXX', EventAudience::Everyone);
 
         $level = $settled->pricingLevels[0];
         $this->assertSame([0, 0, null, null], [$level->memberPrice?->amount, $level->nonmemberPrice?->amount, $level->materialsFee, $settled->seats]);
@@ -38,11 +38,11 @@ final class EventValuesTest extends TestCase
     public function test_an_event_for_members_or_a_private_one_states_no_nonmembers_price(): void
     {
         foreach ([[EventAudience::Members, false], [EventAudience::Everyone, true]] as [$audience, $private]) {
-            $settled = self::facts(EventRegistration::Here, $private)->settled('XXX', $audience);
+            $settled = self::getDetails(EventRegistration::Here, $private)->settled('XXX', $audience);
             $level = $settled->pricingLevels[0];
             $this->assertSame([500, null, 100, 6], [$level->memberPrice?->amount, $level->nonmemberPrice, $level->materialsFee?->amount, $settled->seats]);
         }
-        $this->assertSame(900, self::facts(EventRegistration::Here)->settled('XXX', EventAudience::Everyone)->pricingLevels[0]->nonmemberPrice?->amount);
+        $this->assertSame(900, self::getDetails(EventRegistration::Here)->settled('XXX', EventAudience::Everyone)->pricingLevels[0]->nonmemberPrice?->amount);
     }
 
     public function test_a_class_keeps_none_of_its_courses_facts_and_its_note_is_its_own(): void
@@ -67,13 +67,13 @@ final class EventValuesTest extends TestCase
         $this->assertSame([0, null, null], $amounts(EventDetails::pricesOf(EventRegistration::None, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee)));
         $this->assertSame([500, null, 100], $amounts(EventDetails::pricesOf(EventRegistration::Here, true, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee)));
         $this->assertSame([6, null], [EventDetails::seatsOf(EventRegistration::Here, 6), EventDetails::seatsOf(EventRegistration::None, 6)]);
-        $general = self::facts(EventRegistration::Here)->settled('XXX', EventAudience::Members)->pricingLevels[0];
+        $general = self::getDetails(EventRegistration::Here)->settled('XXX', EventAudience::Members)->pricingLevels[0];
         $this->assertSame($amounts(EventDetails::pricesOf(EventRegistration::Here, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee)), [$general->memberPrice?->amount, $general->nonmemberPrice?->amount, $general->materialsFee?->amount]);
     }
 
     public function test_a_class_is_never_sent_its_courses_prices_or_seats(): void
     {
-        $this->assertSame(['seats', 'pricingLevels'], (new EventInput(['note', 'seats', 'pricingLevels', 'registration']))->courseFactsSent());
+        $this->assertSame(['seats', 'pricingLevels'], (new EventInput(['note', 'seats', 'pricingLevels', 'registration']))->getCourseDetailsSent());
     }
 
     public function test_a_place_holds_the_one_fact_its_type_names(): void
@@ -126,7 +126,7 @@ final class EventValuesTest extends TestCase
      * @param  EventRegistration  $registration  How a person comes.
      * @param  bool  $private  Whether it is private.
      */
-    private static function facts(EventRegistration $registration, bool $private = false): EventDetails
+    private static function getDetails(EventRegistration $registration, bool $private = false): EventDetails
     {
         return new EventDetails('Sample', '', [1], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, $private, null, $registration, 6, [self::level()], null);
     }

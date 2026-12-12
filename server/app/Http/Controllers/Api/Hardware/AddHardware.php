@@ -34,14 +34,14 @@ final readonly class AddHardware
     /**
      * @param  HardwareService  $hardware  Adds the piece.
      * @param  HardwarePlaces  $places  Where it is located, and whether the caller may leave it nowhere.
-     * @param  HardwareResources  $answers  The piece's answer.
+     * @param  HardwareResources  $resources  The piece's answer.
      * @param  ActedByCaller  $actors  Who adds it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a piece keeps the key yet.
      */
     public function __construct(
         private HardwareService $hardware,
         private HardwarePlaces $places,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -78,6 +78,6 @@ final readonly class AddHardware
             return $added;
         }
 
-        return $this->answers->one($added, $caller);
+        return $this->resources->one($added, $caller);
     }
 }

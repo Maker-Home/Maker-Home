@@ -165,10 +165,10 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
     {
         $tour = $this->carrying([]);
         $fixture = $this->app->make(AreaFixture::class);
-        $areaFacts = $fixture->area();
-        $area = $this->stored(Area::class)->where('public_id', $areaFacts->id)->sole();
+        $areaDetails = $fixture->area();
+        $area = $this->stored(Area::class)->where('public_id', $areaDetails->id)->sole();
         $withinRetired = $this->carry($this->carrying([], area: $area), [Permission::AccessAreaView], PermissionsWithin::Area);
-        $fixture->retireStillNamed($areaFacts);
+        $fixture->retireStillNamed($areaDetails);
         $carrying = $this->carry($this->carrying([]), [Permission::MembersPersonView]);
         $this->brought($this->holder($this->memberships->inGoodStanding()));
 

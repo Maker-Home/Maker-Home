@@ -42,13 +42,13 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
         [$second] = $this->signedIn(self::EVENTS_ADMIN);
         $gate = 'test.gate:changeRequest-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentChangeRequestApproval::command($id, $first->public_id, $gate),
             ConcurrentChangeRequestApproval::command($id, $second->public_id, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['approved', 'changeRequestDecided'], $answers);
+        sort($responses);
+        $this->assertSame(['approved', 'changeRequestDecided'], $responses);
         $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at->addDays(3)));
         $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count(), 'The class is moved once.');
     }
@@ -140,7 +140,7 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -148,9 +148,9 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

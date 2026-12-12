@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventPurchases;
 
-use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
+use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Events\Event;
 use App\Models\Purchases\Purchase;
 use App\Services\Registrations\EventHolds;
@@ -28,10 +28,10 @@ final readonly class CancelEventPurchase
      *
      * @param  Event  $eventId  The event the path named.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a purchase of no such event's, or
-     *                                `paymentUnderWay` while a charge for it is not settled.
+     * @return PurchaseResource|Refusal A refusal with code `notFound` for a purchase of no such event's, or
+     *                                  `paymentUnderWay` while a charge for it is not settled.
      */
-    public function __invoke(Event $eventId, Purchase $purchaseId): PurchaseAnswer|Refusal
+    public function __invoke(Event $eventId, Purchase $purchaseId): PurchaseResource|Refusal
     {
         $purchase = $this->holds->find($eventId, $purchaseId->public_id);
         if ($purchase === null) {
@@ -39,6 +39,6 @@ final readonly class CancelEventPurchase
         }
         $canceled = $this->holds->letGo($eventId, $purchase);
 
-        return $canceled instanceof Refusal ? $canceled : PurchaseAnswer::of($canceled);
+        return $canceled instanceof Refusal ? $canceled : PurchaseResource::of($canceled);
     }
 }

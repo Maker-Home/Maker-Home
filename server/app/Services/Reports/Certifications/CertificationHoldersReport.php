@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
  * CERT-6): for every certification on file by the day's end and not deleted by then, how many are
  * current, due for renewal, expired, lapsed and revoked. Each holding on file by the moment stands as its
  * last grant made by then gives it, revoked where it was revoked by then, worked out by the one rule of
- * standing ({@see CertificationStatuses::standing()}), so a past day reads what stood then. The holdings
+ * standing ({@see CertificationStatuses::getStatus()}), so a past day reads what stood then. The holdings
  * are counted in one statement by certification, revocation and the first day of their period, and the
  * rule is asked once for each such group, never once for each holding.
  *
@@ -55,11 +55,11 @@ final readonly class CertificationHoldersReport implements WholeReport
         SQL;
 
     /**
-     * @param  CertificationStatuses  $standings  The one rule of where a holding stands on a day.
+     * @param  CertificationStatuses  $statuses  The one rule of where a holding stands on a day.
      * @param  ConnectionResolverInterface  $connections  Reads the groups. Its default connection is asked at each call.
      */
     public function __construct(
-        private CertificationStatuses $standings,
+        private CertificationStatuses $statuses,
         private ConnectionResolverInterface $connections,
     ) {}
 
@@ -243,7 +243,7 @@ final readonly class CertificationHoldersReport implements WholeReport
             if ($certification === null) {
                 continue;
             }
-            $state = $this->standings->standing($certification, $group->period_starts_on, $group->revoked, $query->to)->state;
+            $state = $this->statuses->getStatus($certification, $group->period_starts_on, $group->revoked, $query->to)->state;
             $counts[$certification->id][$state->value] = ($counts[$certification->id][$state->value] ?? 0) + (int) $group->holdings;
         }
         $rows = [];

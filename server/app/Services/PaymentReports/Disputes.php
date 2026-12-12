@@ -7,7 +7,7 @@ namespace App\Services\PaymentReports;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\PaymentDisputeState;
-use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Http\Resources\PaymentReports\PaymentReportsDisputeEvent;
 use App\Http\Resources\PaymentReports\PaymentReportsDisputeNote;
 use App\Models\Ledger\Payment;
@@ -172,7 +172,7 @@ final readonly class Disputes
         $keys = array_values(array_unique(array_map(static fn (Dispute $dispute): int => $dispute->id, $disputes)));
         $events = [];
         foreach (DisputeEvent::query()->whereIn('dispute_id', $keys)->orderBy('happened_at')->orderBy('id')->get() as $event) {
-            $events[$event->dispute_id][] = new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyAnswer($event->amount, (string) $event->currency));
+            $events[$event->dispute_id][] = new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyResource($event->amount, (string) $event->currency));
         }
         $written = array_values(DisputeNote::query()->whereIn('dispute_id', $keys)->orderBy('id')->get()->all());
         $integrationKeys = $this->integrationKeys->referencesOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));

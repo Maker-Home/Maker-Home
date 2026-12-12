@@ -31,7 +31,7 @@ final readonly class ShowNotifications
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ListRegistry  $lists  The list's declaration.
      * @param  ListBars  $bars  The list's address, which each row's link carries.
@@ -40,7 +40,7 @@ final readonly class ShowNotifications
         private CurrentPerson $access,
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -58,7 +58,7 @@ final readonly class ShowNotifications
         $query = ListReader::read($list, $request->query->all());
         $answer = $this->pool->listNotifications($query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
         if (! $answer instanceof Notifications) {
-            return $this->answers->unreadable($answer, 'listNotifications', 'Notifications');
+            return $this->responses->unreadable($answer, 'listNotifications', 'Notifications');
         }
 
         return $this->views->make('admin.notifications.index', [

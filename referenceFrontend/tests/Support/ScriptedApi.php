@@ -12,14 +12,14 @@ use Illuminate\Http\Client\Response;
 /**
  * A transport that answers each call by its method and path, as a test scripts it, and records every
  * call whole: its query, its body and its headers. Every answer scripted is one the contract gives
- * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see answer()} is
+ * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see respond()} is
  * given once, in the order scripted; one scripted with {@see always()} is given to every call that has no
  * answer waiting. A call nothing is scripted for fails the test, naming it. An answer scripted with
- * {@see answerFor()} is given once to a call of that method, path and query, before any answer scripted
+ * {@see respondTo()} is given once to a call of that method, path and query, before any answer scripted
  * by method and path: two calls of one route sent together take their answers by what they ask, not by
  * the order they are sent in.
  *
- * An answer scripted with {@see answerWithHeaders()} carries headers, as the server's does: on a call
+ * An answer scripted with {@see respondWithHeaders()} carries headers, as the server's does: on a call
  * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
  * would, and the call is recorded with the handle it sent ({@see ScriptedHeaders}).
  */
@@ -53,7 +53,7 @@ final class ScriptedApi implements ApiTransport
      *
      * @throws \LogicException When the contract does not give it.
      */
-    public function answer(string $method, string $path, int $status, ?array $body = null): self
+    public function respond(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->once[$method.' '.$path][] = self::given($method, $path, $status, $body);
 
@@ -72,7 +72,7 @@ final class ScriptedApi implements ApiTransport
      *
      * @throws \LogicException When the contract does not give it.
      */
-    public function answerFor(string $method, string $path, array $query, int $status, ?array $body = null): self
+    public function respondTo(string $method, string $path, array $query, int $status, ?array $body = null): self
     {
         $this->byQuery[self::queryKey($method, $path, $query)][] = self::given($method, $path, $status, $body);
 
@@ -92,7 +92,7 @@ final class ScriptedApi implements ApiTransport
      *
      * @throws \LogicException When the contract does not give it.
      */
-    public function answerWithHeaders(string $method, string $path, int $status, ?array $body, array $headers): self
+    public function respondWithHeaders(string $method, string $path, int $status, ?array $body, array $headers): self
     {
         $this->once[$method.' '.$path][] = self::given($method, $path, $status, $body, $headers);
 
@@ -111,7 +111,7 @@ final class ScriptedApi implements ApiTransport
      *
      * @throws \LogicException When the contract does not give it.
      */
-    public function answerFile(string $method, string $path, string $bytes, string $mediaType, string $name): self
+    public function respondWithFile(string $method, string $path, string $bytes, string $mediaType, string $name): self
     {
         ContractAnswers::assertGiven($method, $path, 200, '');
         $this->once[$method.' '.$path][] = [200, $bytes, ['Content-Type' => $mediaType, 'Content-Disposition' => 'attachment; filename="'.$name.'"']];
@@ -144,7 +144,7 @@ final class ScriptedApi implements ApiTransport
      *
      * @throws \LogicException When the contract does not give it, a list aside.
      */
-    public function answerWithAValueAdded(string $method, string $path, int $status, array $body): self
+    public function respondWithAValueAdded(string $method, string $path, int $status, array $body): self
     {
         $json = self::encode($body);
         ContractAnswers::assertGiven($method, $path, $status, $json, listsMayGrow: true);
@@ -162,7 +162,7 @@ final class ScriptedApi implements ApiTransport
      * @param  int  $status  The answer's status.
      * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
      */
-    public function answerOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
+    public function respondOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
     {
         $this->once[$method.' '.$path][] = [$status, self::encode($body), []];
 
@@ -179,8 +179,8 @@ final class ScriptedApi implements ApiTransport
      */
     public function cutOff(string $method, string $path): self
     {
-        $answer = HttpApiTransport::mayHaveGoneThrough();
-        $this->once[$method.' '.$path][] = [$answer->status(), $answer->body(), []];
+        $response = HttpApiTransport::mayHaveGoneThrough();
+        $this->once[$method.' '.$path][] = [$response->status(), $response->body(), []];
 
         return $this;
     }
@@ -222,14 +222,14 @@ final class ScriptedApi implements ApiTransport
         $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'body' => $body, 'headers' => ScriptedHeaders::sent($headers, $this->handle)];
         $byQuery = self::queryKey($method, $path, $query);
         if (($this->byQuery[$byQuery] ?? []) !== []) {
-            $answer = array_shift($this->byQuery[$byQuery]);
+            $response = array_shift($this->byQuery[$byQuery]);
 
-            return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $answer[1], $answer[2]);
+            return ScriptedHeaders::respond($headers, $this->handle, $response[0], $response[1], $response[2]);
         }
         $key = $method.' '.$path;
-        $answer = $this->takeAnswer($method, $path) ?? throw new \LogicException('Nothing is scripted for '.$key.'.');
+        $response = $this->takeResponse($method, $path) ?? throw new \LogicException('Nothing is scripted for '.$key.'.');
 
-        return ScriptedHeaders::answer($headers, $this->handle, $answer[0], $this->withIncludes($path, $query, $answer[0], $answer[1]), $answer[2]);
+        return ScriptedHeaders::respond($headers, $this->handle, $response[0], $this->withIncludes($path, $query, $response[0], $response[1]), $response[2]);
     }
 
     /**
@@ -240,7 +240,7 @@ final class ScriptedApi implements ApiTransport
      * @return array{0: int, 1: string, 2: array<string, string>}|null
      */
     #[\Override]
-    private function peekAnswer(string $method, string $path): ?array
+    private function peekResponse(string $method, string $path): ?array
     {
         $key = $method.' '.$path;
 
@@ -275,14 +275,14 @@ final class ScriptedApi implements ApiTransport
      * @return array{0: int, 1: string, 2: array<string, string>}|null
      */
     #[\Override]
-    private function takeAnswer(string $method, string $path): ?array
+    private function takeResponse(string $method, string $path): ?array
     {
         $key = $method.' '.$path;
         $waiting = $this->once[$key] ?? [];
-        $answer = $waiting !== [] ? array_shift($waiting) : ($this->always[$key] ?? null);
+        $response = $waiting !== [] ? array_shift($waiting) : ($this->always[$key] ?? null);
         $this->once[$key] = $waiting;
 
-        return $answer;
+        return $response;
     }
 
     /**

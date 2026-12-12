@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Agreements;
 
 use App\Http\Requests\Agreements\SetSignatureScanRequest;
-use App\Http\Resources\Agreements\AgreementSignature as SignatureAnswer;
+use App\Http\Resources\Agreements\AgreementSignature as SignatureResource;
 use App\Models\Agreements\AgreementSignature;
 use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\Agreements\SignatureScans;
@@ -35,16 +35,16 @@ final readonly class SetSignatureScan
      *
      * @param  SetSignatureScanRequest  $request  The scan.
      * @param  AgreementSignature  $agreementSignatureId  The signature the path names.
-     * @return SignatureAnswer|Refusal The signature, its scan kept; a refusal with code `fileRefused` for a scan of a type not taken, too
-     *                                 large or empty; `scanNotTaken` for a signature that has its scan
-     *                                 already or was not signed on paper; `requestTooLarge` for a body past
-     *                                 what one request may carry; `unavailable` when no file can be kept
-     *                                 now, or when fewer bytes arrived than the call stated.
+     * @return SignatureResource|Refusal The signature, its scan kept; a refusal with code `fileRefused` for a scan of a type not taken, too
+     *                                   large or empty; `scanNotTaken` for a signature that has its scan
+     *                                   already or was not signed on paper; `requestTooLarge` for a body past
+     *                                   what one request may carry; `unavailable` when no file can be kept
+     *                                   now, or when fewer bytes arrived than the call stated.
      *
      * @throws \LogicException When the signature is not on its person's list of agreements, which a signature
      *                         never allows.
      */
-    public function __invoke(SetSignatureScanRequest $request, AgreementSignature $agreementSignatureId): SignatureAnswer|Refusal
+    public function __invoke(SetSignatureScanRequest $request, AgreementSignature $agreementSignatureId): SignatureResource|Refusal
     {
         $sent = $request->sentFile($this->scans->largestBytes());
         if ($sent instanceof Refusal) {

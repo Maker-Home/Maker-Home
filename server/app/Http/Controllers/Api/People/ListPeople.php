@@ -50,7 +50,7 @@ final readonly class ListPeople
     /**
      * @param  PersonListing  $listing  The roll.
      * @param  PersonViews  $views  Reads what the answer says.
-     * @param  PersonListVisibility  $sight  Whether the caller may read the list as asked.
+     * @param  PersonListVisibility  $visibility  Whether the caller may read the list as asked.
      * @param  Authorizer  $permissions  Whether the caller holds the permission to view people.
      * @param  StudentAuthorization  $students  The caller's students, where they reach any.
      * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
@@ -59,7 +59,7 @@ final readonly class ListPeople
     public function __construct(
         private PersonListing $listing,
         private PersonViews $views,
-        private PersonListVisibility $sight,
+        private PersonListVisibility $visibility,
         private Authorizer $permissions,
         private StudentAuthorization $students,
         private PersonCourseFilters $courses,
@@ -87,7 +87,7 @@ final readonly class ListPeople
             }
         }
         // Whether the caller may read the list as asked is answered before what a filter names is looked for.
-        $may = $among === null ? $this->sight->mayRead($caller, array_values($request->asked()), $request->permissionsAsked()) : $this->studentsMayBeRead($caller, $request);
+        $may = $among === null ? $this->visibility->mayRead($caller, array_values($request->asked()), $request->permissionsAsked()) : $this->studentsMayBeRead($caller, $request);
         if ($may !== true) {
             return $may;
         }
@@ -100,7 +100,7 @@ final readonly class ListPeople
                 return $among;
             }
         }
-        $filter = $this->courses->keptTo($caller, $request->filter($among === null && $this->sight->searchesProfile($caller)), $courses, $among, $this->courses->namesNone($request->courseIds(), $courses));
+        $filter = $this->courses->keptTo($caller, $request->filter($among === null && $this->visibility->searchesProfile($caller)), $courses, $among, $this->courses->namesNone($request->courseIds(), $courses));
         if ($filter instanceof Refusal) {
             return $filter;
         }
@@ -133,6 +133,6 @@ final readonly class ListPeople
             return true;
         }
 
-        return $this->sight->mayRead($caller, array_values($request->asked()), $request->permissionsAsked());
+        return $this->visibility->mayRead($caller, array_values($request->asked()), $request->permissionsAsked());
     }
 }

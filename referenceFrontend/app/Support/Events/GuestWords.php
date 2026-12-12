@@ -38,7 +38,7 @@ final readonly class GuestWords
      * @param  int  $people  The count of people.
      * @param  ?string  $guests  The guests apart ({@see self::apart()}); null for none.
      */
-    public static function fact(int $people, ?string $guests): string
+    public static function formatDetail(int $people, ?string $guests): string
     {
         return $guests === null ? (string) $people : $people.', and '.$guests;
     }

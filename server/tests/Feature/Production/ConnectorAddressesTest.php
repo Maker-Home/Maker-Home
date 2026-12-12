@@ -29,7 +29,7 @@ final class ConnectorAddressesTest extends SignInPagesTestCase
 
     public function test_the_authorization_address_sends_a_browser_on_the_connector_to_the_sign_in_page_over_https(): void
     {
-        $sent = $this->browse('GET', $this->authorizeAddress(), server: self::ON_CONNECTOR);
+        $sent = $this->browse('GET', $this->authorizeUrl(), server: self::ON_CONNECTOR);
 
         $sent->assertStatus(302);
         $this->assertStringStartsWith('https://', (string) $sent->headers->get('Location'));
@@ -39,7 +39,7 @@ final class ConnectorAddressesTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $this->browse('GET', $this->authorizeAddress(), server: self::ON_CONNECTOR)->assertStatus(302);
+        $this->browse('GET', $this->authorizeUrl(), server: self::ON_CONNECTOR)->assertStatus(302);
         $this->browse('GET', self::PLAIN.'/signIn', server: self::ON_CONNECTOR)->assertStatus(200);
 
         $signedIn = $this->browse('POST', self::PLAIN.'/signIn/password', ['address' => $this->addressOf($person), 'password' => self::PASSWORD], self::ON_CONNECTOR);
@@ -87,7 +87,7 @@ final class ConnectorAddressesTest extends SignInPagesTestCase
      * An authorization request a client would send, for a browser that is not signed in, as the web
      * server hands it to PHP over a socket.
      */
-    private function authorizeAddress(): string
+    private function authorizeUrl(): string
     {
         $client = $this->callers->client();
 

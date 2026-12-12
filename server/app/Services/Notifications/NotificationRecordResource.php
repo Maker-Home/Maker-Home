@@ -47,7 +47,7 @@ final readonly class NotificationRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?Notification
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof NotificationEntry || ! $this->reads->holds($caller, ReadNotification::class)) {
+        if (! $named instanceof NotificationEntry || ! $this->reads->isGranted($caller, ReadNotification::class)) {
             return null;
         }
         if (! $this->wordings->lockToChange($named)) {

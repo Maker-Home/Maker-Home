@@ -16,7 +16,7 @@ final class JoinFirstTermTest extends JoinTestCase
 {
     public function test_the_plans_page_and_the_plans_own_page_say_when_the_first_term_starts_and_a_plan_with_no_course_says_nothing(): void
     {
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([self::afterCourse($this->plan(['name' => 'Sample plan after a course'])), $this->plan(['id' => A::id('everyPlan'), 'name' => 'Sample open plan'])]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([self::afterCourse($this->plan(['name' => 'Sample plan after a course'])), $this->plan(['id' => A::id('everyPlan'), 'name' => 'Sample open plan'])]));
 
         $html = (string) $this->get('/join')->assertOk()->getContent();
 
@@ -24,7 +24,7 @@ final class JoinFirstTermTest extends JoinTestCase
         $this->assertInOrder($html, ['Sample plan after a course', '$50.00 a month', '<p class="mb-1" data-testid="planFirstTerm">'.$words.'</p>', 'Sample open plan']);
         $this->assertSame(1, substr_count($html, 'data-testid="planFirstTerm"'), 'A plan with no course says nothing of it.');
 
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, self::afterCourse($this->plan()));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, self::afterCourse($this->plan()));
         $own = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
         $this->assertInOrder($own, ['$50.00 a month', $words, 'data-testid="joinForm"']);
     }
@@ -32,7 +32,7 @@ final class JoinFirstTermTest extends JoinTestCase
     public function test_with_no_limit_set_the_plan_says_the_membership_starts_when_the_course_is_completed_alone(): void
     {
         $this->api->fallback('GET', '/api/v1/organization', 200, ['firstTermStartsWithinDays' => null] + A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, self::afterCourse($this->plan()));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, self::afterCourse($this->plan()));
 
         $this->get('/join/plans/'.$this->planId)->assertOk()
             ->assertSee('<p class="mb-1" data-testid="planFirstTerm">Your membership starts when you complete Sample orientation. Until then you take classes and events as a member.</p>', false);

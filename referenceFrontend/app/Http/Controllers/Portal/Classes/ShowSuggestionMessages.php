@@ -41,7 +41,7 @@ final readonly class ShowSuggestionMessages
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  PortalPerson  $person  Who is signed in, whose own messages read "You".
      * @param  SuggestionThreads  $threads  The suggestion and its messages.
-     * @param  PortalResponses  $answers  The page when the thread cannot be read.
+     * @param  PortalResponses  $responses  The page when the thread cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -52,7 +52,7 @@ final readonly class ShowSuggestionMessages
         private CurrentPerson $access,
         private PortalPerson $person,
         private SuggestionThreads $threads,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private UrlGenerator $urls,
@@ -73,18 +73,18 @@ final readonly class ShowSuggestionMessages
         $this->access->token();
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', 'Messages');
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', 'Messages');
         }
         $suggestion = $this->threads->suggestion($classRequestId, $token->person->id);
         if ($suggestion instanceof Refusal) {
-            return $this->answers->refusedPage($suggestion, 'listPersonClassRequests', 'Messages');
+            return $this->responses->refusedPage($suggestion, 'listPersonClassRequests', 'Messages');
         }
         if ($suggestion === null) {
             throw new NotFoundHttpException;
         }
         $messages = $this->threads->messages($classRequestId);
         if ($messages instanceof Refusal) {
-            return $this->answers->refusedPage($messages, 'listClassRequestMessages', 'Messages');
+            return $this->responses->refusedPage($messages, 'listClassRequestMessages', 'Messages');
         }
         $open = SuggestionThreads::open($suggestion) && $suggestion->mayMessage;
 

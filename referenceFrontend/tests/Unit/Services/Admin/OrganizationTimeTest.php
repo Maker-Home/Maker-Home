@@ -77,11 +77,11 @@ final class OrganizationTimeTest extends TestCase
         $typed = (new \DateTimeImmutable('now'))->format('Y-m-d\TH:i');
 
         foreach ([$refused, $unknown] as $time) {
-            $answer = $time->fromField($typed, 'runAt');
-            $this->assertInstanceOf(ShownRefusal::class, $answer);
-            $this->assertSame('unavailable', $answer->code);
-            $this->assertStringContainsString('time zone could not be read', $answer->message);
-            $this->assertSame(['runAt'], array_keys($answer->fields));
+            $result = $time->fromField($typed, 'runAt');
+            $this->assertInstanceOf(ShownRefusal::class, $result);
+            $this->assertSame('unavailable', $result->code);
+            $this->assertStringContainsString('time zone could not be read', $result->message);
+            $this->assertSame(['runAt'], array_keys($result->fields));
         }
         $filter = $refused->typedMoments(['from' => $typed], ['from', 'to']);
         $this->assertInstanceOf(ShownRefusal::class, $filter);

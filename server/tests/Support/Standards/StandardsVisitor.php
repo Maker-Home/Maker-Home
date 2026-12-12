@@ -254,7 +254,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
         }
         if ($node instanceof Node\Stmt\ClassLike) {
             array_pop($this->parents);
-            $this->keepTraitFacts($node);
+            $this->keepTraitDetails($node);
         }
 
         return null;
@@ -308,7 +308,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
      *
      * @param  Node\Stmt\ClassLike  $class  The class.
      */
-    private function keepTraitFacts(Node\Stmt\ClassLike $class): void
+    private function keepTraitDetails(Node\Stmt\ClassLike $class): void
     {
         $parent = $class instanceof Node\Stmt\Class_ && $class->extends !== null ? $this->resolvedName($class->extends) : null;
         $fullName = $class->namespacedName?->toString() ?? $class->name?->toString() ?? 'class@anonymous';

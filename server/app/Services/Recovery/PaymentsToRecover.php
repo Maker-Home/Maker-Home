@@ -55,8 +55,8 @@ final readonly class PaymentsToRecover implements TaskListReader
         $after = 0;
         do {
             $batch = $this->reader->casesAfter($after, self::BATCH, $this->announcements->casesAt(RecoveryAnnouncements::CLOSED));
-            foreach ($this->caseFacts($batch) as $fact) {
-                $items[] = $fact;
+            foreach ($this->getCaseDetails($batch) as $detail) {
+                $items[] = $detail;
             }
             $after = $batch === [] ? $after : $batch[count($batch) - 1]->id;
         } while (count($batch) === self::BATCH);
@@ -83,7 +83,7 @@ final readonly class PaymentsToRecover implements TaskListReader
     {
         $case = $this->reader->find($recordId->value);
 
-        return $case === null ? null : $this->caseFacts([$case])[0] ?? null;
+        return $case === null ? null : $this->getCaseDetails([$case])[0] ?? null;
     }
 
     /**
@@ -92,11 +92,11 @@ final readonly class PaymentsToRecover implements TaskListReader
      * @param  list<RecoveryCase>  $cases  The cases.
      * @return list<TaskDetails>
      */
-    private function caseFacts(array $cases): array
+    private function getCaseDetails(array $cases): array
     {
-        $facts = $this->reader->getDetails($cases);
-        $withAdmins = array_values(array_filter($cases, fn (RecoveryCase $case): bool => $this->reader->standingFrom($facts[$case->id]) === RecoveryCaseStanding::WithAdmins
-            && $this->reader->inForce($facts[$case->id]->unreleasedHold) === null));
+        $details = $this->reader->getDetails($cases);
+        $withAdmins = array_values(array_filter($cases, fn (RecoveryCase $case): bool => $this->reader->standingFrom($details[$case->id]) === RecoveryCaseStanding::WithAdmins
+            && $this->reader->inForce($details[$case->id]->unreleasedHold) === null));
         if ($withAdmins === []) {
             return [];
         }

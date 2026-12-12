@@ -214,7 +214,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
     {
         [$person, $headers] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->unknownId()->value, [Permission::CertificationsCertificationView]));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit($type, $recordId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), new GrantLimit($type, $recordId)));
 
         return $headers;
     }

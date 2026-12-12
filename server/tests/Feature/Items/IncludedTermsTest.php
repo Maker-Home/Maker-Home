@@ -95,8 +95,8 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         [$billedFirst, $coveredFirst] = $holdings;
         $this->assertInstanceOf(RecurringItem::class, $billedFirst);
         $this->assertInstanceOf(RecurringItem::class, $coveredFirst);
-        $due = (string) $this->app->make(RecurringItemReader::class)->view($billedFirst)->facts->nextDueOn();
-        $this->assertSame($due, $this->app->make(RecurringItemReader::class)->view($coveredFirst)->facts->nextDueOn());
+        $due = (string) $this->app->make(RecurringItemReader::class)->view($billedFirst)->details->nextDueOn();
+        $this->assertSame($due, $this->app->make(RecurringItemReader::class)->view($coveredFirst)->details->nextDueOn());
         $this->travelTo(CarbonImmutable::parse($due)->setTime(12, 0));
 
         $this->assertSame([], $this->dueFor($scheduleFirst->public_id, $due), 'The schedule leaves out a holding whose holder has room.');
@@ -207,7 +207,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         [$coveredOnce, $billedOnce] = $holdings;
         $this->assertInstanceOf(RecurringItem::class, $coveredOnce);
         $this->assertInstanceOf(RecurringItem::class, $billedOnce);
-        $due = (string) $this->app->make(RecurringItemReader::class)->view($coveredOnce)->facts->nextDueOn();
+        $due = (string) $this->app->make(RecurringItemReader::class)->view($coveredOnce)->details->nextDueOn();
         $dayBefore = CarbonImmutable::parse($due)->subDay()->format('Y-m-d');
         foreach ([$paid, $unpaid] as $membership) {
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->dayOf(21), $dayBefore, MembershipWriter::Payment));
@@ -225,7 +225,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $this->assertNotNull($this->periodsOf($coveredOnce)[1]->item_included_unit_id ?? null, 'Covered under the row once the renewal is paid.');
         $this->assertSame([], $this->dueFor($renewed->public_id, $due));
 
-        $graceEndsOn = (string) $this->app->make(RecurringItemReader::class)->view($billedOnce)->facts->graceEndsOn();
+        $graceEndsOn = (string) $this->app->make(RecurringItemReader::class)->view($billedOnce)->details->graceEndsOn();
         $this->travelTo(CarbonImmutable::parse($graceEndsOn)->setTime(12, 0));
         $this->assertSame([$billedOnce->public_id], $this->dueFor($lapsed->public_id, $graceEndsOn), 'The renewal never paid, it is billed as any unit is before it can expire.');
     }
@@ -258,7 +258,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $this->assertInstanceOf(RecurringItem::class, $later);
         $this->forgetQueuedJobs();
         $this->setIncluded($item, [$plan->public_id => 1]);
-        $due = (string) $this->app->make(RecurringItemReader::class)->view($earliest)->facts->nextDueOn();
+        $due = (string) $this->app->make(RecurringItemReader::class)->view($earliest)->details->nextDueOn();
         $this->assertLessThan($this->dayOf(90), $due, 'The one included earliest falls due first.');
 
         $this->travelTo(CarbonImmutable::parse($due)->setTime(12, 0));
@@ -267,7 +267,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
 
         $this->paidAgain($membership, 150, 91);
         $reader = $this->app->make(RecurringItemReader::class);
-        for ($turn = 0; $turn < 4 && ($next = (string) $reader->view($earliest)->facts->nextDueOn()) <= $this->dayOf(91); $turn++) {
+        for ($turn = 0; $turn < 4 && ($next = (string) $reader->view($earliest)->details->nextDueOn()) <= $this->dayOf(91); $turn++) {
             $this->travelTo(CarbonImmutable::parse($next)->setTime(12, 0));
             $this->cover();
         }

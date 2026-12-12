@@ -22,11 +22,11 @@ final readonly class ListCertificationGrants
 {
     /**
      * @param  CertificationHoldings  $holdings  The grants.
-     * @param  CertificationResources  $answers  Each row.
+     * @param  CertificationResources  $resources  Each row.
      */
     public function __construct(
         private CertificationHoldings $holdings,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
     ) {}
 
     /**
@@ -43,6 +43,6 @@ final readonly class ListCertificationGrants
             return $page;
         }
 
-        return $page->withItems($this->answers->grants($page->items, $certificationHoldingId, Caller::of($request)));
+        return $page->withItems($this->resources->grants($page->items, $certificationHoldingId, Caller::of($request)));
     }
 }

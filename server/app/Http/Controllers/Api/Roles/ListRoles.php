@@ -21,12 +21,12 @@ final readonly class ListRoles
 {
     /**
      * @param  RoleService  $roles  The roles.
-     * @param  RoleGrantReader  $holdings  The permissions each holds.
+     * @param  RoleGrantReader  $grants  The permissions each holds.
      * @param  RoleNeeds  $needs  The certifications each needs.
      */
     public function __construct(
         private RoleService $roles,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private RoleNeeds $needs,
     ) {}
 
@@ -43,7 +43,7 @@ final readonly class ListRoles
             return $page;
         }
         $roles = $page->items;
-        $apart = $this->holdings->heldOf($roles);
+        $apart = $this->grants->listPermissionsByRole($roles);
         $needs = $this->needs->of($roles);
 
         return new RoleList(array_map(static fn (RoleRecord $role): Role => Role::of($role, $apart[$role->id] ?? [], $needs[$role->id] ?? []), $roles), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);

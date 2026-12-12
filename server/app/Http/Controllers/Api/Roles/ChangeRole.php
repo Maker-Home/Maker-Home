@@ -26,13 +26,13 @@ final readonly class ChangeRole
 {
     /**
      * @param  RoleService  $roles  The roles.
-     * @param  RoleGrantReader  $holdings  The permissions it holds afterwards.
+     * @param  RoleGrantReader  $grants  The permissions it holds afterwards.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      * @param  RoleNeeds  $needs  The certifications it needs afterwards.
      */
     public function __construct(
         private RoleService $roles,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private ActedByCaller $actors,
         private RoleNeeds $needs,
     ) {}
@@ -59,6 +59,6 @@ final readonly class ChangeRole
             return $changed;
         }
 
-        return Role::of($changed, $this->holdings->heldOf([$changed])[$changed->id] ?? [], $this->needs->of([$changed])[$changed->id] ?? []);
+        return Role::of($changed, $this->grants->listPermissionsByRole([$changed])[$changed->id] ?? [], $this->needs->of([$changed])[$changed->id] ?? []);
     }
 }

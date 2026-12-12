@@ -119,8 +119,8 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->runJob();
         $this->assertNull($this->app->make(AccountingPostings::class)->forRecord($this->plugin->recordId ?? 0, AccountingRecordType::Payment, $paid->public_id));
 
-        $company = DB::table('plugins')->where('public_id', (string) $paid->plugin)->value('name');
-        $this->assertNull($company, 'The fixture\'s payment names a plugin of no record, so no scope can name it.');
+        $provider = DB::table('plugins')->where('public_id', (string) $paid->plugin)->value('name');
+        $this->assertNull($provider, 'The fixture\'s payment names a plugin of no record, so no scope can name it.');
     }
 
     public function test_a_refusal_that_may_pass_is_tried_again_later_and_a_second_try_finds_the_first_s_object(): void
@@ -150,7 +150,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->runJob();
         $waiting = $this->postingOf(AccountingRecordType::Payment, $payment->public_id);
         [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingView, Permission::MoneyAccountingPostingRetry]);
-        $this->permissions->reach($adminId, $this->idOf($waiting));
+        $this->permissions->authorize($adminId, $this->idOf($waiting));
 
         $this->callOperation('GET', '/api/v1/accountingPostings?state=needsPerson&recordId='.$payment->public_id, null, $as)
             ->assertStatus(200)->assertJsonPath('items.0.lastFaultWords', 'Invalid Reference Id: Item assigned to the line is gone.');
@@ -169,7 +169,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->runJob();
         $posting = $this->postingOf(AccountingRecordType::Payment, $payment->public_id);
         [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingView, Permission::MoneyAccountingPostingRetry]);
-        $this->permissions->reach($adminId, $this->idOf($posting));
+        $this->permissions->authorize($adminId, $this->idOf($posting));
 
         $this->callOperation('POST', '/api/v1/accountingPostings/'.$posting->publicId.'/repost', null, $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'stillThere');
@@ -199,7 +199,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->runJob();
         $posting = $this->postingOf(AccountingRecordType::Payment, $payment->public_id);
         [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingView]);
-        $this->permissions->reach($adminId, $this->idOf($posting));
+        $this->permissions->authorize($adminId, $this->idOf($posting));
 
         $this->callOperation('GET', '/api/v1/accountingPostings/'.$posting->publicId, null, $as)
             ->assertStatus(200)->assertJsonPath('recordType', 'payment')->assertJsonPath('amount', ['amount' => 700, 'currency' => $this->app->make(LedgerFixture::class)->money(700)->currency])
@@ -224,7 +224,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $posting = $this->postingOf(AccountingRecordType::Payment, $payment->public_id);
         $this->books->delete((string) $posting->externalId);
         [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingView, Permission::MoneyAccountingPostingRetry]);
-        $this->permissions->reach($adminId, $this->idOf($posting));
+        $this->permissions->authorize($adminId, $this->idOf($posting));
 
         $this->callOperation('POST', '/api/v1/accountingPostings/'.$posting->publicId.'/repost', null, $as)->assertStatus(200);
 
@@ -280,7 +280,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->assertInstanceOf(PublicId::class, $otherPerson);
         $this->books->scope = new AccountingScope([], 'company-one');
         [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingRetry]);
-        $this->permissions->reach($adminId, $otherPerson);
+        $this->permissions->authorize($adminId, $otherPerson);
         $this->callOperation('POST', '/api/v1/people/'.$otherPerson->value.'/accountingPayees', ['type' => 'customer', 'reference' => $kept['customer']['reference'], 'name' => 'Someone'], [...$as, 'Idempotency-Key' => 'payee-'.$otherPerson->value])
             ->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
     }
@@ -291,7 +291,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $person = PublicId::fromText((string) DB::table('people')->where('id', $paid->payer_person_id)->value('public_id'));
         $this->assertInstanceOf(PublicId::class, $person);
         [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingRetry]);
-        $this->permissions->reach($adminId, $person);
+        $this->permissions->authorize($adminId, $person);
 
         $this->callOperation('POST', '/api/v1/people/'.$person->value.'/accountingPayees', ['type' => 'vendor', 'reference' => '58', 'name' => 'Someone'], [...$as, 'Idempotency-Key' => 'payee-none-'.$person->value])
             ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');

@@ -53,7 +53,7 @@ final readonly class ClosurePages
      * @param  OrganizationTime  $time  Reads the period as typed.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  Factory  $views  Blade.
-     * @param  AdminResponses  $answers  Whether the person's role reads every event, which the period's events are listed for.
+     * @param  AdminResponses  $responses  Whether the person's role reads every event, which the period's events are listed for.
      * @param  AnnouncementTransports  $transports  The transports, for the announcement's ticks.
      * @param  ClosurePermission  $permission  Whether the person may declare it.
      */
@@ -63,7 +63,7 @@ final readonly class ClosurePages
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
         private Factory $views,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private AnnouncementTransports $transports,
         private ClosurePermission $permission,
     ) {}
@@ -239,7 +239,7 @@ final readonly class ClosurePages
         if ($period instanceof ShownRefusal) {
             return $period;
         }
-        $unlisted = $this->answers->unlessRoleRefusal('readEventNeighbors');
+        $unlisted = $this->responses->unlessRoleRefusal('readEventNeighbors');
         if ($unlisted !== null) {
             return $unlisted;
         }

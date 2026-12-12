@@ -38,7 +38,7 @@ trait StepsThroughHookLists
     {
         $signedIn = $this->app->make(CallerFixture::class)->admin();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(8)), $permissions));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($signedIn['person'], $role, null, ActedBy::system()));
 
         return ['person' => $signedIn['person'], 'headers' => $signedIn['headers']];
     }

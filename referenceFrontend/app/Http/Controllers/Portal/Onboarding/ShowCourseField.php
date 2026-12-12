@@ -40,13 +40,13 @@ final readonly class ShowCourseField
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $responses  The page when the person cannot be read.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -68,7 +68,7 @@ final readonly class ShowCourseField
         }
         $person = $this->pool->readPerson($personId)->answer();
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', EditableFieldWords::name($field, []));
+            return $this->responses->refusedPage($person, 'readPerson', EditableFieldWords::name($field, []));
         }
         $value = null;
         $definition = null;
@@ -81,7 +81,7 @@ final readonly class ShowCourseField
             }
             $fields = $this->pool->listProfileFields(null, self::PROFILE_FIELDS)->answer();
             if ($fields instanceof Refusal) {
-                return $this->answers->refusedPage($fields, 'listProfileFields', $value->name ?? $title);
+                return $this->responses->refusedPage($fields, 'listProfileFields', $value->name ?? $title);
             }
             foreach ($fields->items as $listed) {
                 $definition = $listed->key === $named[1] ? $listed : $definition;

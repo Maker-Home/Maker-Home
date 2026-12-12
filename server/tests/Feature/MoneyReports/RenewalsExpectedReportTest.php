@@ -86,7 +86,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
         ], $listed);
 
         $response = $this->ran(['parameters' => ['weeks' => '13']], $as);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $rows = $this->rowsOf($response);
         $this->assertSame($expected, array_map(static fn (array $row): array => [$row['dueOn'], $row['personId'], $row['payer'], $row['things'], $row['byInvoice'], $row['listTotal']], $rows));
 
@@ -226,7 +226,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
             $this->plugin,
             new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
         ))));
-        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
 
         return [$membership, MembershipTermDays::after($paidThrough, 1)];
     }
@@ -253,7 +253,7 @@ final class RenewalsExpectedReportTest extends BillingTestCase
     private function ran(array $body, array $headers): TestResponse
     {
         $started = $this->runReport($body, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($started);
+        $this->assertRespondsAsDeclared($started);
         $this->assertSame('waiting', $started->json('state'), 'It is heavy.');
         $runId = (string) $started->json('id');
         $this->app->call([new RunHeavyReport($runId, 100), 'handle']);

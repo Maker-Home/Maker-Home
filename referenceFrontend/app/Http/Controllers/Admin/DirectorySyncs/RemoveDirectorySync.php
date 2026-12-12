@@ -38,13 +38,13 @@ final readonly class RemoveDirectorySync
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The Directory sync page.
-     * @param  AdminResponses  $answers  Back to the page, saying it was done.
+     * @param  AdminResponses  $responses  Back to the page, saying it was done.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the list.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
     ) {}
 
@@ -66,6 +66,6 @@ final readonly class RemoveDirectorySync
             return $this->outcome->refused($request, $removed, 'removeDirectorySync', self::FORM, $list);
         }
 
-        return $this->answers->to($list);
+        return $this->responses->to($list);
     }
 }

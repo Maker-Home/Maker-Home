@@ -67,7 +67,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_the_categories_are_a_table_with_new_rename_and_retire_for_a_person_who_manages_them(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one'), self::heading('second', 'Sample category two')], 'categoriesNext'));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one'), self::heading('second', 'Sample category two')], 'categoriesNext'));
 
         $page = $this->get('/admin/eventCategories');
 
@@ -88,7 +88,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_person_who_does_not_manage_the_categories_is_offered_the_public_list_with_what_changes_one_disabled(): void
     {
         $this->signInHolding(['events.course.view']);
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
 
         $page = $this->get('/admin/eventCategories');
 
@@ -106,7 +106,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     {
         foreach ([[self::heading('first', 'Sample category one')], []] as $categories) {
             $this->assertControlsDisabledNotLeftOut('/admin/eventCategories', [PermissionKey::EventsCourseView], function () use ($categories): void {
-                $this->api->answer('GET', self::CATEGORIES, 200, A::list($categories));
+                $this->api->respond('GET', self::CATEGORIES, 200, A::list($categories));
             });
         }
     }
@@ -114,7 +114,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_an_empty_list_tells_a_person_who_manages_categories_to_add_the_first(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([]));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([]));
 
         $page = $this->get('/admin/eventCategories');
 
@@ -127,7 +127,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_an_empty_list_draws_new_category_disabled_for_a_person_who_does_not_manage_them(): void
     {
         $this->signInHolding(['events.course.view']);
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([]));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([]));
 
         $page = $this->get('/admin/eventCategories');
 
@@ -156,7 +156,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_new_category_is_sent_with_its_key_and_the_list_says_it_was_added(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('POST', self::CATEGORIES, 201, self::category('made', 'Sample category three'));
+        $this->api->respond('POST', self::CATEGORIES, 201, self::category('made', 'Sample category three'));
 
         $this->post('/admin/eventCategories', ['name' => 'Sample category three', IdempotencyKeys::FIELD => self::KEY])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories')->assertSessionMissing(AdminFeedback::DONE);
@@ -170,7 +170,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_form_sent_twice_sends_one_key_so_the_api_makes_one_category(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('POST', self::CATEGORIES, 201, self::category('made', 'Sample category three'));
+        $this->api->respond('POST', self::CATEGORIES, 201, self::category('made', 'Sample category three'));
 
         $this->post('/admin/eventCategories', ['name' => 'Sample category three', IdempotencyKeys::FIELD => self::KEY])->assertStatus(303);
         $this->post('/admin/eventCategories', ['name' => 'Sample category three', IdempotencyKeys::FIELD => self::KEY])->assertStatus(303);
@@ -183,7 +183,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_after_an_answer_whose_outcome_is_not_known_the_form_carries_the_same_key_again(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('POST', self::CATEGORIES, 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
+        $this->api->respond('POST', self::CATEGORIES, 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
 
         $this->post('/admin/eventCategories', ['name' => 'Sample category three', IdempotencyKeys::FIELD => self::KEY])->assertRedirect('http://localhost/admin/eventCategories/new');
         $again = $this->get('/admin/eventCategories/new');
@@ -194,7 +194,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_refused_name_is_drawn_in_the_modal_on_its_field_in_the_apis_words_with_what_was_typed(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('POST', self::CATEGORIES, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the category a name of at most 200 characters.']));
+        $this->api->respond('POST', self::CATEGORIES, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the category a name of at most 200 characters.']));
         $long = str_repeat('Category ', 26);
 
         $this->from('/admin/eventCategories')->post('/admin/eventCategories', ['name' => $long, IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
@@ -210,7 +210,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_category_saved_from_the_modal_closes_it_and_the_list_is_drawn_again(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('POST', self::CATEGORIES, 201, self::category('made', 'Sample category three'));
+        $this->api->respond('POST', self::CATEGORIES, 201, self::category('made', 'Sample category three'));
 
         $this->from('/admin/eventCategories')->post('/admin/eventCategories', ['name' => 'Sample category three', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/eventCategories');
@@ -219,8 +219,8 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_the_rename_form_starts_with_the_name_the_list_gives_found_on_a_later_page(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')], 'later'));
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category two')]));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')], 'later'));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category two')]));
 
         $page = $this->get('/admin/eventCategories/'.A::id('second').'/rename', self::FROM_MODAL);
 
@@ -236,7 +236,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_the_rename_form_of_a_category_on_no_page_is_not_found(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
 
         $this->get('/admin/eventCategories/'.A::id('gone').'/rename')->assertNotFound();
     }
@@ -244,7 +244,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_rename_sends_the_new_name_and_the_list_says_so(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 200, self::heading('first', 'Sample category nine'));
+        $this->api->respond('PATCH', self::CATEGORIES.'/'.A::id('first'), 200, self::heading('first', 'Sample category nine'));
 
         $this->patch('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category nine'])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories')->assertSessionHas(AdminFeedback::DONE, 'Category renamed');
@@ -255,8 +255,8 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_refused_rename_goes_back_to_its_form_with_the_apis_words_and_the_name_typed(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the category a name.']));
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
+        $this->api->respond('PATCH', self::CATEGORIES.'/'.A::id('first'), 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['name' => 'Give the category a name.']));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one')]));
 
         $this->from('/admin/eventCategories')->patch('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Sample category typed'], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/eventCategories/'.A::id('first').'/rename');
@@ -271,9 +271,9 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     {
         $this->signInKeepingCategories();
         $drawn = self::heading('first', 'Sample category one');
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([$drawn]));
-        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('first'), 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([[...self::heading('first', 'Renamed since'), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']]));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([$drawn]));
+        $this->api->respond('PATCH', self::CATEGORIES.'/'.A::id('first'), 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([[...self::heading('first', 'Renamed since'), 'etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']]));
         $form = '/admin/eventCategories/'.A::id('first').'/rename';
 
         $before = (string) $this->get($form, self::FROM_MODAL)->assertOk()->getContent();
@@ -291,8 +291,8 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_retiring_sends_the_retire_and_the_list_says_events_keep_the_name(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 200, ['retiredAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z')] + self::category('first', 'Sample category one'));
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([]));
+        $this->api->respond('DELETE', self::CATEGORIES.'/'.A::id('first'), 200, ['retiredAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z')] + self::category('first', 'Sample category one'));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([]));
 
         $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])
             ->assertRedirect('http://localhost/admin/eventCategories')->assertSessionMissing(AdminFeedback::DONE);
@@ -303,8 +303,8 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     public function test_a_refused_retire_is_shown_at_the_top_of_the_list_in_the_apis_words(): void
     {
         $this->signInKeepingCategories();
-        $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 404, A::refusal('notFound', 'That category was not found.'));
-        $this->api->answer('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category two')]));
+        $this->api->respond('DELETE', self::CATEGORIES.'/'.A::id('first'), 404, A::refusal('notFound', 'That category was not found.'));
+        $this->api->respond('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category two')]));
 
         $this->from('/admin/eventCategories')->delete('/admin/eventCategories/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertRedirect('http://localhost/admin/eventCategories');
         $page = $this->get('/admin/eventCategories');
@@ -317,8 +317,8 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
     {
         $this->signInKeepingCategories();
         $list = 'http://localhost/admin/eventCategories';
-        $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 200, ['retiredAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z')] + self::category('first', 'Sample category one'));
-        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('second'), 200, self::heading('second', 'Sample category renamed'));
+        $this->api->respond('DELETE', self::CATEGORIES.'/'.A::id('first'), 200, ['retiredAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z')] + self::category('first', 'Sample category one'));
+        $this->api->respond('PATCH', self::CATEGORIES.'/'.A::id('second'), 200, self::heading('second', 'Sample category renamed'));
         $this->api->fallback('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category renamed')]));
 
         $this->call('DELETE', $list.'/'.A::id('first'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed('categoriesList', $list))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);

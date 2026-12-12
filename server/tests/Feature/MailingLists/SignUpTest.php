@@ -41,13 +41,13 @@ final class SignUpTest extends MailingListsTestCase
         DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, NotWorkingReason::Complained, null));
         $before = DB::table('list_subscriptions')->count();
 
-        $answers = [];
+        $responses = [];
         foreach ([$this->lists->newAddress(), $subscribed->address, $unsubscribed->address, $listed, strtoupper($subscribed->address)] as $address) {
             $response = $this->askToJoin($list->public_id, $address)->assertStatus(202);
-            $answers[] = $response->getContent();
+            $responses[] = $response->getContent();
         }
 
-        $this->assertCount(1, array_unique($answers), 'Every address is answered alike.');
+        $this->assertCount(1, array_unique($responses), 'Every address is answered alike.');
         $this->assertSame(['mailingListId' => $list->public_id], ApiTestCase::withoutTags($this->askToJoin($list->public_id, $this->lists->newAddress())->json()));
         $this->assertSame($before, DB::table('list_subscriptions')->count(), 'Asking adds nobody.');
         $this->assertSame(0, DB::table('list_subscription_requests')->where('mailing_list_id', $list->id)->count(), 'The call itself reads and writes nothing of the address.');

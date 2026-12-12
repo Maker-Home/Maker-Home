@@ -17,11 +17,11 @@ use Tests\Support\Api\SampleRepository;
 final readonly class ChangeSample
 {
     /**
-     * @param  SampleRepository  $book  The samples.
+     * @param  SampleRepository  $repository  The samples.
      * @param  Connection  $database  The database.
      */
     public function __construct(
-        private SampleRepository $book,
+        private SampleRepository $repository,
         private Connection $database,
     ) {}
 
@@ -35,10 +35,10 @@ final readonly class ChangeSample
      */
     public function __invoke(ChangeSampleRequest $request, SampleRecord $sampleId): SampleChange|Refusal
     {
-        $this->book->runs++;
-        $book = $this->book;
-        $this->database->afterCommit(static function () use ($book): void {
-            $book->committed++;
+        $this->repository->runs++;
+        $repository = $this->repository;
+        $this->database->afterCommit(static function () use ($repository): void {
+            $repository->committed++;
         });
         $name = $request->name();
         if ($name === 'fail') {
@@ -47,8 +47,8 @@ final readonly class ChangeSample
         if ($name === 'refuse' || $name === 'undeclared') {
             return new Refusal($name === 'refuse' ? RefusalCode::InChargeElsewhere : RefusalCode::SameRecord, 'No.', 'Refused on purpose.');
         }
-        $changed = $this->book->add(new SampleRecord($sampleId->id, $name, $sampleId->dateOfBirth));
+        $changed = $this->repository->add(new SampleRecord($sampleId->id, $name, $sampleId->dateOfBirth));
 
-        return new SampleChange(SampleResource::of($changed), $this->book->runs, $this->database->transactionLevel());
+        return new SampleChange(SampleResource::of($changed), $this->repository->runs, $this->database->transactionLevel());
     }
 }

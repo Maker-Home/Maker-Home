@@ -60,9 +60,9 @@ final readonly class BackupDecrypter
         try {
             $destination = $this->destinations->current();
             $keys = $this->keys->keys();
-            foreach ([$destination, $keys] as $answer) {
-                if ($answer instanceof Refusal) {
-                    throw new BackupFailure($answer->message);
+            foreach ([$destination, $keys] as $result) {
+                if ($result instanceof Refusal) {
+                    throw new BackupFailure($result->message);
                 }
             }
             /** @var ChosenDestination $destination */

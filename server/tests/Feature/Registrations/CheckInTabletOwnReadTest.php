@@ -103,7 +103,7 @@ final class CheckInTabletOwnReadTest extends CheckInTabletTestCase
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         [, $admin] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
+        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Hardware key '.$this->unknownId()->value, [Permission::AccessHardwareView, Permission::AccessHardwareReleaseView], null, null, $maker->publicId()));
         $named = ['eventId' => $at['event']->public_id, 'title' => $at['event']->title];
 

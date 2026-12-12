@@ -286,14 +286,14 @@ abstract class WebhookReceiverConformance extends TestCase
 
             $this->failSender($unreachable);
             try {
-                $answer = $receiver->verifyWithSender($stored);
+                $result = $receiver->verifyWithSender($stored);
             } catch (\Throwable $thrown) {
-                $answer = $thrown;
+                $result = $thrown;
             }
 
-            $this->assertNotInstanceOf(WebhookVerification::class, $answer, "Asked back while its sender is {$how}, a receiver answers that it cannot tell now, or throws, and never proves or refuses the call: refused, a genuine call would be wiped and counted as forged.");
-            if ($answer instanceof Refusal) {
-                $this->assertSame(RefusalCode::Unavailable, $answer->code, "Asked back while its sender is {$how}, a receiver that answers a refusal answers that it cannot tell now.");
+            $this->assertNotInstanceOf(WebhookVerification::class, $result, "Asked back while its sender is {$how}, a receiver answers that it cannot tell now, or throws, and never proves or refuses the call: refused, a genuine call would be wiped and counted as forged.");
+            if ($result instanceof Refusal) {
+                $this->assertSame(RefusalCode::Unavailable, $result->code, "Asked back while its sender is {$how}, a receiver that answers a refusal answers that it cannot tell now.");
             }
             foreach (array_slice($this->senderRequests($receiver), $before) as $host) {
                 $this->assertContains($host, $this->senderHosts(), 'Asking back asks only an address fixed in the settings.');

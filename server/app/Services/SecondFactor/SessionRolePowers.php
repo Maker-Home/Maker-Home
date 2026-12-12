@@ -31,7 +31,7 @@ use App\Support\Api\Caller;
 final readonly class SessionRolePowers implements RolePowers
 {
     /** @var \WeakMap<Caller, bool> Each caller's answer, while the caller lives. */
-    private \WeakMap $answers;
+    private \WeakMap $results;
 
     /**
      * @param  SignInSessionRepository  $sessions  The caller's session and its timers.
@@ -43,7 +43,7 @@ final readonly class SessionRolePowers implements RolePowers
         private SecondFactorStates $factors,
         private DevelopmentSignIns $development,
     ) {
-        $this->answers = new \WeakMap;
+        $this->results = new \WeakMap;
     }
 
     /**
@@ -54,7 +54,7 @@ final readonly class SessionRolePowers implements RolePowers
     #[\Override]
     public function isLive(Caller $caller): bool
     {
-        return $this->answers[$caller] ??= $this->answer($caller);
+        return $this->results[$caller] ??= $this->answer($caller);
     }
 
     /**

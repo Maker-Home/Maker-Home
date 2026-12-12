@@ -123,7 +123,7 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
             $made = $this->callOperationFromRead('POST', $this->path($paid['payment']->public_id), $body, [...$as, ...$this->key()]);
             $unknown = $this->callOperationFromRead('POST', $this->path($this->unknownId()->value), $body, [...$as, ...$this->key()]);
 
-            $made->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $made->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->getVisibilityPermission()->value);
             $this->assertSame($made->getContent(), $unknown->getContent(), $class->value);
             $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
         }
@@ -157,6 +157,6 @@ final class OutsideRefundOperationsTest extends PaymentReportsTestCase
      */
     private function blindTo(VisibilityClass $class): array
     {
-        return $this->signedIn(array_values(array_filter([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
+        return $this->signedIn(array_values(array_filter([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView], static fn (Permission $granted): bool => $granted !== $class->getVisibilityPermission())));
     }
 }

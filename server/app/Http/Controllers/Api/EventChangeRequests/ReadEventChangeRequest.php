@@ -21,10 +21,10 @@ use Illuminate\Http\Request;
 final readonly class ReadEventChangeRequest
 {
     /**
-     * @param  EventChangeRequestResources  $answers  The answer, and who it is given to.
+     * @param  EventChangeRequestResources  $resources  The answer, and who it is given to.
      * @param  RecordPermissions  $records  Refuses a request the caller did not ask as one that does not exist.
      */
-    public function __construct(private EventChangeRequestResources $answers, private RecordPermissions $records) {}
+    public function __construct(private EventChangeRequestResources $resources, private RecordPermissions $records) {}
 
     /**
      * The request.
@@ -36,6 +36,6 @@ final readonly class ReadEventChangeRequest
      */
     public function __invoke(Request $request, EventChangeRequestRecord $eventChangeRequestId): EventChangeRequest|Refusal
     {
-        return $this->answers->read($eventChangeRequestId, Caller::of($request)) ?? $this->records->asMissing($request, 'eventChangeRequestId');
+        return $this->resources->read($eventChangeRequestId, Caller::of($request)) ?? $this->records->asMissing($request, 'eventChangeRequestId');
     }
 }

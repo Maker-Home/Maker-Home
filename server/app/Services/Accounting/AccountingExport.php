@@ -169,9 +169,9 @@ final readonly class AccountingExport
                 return null;
             }
             foreach ($this->records->waiting($pluginKey, $scope, $from, $this->settings->boolean(AccountingSettings::OUTSIDE_SALES), self::RUN_LIMIT) as $waiting) {
-                $facts = $this->records->facts($waiting['type'], $waiting['id'], $waiting['day']);
-                if ($facts !== null) {
-                    $this->postings->ensure($pluginKey, $waiting['type'], $waiting['id'], $waiting['day'], $facts['currency'], $facts['amount'], $facts['person'], $facts['paymentPlugin']);
+                $details = $this->records->getDetails($waiting['type'], $waiting['id'], $waiting['day']);
+                if ($details !== null) {
+                    $this->postings->ensure($pluginKey, $waiting['type'], $waiting['id'], $waiting['day'], $details['currency'], $details['amount'], $details['person'], $details['paymentPlugin']);
                 }
             }
             $posted = 0;
@@ -215,20 +215,20 @@ final readonly class AccountingExport
             return AccountingPostingState::NeedsPerson;
         }
         $attempt = $record instanceof Refusal ? $record : $record->withRequestId($posting->requestId);
-        $answer = $attempt instanceof Refusal ? $attempt : $this->connections->underLock($plugin, static fn (): mixed => $exporter->post($attempt));
-        if (! $answer instanceof Refusal) {
-            $this->postings->posted($posting, $answer, $scope->company);
+        $result = $attempt instanceof Refusal ? $attempt : $this->connections->underLock($plugin, static fn (): mixed => $exporter->post($attempt));
+        if (! $result instanceof Refusal) {
+            $this->postings->posted($posting, $result, $scope->company);
             $this->log->info('A record was posted to the books', ['posting' => $posting->publicId, 'type' => $posting->recordType->value]);
 
             return AccountingPostingState::Posted;
         }
-        $state = match ($answer->code) {
+        $state = match ($result->code) {
             RefusalCode::NeedsPerson => AccountingPostingState::NeedsPerson,
             RefusalCode::GoneThere => AccountingPostingState::DeletedThere,
             default => AccountingPostingState::Failed,
         };
-        $this->postings->refused($posting, $state, $answer->code->value, $answer->message);
-        $this->log->info('A record was not posted to the books', ['posting' => $posting->publicId, 'type' => $posting->recordType->value, 'code' => $answer->code->value]);
+        $this->postings->refused($posting, $state, $result->code->value, $result->message);
+        $this->log->info('A record was not posted to the books', ['posting' => $posting->publicId, 'type' => $posting->recordType->value, 'code' => $result->code->value]);
 
         return $state;
     }

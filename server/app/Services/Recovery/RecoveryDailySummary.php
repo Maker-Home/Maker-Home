@@ -107,7 +107,7 @@ final readonly class RecoveryDailySummary implements TaskListSummary
     {
         $before = MembershipDetails::addDays($date, -1);
         $opened = RecoveryCase::query()->where('opened_on', $before)->count();
-        $needsContact = count(array_filter($this->taskList->list(), static fn (TaskDetails $fact): bool => $fact->type === TaskRecordType::RecoveryCase));
+        $needsContact = count(array_filter($this->taskList->list(), static fn (TaskDetails $detail): bool => $detail->type === TaskRecordType::RecoveryCase));
         [$recovered, $sum] = $this->recoveredOn($before);
         if ($opened === 0 && $needsContact === 0 && $recovered === 0) {
             return null;
@@ -143,8 +143,8 @@ final readonly class RecoveryDailySummary implements TaskListSummary
         foreach (array_chunk($caseKeys, self::BATCH) as $keys) {
             $cases = array_values(RecoveryCase::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
             $recovered = [];
-            foreach ($this->reader->getDetails($cases) as $key => $facts) {
-                if ($this->reader->standingFrom($facts) === RecoveryCaseStanding::Recovered) {
+            foreach ($this->reader->getDetails($cases) as $key => $details) {
+                if ($this->reader->standingFrom($details) === RecoveryCaseStanding::Recovered) {
                     $recovered[] = $key;
                 }
             }

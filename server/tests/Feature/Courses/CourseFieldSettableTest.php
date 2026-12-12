@@ -36,7 +36,7 @@ final class CourseFieldSettableTest extends CourseFieldsTestCase
         $field = $this->profileField(ProfileFieldVisibility::Admin);
         $items = [self::item(InstructorEditableField::EmergencyContact), self::item(InstructorEditableField::PrivatePhoto), new EditableFieldItem(InstructorEditableField::ProfileField, $field->key), self::item(InstructorEditableField::DateOfBirth)];
         [$course, , $guide, $student] = $this->guided($items);
-        $this->give($guide, [Permission::MembersPersonView]);
+        $this->grantPermissionsTo($guide, [Permission::MembersPersonView]);
         $stranger = $this->member(null);
         $as = $this->live($guide);
 
@@ -101,7 +101,7 @@ final class CourseFieldSettableTest extends CourseFieldsTestCase
     {
         [$course, , , $student] = $this->guided([self::item(InstructorEditableField::PrivatePhoto), self::item(InstructorEditableField::DateOfBirth)]);
         [$admin, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::EventsCourseView]);
-        $this->give($admin, [Permission::MembersPrivatePhotoEdit]);
+        $this->grantPermissionsTo($admin, [Permission::MembersPrivatePhotoEdit]);
         $photo = (int) DB::table('role_grants')->where('person_id', $admin->id)->max('id');
         $unlisted = $this->profileField()->key;
         $stamped = static fn (): bool => DB::table('role_grant_uses')->where('role_grant_id', $photo)->exists();

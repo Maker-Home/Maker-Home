@@ -22,14 +22,14 @@ final readonly class ShowSavedViews
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ReportViews  $views  The caller's saved views.
-     * @param  AdminResponses  $answers  The refused page.
+     * @param  AdminResponses  $responses  The refused page.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private ReportViews $views,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $pages,
     ) {}
 
@@ -43,11 +43,11 @@ final readonly class ShowSavedViews
         $this->access->token();
         $report = $this->pool->readReport($reportKey)->answer();
         if ($report instanceof Refusal) {
-            return $this->answers->refusedPage($report, 'readReport', 'Saved views');
+            return $this->responses->refusedPage($report, 'readReport', 'Saved views');
         }
         $views = $this->views->of($reportKey);
         if ($views instanceof Refusal) {
-            return $this->answers->refusedPage($views, 'listSavedViews', 'Saved views');
+            return $this->responses->refusedPage($views, 'listSavedViews', 'Saved views');
         }
 
         return new Response($this->pages->make('admin.reports.views', ['report' => $report, 'views' => $views])->render());

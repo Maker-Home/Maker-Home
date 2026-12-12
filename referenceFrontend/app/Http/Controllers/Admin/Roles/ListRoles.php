@@ -32,7 +32,7 @@ final readonly class ListRoles
      * @param  RoleList  $roles  The list's call to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address, which each row carries.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  The grid each role's counts are of.
      */
@@ -41,7 +41,7 @@ final readonly class ListRoles
         private RoleList $roles,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
         private PermissionCatalogue $catalogue,
     ) {}
@@ -59,11 +59,11 @@ final readonly class ListRoles
         $query = ListReader::read($list, $request->query->all());
         $roles = $this->roles->page($query);
         if ($roles instanceof Refusal) {
-            return $this->answers->refusedPage($roles, 'listRoles', self::TITLE);
+            return $this->responses->refusedPage($roles, 'listRoles', self::TITLE);
         }
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', self::TITLE);
+            return $this->responses->refusedPage($grid, 'listPermissions', self::TITLE);
         }
 
         return new Response($this->views->make('admin.roles.index', [

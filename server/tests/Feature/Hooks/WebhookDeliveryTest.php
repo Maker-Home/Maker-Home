@@ -117,8 +117,8 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->announce(HookName::RegistrationConfirmed, ['registrationId' => $this->ids->next()->value, 'personId' => $this->ids->next()->value, 'seats' => 2]);
         $this->workAll();
 
-        foreach ([$this->listener, $this->otherListener] as $address) {
-            $calls = $this->calls->callsTo($address);
+        foreach ([$this->listener, $this->otherListener] as $url) {
+            $calls = $this->calls->callsTo($url);
             $this->assertCount(3, $calls);
             foreach ($calls as $call) {
                 $sent = json_decode($call['body'], true);
@@ -137,7 +137,7 @@ final class WebhookDeliveryTest extends HooksTestCase
     {
         [$subscriptionId, $secret] = $this->subscribe($this->adminId, $this->admin, [HookName::RoleEnded]);
         $failures = [new OutboundResponse(500), new OutboundResponse(null, 'noAnswer'), new OutboundResponse(302), new OutboundResponse(404), new OutboundResponse(503)];
-        $this->calls->answer($this->listener, ...$failures);
+        $this->calls->respond($this->listener, ...$failures);
 
         $this->announce(HookName::RoleEnded, ['personId' => $this->ids->next()->value]);
         $this->workAll();
@@ -166,7 +166,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertCount(QueuePayloads::TRIES, $calls);
         $this->assertSame(1, count(array_unique(array_column($calls, 'body'))), 'Every try sends the same body.');
 
-        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->permissions->authorize($this->adminId, $row->public_id);
         $replayed = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin);
         $replayed->assertStatus(202)->assertJsonPath('state', 'waiting')->assertJsonMissingPath('body');
         $this->workAll();
@@ -208,7 +208,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $row = DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $subscriptionId))->first();
         $this->assertNotNull($row);
         $this->assertSame(['failed', 0], [$row->state, (int) $row->attempts]);
-        $this->permissions->reach($this->adminId, (string) $row->public_id);
+        $this->permissions->authorize($this->adminId, (string) $row->public_id);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(404);
     }
 
@@ -229,7 +229,7 @@ final class WebhookDeliveryTest extends HooksTestCase
 
         $this->assertSame([], $this->calls->callsTo($this->listener), 'Never posted.');
         $this->assertSame('failed', $this->deliveryRow($subscriptionId)?->state);
-        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->permissions->authorize($this->adminId, $row->public_id);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $this->settle($subscriptionId);
         $this->assertSame([], $this->calls->callsTo($this->listener), 'Nor is a replay of it.');
@@ -247,7 +247,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($row);
         $this->assertSame(['failed', QueuePayloads::TRIES], [$row->state, (int) $row->attempts]);
         $this->calls->throwOn($this->listener, null);
-        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->permissions->authorize($this->adminId, $row->public_id);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202)->assertJsonPath('state', 'waiting');
         $this->settle($subscriptionId);
         $after = $this->deliveryRow($subscriptionId);
@@ -269,7 +269,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($row);
         $this->assertSame('failed', $row->state, 'Never left waiting with no job to send it.');
         $this->calls->throwOn($this->listener, null);
-        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->permissions->authorize($this->adminId, $row->public_id);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $this->settle($subscriptionId);
         $this->assertSame('delivered', $this->deliveryRow($subscriptionId)?->state);
@@ -305,8 +305,8 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($delivered);
         $row = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($row);
-        $this->calls->answer($this->listener, ...array_fill(0, QueuePayloads::TRIES, new OutboundResponse(503)));
-        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->calls->respond($this->listener, ...array_fill(0, QueuePayloads::TRIES, new OutboundResponse(503)));
+        $this->permissions->authorize($this->adminId, $row->public_id);
 
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $this->settle($subscriptionId);
@@ -347,7 +347,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame(['Webhook delivery not sent: what was kept of it no longer reads'], array_column($errors, 'message'), 'One error line.');
         $this->assertSame($row->public_id, $errors[0]['context']['deliveryId'] ?? null);
         $this->assertStringNotContainsString($pluginId, (string) json_encode($log->entries()), 'The log holds nothing of the body.');
-        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->permissions->authorize($this->adminId, $row->public_id);
         $read = $this->callOperation('GET', '/api/v1/webhookDeliveries/'.$row->public_id, headers: $this->admin)->assertStatus(200)->assertJsonPath('state', 'failed');
         $this->assertArrayNotHasKey('body', (array) $read->json(), 'The log reads it without its body.');
 

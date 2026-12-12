@@ -62,8 +62,8 @@ final class TaskTitlesTest extends TasksTestCase
         foreach ($cases as $case => [$title, $expected]) {
             $this->assertSame($expected, $title, $case);
         }
-        $counts = array_values(array_filter($securityEvents, static fn (TaskDetails $fact): bool => $fact->securityEvent?->subject === $subject));
-        $this->assertSame(['A sign-in or key that was not accepted'], array_map(static fn (TaskDetails $fact): ?string => $fact->title, $counts), 'the counts of a security event, by their type alone, since the count is a column of its own');
+        $counts = array_values(array_filter($securityEvents, static fn (TaskDetails $detail): bool => $detail->securityEvent?->subject === $subject));
+        $this->assertSame(['A sign-in or key that was not accepted'], array_map(static fn (TaskDetails $detail): ?string => $detail->title, $counts), 'the counts of a security event, by their type alone, since the count is a column of its own');
     }
 
     /**
@@ -75,8 +75,8 @@ final class TaskTitlesTest extends TasksTestCase
     private function titlesOf(TaskListKey $taskList): array
     {
         $titles = [];
-        foreach ($this->app->make(TaskListDeclarations::class)->find($taskList)?->reader()->list() ?? [] as $fact) {
-            $titles[$fact->recordId->value] = $fact->title;
+        foreach ($this->app->make(TaskListDeclarations::class)->find($taskList)?->reader()->list() ?? [] as $detail) {
+            $titles[$detail->recordId->value] = $detail->title;
         }
 
         return $titles;

@@ -333,18 +333,18 @@ final readonly class PayPalReading
                 if ($page > self::PAGES_PER_WINDOW) {
                     return new Refusal(RefusalCode::SettingsNeeded, 'PayPal holds more transactions in 31 days than the plugin reads at once, so these payouts cannot be read. Compare them with PayPal\'s own reports by hand.', 'A window of the transaction search is read with at most '.self::PAGES_PER_WINDOW.' pages.');
                 }
-                $answer = $search->search($start, $end, $page);
-                if ($answer instanceof Refusal) {
-                    return $answer;
+                $response = $search->search($start, $end, $page);
+                if ($response instanceof Refusal) {
+                    return $response;
                 }
-                if (! $answer->understood && $answer->status >= 200 && $answer->status < 300) {
+                if (! $response->understood && $response->status >= 200 && $response->status < 300) {
                     throw new PluginNonsense('PayPal\'s transaction search did not answer in JSON.');
                 }
-                if (! $answer->succeeded()) {
-                    return self::refused($answer);
+                if (! $response->succeeded()) {
+                    return self::refused($response);
                 }
-                $details = $answer->body['transaction_details'] ?? null;
-                $total = $answer->body['total_pages'] ?? null;
+                $details = $response->body['transaction_details'] ?? null;
+                $total = $response->body['total_pages'] ?? null;
                 if (! is_array($details) || ! array_is_list($details) || ! is_int($total) || $total < 0) {
                     throw new PluginNonsense('PayPal\'s transaction search does not answer its transactions and its count of pages.');
                 }
@@ -455,15 +455,15 @@ final readonly class PayPalReading
      * The refusal of a search PayPal refused. Not allowed (401 with a new token, or 403), as PayPal answers
      * a REST app without the search's scope, is for an admin to set; anything else may pass by itself.
      *
-     * @param  PayPalResponse  $answer  PayPal's answer, which is not a success.
+     * @param  PayPalResponse  $response  PayPal's answer, which is not a success.
      */
-    private static function refused(PayPalResponse $answer): Refusal
+    private static function refused(PayPalResponse $response): Refusal
     {
-        $issue = $answer->issue() ?? 'no issue named';
-        if ($answer->status === 401 || $answer->status === 403) {
-            return new Refusal(RefusalCode::SettingsNeeded, 'PayPal does not let the plugin search the account\'s transactions. Turn on Transaction search for the account\'s REST app.', "The payment company refused the transaction search (status {$answer->status}, {$issue}).");
+        $issue = $response->issue() ?? 'no issue named';
+        if ($response->status === 401 || $response->status === 403) {
+            return new Refusal(RefusalCode::SettingsNeeded, 'PayPal does not let the plugin search the account\'s transactions. Turn on Transaction search for the account\'s REST app.', "The payment company refused the transaction search (status {$response->status}, {$issue}).");
         }
 
-        return new Refusal(RefusalCode::Unavailable, "PayPal could not search the account's transactions (status {$answer->status}, {$issue}). It is tried again later.", 'The payment company refused the call.');
+        return new Refusal(RefusalCode::Unavailable, "PayPal could not search the account's transactions (status {$response->status}, {$issue}). It is tried again later.", 'The payment company refused the call.');
     }
 }

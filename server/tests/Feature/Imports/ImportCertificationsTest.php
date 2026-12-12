@@ -133,10 +133,10 @@ final class ImportCertificationsTest extends ImportsTestCase
     {
         $source = $this->source(['readsGroups']);
         $fixture = $this->app->make(AreaFixture::class);
-        $areaFacts = $fixture->area();
-        $area = $this->stored(Area::class)->where('public_id', $areaFacts->id)->sole();
+        $areaDetails = $fixture->area();
+        $area = $this->stored(Area::class)->where('public_id', $areaDetails->id)->sole();
         $steward = $this->carry($this->app->make(Certifications::class)->create(new CertificationDetails('Shop steward '.$this->tail(), '', $area, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null)), [Permission::AccessAreaView], PermissionsWithin::Area);
-        $fixture->retireStillNamed($areaFacts);
+        $fixture->retireStillNamed($areaDetails);
         $this->mapGroups($source, ['g-shop' => [$steward]]);
         $this->held->hold($source->name(), self::group('g-shop', 'Shop crew'), self::personRecord('s2', 'Tansy Sample', [ImportFields::groupField(0) => 'g-shop']));
 
@@ -335,8 +335,8 @@ final class ImportCertificationsTest extends ImportsTestCase
 
         $made = $this->madeFor($source, 'g-lathe');
         $days = [];
-        foreach (['k1', 'k2'] as $outsideId) {
-            $holding = $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, $outsideId)->id)->where('certification_id', $made->id)->sole();
+        foreach (['k1', 'k2'] as $externalId) {
+            $holding = $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, $externalId)->id)->where('certification_id', $made->id)->sole();
             $days[] = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->period_starts_on;
         }
         $this->assertSame([$since, $this->app->make(CertificationHoldings::class)->today()], $days);
@@ -488,24 +488,24 @@ final class ImportCertificationsTest extends ImportsTestCase
     /**
      * A group as a source holds it.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $name  Its name.
      * @param  ?string  $description  Its description; null for none.
      */
-    private static function group(string $outsideId, string $name, ?string $description = null): ImportedRecord
+    private static function group(string $externalId, string $name, ?string $description = null): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Groups, $outsideId, [ImportFields::NAME => $name, ImportFields::DESCRIPTION => $description]);
+        return new ImportedRecord(ImportType::Groups, $externalId, [ImportFields::NAME => $name, ImportFields::DESCRIPTION => $description]);
     }
 
     /**
      * The certification a run made for a group, by the link it made.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the group.
+     * @param  string  $externalId  The source's id for the group.
      */
-    private function madeFor(InstalledPlugin $source, string $outsideId): Certification
+    private function madeFor(InstalledPlugin $source, string $externalId): Certification
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Certification->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Certification->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Certification::class)->whereKey($link->localId())->sole();
     }
@@ -514,11 +514,11 @@ final class ImportCertificationsTest extends ImportsTestCase
      * A person a source's record was placed on.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for them.
+     * @param  string  $externalId  The source's id for them.
      */
-    private function person(InstalledPlugin $source, string $outsideId): Person
+    private function person(InstalledPlugin $source, string $externalId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

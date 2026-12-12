@@ -62,7 +62,7 @@ final readonly class ShowSuggestionMessages
      */
     public function __invoke(Request $request, string $classRequestId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('listClassRequestMessages', 'Messages');
+        $unopened = $this->pages->unlessRoleGrants('listClassRequestMessages', 'Messages');
         if ($unopened !== null) {
             return $unopened;
         }

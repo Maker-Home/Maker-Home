@@ -35,14 +35,14 @@ final readonly class FindPersonToLink
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  A refused read of the run as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read of the run as a page.
      * @param  AdminResponses  $pages  The one refused page.
      * @param  RefusalsForPeople  $refusals  A refused search as the page shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private AdminResponses $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -63,7 +63,7 @@ final readonly class FindPersonToLink
         }
         $run = $this->api->readImportRun($importRunId);
         if (! $run instanceof ImportRun) {
-            return $this->answers->unreadable($run, 'readImportRun', 'Link a record');
+            return $this->responses->unreadable($run, 'readImportRun', 'Link a record');
         }
         $words = TypedWords::sent($request);
         $people = $words->askable() ? $this->api->listPeople(search: $words->text, cursor: FormInput::query($request, 'cursor'), limit: Combobox::ROWS, returnTotalSize: true) : null;

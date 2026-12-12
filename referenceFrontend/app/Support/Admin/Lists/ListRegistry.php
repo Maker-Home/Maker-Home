@@ -73,14 +73,14 @@ final class ListRegistry
      * The address read as the address of one list, by its route's name and its operation, where it is that list's
      * and the list is registered with a read of its neighbors ({@see at()}).
      *
-     * @param  ?string  $address  The text a record's page was given, which nothing trusts.
+     * @param  ?string  $url  The text a record's page was given, which nothing trusts.
      * @param  string  $routeName  The named route of the list's page.
      * @param  string  $operation  The operation that answers the list.
      * @return ?ListAddress Null for anything else.
      */
-    public function steppable(?string $address, string $routeName, string $operation): ?ListAddress
+    public function steppable(?string $url, string $routeName, string $operation): ?ListAddress
     {
-        $read = $this->at($address, $routeName, $operation);
+        $read = $this->at($url, $routeName, $operation);
 
         return $read !== null && $read->list->neighbors !== null ? $read : null;
     }
@@ -89,14 +89,14 @@ final class ListRegistry
      * The address read as the address of one registered list, by its route's name and its operation, where the
      * address is a page of that list's route ({@see allAt()}).
      *
-     * @param  ?string  $address  The text a page was given, which nothing trusts.
+     * @param  ?string  $url  The text a page was given, which nothing trusts.
      * @param  string  $routeName  The named route of the list's page.
      * @param  string  $operation  The operation that answers the list.
      * @return ?ListAddress Null for anything else.
      */
-    public function at(?string $address, string $routeName, string $operation): ?ListAddress
+    public function at(?string $url, string $routeName, string $operation): ?ListAddress
     {
-        foreach ($this->allAt($address) as $read) {
+        foreach ($this->allAt($url) as $read) {
             if ($read->list->routeName === $routeName && $read->list->operation === $operation) {
                 return $read;
             }
@@ -112,13 +112,13 @@ final class ListRegistry
      * parameters as the path holds them. A form of a list's bar carries its address so, and a record's page is
      * given it so. Most routes hold one list.
      *
-     * @param  ?string  $address  The text a page or a form was given, which nothing trusts.
+     * @param  ?string  $url  The text a page or a form was given, which nothing trusts.
      * @return list<ListAddress> None for anything else.
      */
-    public function allAt(?string $address): array
+    public function allAt(?string $url): array
     {
-        $parts = ListAddress::parts($address);
-        if ($address === null || $parts === null) {
+        $parts = ListAddress::parts($url);
+        if ($url === null || $parts === null) {
             return [];
         }
         $request = Request::create($parts['path'] ?? '', 'GET');
@@ -138,7 +138,7 @@ final class ListRegistry
                         $parameters[$name] = $value;
                     }
                 }
-                $read[] = new ListAddress($list, ListReader::read($list, $query, $parameters), $address, $parameters);
+                $read[] = new ListAddress($list, ListReader::read($list, $query, $parameters), $url, $parameters);
             }
 
             return $read;

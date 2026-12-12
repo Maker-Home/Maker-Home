@@ -26,14 +26,14 @@ final readonly class ShowChangeSavedView
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ReportViews  $views  The caller's saved views.
-     * @param  AdminResponses  $answers  The refused page.
+     * @param  AdminResponses  $responses  The refused page.
      * @param  Factory  $pages  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private ReportViews $views,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $pages,
     ) {}
 
@@ -49,15 +49,15 @@ final readonly class ShowChangeSavedView
         $this->access->token();
         $report = $this->pool->readReport($reportKey)->answer();
         if ($report instanceof Refusal) {
-            return $this->answers->refusedPage($report, 'readReport', 'Update view');
+            return $this->responses->refusedPage($report, 'readReport', 'Update view');
         }
         $views = $this->views->of($reportKey);
         if ($views instanceof Refusal) {
-            return $this->answers->refusedPage($views, 'listSavedViews', 'Update view');
+            return $this->responses->refusedPage($views, 'listSavedViews', 'Update view');
         }
         $view = ReportViews::find($views, $savedViewId);
         if ($view === null) {
-            return $this->answers->shownRefusedPage(new ShownRefusal('notFound', 'This saved view was not found. It may have been deleted.'), 'Update view');
+            return $this->responses->shownRefusedPage(new ShownRefusal('notFound', 'This saved view was not found. It may have been deleted.'), 'Update view');
         }
 
         return new Response($this->pages->make('admin.reports.changeView', [

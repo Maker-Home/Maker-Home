@@ -29,11 +29,11 @@ final class SecurityScreensFixtureTest extends SignInPagesTestCase
 
         $admin = $fixture->systemAdmin(self::PASSWORD);
         $member = $fixture->member(self::PASSWORD);
-        $held = $fixture->heldRole();
+        $held = $fixture->grantedRole();
         $key = $fixture->integrationKey();
         $block = $fixture->blockedAddress();
 
-        $holders = array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $holdings->holders(Permission::SystemGlobalAdmin));
+        $holders = array_map(static fn (PermissionHolderGrants $holderGrants): int => $holderGrants->person->id, $holdings->listHolders(Permission::SystemGlobalAdmin));
         $this->assertContains($admin['person']->id, $holders);
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($admin['person']));
         $this->assertNotSame('', $admin['authenticatorSecret']);
@@ -42,7 +42,7 @@ final class SecurityScreensFixtureTest extends SignInPagesTestCase
         $this->assertSame($member['person']->display_name, $member['name']);
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($member['address'])));
         $this->assertSame($held['person']->id, $held['givenRole']->person_id);
-        $this->assertSame([Permission::SystemRoleView], $this->app->make(IntegrationKeyService::class)->heldBy($key->publicId()));
+        $this->assertSame([Permission::SystemRoleView], $this->app->make(IntegrationKeyService::class)->listGrantedPermissions($key->publicId()));
         $this->assertStringStartsWith(SecurityScreensFixture::BLOCKED_PREFIX, $block->range, 'The block is in a range no test sends from.');
         $address = IpAddress::parse(explode('/', $block->range)[0]);
         $this->assertNotNull($address);

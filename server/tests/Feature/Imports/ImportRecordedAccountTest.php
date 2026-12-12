@@ -141,7 +141,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertSame('Ada Sample', $ada->display_name);
         $membership = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $payer.':'.self::LEVEL)->localId())->sole();
         $this->assertSame($plan->id, $membership->plan_id);
-        $this->assertSame(Standing::Good, $this->standingNow($membership));
+        $this->assertSame(Standing::Good, $this->getStatusNow($membership));
         $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, (string) ($this->base + 801)))->sole();
         $this->assertSame($ada->id, $invoice->payer_person_id);
         $byCard = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, (string) ($this->base + 901)))->sole();
@@ -152,7 +152,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertContains(['payments', 4, 3], $comparison, 'Every payment but the donation\'s is here.');
         $this->assertContains([MoneyImport::INVOICES_TO_BRING, 0, 0], $comparison);
         $this->assertContains([MoneyImport::PAYMENTS_TO_BRING, 0, 0], $comparison);
-        $changing = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() !== 'GET' && ! ($request->method() === 'POST' && $request->url() === AccountApi::TOKEN_ADDRESS)));
+        $changing = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() !== 'GET' && ! ($request->method() === 'POST' && $request->url() === AccountApi::TOKEN_URL)));
         $this->assertNotSame([], $this->account->requests());
         $this->assertSame([], array_map(static fn (Request $request): string => $request->method().' '.$request->url(), $changing), 'It only reads, which its dev mode rests on (D289): every call to the account is a read, and the one other is the exchange of its key for a token.');
     }
@@ -160,15 +160,15 @@ final class ImportRecordedAccountTest extends ImportsTestCase
     public function test_a_contacts_subscription_id_and_payer_email_are_recorded_for_its_membership_once(): void
     {
         $source = $this->accountSource();
-        $company = $this->paymentPlugin([PaymentAbility::ReportsSubscriptions, PaymentAbility::ReadsSubscriptionPayments]);
+        $provider = $this->paymentPlugin([PaymentAbility::ReportsSubscriptions, PaymentAbility::ReadsSubscriptionPayments]);
         $this->mapLevel($source, $this->memberships->plan(1, self::GRACE_DAYS));
         $payer = $this->base + 1;
         $without = $this->base + 2;
         $reference = 'I-'.strtoupper(bin2hex(random_bytes(6)));
         $email = 'payer-'.$payer.'@example.org';
-        $paymentCompany = new FakePaymentGateway;
-        $paymentCompany->subscriptionPayments[] = new PaymentSubscriptionPayment($reference, 'PAY-'.$reference, new Money(2500, 'USD'), $this->clock->now()->modify('-10 days'), $email);
-        $this->swap(FakePaymentGateway::class, $paymentCompany);
+        $gateway = new FakePaymentGateway;
+        $gateway->subscriptionPayments[] = new PaymentSubscriptionPayment($reference, 'PAY-'.$reference, new Money(2500, 'USD'), $this->clock->now()->modify('-10 days'), $email);
+        $this->swap(FakePaymentGateway::class, $gateway);
         $due = RecordedAccount::renewalDue(new \DateTimeImmutable($this->day(20)));
         $this->account->hold(
             RecordedAccount::contact($payer, 'Ivy', $this->clock->now(), self::LEVEL, ['Renewal due' => $due, 'Paypal Subscription ID' => $reference, 'Paypal Email' => $email]),
@@ -179,7 +179,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $second = $this->importFrom($source);
 
         $membership = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $payer.':'.self::LEVEL)->localId())->sole();
-        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $company->recordId)->where('company_reference', $reference)->sole();
+        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $provider->recordId)->where('company_reference', $reference)->sole();
         $this->assertSame([$this->personOf($source, (string) $payer)->id, $membership->id, $email, LegacySubscriptionLinkedBy::Import], [$recorded->person_id, $recorded->membership_id, $recorded->payer_email, $recorded->linked_by]);
         $this->assertSame(0, $this->stored(LegacySubscription::class)->where('person_id', $this->personOf($source, (string) $without)->id)->count(), 'A contact with the field empty has none.');
         foreach ([$first, $second] as $run) {
@@ -207,14 +207,14 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertNull($this->linkOrNull($source, ImportLinkType::Membership, $off.':'.self::LEVEL), 'Switched off at the first run, it opens no membership.');
         $this->assertSame(0, $this->stored(Membership::class)->where('person_id', $this->personOf($source, (string) $off)->id)->count());
         $held = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $member.':'.self::LEVEL)->localId())->sole();
-        $this->assertSame(Standing::Grace, $this->standingNow($held), 'In force with its last paid day just passed, it reads grace.');
+        $this->assertSame(Standing::Grace, $this->getStatusNow($held), 'In force with its last paid day just passed, it reads grace.');
 
         $this->account->remove($member);
         $this->account->hold(RecordedAccount::contact($member, 'Birch', $this->clock->now(), self::LEVEL, ['Renewal due' => $lapsedDue], enabled: false));
         $second = $this->importFrom($source);
 
         $ended = $this->stored(Membership::class)->whereKey($held->id)->sole();
-        $this->assertSame(Standing::Ended, $this->standingNow($ended), 'Switched off between two runs, it reads ended on the day of the second, and never grace.');
+        $this->assertSame(Standing::Ended, $this->getStatusNow($ended), 'Switched off between two runs, it reads ended on the day of the second, and never grace.');
         $this->assertSame([], $this->notPlacedOf($second));
 
         $this->account->remove($member);
@@ -223,8 +223,8 @@ final class ImportRecordedAccountTest extends ImportsTestCase
 
         $fresh = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $member.':'.self::LEVEL)->localId())->sole();
         $this->assertNotSame($held->id, $fresh->id, 'Switched on again, it is placed afresh.');
-        $this->assertSame(Standing::Good, $this->standingNow($fresh));
-        $this->assertSame(Standing::Ended, $this->standingNow($this->stored(Membership::class)->whereKey($held->id)->sole()), 'The one ended stays ended.');
+        $this->assertSame(Standing::Good, $this->getStatusNow($fresh));
+        $this->assertSame(Standing::Ended, $this->getStatusNow($this->stored(Membership::class)->whereKey($held->id)->sole()), 'The one ended stays ended.');
         $this->assertSame([], $this->notPlacedOf($third));
     }
 
@@ -259,7 +259,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertSame([$this->personOf($source, (string) $registrant)->id], $registrations->pluck('person_id')->all(), 'One registration, the registrant\'s; the host\'s is no seat.');
         $this->assertNull($this->linkOrNull($source, ImportLinkType::Registration, (string) ($this->base + 501)));
         $this->assertNotNull($this->linkOrNull($source, ImportLinkType::Registration, (string) ($this->base + 502)));
-        $changing = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() !== 'GET' && $request->url() !== AccountApi::TOKEN_ADDRESS));
+        $changing = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() !== 'GET' && $request->url() !== AccountApi::TOKEN_URL));
         $this->assertSame([], array_map(static fn (Request $request): string => $request->method().' '.$request->url(), $changing), 'It only reads.');
     }
 
@@ -314,7 +314,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
 
         $idle = $this->importFrom($source);
 
-        $calls = array_values(array_filter(array_slice($this->account->requests(), $before), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
+        $calls = array_values(array_filter(array_slice($this->account->requests(), $before), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_URL));
         $this->assertSame([0, 0], [$idle->madeCount, $idle->changedCount]);
         $this->assertSame([], array_values(array_filter($calls, static fn (Request $request): bool => preg_match('~/(invoices|payments|events)/\d+|/paymentAllocations|/eventregistrations~', $request->url()) === 1)), 'No document and no event is read by its id, and no event\'s registrations.');
         // People: the fields, the count, the ids and the pages of contacts; memberships the same; each outline, events' included: the time zone, two counts and one page; the plans: the account's currency and the count of levels, of which it holds none.
@@ -400,12 +400,12 @@ final class ImportRecordedAccountTest extends ImportsTestCase
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  ImportLinkType  $type  The type of link.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linkOf(InstalledPlugin $source, ImportLinkType $type, string $outsideId): ImportLink
+    private function linkOf(InstalledPlugin $source, ImportLinkType $type, string $externalId): ImportLink
     {
-        $link = $this->linkOrNull($source, $type, $outsideId);
-        $this->assertNotNull($link, "A link of {$type->value} {$outsideId} is made.");
+        $link = $this->linkOrNull($source, $type, $externalId);
+        $this->assertNotNull($link, "A link of {$type->value} {$externalId} is made.");
 
         return $link;
     }
@@ -415,22 +415,22 @@ final class ImportRecordedAccountTest extends ImportsTestCase
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  ImportLinkType  $type  The type of link.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linkOrNull(InstalledPlugin $source, ImportLinkType $type, string $outsideId): ?ImportLink
+    private function linkOrNull(InstalledPlugin $source, ImportLinkType $type, string $externalId): ?ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $outsideId)->orderByDesc('id')->first();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $externalId)->orderByDesc('id')->first();
     }
 
     /**
      * The person a source's id leads to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the person.
+     * @param  string  $externalId  The source's id for the person.
      */
-    private function personOf(InstalledPlugin $source, string $outsideId): Person
+    private function personOf(InstalledPlugin $source, string $externalId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->linkOf($source, ImportLinkType::Person, $outsideId)->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->linkOf($source, ImportLinkType::Person, $externalId)->localId())->sole();
     }
 
     /**
@@ -438,7 +438,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
      *
      * @param  Membership  $membership  The membership.
      */
-    private function standingNow(Membership $membership): Standing
+    private function getStatusNow(Membership $membership): Standing
     {
         return $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, \DateTimeImmutable::createFromInterface(now()));
     }

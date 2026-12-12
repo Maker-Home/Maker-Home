@@ -126,9 +126,9 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->hooks->announced = [];
 
         foreach ([$start->addDay(), $start->addMonth(), null] as $until) {
-            $answer = $this->suspensions->suspend($person, 'Longer.', ActedBy::person($admin), $until);
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::AlreadySuspended, $answer->code);
+            $result = $this->suspensions->suspend($person, 'Longer.', ActedBy::person($admin), $until);
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::AlreadySuspended, $result->code);
         }
         $this->assertSame([], $this->hooks->announced);
         $this->assertSame($week->id, $this->suspensions->findCurrent($person)?->id);
@@ -148,10 +148,10 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->hooks->announced = [];
 
         foreach ([$start, $start->subMinute()] as $until) {
-            $answer = $this->suspensions->suspend($person, 'Too late.', ActedBy::person($admin), $until);
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
-            $this->assertArrayHasKey('until', $answer->fields);
+            $result = $this->suspensions->suspend($person, 'Too late.', ActedBy::person($admin), $until);
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::InvalidArgument, $result->code);
+            $this->assertArrayHasKey('until', $result->fields);
         }
 
         $this->assertSame(0, $this->stored(Suspension::class)->where('person_id', $person->id)->count());

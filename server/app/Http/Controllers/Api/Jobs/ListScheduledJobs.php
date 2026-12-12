@@ -23,13 +23,13 @@ final readonly class ListScheduledJobs
      * @param  BuiltInSchedule  $builtIn  The built-in jobs.
      * @param  ScheduledJobs  $rows  The rows.
      * @param  SectionPager  $pager  Pages the two as one list.
-     * @param  ScheduledJobResources  $answers  Each job's row.
+     * @param  ScheduledJobResources  $resources  Each job's row.
      */
     public function __construct(
         private BuiltInSchedule $builtIn,
         private ScheduledJobs $rows,
         private SectionPager $pager,
-        private ScheduledJobResources $answers,
+        private ScheduledJobResources $resources,
     ) {}
 
     /**
@@ -49,6 +49,6 @@ final readonly class ListScheduledJobs
             return $page;
         }
 
-        return new ScheduledJobList($this->answers->rows($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ScheduledJobList($this->resources->rows($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

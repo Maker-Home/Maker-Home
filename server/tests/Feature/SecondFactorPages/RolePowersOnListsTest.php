@@ -45,10 +45,10 @@ final class RolePowersOnListsTest extends SecondFactorTestCase
     {
         $admin = $this->withAuthenticator()['person'];
         $this->app->make(SystemAdmins::class)->grant($admin);
-        $answers = $this->app->make(Authorizer::class);
+        $authorizer = $this->app->make(Authorizer::class);
 
-        $lapsed = $answers->checkAllRecords($this->callers->caller($admin, secondFactor: false), Permission::MembersPersonView);
-        $live = $answers->checkAllRecords($this->callers->caller($admin), Permission::MembersPersonView);
+        $lapsed = $authorizer->checkAllRecords($this->callers->caller($admin, secondFactor: false), Permission::MembersPersonView);
+        $live = $authorizer->checkAllRecords($this->callers->caller($admin), Permission::MembersPersonView);
 
         $this->assertInstanceOf(Refusal::class, $lapsed);
         $this->assertSame('secondFactorNeeded', $lapsed->code->value);

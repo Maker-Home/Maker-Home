@@ -14,6 +14,6 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // It opens no session: its answer may be kept by anyone for an hour (SEC-62), so it must carry nothing of
 // one browser, and a session would set the cookie that names that browser's entry beside it.
-Route::get(ShowSecurityContact::ADDRESS, ShowSecurityContact::class)
+Route::get(ShowSecurityContact::URL, ShowSecurityContact::class)
     ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class])
     ->name('public.securityContact');

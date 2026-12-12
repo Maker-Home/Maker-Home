@@ -33,13 +33,13 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         $gate = 'test.gate:invitationTwice-'.bin2hex(random_bytes(4));
         $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentInvitationAnswer::command($id, $born, $gate),
             ConcurrentInvitationAnswer::command($id, $born, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['accepted', 'accepted'], $answers, 'The second press is answered as the first was.');
+        sort($responses);
+        $this->assertSame(['accepted', 'accepted'], $responses, 'The second press is answered as the first was.');
         $this->assertSame(1, $this->stored(HouseholdMember::class)->where('household_id', $this->membershipNow($membership)->household_id)->where('person_id', '<>', $membership->person_id)->whereNull('last_day')->count());
         DB::table('jobs')->where('payload', 'like', '%'.$id.'%')->delete();
     }
@@ -64,13 +64,13 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         $gate = 'test.gate:lastPlace-'.bin2hex(random_bytes(4));
         $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentInvitationAnswer::command($first, $born, $gate),
             ConcurrentInvitationAnswer::command($second->public_id, $born, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['accepted', 'householdFull'], $answers);
+        sort($responses);
+        $this->assertSame(['accepted', 'householdFull'], $responses);
         $this->assertSame(4, $this->stored(HouseholdMember::class)->where('household_id', $family['household']->id)->whereNull('last_day')->count(), 'The plan covers four, and holds four.');
         DB::table('jobs')->where('payload', 'like', '%'.$first.'%')->orWhere('payload', 'like', '%'.$second->public_id.'%')->delete();
     }
@@ -86,13 +86,13 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         $gate = 'test.gate:oneAddress-'.bin2hex(random_bytes(4));
         $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentInvitationAnswer::command($invitations[0], $born, $gate),
             ConcurrentInvitationAnswer::command($invitations[1], $born, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['accepted', 'householdConflict'], $answers, 'The second accept finds the person the first made, who is on a plan already.');
+        sort($responses);
+        $this->assertSame(['accepted', 'householdConflict'], $responses, 'The second accept finds the person the first made, who is on a plan already.');
         $signsIn = $this->stored(ContactPoint::class)->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$email])->pluck('person_id')->all();
         $this->assertCount(1, $signsIn);
         $taken = array_values(array_filter(array_map(fn (string $id): ?int => $this->invitation($id)->person_id, $invitations)));
@@ -107,13 +107,13 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         [$membership, $payer] = $this->familyOfOne(2);
         $gate = 'test.gate:lastAdd-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentPlanPersonAdd::command($membership->public_id, $payer->public_id, $gate),
             ConcurrentPlanPersonAdd::command($membership->public_id, $payer->public_id, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['added', 'householdFull'], $answers);
+        sort($responses);
+        $this->assertSame(['added', 'householdFull'], $responses);
         $this->assertSame(2, $this->stored(HouseholdMember::class)->where('household_id', $this->membershipNow($membership)->household_id)->whereNull('last_day')->count(), 'The plan covers two, and holds two.');
         DB::table('jobs')->where('payload', 'like', '%'.$membership->public_id.'%')->delete();
     }
@@ -126,14 +126,14 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         $gate = 'test.gate:addAndAccept-'.bin2hex(random_bytes(4));
         $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentPlanPersonAdd::command($membership->public_id, $payer->public_id, $gate, $email),
             ConcurrentInvitationAnswer::command($invitation, $born, $gate),
         ]);
 
         // Both take the people, the membership and then the address, so one waits for the other and neither fails.
-        $this->assertSame('added', $answers[0]);
-        $this->assertContains($answers[1], ['accepted', 'householdConflict'], 'Accepted where it came first; where the child came first, the address is the child\'s, who is on a plan already.');
+        $this->assertSame('added', $responses[0]);
+        $this->assertContains($responses[1], ['accepted', 'householdConflict'], 'Accepted where it came first; where the child came first, the address is the child\'s, who is on a plan already.');
         $this->assertCount(1, $this->stored(ContactPoint::class)->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$email])->get());
         DB::table('jobs')->where('payload', 'like', '%'.$invitation.'%')->orWhere('payload', 'like', '%'.$membership->public_id.'%')->delete();
     }
@@ -164,7 +164,7 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -172,9 +172,9 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

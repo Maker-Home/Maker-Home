@@ -84,7 +84,7 @@ final readonly class PurchasePrices
      */
     public function isGuess(Purchase $purchase, string $typed): bool
     {
-        return $this->redemptions->isGuess($typed, $this->purchases->facts($purchase)->buyer, $this->days->today(), self::orderOf($purchase));
+        return $this->redemptions->isGuess($typed, $this->purchases->getDetails($purchase)->buyer, $this->days->today(), self::orderOf($purchase));
     }
 
     /**
@@ -112,9 +112,9 @@ final readonly class PurchasePrices
                 return DiscountRedemptions::refused();
             }
 
-            $facts = $this->purchases->facts($locked);
+            $details = $this->purchases->getDetails($locked);
 
-            return $this->priceAgain($facts, $code, $facts->donation?->item);
+            return $this->priceAgain($details, $code, $details->donation?->item);
         });
     }
 
@@ -138,9 +138,9 @@ final readonly class PurchasePrices
                 return $this->purchases->view($locked);
             }
 
-            $facts = $this->purchases->facts($locked);
+            $details = $this->purchases->getDetails($locked);
 
-            return $this->priceAgain($facts, null, $facts->donation?->item);
+            return $this->priceAgain($details, null, $details->donation?->item);
         });
     }
 
@@ -170,13 +170,13 @@ final readonly class PurchasePrices
             if ($locked->type === PurchaseType::Item) {
                 return StandardRefusals::invalidArgument(['itemPriceId' => 'A purchase of an item takes no added donation.'], 'A purchase of an item, a donation among them, takes no added donation: give again by starting another.');
             }
-            $facts = $this->purchases->facts($locked);
-            $donation = $this->donations->getDueItem($itemPriceId, $amount, $facts->buyer?->public_id);
+            $details = $this->purchases->getDetails($locked);
+            $donation = $this->donations->getDueItem($itemPriceId, $amount, $details->buyer?->public_id);
             if ($donation instanceof Refusal) {
                 return $donation;
             }
 
-            return $this->priceAgain($facts, $this->holdingCode($facts), $donation);
+            return $this->priceAgain($details, $this->holdingCode($details), $donation);
         });
     }
 
@@ -197,12 +197,12 @@ final readonly class PurchasePrices
             if ($refused !== null) {
                 return $refused;
             }
-            $facts = $this->purchases->facts($locked);
-            if ($facts->donation === null) {
+            $details = $this->purchases->getDetails($locked);
+            if ($details->donation === null) {
                 return $this->purchases->view($locked);
             }
 
-            return $this->priceAgain($facts, $this->holdingCode($facts), null);
+            return $this->priceAgain($details, $this->holdingCode($details), null);
         });
     }
 
@@ -222,7 +222,7 @@ final readonly class PurchasePrices
      */
     public function dropDeadCode(Purchase $purchase): ?Refusal
     {
-        $again = $this->purchases->withoutDeadCode($this->purchases->facts($purchase), true);
+        $again = $this->purchases->withoutDeadCode($this->purchases->getDetails($purchase), true);
         if ($again === null || $again instanceof Refusal) {
             return $again;
         }
@@ -264,7 +264,7 @@ final readonly class PurchasePrices
         if ($code === null) {
             return $purchase->discount_code_id === null ? null : DiscountRedemptions::refused();
         }
-        $claimed = $this->redemptions->claim($code->code, $this->purchases->facts($purchase)->buyer, $order, $this->days->today());
+        $claimed = $this->redemptions->claim($code->code, $this->purchases->getDetails($purchase)->buyer, $order, $this->days->today());
 
         return $claimed instanceof Refusal ? $claimed : null;
     }
@@ -273,41 +273,41 @@ final readonly class PurchasePrices
      * Price a purchase's lines again, its type's own in their order and then a donation, with a code, and
      * keep the price.
      *
-     * @param  PurchaseContext  $facts  The purchase, locked.
+     * @param  PurchaseContext  $details  The purchase, locked.
      * @param  ?DiscountCode  $code  The code to keep with it; null for none.
      * @param  ?DueItem  $donation  The donation added; null for none.
      * @return PurchaseView|Refusal The refusal the price quote answers.
      */
-    private function priceAgain(PurchaseContext $facts, ?DiscountCode $code, ?DueItem $donation): PurchaseView|Refusal
+    private function priceAgain(PurchaseContext $details, ?DiscountCode $code, ?DueItem $donation): PurchaseView|Refusal
     {
-        $own = array_map(static fn (PricedLine $line): DueItem => $line->item, $facts->lines);
+        $own = array_map(static fn (PricedLine $line): DueItem => $line->item, $details->lines);
         $items = $donation === null ? $own : [...$own, $donation];
         $lines = [];
         if ($items !== []) {
-            $priced = $this->prices->quote(new PriceRequest($items, $this->days->today(), $facts->buyer?->public_id, $code?->code, self::orderOf($facts->purchase)));
+            $priced = $this->prices->quote(new PriceRequest($items, $this->days->today(), $details->buyer?->public_id, $code?->code, self::orderOf($details->purchase)));
             if ($priced instanceof Refusal) {
                 return $priced;
             }
             $lines = $priced;
         }
-        $this->purchases->keepPrice($facts->purchase, $lines, $code?->id);
+        $this->purchases->keepPrice($details->purchase, $lines, $code?->id);
         // A code replaced or taken off frees the use a checkout of the purchase claimed of it, once.
-        $this->redemptions->releaseOthers(self::orderOf($facts->purchase), $code?->id);
+        $this->redemptions->releaseOthers(self::orderOf($details->purchase), $code?->id);
 
-        return $this->purchases->view($facts->purchase);
+        return $this->purchases->view($details->purchase);
     }
 
     /**
      * The code kept with a purchase where it still holds for its buyer today, read under the lock a claim
      * takes; null for none, or for one that no longer holds, which a setter takes off.
      *
-     * @param  PurchaseContext  $facts  The purchase, locked.
+     * @param  PurchaseContext  $details  The purchase, locked.
      */
-    private function holdingCode(PurchaseContext $facts): ?DiscountCode
+    private function holdingCode(PurchaseContext $details): ?DiscountCode
     {
-        $purchase = $facts->purchase;
-        $holders = $this->redemptions->holderKeys(array_map(static fn (PricedLine $line): ?string => $line->item->personId ?? $facts->buyer?->public_id, $facts->lines));
-        if ($purchase->discount_code_id === null || ! $this->redemptions->stillHolds($purchase->discount_code_id, $facts->buyer, $this->days->today(), self::orderOf($purchase), true, array_values(array_filter($holders, static fn (?int $key): bool => $key !== null)))) {
+        $purchase = $details->purchase;
+        $holders = $this->redemptions->holderKeys(array_map(static fn (PricedLine $line): ?string => $line->item->personId ?? $details->buyer?->public_id, $details->lines));
+        if ($purchase->discount_code_id === null || ! $this->redemptions->stillHolds($purchase->discount_code_id, $details->buyer, $this->days->today(), self::orderOf($purchase), true, array_values(array_filter($holders, static fn (?int $key): bool => $key !== null)))) {
             return null;
         }
 

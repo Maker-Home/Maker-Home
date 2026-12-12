@@ -22,8 +22,8 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_an_open_checkout_says_so_offers_a_pause_and_lists_no_alerts(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 
         $page = $this->get('/admin/limits/checkout');
 
@@ -42,8 +42,8 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_a_pause_shows_since_when_and_why_offers_resume_and_lists_the_alerts_a_page_at_a_time(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume', 'members.person.view']);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'declines'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'declines'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([
             self::alert('allTogether', null, null, 'pauseNumber'),
             self::alert('address', '203.0.113.0/64', null, 'ownNumber'),
             self::alert('emailAddress', null, null, 'ownNumber'),
@@ -65,10 +65,10 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_a_challenge_and_a_pause_by_an_admin_read_in_words(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('challenged'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('challenged'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 
         $this->get('/admin/limits/checkout')->assertOk()->assertSeeInOrder(['Challenge', 'every payment on the public pages asks a challenge first.'])->assertSee('data-testid="openPauseForm"', false);
         $this->get('/admin/limits/checkout')->assertOk()->assertSeeInOrder(['Paused', 'An admin paused it.'])->assertSee('data-testid="resumeForm"', false);
@@ -77,10 +77,10 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_only_look_is_drawn_pause_and_resume_disabled(): void
     {
         $this->signInHolding(['system.checkoutAlert.view']);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 
         $paused = $this->get('/admin/limits/checkout');
         $open = $this->get('/admin/limits/checkout');
@@ -98,16 +98,16 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin/limits/checkout', [PermissionKey::SystemCheckoutAlertView], function (): void {
-            $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
-            $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+            $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+            $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
         });
     }
 
     public function test_a_person_who_may_not_see_the_alerts_is_shown_the_refusal(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 403, A::refusal('permissionMissing', 'You may not see the checkout alerts.', [], 'system.checkoutAlert.view'));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 403, A::refusal('permissionMissing', 'You may not see the checkout alerts.', [], 'system.checkoutAlert.view'));
 
         $page = $this->get('/admin/limits/checkout');
 
@@ -119,7 +119,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_pausing_sends_the_reason_and_comes_back_to_the_page_saying_so(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
-        $this->api->answer('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->respond('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
 
         $this->put('/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => 'Declines from many addresses at once.'])
             ->assertRedirect('/admin/limits/checkout')->assertSessionMissing(AdminFeedback::DONE);
@@ -129,7 +129,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_a_refused_pause_goes_back_to_its_form_in_the_apis_words_with_the_reason_kept(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
-        $this->api->answer('POST', '/api/v1/checkoutState/pause', 400, A::refusal('invalidArgument', 'Say why checkout is paused.', ['reason' => 'Say why.']));
+        $this->api->respond('POST', '/api/v1/checkoutState/pause', 400, A::refusal('invalidArgument', 'Say why checkout is paused.', ['reason' => 'Say why.']));
 
         $refused = $this->from('/admin/limits/checkout/pause')->put('/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => ' ']);
 
@@ -139,7 +139,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_the_pause_form_in_the_modal_is_one_body_takes_a_reason_as_long_as_the_contract_allows_and_a_pause_closes_it(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
-        $this->api->answer('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->respond('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
         $modal = [RespondToModal::HEADER => '1'];
 
         $form = $this->get('/admin/limits/checkout/pause', $modal)->assertOk();
@@ -155,10 +155,10 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_resuming_is_one_press_and_a_refusal_is_shown_in_the_apis_words(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
-        $this->api->answer('POST', '/api/v1/checkoutState/resume', 200, self::state('open'));
-        $this->api->answer('POST', '/api/v1/checkoutState/resume', 403, A::refusal('permissionMissing', 'You may not resume public checkout.', [], 'system.checkoutState.resume'));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('POST', '/api/v1/checkoutState/resume', 200, self::state('open'));
+        $this->api->respond('POST', '/api/v1/checkoutState/resume', 403, A::refusal('permissionMissing', 'You may not resume public checkout.', [], 'system.checkoutState.resume'));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 
         $this->delete('/admin/limits/checkout/pause', ['etag' => '"rTestTag"'])->assertRedirect('/admin/limits/checkout')->assertSessionMissing(AdminFeedback::DONE);
         $this->assertBackWithRefusal($this->from('/admin/limits/checkout')->delete('/admin/limits/checkout/pause', ['etag' => '"rTestTag"']), '/admin/limits/checkout', 'You may not resume public checkout.');
@@ -169,13 +169,13 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
         $page = 'http://localhost/admin/limits/checkout';
-        $this->api->answer('POST', '/api/v1/checkoutState/resume', 200, self::state('open'));
+        $this->api->respond('POST', '/api/v1/checkoutState/resume', 200, self::state('open'));
 
         $this->call('DELETE', '/admin/limits/checkout/pause', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowPublicCheckout::PARTS, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/checkoutState/resume'));
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
         $html = (string) $this->get($page, InPlace::read(ShowPublicCheckout::PARTS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowPublicCheckout::PARTS);
@@ -189,12 +189,12 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
         $page = 'http://localhost/admin/limits/checkout';
-        $this->api->answer('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->respond('POST', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
 
         $this->call('PUT', '/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => 'Testing'], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
         $html = (string) $this->get($page, InPlace::read(ShowPublicCheckout::PARTS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowPublicCheckout::PARTS);
@@ -206,8 +206,8 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_only_look_is_drawn_resume_disabled_inside_the_head(): void
     {
         $this->signInHolding(['system.checkoutAlert.view']);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
-        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 
         $head = InPlace::part((string) $this->get('/admin/limits/checkout')->assertOk()->getContent(), 'checkoutHead');
 

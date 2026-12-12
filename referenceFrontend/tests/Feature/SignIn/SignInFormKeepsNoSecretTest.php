@@ -46,37 +46,37 @@ final class SignInFormKeepsNoSecretTest extends TestCase
     public function test_a_sign_in_that_works_keeps_no_password_and_no_code(): void
     {
         Http::fake(['https://api.mh.test/oauth/token' => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
-        $this->api->answerWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => self::CODE, 'secondFactorSetUpDue' => false]);
+        $this->api->respondWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => self::CODE, 'secondFactorSetUpDue' => false]);
 
-        $answer = $this->sendThePassword();
+        $response = $this->sendThePassword();
 
-        $answer->assertRedirect('/portal');
+        $response->assertRedirect('/portal');
         Http::assertSent(static fn (SentRequest $request): bool => $request['code'] === self::CODE);
-        $this->assertKeptNowhere($answer, [self::PASSWORD, self::CODE, self::HANDLE, self::NEW_HANDLE]);
+        $this->assertKeptNowhere($response, [self::PASSWORD, self::CODE, self::HANDLE, self::NEW_HANDLE]);
     }
 
     public function test_a_refused_sign_in_keeps_no_password_and_draws_the_form_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendSignIns/passwords', 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/passwords', 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
 
-        $answer = $this->sendThePassword();
+        $response = $this->sendThePassword();
 
-        $answer->assertStatus(422)->assertSee('value="someone@example.org"', false);
-        $this->assertKeptNowhere($answer, [self::PASSWORD, self::HANDLE]);
+        $response->assertStatus(422)->assertSee('value="someone@example.org"', false);
+        $this->assertKeptNowhere($response, [self::PASSWORD, self::HANDLE]);
     }
 
     public function test_a_call_that_throws_is_the_plain_error_page_and_its_report_carries_no_password(): void
     {
-        $answer = ReportedFailures::keepingArguments(fn (): TestResponse => $this->sendThePassword());
+        $response = ReportedFailures::keepingArguments(fn (): TestResponse => $this->sendThePassword());
 
-        $answer->assertStatus(500)->assertSee('data-testid="errorPage"', false);
-        $answer->assertDontSee('Nothing is scripted');
+        $response->assertStatus(500)->assertSee('data-testid="errorPage"', false);
+        $response->assertDontSee('Nothing is scripted');
         $reported = ReportedFailures::in($this->log->entries());
         $this->assertStringContainsString('Nothing is scripted', $reported, 'The failure is reported.');
         $this->assertStringContainsString(ReportedFailures::HIDDEN, $reported, 'The trace keeps arguments, and the password\'s is hidden.');
         $this->assertStringNotContainsString(self::PASSWORD, $reported, 'No frame of the trace carries the password.');
-        $this->assertKeptNowhere($answer, [self::PASSWORD, self::HANDLE]);
+        $this->assertKeptNowhere($response, [self::PASSWORD, self::HANDLE]);
     }
 
     public function test_an_exchange_that_throws_reports_neither_the_code_nor_the_secret_it_was_made_with(): void
@@ -86,18 +86,18 @@ final class SignInFormKeepsNoSecretTest extends TestCase
         Http::fake(['https://api.mh.test/oauth/token' => static function (): never {
             throw new \RuntimeException('The token address broke in a test.');
         }]);
-        $this->api->answerWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => self::CODE, 'secondFactorSetUpDue' => false]);
+        $this->api->respondWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => self::CODE, 'secondFactorSetUpDue' => false]);
 
-        $answer = ReportedFailures::keepingArguments(fn (): TestResponse => $this->sendThePassword());
+        $response = ReportedFailures::keepingArguments(fn (): TestResponse => $this->sendThePassword());
 
-        $answer->assertStatus(500)->assertSee('data-testid="errorPage"', false);
+        $response->assertStatus(500)->assertSee('data-testid="errorPage"', false);
         $reported = ReportedFailures::in($this->log->entries());
         $this->assertStringContainsString('The token address broke in a test.', $reported, 'The failure is reported.');
         $this->assertStringContainsString(ReportedFailures::HIDDEN, $reported, 'The trace keeps arguments, and the code\'s and the secret\'s are hidden.');
         $this->assertStringNotContainsString(self::CODE, $reported);
         $this->assertStringNotContainsString($verifier, $reported);
-        $this->assertKeptNowhere($answer, [self::PASSWORD, self::CODE, $verifier, self::HANDLE, self::NEW_HANDLE]);
+        $this->assertKeptNowhere($response, [self::PASSWORD, self::CODE, $verifier, self::HANDLE, self::NEW_HANDLE]);
     }
 
     #[\Override]
@@ -124,10 +124,10 @@ final class SignInFormKeepsNoSecretTest extends TestCase
     /**
      * None of the values is in the drawn page, the log or the session's stored entry.
      *
-     * @param  TestResponse<Response>  $answer  The answer drawn.
+     * @param  TestResponse<Response>  $response  The answer drawn.
      * @param  list<string>  $values  The values.
      */
-    private function assertKeptNowhere(TestResponse $answer, array $values): void
+    private function assertKeptNowhere(TestResponse $response, array $values): void
     {
         $session = $this->app->make('session.store');
         $this->assertInstanceOf(EncryptedStore::class, $session);
@@ -136,7 +136,7 @@ final class SignInFormKeepsNoSecretTest extends TestCase
         $logged = print_r(array_map(static fn (array $entry): array => [$entry['message'], array_map(static fn (mixed $value): mixed => $value instanceof \Throwable ? $value->getMessage() : $value, $entry['context'])], $this->log->entries()), true)
             .ReportedFailures::in($this->log->entries());
         foreach ($values as $value) {
-            $this->assertStringNotContainsString($value, (string) $answer->getContent(), 'The page.');
+            $this->assertStringNotContainsString($value, (string) $response->getContent(), 'The page.');
             $this->assertStringNotContainsString($value, $logged, 'The log.');
             $this->assertStringNotContainsString($value, $entry, 'The session.');
         }

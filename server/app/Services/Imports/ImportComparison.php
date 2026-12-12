@@ -101,7 +101,7 @@ final readonly class ImportComparison
 
     /**
      * @param  ImportLinks  $links  The links.
-     * @param  MembershipStatusService  $standings  Each membership's standing now.
+     * @param  MembershipStatusService  $statuses  Each membership's standing now.
      * @param  ClockInterface  $clock  The time now.
      * @param  HouseholdRepository  $households  The household a gone person is still in.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
@@ -110,7 +110,7 @@ final readonly class ImportComparison
      */
     public function __construct(
         private ImportLinks $links,
-        private MembershipStatusService $standings,
+        private MembershipStatusService $statuses,
         private ClockInterface $clock,
         private HouseholdRepository $households,
         private MembershipPlans $plans,
@@ -241,15 +241,15 @@ final readonly class ImportComparison
         $membershipIds = array_values(array_unique(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $off), static fn (?int $id): bool => $id !== null)));
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->whereIn('id', $membershipIds)->get()->all());
-        $standings = $this->standings->standingsAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
+        $statuses = $this->statuses->getMembershipStatusesAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
         $wanted = $this->wantedHere($memberships);
         $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $off), static fn (?string $reference): bool => $reference !== null)));
         $held = 0;
         foreach ($off as $one) {
-            $standing = $one['membershipId'] === null ? null : ($standings[$one['membershipId']] ?? null);
+            $status = $one['membershipId'] === null ? null : ($statuses[$one['membershipId']] ?? null);
             $differs = $one['membershipId'] !== null && array_key_exists($one['membershipId'], $wanted)
                 ? self::wantsOf($wanted[$one['membershipId']], $recordPeople[$one['personReference'] ?? ''] ?? null, true)
-                : $standing === Standing::Good || $standing === Standing::Grace;
+                : $status === Standing::Good || $status === Standing::Grace;
             if ($differs) {
                 $held++;
                 $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled it, and its standing here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
@@ -285,7 +285,7 @@ final readonly class ImportComparison
             return [];
         }
         $plans = Plan::query()->whereIn('id', $planIds)->orderBy('name')->orderBy('id')->get();
-        $standings = $this->standings->standingsAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
+        $statuses = $this->statuses->getMembershipStatusesAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
         $wanted = $this->wantedHere($memberships);
         $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $read), static fn (?string $reference): bool => $reference !== null)));
         foreach ($read as $one) {
@@ -298,7 +298,7 @@ final readonly class ImportComparison
         foreach ($plans as $plan) {
             $source = 0;
             $here = 0;
-            $byStanding = [];
+            $byStatus = [];
             foreach ($read as $one) {
                 $linkedHere = $one['membershipId'] !== null && ($onPlan[$one['membershipId']] ?? null) === $plan->id;
                 if ($one['planId'] !== $plan->id && ! $linkedHere) {
@@ -307,21 +307,21 @@ final readonly class ImportComparison
                 $source += $one['planId'] === $plan->id ? 1 : 0;
                 $here += $linkedHere ? 1 : 0;
                 if ($one['standing'] !== null) {
-                    $byStanding[$one['standing']->value] ??= ['source' => 0, 'here' => 0];
-                    $byStanding[$one['standing']->value]['source'] += $one['planId'] === $plan->id ? 1 : 0;
-                    $hereStanding = $linkedHere ? ($standings[$one['membershipId']] ?? null) : null;
-                    if ($hereStanding === $one['standing']) {
-                        $byStanding[$one['standing']->value]['here']++;
-                    } elseif ($hereStanding !== null && $one['planId'] === $plan->id && ! array_key_exists((int) $one['membershipId'], $wanted)) {
+                    $byStatus[$one['standing']->value] ??= ['source' => 0, 'here' => 0];
+                    $byStatus[$one['standing']->value]['source'] += $one['planId'] === $plan->id ? 1 : 0;
+                    $hereStatus = $linkedHere ? ($statuses[$one['membershipId']] ?? null) : null;
+                    if ($hereStatus === $one['standing']) {
+                        $byStatus[$one['standing']->value]['here']++;
+                    } elseif ($hereStatus !== null && $one['planId'] === $plan->id && ! array_key_exists((int) $one['membershipId'], $wanted)) {
                         // Standing is a field of the person's account, so the line names who it is about and says no more (SEC-10).
                         $tally->difference(ImportType::Memberships->value, $one['reference'], 'Its standing here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null);
                     }
                 }
             }
             $rows[] = ['measure' => "memberships on {$plan->name}", 'source' => $source, 'here' => $here];
-            foreach (Standing::cases() as $standing) {
-                if (isset($byStanding[$standing->value])) {
-                    $rows[] = ['measure' => "memberships on {$plan->name} that are {$standing->value}", 'source' => $byStanding[$standing->value]['source'], 'here' => $byStanding[$standing->value]['here']];
+            foreach (Standing::cases() as $status) {
+                if (isset($byStatus[$status->value])) {
+                    $rows[] = ['measure' => "memberships on {$plan->name} that are {$status->value}", 'source' => $byStatus[$status->value]['source'], 'here' => $byStatus[$status->value]['here']];
                 }
             }
         }
@@ -342,7 +342,7 @@ final readonly class ImportComparison
         $here = array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here));
         $wanted = array_fill_keys(array_map(static fn (Membership $membership): int => $membership->id, $here), []);
         foreach ($this->roll->of($here) as $entry) {
-            $wanted[$entry->membership->id][$entry->person->id] = $entry->facts->wanted;
+            $wanted[$entry->membership->id][$entry->person->id] = $entry->details->wanted;
         }
 
         return $wanted;

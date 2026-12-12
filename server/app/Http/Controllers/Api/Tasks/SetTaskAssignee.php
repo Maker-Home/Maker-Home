@@ -55,6 +55,6 @@ final readonly class SetTaskAssignee
             return $assigned;
         }
 
-        return Task::of($taskListKey->declaration->key, $assigned, $this->mentions->givenTo(Caller::of($request)), $this->given->factsFor(Caller::of($request)));
+        return Task::of($taskListKey->declaration->key, $assigned, $this->mentions->givenTo(Caller::of($request)), $this->given->getDetailsFor(Caller::of($request)));
     }
 }

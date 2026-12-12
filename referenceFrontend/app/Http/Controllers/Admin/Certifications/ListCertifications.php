@@ -82,7 +82,7 @@ final readonly class ListCertifications
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $askedAreas = $this->access->mayCall('listAreas') ? Places::askAreas($this->pool) : null;
         $certifications = $this->certifications->page($query);

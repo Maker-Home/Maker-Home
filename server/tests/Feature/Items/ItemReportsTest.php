@@ -145,7 +145,7 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
         $this->app->make(WorkingStore::class)->write(WorkingTable::ReportRuns, static fn (Builder $runs): int => $runs->where('public_id', $run)->update(['result' => json_encode($result, JSON_THROW_ON_ERROR)]));
 
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$run, null, $key)->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $cells = [];
         foreach ((array) $read->json('result.rows') as $answered) {
             $byColumn = array_column((array) $answered['cells'], 'value', 'column');
@@ -169,11 +169,11 @@ final class ItemReportsTest extends ItemWaitlistsTestCase
         $holder = $this->holderId($this->expired);
 
         $given = $this->callOperation('POST', '/api/v1/reports/expiredItemUnits/runs', ['on' => $this->pastDay], $sees)->assertStatus(202);
-        $this->assertAnswersAsDeclared($given);
+        $this->assertRespondsAsDeclared($given);
         $this->assertContains($holder, array_column((array) $given->json('result.rows'), 'personId'));
 
         $refused = $this->callOperation('POST', '/api/v1/reports/expiredItemUnits/runs', ['on' => $this->pastDay], $blind)->assertStatus(202);
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertNotContains($holder, array_column((array) $refused->json('result.rows'), 'personId'));
         $this->assertStringNotContainsString($holder, (string) $refused->getContent());
 

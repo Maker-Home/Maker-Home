@@ -246,7 +246,7 @@ final class PayPalReadBackTest extends TestCase
             'a 404 that is not PayPal\'s own' => [404, '<html>Not Found</html>', 'text/html'],
         ];
         foreach ($cases as $case => [$status, $body, $type]) {
-            $this->harness->paypal->answerNext('GET', '#^/v3/vault/payment-tokens/#', $status, $body, $type);
+            $this->harness->paypal->respondNext('GET', '#^/v3/vault/payment-tokens/#', $status, $body, $type);
             $stored = $this->stored(PayPalHarness::signed($this->removalEvent('WH-4TK12345CD789012E-'.md5($case), 'vtokSampleAccountA'), $this->now, $this->now));
 
             try {
@@ -266,7 +266,7 @@ final class PayPalReadBackTest extends TestCase
     public function test_paypal_s_answer_of_another_thing_than_was_asked_for_is_nonsense(): void
     {
         $other = [...$this->refundEvent('', '10.00')['resource'], 'id' => '9ZZ08902781691499'];
-        $this->harness->paypal->answerNext('GET', '#^/v2/payments/refunds/#', 200, (string) json_encode($other));
+        $this->harness->paypal->respondNext('GET', '#^/v2/payments/refunds/#', 200, (string) json_encode($other));
         $stored = $this->stored(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234L', '10.00'), $this->now, $this->now));
 
         $this->expectException(PluginNonsense::class);
@@ -288,7 +288,7 @@ final class PayPalReadBackTest extends TestCase
 
         $faults = 0;
         foreach ([['GET', '#^/v2/payments/captures/#', $capture], ['GET', '#^/v2/payments/refunds/#', $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234N', '10.00')]] as [$method, $path, $event]) {
-            $this->harness->paypal->answerNext($method, $path, 503, '{"name":"SERVICE_UNAVAILABLE","message":"Service unavailable."}');
+            $this->harness->paypal->respondNext($method, $path, 503, '{"name":"SERVICE_UNAVAILABLE","message":"Service unavailable."}');
             try {
                 $plugin->handle($this->stored(PayPalHarness::signed($event, $this->now, $this->now)));
             } catch (PluginFailure) {

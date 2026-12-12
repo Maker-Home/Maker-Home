@@ -17,11 +17,11 @@ use PHPUnit\Framework\TestCase;
 final class QrCodeSvgTest extends TestCase
 {
     /** A sample authenticator app's address. */
-    private const string ADDRESS = 'otpauth://totp/Sample%20Organization:Sample%20Person?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Sample%20Organization';
+    private const string URL = 'otpauth://totp/Sample%20Organization:Sample%20Person?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Sample%20Organization';
 
     public function test_every_dark_module_is_drawn_inside_the_quiet_zone_and_nothing_else(): void
     {
-        $matrix = Encoder::encode(self::ADDRESS, ErrorCorrectionLevel::M())->getMatrix();
+        $matrix = Encoder::encode(self::URL, ErrorCorrectionLevel::M())->getMatrix();
         $dark = [];
         for ($y = 0; $y < $matrix->getHeight(); $y++) {
             for ($x = 0; $x < $matrix->getWidth(); $x++) {
@@ -31,7 +31,7 @@ final class QrCodeSvgTest extends TestCase
             }
         }
 
-        $svg = QrCodeSvg::of(self::ADDRESS, 'A code to scan')->markup;
+        $svg = QrCodeSvg::of(self::URL, 'A code to scan')->markup;
 
         $this->assertSame(1, preg_match('#^<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 (\d+) \1" [^>]*><rect width="\1" height="\1" fill="white"/><path fill="black" d="([^"]+)"/></svg>$#', $svg, $found));
         $this->assertSame($matrix->getWidth() + 8, (int) ($found[1] ?? ''));
@@ -41,7 +41,7 @@ final class QrCodeSvgTest extends TestCase
 
     public function test_it_is_dark_on_light_whatever_the_page_by_fill_attributes_alone_with_no_style_or_script_and_escapes_its_label(): void
     {
-        $svg = QrCodeSvg::of(self::ADDRESS, 'A "code" <to> scan')->markup;
+        $svg = QrCodeSvg::of(self::URL, 'A "code" <to> scan')->markup;
 
         $this->assertStringNotContainsString('style', $svg);
         $this->assertStringNotContainsString('script', $svg);

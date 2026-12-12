@@ -38,12 +38,12 @@ final class WaitlistRacesTest extends WaitlistTestCase
         $this->assertTrue($this->entry($second)->offer_shared);
         $gate = 'test.gate:waitlistShared-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentWaitlistAccept::command($first, self::CURRENCY, $gate),
             ConcurrentWaitlistAccept::command($second, self::CURRENCY, $gate),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['held', 'offerRanOut'], $sorted);
         $this->assertSame(1, $this->stored(EventWaitlistEntry::class)->whereIn('public_id', [$first, $second])->where('ended_as', 'accepted')->count());
@@ -61,12 +61,12 @@ final class WaitlistRacesTest extends WaitlistTestCase
         $gate = 'test.gate:waitlistRun-'.bin2hex(random_bytes(4));
         $tail = bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentEventPurchase::command($event->public_id, "visitor-{$tail}@example.org", '192.0.2.30', self::CURRENCY, $gate),
             ConcurrentWaitlistRun::command(self::CURRENCY, $gate),
         ]);
 
-        $this->assertSame(['eventFull', 'ran'], $answers);
+        $this->assertSame(['eventFull', 'ran'], $responses);
         $this->assertNotNull($this->entry($id)->offer_expires_at, 'The seat is offered to the place.');
     }
 
@@ -106,7 +106,7 @@ final class WaitlistRacesTest extends WaitlistTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -114,9 +114,9 @@ final class WaitlistRacesTest extends WaitlistTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -75,14 +75,14 @@ final class ListBarTourTest extends AdminTestCase
     /**
      * The list of people at that address, for a caller shown every field, as drawn.
      *
-     * @param  string  $address  The list's address.
+     * @param  string  $url  The list's address.
      */
-    private function people(string $address): string
+    private function people(string $url): string
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
 
-        return (string) $this->get($address)->assertOk()->getContent();
+        return (string) $this->get($url)->assertOk()->getContent();
     }
 }

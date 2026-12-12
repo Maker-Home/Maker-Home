@@ -30,14 +30,14 @@ final readonly class SignAgainDueAsked
 
     /**
      * @param  PersonRepository  $people  Finds the person.
-     * @param  AgreementDocuments  $book  Finds the agreement and its current version.
+     * @param  AgreementDocuments  $repository  Finds the agreement and its current version.
      * @param  AgreementSignatures  $signatures  Whether the person is still asked, and by which day.
      * @param  MembershipDays  $days  The time now.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private PersonRepository $people,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
         private SettingsReader $settings,
@@ -60,7 +60,7 @@ final readonly class SignAgainDueAsked
             throw new \LogicException("The hook {$hook->name->value} names no agreement or no day.");
         }
         $person = $this->people->find($personId);
-        $agreement = $this->book->find($documentId);
+        $agreement = $this->repository->find($documentId);
         if ($person === null || $agreement === null) {
             return null;
         }
@@ -69,7 +69,7 @@ final readonly class SignAgainDueAsked
             return null;
         }
 
-        $current = $this->book->currentVersions([$agreement])[$agreement->id];
+        $current = $this->repository->currentVersions([$agreement])[$agreement->id];
 
         return [
             'person' => $person,

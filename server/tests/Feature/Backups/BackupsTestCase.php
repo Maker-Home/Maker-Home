@@ -360,7 +360,7 @@ abstract class BackupsTestCase extends ApiTestCase
         $credential = CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         foreach ($permissions as $permission) {
-            $this->permissions->hold($personId, $permission);
+            $this->permissions->grant($personId, $permission);
         }
 
         return [$personId, ['Authorization' => 'Bearer '.$personId->value]];

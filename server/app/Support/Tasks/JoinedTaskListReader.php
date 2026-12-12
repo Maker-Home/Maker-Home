@@ -53,9 +53,9 @@ final readonly class JoinedTaskListReader implements TaskListReader
     public function find(PublicId $recordId): ?TaskDetails
     {
         foreach ($this->readers as $reader) {
-            $fact = $reader->find($recordId);
-            if ($fact !== null) {
-                return $fact;
+            $detail = $reader->find($recordId);
+            if ($detail !== null) {
+                return $detail;
             }
         }
 

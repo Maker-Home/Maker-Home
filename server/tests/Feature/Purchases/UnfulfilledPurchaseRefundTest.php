@@ -35,7 +35,7 @@ final class UnfulfilledPurchaseRefundTest extends PurchasesTestCase
         $this->assertSame(PurchaseState::Unfulfilled, $this->app->make(Purchases::class)->stateOf($purchase));
         $charge = $this->stored(Charge::class)->where('public_id', $this->checkoutOf($id)->charge_reference)->sole();
         // The company declined the refund made at once; the treasurer's is given.
-        $this->company->refundsEnd[$charge->public_id] = 'succeeded';
+        $this->provider->refundsEnd[$charge->public_id] = 'succeeded';
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $this->assertSame(1800, $this->app->make(LedgerReader::class)->balance($buyer)->awaitingDecision->amount);

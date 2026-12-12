@@ -60,7 +60,7 @@ final readonly class ShowOffers
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives('listTeachingOffers', ClassDemandTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('listTeachingOffers', ClassDemandTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -76,7 +76,7 @@ final readonly class ShowOffers
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $listed = $this->offers->page($query);
         if ($listed instanceof Refusal) {

@@ -157,23 +157,23 @@ abstract readonly class StepPageController extends SignInPageController
     protected function goOn(Request $request, StepOutcome $outcome): RedirectResponse
     {
         if ($outcome->answeredWrong && $outcome->refusal !== null) {
-            return $this->wrong($outcome->address, $outcome->refusal);
+            return $this->wrong($outcome->url, $outcome->refusal);
         }
         if ($outcome->notice !== null) {
             $request->session()->flash('status', $outcome->notice);
         }
 
-        return $this->onTo($outcome->address);
+        return $this->onTo($outcome->url);
     }
 
     /**
      * Send the browser back to the step's page with what was not right.
      *
-     * @param  string  $address  The step's page.
+     * @param  string  $url  The step's page.
      * @param  Refusal  $refusal  The check's refusal.
      */
-    protected function wrong(string $address, Refusal $refusal): RedirectResponse
+    protected function wrong(string $url, Refusal $refusal): RedirectResponse
     {
-        return $this->backTo($address, $refusal->fields !== [] ? $refusal->fields : ['secondFactor' => $refusal->message]);
+        return $this->backTo($url, $refusal->fields !== [] ? $refusal->fields : ['secondFactor' => $refusal->message]);
     }
 }

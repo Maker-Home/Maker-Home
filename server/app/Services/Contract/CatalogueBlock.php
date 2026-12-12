@@ -186,7 +186,7 @@ final readonly class CatalogueBlock
             'scopes' => fn (): array => $this->each(TokenScope::class, static fn (TokenScope $scope): array => [
                 'carriesRoles' => $scope->carriesRoles(),
                 'canReauthenticate' => $scope->canReauthenticate(),
-                'reachesOthers' => $scope->reachesOthers(),
+                'reachesOthers' => $scope->isAuthorizedForOthers(),
                 'issuedForOneRecord' => $scope->issuedForOneRecord(),
                 // An entry of a personal token's choice: the area it is for, and whether it changes (API-18).
                 ...($scope->area() !== null ? ['area' => $scope->area()->value] : []),
@@ -194,8 +194,8 @@ final readonly class CatalogueBlock
             ]),
             'visibilityClasses' => fn (): array => $this->each(VisibilityClass::class, static fn (VisibilityClass $class): array => [
                 'seenBy' => [
-                    'relationships' => array_map(static fn (Relationship $relationship): string => $relationship->value, $class->seenThrough()),
-                    'permission' => $class->seenWith()->value,
+                    'relationships' => array_map(static fn (Relationship $relationship): string => $relationship->value, $class->listVisibleThrough()),
+                    'permission' => $class->getVisibilityPermission()->value,
                 ],
             ]),
             'hooks' => fn (): array => $this->each(HookName::class, static fn (HookName $hook): array => ['area' => $hook->area()->value]),
@@ -224,7 +224,7 @@ final readonly class CatalogueBlock
     /**
      * The scopes a client may ask for at the authorization address, each with its meaning: the scopes of
      * the token's flow in the security schemes. The address reads the same method of the catalogue
-     * ({@see TokenScope::grantedAtAuthorizationAddress()}), so the flow names what it grants and no more.
+     * ({@see TokenScope::grantedAtAuthorizationUrl()}), so the flow names what it grants and no more.
      *
      * @return array<string, string> The meaning, by scope.
      */
@@ -232,7 +232,7 @@ final readonly class CatalogueBlock
     {
         $meanings = [];
         foreach (TokenScope::cases() as $scope) {
-            if ($scope->grantedAtAuthorizationAddress()) {
+            if ($scope->grantedAtAuthorizationUrl()) {
                 $meanings[$scope->value] = $this->meaning(TokenScope::class, $scope);
             }
         }
@@ -278,17 +278,17 @@ final readonly class CatalogueBlock
      * @template TCase of \BackedEnum
      *
      * @param  class-string<TCase>  $enum  The enum.
-     * @param  \Closure(TCase): array<string, mixed>  $facts  The facts of one case.
+     * @param  \Closure(TCase): array<string, mixed>  $details  The facts of one case.
      * @return array<string, array<string, mixed>>
      *
      * @throws ContractError Naming every case with no doc comment.
      */
-    private function each(string $enum, \Closure $facts): array
+    private function each(string $enum, \Closure $details): array
     {
         $entries = [];
         $problems = [];
         foreach ($enum::cases() as $case) {
-            $entry = $facts($case);
+            $entry = $details($case);
             if ($this->explainsValues($enum)) {
                 try {
                     $entry['meaning'] = $this->meaning($enum, $case);

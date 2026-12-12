@@ -28,18 +28,18 @@ final class ScriptedAccessPlans implements AccessPlans
     /**
      * The grants: what the test said.
      *
-     * @param  PersonStatus  $standing  Where the person stands, as the decider was answered.
+     * @param  PersonStatus  $status  Where the person stands, as the decider was answered.
      * @param  \DateTimeImmutable  $at  The moment, kept.
      * @return list<PlanGrant>
      */
     #[\Override]
-    public function listGrants(PersonStatus $standing, \DateTimeImmutable $at): array
+    public function listGrants(PersonStatus $status, \DateTimeImmutable $at): array
     {
         $this->askedAt[] = $at;
         if ($this->grants !== null) {
             return $this->grants;
         }
-        $own = $standing->standing;
+        $own = $status->standing;
 
         return $own === Standing::Good || $own === Standing::Grace ? [self::grant($own)] : [];
     }
@@ -47,13 +47,13 @@ final class ScriptedAccessPlans implements AccessPlans
     /**
      * A grant of a plan.
      *
-     * @param  Standing  $standing  Its membership's standing: good or grace.
+     * @param  Standing  $status  Its membership's standing: good or grace.
      * @param  list<int>  $areaKeys  The areas it grants; none for every area.
      * @param  list<int>  $aboveKeys  The areas above them.
      * @param  ?WeeklyHours  $hours  Its hours; null for every hour.
      */
-    public static function grant(Standing $standing = Standing::Good, array $areaKeys = [], array $aboveKeys = [], ?WeeklyHours $hours = null): PlanGrant
+    public static function grant(Standing $status = Standing::Good, array $areaKeys = [], array $aboveKeys = [], ?WeeklyHours $hours = null): PlanGrant
     {
-        return new PlanGrant($standing, new Plan, $areaKeys, $aboveKeys, $hours ?? WeeklyHours::none());
+        return new PlanGrant($status, new Plan, $areaKeys, $aboveKeys, $hours ?? WeeklyHours::none());
     }
 }

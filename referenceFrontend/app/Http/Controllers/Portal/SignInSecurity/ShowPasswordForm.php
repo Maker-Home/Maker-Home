@@ -34,7 +34,7 @@ final readonly class ShowPasswordForm
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose password it is.
      * @param  SecurityForms  $forms  Begins the reauthentication.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last post left.
      * @param  Factory  $views  Blade.
      */
@@ -42,7 +42,7 @@ final readonly class ShowPasswordForm
         private ApiClient $api,
         private PortalPerson $person,
         private SecurityForms $forms,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private Factory $views,
     ) {}
@@ -54,15 +54,15 @@ final readonly class ShowPasswordForm
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $security = $this->api->readSignInSecurity($token->person->id);
         if ($security instanceof Refusal) {
-            return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
+            return $this->responses->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
         $reauthentication = $this->forms->reauthenticated(ChangePassword::OPERATION) ? null : $this->forms->begin(ChangePassword::OPERATION, $token->person->id);
         if ($reauthentication instanceof Refusal) {
-            return $this->answers->refusedPage($reauthentication, 'beginReauthentication', self::TITLE);
+            return $this->responses->refusedPage($reauthentication, 'beginReauthentication', self::TITLE);
         }
 
         return new Response($this->views->make('portal.signInSecurity.password', [

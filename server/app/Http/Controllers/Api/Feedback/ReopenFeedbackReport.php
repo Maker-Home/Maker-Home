@@ -18,11 +18,11 @@ final readonly class ReopenFeedbackReport
 {
     /**
      * @param  FeedbackReports  $reports  Reopens it.
-     * @param  FeedbackReportResources  $answers  The answer.
+     * @param  FeedbackReportResources  $resources  The answer.
      */
     public function __construct(
         private FeedbackReports $reports,
-        private FeedbackReportResources $answers,
+        private FeedbackReportResources $resources,
     ) {}
 
     /**
@@ -32,6 +32,6 @@ final readonly class ReopenFeedbackReport
      */
     public function __invoke(FeedbackReportRecord $feedbackReportId): FeedbackReport
     {
-        return $this->answers->of([$this->reports->reopen($feedbackReportId)])[0];
+        return $this->resources->of([$this->reports->reopen($feedbackReportId)])[0];
     }
 }

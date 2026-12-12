@@ -28,18 +28,18 @@ final class PersonPowersCardTest extends AdminTestCase
         $guide = CertificationPermissionsScreensTest::holding('guideHolding', 'other', 'Sample Person', 'guide', 'Orientation instructor', $until, null);
         $nothing = ['carries' => []] + CertificationPermissionsScreensTest::holding('laserHolding', 'other', 'Sample Person', 'laser', 'Laser engraver', null, null);
         $lapsed = ['state' => 'lapsed'] + CertificationPermissionsScreensTest::holding('oldHolding', 'other', 'Sample Person', 'old', 'Old steward', null, null);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership', lastUsedAt: self::at('-2 days'))],
             'memberships' => [],
             'included' => ['certificationHoldings' => self::page([$guide, $nothing, $lapsed])], 'includable' => ['certificationHoldings'], 'includeWaiting' => [],
         ]));
-        $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view', 'members.personList.view', 'members.secondFactor.reset'])]));
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('guide'), 200, [
+        $this->api->respond('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view', 'members.personList.view', 'members.secondFactor.reset'])]));
+        $this->api->respond('GET', '/api/v1/certifications/'.A::id('guide'), 200, [
             'id' => A::id('guide'), 'etag' => self::PERSON_TAG, 'name' => 'Orientation instructor', 'description' => '', 'area' => null, 'validityDays' => 365, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'removesFromCourseChannel' => false, 'permissions' => ['members.person.view', 'certifications.certification.edit'], 'permissionsWithin' => 'course', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]);
-        $this->api->answer('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
+        $this->api->respond('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
@@ -54,15 +54,15 @@ final class PersonPowersCardTest extends AdminTestCase
     public function test_a_roles_line_names_who_gave_it_where_the_record_says_and_only_the_role_where_it_does_not(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::SystemRoleView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'roles' => [
                 ['givenBy' => A::personSummary('giver', 'Sample Giver')] + A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership'),
                 A::givenRole('keyholderRole', 'other', 'Sample Person', 'keyholder', 'Keyholder'),
             ],
             'memberships' => [],
         ]));
-        $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership'), A::role('keyholder', 'Keyholder')]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
+        $this->api->respond('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership'), A::role('keyholder', 'Keyholder')]));
+        $this->api->respond('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
@@ -77,11 +77,11 @@ final class PersonPowersCardTest extends AdminTestCase
         $guide = ['carries' => ['members.personList.view', 'system.role.view'], 'carriedPermissions' => [
             ['permission' => 'members.personList.view', 'summary' => 'List people'], ['permission' => 'system.role.view', 'summary' => 'See the roles'],
         ]] + CertificationPermissionsScreensTest::holding('guideHolding', 'other', 'Sample Person', 'guide', 'Orientation instructor', null, null);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'roles' => [], 'memberships' => [],
             'included' => ['certificationHoldings' => self::page([$guide])], 'includable' => ['certificationHoldings'], 'includeWaiting' => [],
         ]));
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('guide'), 404, A::refusal('notFound', 'There is no such certification.'));
+        $this->api->respond('GET', '/api/v1/certifications/'.A::id('guide'), 404, A::refusal('notFound', 'There is no such certification.'));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 

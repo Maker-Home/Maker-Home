@@ -27,11 +27,11 @@ use Carbon\CarbonImmutable;
 final readonly class NotificationRoles
 {
     /**
-     * @param  RoleGrantReader  $holdings  The roles in use and the holdings that count.
+     * @param  RoleGrantReader  $grants  The roles in use and the holdings that count.
      * @param  SuspensionRepository  $suspensions  Who is suspended.
      */
     public function __construct(
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private SuspensionRepository $suspensions,
     ) {}
 
@@ -49,7 +49,7 @@ final readonly class NotificationRoles
 
         return array_values(array_map(
             static fn (Role $role): PublicId => $role->publicId(),
-            $this->holdings->inUse()->whereIn('starting_key', $entry->startingRoleKeys)->orderBy('id')->get()->all(),
+            $this->grants->inUse()->whereIn('starting_key', $entry->startingRoleKeys)->orderBy('id')->get()->all(),
         ));
     }
 
@@ -76,11 +76,11 @@ final readonly class NotificationRoles
         if ($startingRoleKeys === []) {
             return [];
         }
-        $roleKeys = $this->holdings->inUse()->whereIn('starting_key', $startingRoleKeys)->pluck('id')->all();
+        $roleKeys = $this->grants->inUse()->whereIn('starting_key', $startingRoleKeys)->pluck('id')->all();
         if ($roleKeys === []) {
             return [];
         }
-        $personKeys = array_values(array_map('intval', $this->holdings->wholeHoldings()->whereIn('role_id', $roleKeys)->pluck('person_id')->all()));
+        $personKeys = array_values(array_map('intval', $this->grants->queryWholeGrants()->whereIn('role_id', $roleKeys)->pluck('person_id')->all()));
 
         return $this->counting($personKeys);
     }
@@ -93,7 +93,7 @@ final readonly class NotificationRoles
      */
     public function systemAdmins(): array
     {
-        return $this->counting(array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $this->holdings->holders(Permission::SystemGlobalAdmin)));
+        return $this->counting(array_map(static fn (PermissionHolderGrants $holderGrants): int => $holderGrants->person->id, $this->grants->listHolders(Permission::SystemGlobalAdmin)));
     }
 
     /**
@@ -108,11 +108,11 @@ final readonly class NotificationRoles
      */
     public function toldTo(Person $person): \Closure
     {
-        $holdings = $this->holdings->of($person->id);
-        if ($holdings->givesByRole(Permission::SystemGlobalAdmin)) {
+        $grants = $this->grants->of($person->id);
+        if ($grants->isGrantedByRole(Permission::SystemGlobalAdmin)) {
             return static fn (NotificationEntry $entry): bool => true;
         }
-        $held = array_values(array_filter(array_map(static fn (Role $role): ?string => $role->starting_key, $holdings->rolesHeldWhole()), is_string(...)));
+        $held = array_values(array_filter(array_map(static fn (Role $role): ?string => $role->starting_key, $grants->listWholeRoles()), is_string(...)));
 
         return static fn (NotificationEntry $entry): bool => array_intersect($entry->startingRoleKeys, $held) !== [];
     }
@@ -126,13 +126,13 @@ final readonly class NotificationRoles
      */
     public function systemAdminsWithStart(): array
     {
-        $holdings = $this->holdings->holders(Permission::SystemGlobalAdmin);
+        $grants = $this->grants->listHolders(Permission::SystemGlobalAdmin);
         $since = [];
-        foreach ($holdings as $holding) {
-            $roleKeys = array_map(static fn (Role $role): int => $role->id, $holding->roles);
-            $first = $this->holdings->current()->where('person_id', $holding->person->id)->whereIn('role_id', $roleKeys)->orderBy('created_at')->first();
+        foreach ($grants as $holderGrants) {
+            $roleKeys = array_map(static fn (Role $role): int => $role->id, $holderGrants->roles);
+            $first = $this->grants->current()->where('person_id', $holderGrants->person->id)->whereIn('role_id', $roleKeys)->orderBy('created_at')->first();
             if ($first instanceof RoleGrant) {
-                $since[$holding->person->id] = $first->created_at;
+                $since[$holderGrants->person->id] = $first->created_at;
             }
         }
         $admins = [];

@@ -235,6 +235,6 @@ final class PasskeyAddressTest extends SecondFactorTestCase
      */
     private function serverOrigin(): string
     {
-        return (string) FrontendOrigin::ofAddress((string) config('app.url'))?->text();
+        return (string) FrontendOrigin::ofUrl((string) config('app.url'))?->text();
     }
 }

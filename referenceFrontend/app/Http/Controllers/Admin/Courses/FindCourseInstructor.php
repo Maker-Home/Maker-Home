@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
  * a form that adds them to the course's instructors ({@see AddCourseInstructor}). Its box is the kit's
  * combobox, which asks this page by POST as a person types and reads its rows; with script off it is a GET
  * form, and each search is a page of its own.
- * It opens only for a person whose role reads every course ({@see AdminResponses::unlessRoleGives()}).
+ * It opens only for a person whose role reads every course ({@see AdminResponses::unlessRoleGrants()}).
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class FindCourseInstructor
@@ -56,7 +56,7 @@ final readonly class FindCourseInstructor
      */
     public function __invoke(Request $request, string $courseId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('readCourseNeighbors', self::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('readCourseNeighbors', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

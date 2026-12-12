@@ -25,13 +25,13 @@ final readonly class ChangeClassRequest
 {
     /**
      * @param  ClassRequests  $requests  Changes it.
-     * @param  ClassRequestResources  $answers  The answer.
-     * @param  ClassRequestAuthorization  $reach  Whether the caller manages the request, and the areas they may name.
+     * @param  ClassRequestResources  $resources  The answer.
+     * @param  ClassRequestAuthorization  $authorization  Whether the caller manages the request, and the areas they may name.
      */
     public function __construct(
         private ClassRequests $requests,
-        private ClassRequestResources $answers,
-        private ClassRequestAuthorization $reach,
+        private ClassRequestResources $resources,
+        private ClassRequestAuthorization $authorization,
     ) {}
 
     /**
@@ -48,9 +48,9 @@ final readonly class ChangeClassRequest
     public function __invoke(ChangeClassRequestRequest $request, ClassRequestRecord $classRequestId): ClassRequest|Refusal
     {
         $caller = Caller::of($request);
-        $byRole = $this->reach->reaches($caller, Permission::EventsClassRequestEdit, $classRequestId);
-        $changed = $this->requests->change($classRequestId, $request->change(), $byRole, $this->reach->areaKeys($caller, Permission::EventsClassRequestEdit));
+        $byRole = $this->authorization->isAuthorized($caller, Permission::EventsClassRequestEdit, $classRequestId);
+        $changed = $this->requests->change($classRequestId, $request->change(), $byRole, $this->authorization->areaKeys($caller, Permission::EventsClassRequestEdit));
 
-        return $changed instanceof Refusal ? $changed : $this->answers->of([$changed])[0];
+        return $changed instanceof Refusal ? $changed : $this->resources->of([$changed])[0];
     }
 }

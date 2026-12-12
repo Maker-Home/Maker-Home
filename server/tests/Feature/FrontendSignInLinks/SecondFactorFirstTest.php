@@ -23,8 +23,8 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
     {
         $made = $this->withAuthenticator();
         $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::SignIn);
-        $handle = $this->opened(self::secretOf($issued->address));
-        $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)], $handle)->assertJsonPath('secondFactorFirst', false);
+        $handle = $this->opened(self::secretOf($issued->url));
+        $this->pass('openedLinks', ['secret' => self::secretOf($issued->url)], $handle)->assertJsonPath('secondFactorFirst', false);
 
         $pressed = $this->press($handle);
 
@@ -37,7 +37,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
     {
         $made = $this->withAuthenticator();
         $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset);
-        $opened = $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)]);
+        $opened = $this->pass('openedLinks', ['secret' => self::secretOf($issued->url)]);
         $opened->assertStatus(200)->assertJsonPath('type', 'passwordReset')->assertJsonPath('secondFactorFirst', true);
 
         $waits = $this->pass('newPasswords', ['password' => 'a long enough new password'], $this->handleOf($opened));
@@ -45,7 +45,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
         $waits->assertStatus(200);
         $this->assertSame(['state' => 'secondFactorNeeded'], ApiTestCase::withoutTags($waits->json()));
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD), 'Nothing changed.');
-        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at, 'The link stays unused.');
+        $this->assertNull($this->linkOf(self::secretOf($issued->url))->used_at, 'The link stays unused.');
         $this->assertSame([], $this->openSessionsOf($made['person']));
     }
 
@@ -54,7 +54,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
         $done = false;
         $this->swap(SecondFactorStep::class, new FactorSetUpMeanwhile($this->app->make(SecondFactorStep::class), function () use ($person, &$done): void {
             if (! $done) {
@@ -69,7 +69,7 @@ final class SecondFactorFirstTest extends FrontendSignInLinksTestCase
         $answered->assertStatus(200);
         $this->assertSame(['state' => 'secondFactorNeeded'], ApiTestCase::withoutTags($answered->json()));
         $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD), 'The password is not changed before the factor is given.');
-        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at, 'The link stays unused.');
+        $this->assertNull($this->linkOf(self::secretOf($issued->url))->used_at, 'The link stays unused.');
         $this->assertSame([], $this->openSessionsOf($person));
     }
 }

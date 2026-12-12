@@ -26,7 +26,7 @@ final class RecurringItemMomentsTest extends RecurringItemsTestCase
         $member = $this->member();
         $holding = $this->holdings->given($member, $this->yearly($this->items->item(numbered: false)), $this->people->person());
         $this->writer()->end($holding);
-        $paidThrough = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->paidThrough;
+        $paidThrough = (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->paidThrough;
 
         $this->travelTo(CarbonImmutable::parse($paidThrough)->subDays(30)->setTime(12, 0));
         $this->announce();
@@ -49,7 +49,7 @@ final class RecurringItemMomentsTest extends RecurringItemsTestCase
         $item = $this->items->item();
         $this->items->unit($item);
         $holding = $this->holdings->given($member, $this->yearly($item), $this->people->person());
-        $paidThrough = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->paidThrough;
+        $paidThrough = (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->paidThrough;
 
         $this->travelTo(CarbonImmutable::parse($paidThrough)->addDays(30)->setTime(12, 0));
         $this->announce();
@@ -66,7 +66,7 @@ final class RecurringItemMomentsTest extends RecurringItemsTestCase
         $donor = $this->people->withSignIn();
         $donation = $this->items->donation(once: null, monthly: 500);
         $holding = $this->holdings->brought($donor, $this->items->term($donation, ItemPriceTerm::Monthly), null);
-        $paidThrough = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->paidThrough;
+        $paidThrough = (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->paidThrough;
 
         $this->travelTo(CarbonImmutable::parse($paidThrough)->addDays(30)->setTime(12, 0));
         $this->announce();

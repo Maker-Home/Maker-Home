@@ -23,12 +23,12 @@ use Illuminate\Http\Request;
 final readonly class ReadPlan
 {
     /**
-     * @param  PlanListVisibility  $sight  Whether the caller is given the plan.
-     * @param  PlanResources  $answers  The plan's answer.
+     * @param  PlanListVisibility  $visibility  Whether the caller is given the plan.
+     * @param  PlanResources  $resources  The plan's answer.
      */
     public function __construct(
-        private PlanListVisibility $sight,
-        private PlanResources $answers,
+        private PlanListVisibility $visibility,
+        private PlanResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class ReadPlan
      */
     public function __invoke(Request $request, PlanRecord $planId): Plan|Refusal
     {
-        return $this->sight->refusalToRead($request, $planId) ?? $this->answers->one($planId);
+        return $this->visibility->refusalToRead($request, $planId) ?? $this->resources->one($planId);
     }
 }

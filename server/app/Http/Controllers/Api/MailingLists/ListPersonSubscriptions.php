@@ -17,9 +17,9 @@ use App\Services\MailingLists\SubscriptionResources;
 final readonly class ListPersonSubscriptions
 {
     /**
-     * @param  SubscriptionResources  $answers  The person's lists.
+     * @param  SubscriptionResources  $resources  The person's lists.
      */
-    public function __construct(private SubscriptionResources $answers) {}
+    public function __construct(private SubscriptionResources $resources) {}
 
     /**
      * Read it.
@@ -28,6 +28,6 @@ final readonly class ListPersonSubscriptions
      */
     public function __invoke(Person $personId): MailingListPersonSubscriptions
     {
-        return $this->answers->forPerson($personId);
+        return $this->resources->forPerson($personId);
     }
 }

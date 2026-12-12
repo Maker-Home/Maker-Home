@@ -77,7 +77,7 @@ final class RosterCourseCompletedTest extends AttendanceTestCase
         [, $reader] = $this->signedIn(self::ROSTER);
         [$limited, $limitedAs] = $this->signedIn(self::ROSTER);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Limited '.$this->ids->next()->value, [Permission::CertificationsCertificationHoldingView]));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($limited, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $this->courseOf($this->aClass())->public_id)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($limited, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $this->courseOf($this->aClass())->public_id)));
 
         $this->assertSame(['completed' => null, 'lacking' => null], $this->read($event, $people, $reader));
         $this->assertSame(['completed' => null, 'lacking' => null], $this->read($event, $people, $limitedAs));
@@ -93,13 +93,13 @@ final class RosterCourseCompletedTest extends AttendanceTestCase
         $four = array_values($this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
         [$reader] = $this->signedIn([...self::ROSTER, Permission::CertificationsCertificationHoldingView]);
         $caller = $this->callers->caller($reader);
-        $answers = $this->app->make(RegistrationResources::class);
-        $answers->registrants($event, $four, true, $caller);
+        $resources = $this->app->make(RegistrationResources::class);
+        $resources->registrants($event, $four, true, $caller);
 
         $this->assertCount(4, $four);
         $this->assertSame(
-            $this->statementsOf(static fn (): mixed => $answers->registrants($alone, $one, true, $caller)),
-            $this->statementsOf(static fn (): mixed => $answers->registrants($event, $four, true, $caller)),
+            $this->statementsOf(static fn (): mixed => $resources->registrants($alone, $one, true, $caller)),
+            $this->statementsOf(static fn (): mixed => $resources->registrants($event, $four, true, $caller)),
         );
     }
 

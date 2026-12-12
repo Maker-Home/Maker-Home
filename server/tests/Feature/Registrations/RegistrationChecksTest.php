@@ -157,8 +157,8 @@ final class RegistrationChecksTest extends RegistrationsTestCase
             $this->savedFake($person, $this->plugin);
             $this->signAgreement($person);
         }
-        $standing = $this->app->make(MembershipStatuses::class)->getStatusNow($waiting);
-        $this->assertSame([Standing::Pending, true], [$standing->standing, $standing->firstTermWaits]);
+        $status = $this->app->make(MembershipStatuses::class)->getStatusNow($waiting);
+        $this->assertSame([Standing::Pending, true], [$status->standing, $status->firstTermWaits]);
 
         $membersOnly = $this->registrations->registered($this->membersClass(price: 2500), $waiting);
         $public = $this->registrations->registered($this->twoPriceClass(member: 3000, nonmember: 4500, materials: 0), $waiting);
@@ -201,10 +201,10 @@ final class RegistrationChecksTest extends RegistrationsTestCase
     /**
      * The code of a refusal, or `registered` for an answer that is not one.
      *
-     * @param  RegistrationsMade|Refusal  $answer  What registering answered.
+     * @param  RegistrationsMade|Refusal  $result  What registering answered.
      */
-    private function codeOf(RegistrationsMade|Refusal $answer): string
+    private function codeOf(RegistrationsMade|Refusal $result): string
     {
-        return $answer instanceof Refusal ? $answer->code->value : 'registered';
+        return $result instanceof Refusal ? $result->code->value : 'registered';
     }
 }

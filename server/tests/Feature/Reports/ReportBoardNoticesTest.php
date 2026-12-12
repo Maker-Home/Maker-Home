@@ -63,7 +63,7 @@ final class ReportBoardNoticesTest extends NotificationsTestCase
     {
         $person = $this->knownPerson();
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $board, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $board, null, ActedBy::system()));
 
         return $person;
     }

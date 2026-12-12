@@ -15,9 +15,9 @@ use Illuminate\Http\Request;
 final readonly class ReadClosure
 {
     /**
-     * @param  ClosureResources  $answers  The answer.
+     * @param  ClosureResources  $resources  The answer.
      */
-    public function __construct(private ClosureResources $answers) {}
+    public function __construct(private ClosureResources $resources) {}
 
     /**
      * The closure.
@@ -27,6 +27,6 @@ final readonly class ReadClosure
      */
     public function __invoke(Request $request, ClosureRecord $closureId): Closure
     {
-        return $this->answers->of([$closureId])[0];
+        return $this->resources->of([$closureId])[0];
     }
 }

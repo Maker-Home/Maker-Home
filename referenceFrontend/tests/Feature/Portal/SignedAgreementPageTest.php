@@ -58,7 +58,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->standing([self::signature('older', 1)]);
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
 
         $main = $this->main((string) $this->get('/portal/profile/agreements/'.A::id('older'))->assertOk()->getContent());
 
@@ -70,7 +70,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->standing([self::signature('older', 1)]);
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '![the bench](file:'.A::id('benchFile').")\n", 'markdown', [
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '![the bench](file:'.A::id('benchFile').")\n", 'markdown', [
             'files' => [['id' => A::id('benchFile'), 'name' => 'bench.png', 'type' => 'png', 'sizeBytes' => 900]],
         ]));
 
@@ -93,7 +93,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->standing([self::signature('mine', 2)]);
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2', 404, A::refusal('notFound', 'There is no such version.'));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2', 404, A::refusal('notFound', 'There is no such version.'));
 
         $this->get('/portal/profile/agreements/'.A::id('someoneElses'))->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2'), 'Nothing is read for a signature that is not theirs.');
@@ -103,7 +103,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     public function test_a_refusal_of_the_list_is_drawn_in_the_servers_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 403, A::refusal('scopeExcludes', 'This sign-in cannot read your agreements.'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 403, A::refusal('scopeExcludes', 'This sign-in cannot read your agreements.'));
 
         $page = $this->get('/portal/profile/agreements/'.A::id('mine'));
 
@@ -124,7 +124,7 @@ final class SignedAgreementPageTest extends PortalTestCase
      */
     private function standing(array $signatures): void
     {
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
             'etag' => '"rd7af7905474e96e08df24a5a8b5a31dc"',
             'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'asked' => true, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
         ]]));
@@ -139,7 +139,7 @@ final class SignedAgreementPageTest extends PortalTestCase
      */
     private function version(int $number, string $text, string $format = 'plain'): void
     {
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/'.$number, 200, A::agreementVersion('liabilityWaiver', $number, $text, $format));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/'.$number, 200, A::agreementVersion('liabilityWaiver', $number, $text, $format));
     }
 
     /**

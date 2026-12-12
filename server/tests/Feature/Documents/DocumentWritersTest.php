@@ -85,7 +85,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
     public function test_a_token_its_person_narrowed_to_messages_makes_every_write(): void
     {
         $person = $this->withFactor();
-        $this->give($person, [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        $this->grantPermissionsTo($person, [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         // Messages changed with the admin work: every write, setting and clearing signing among them, declares a
         // permission of the messages area, which the token was given.
         $narrowed = $this->callers->withPersonalToken($person, [TokenScope::MessagesChange, TokenScope::RolePowers])['headers'];
@@ -172,14 +172,14 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         $membership = $this->startingRoleHolder(StartingRoles::MEMBERSHIP);
         $communications = $this->startingRoleHolder('Communications');
         $holdsBoth = $this->withFactor();
-        $this->give($holdsBoth, $both);
+        $this->grantPermissionsTo($holdsBoth, $both);
         $admin = $this->withFactor();
-        $this->give($admin, [Permission::SystemGlobalAdmin]);
+        $this->grantPermissionsTo($admin, [Permission::SystemGlobalAdmin]);
         $member = $this->withFactor();
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], $both);
+        $this->grantPermissionsTo($lapsed['person'], $both);
         $lapsedAgreements = $this->callers->signedIn(null, null, false);
-        $this->give($lapsedAgreements['person'], [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
+        $this->grantPermissionsTo($lapsedAgreements['person'], [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
 
         $people = ['membership' => [$membership, [Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]], 'communications' => [$communications, [Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]], 'both' => [$holdsBoth, $both], 'globalAdmin' => [$admin, $both], 'member' => [$member, []]];
         $callers = ['lapsed' => [$lapsed['headers'], 'lapsed'], 'lapsedAgreements' => [$lapsedAgreements['headers'], 'lapsed']];
@@ -271,7 +271,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
         $this->assertNotNull($found, $name);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $found->permissions));
         $person = $this->withFactor();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
 
         return $person;
     }

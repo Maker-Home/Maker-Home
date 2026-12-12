@@ -183,7 +183,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(404);
         $this->work();
 
-        $this->assertArrayNotHasKey($saved->token, $this->company->methods);
+        $this->assertArrayNotHasKey($saved->token, $this->provider->methods);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/paymentMethods', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 
@@ -198,7 +198,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/people/'.$person->public_id.'/paymentMethods/'.$method->public_id, headers: $as)->assertStatus(204);
         $this->work();
 
-        $this->assertArrayNotHasKey($saved->token, $this->company->methods, 'The company forgot the method.');
+        $this->assertArrayNotHasKey($saved->token, $this->provider->methods, 'The company forgot the method.');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/paymentMethods', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 
@@ -210,7 +210,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $person = $this->people->person();
         $method = $this->savedFake($person, $old);
         $newToken = 'fake-pm-succeeded-new'.bin2hex(random_bytes(3));
-        $this->company->handedOver[$newToken] = new SavedPaymentMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $this->provider->handedOver[$newToken] = new SavedPaymentMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods]);
         $body = ['pairs' => [['oldToken' => $this->app->make(PaymentMethods::class)->tokenOf($method), 'newToken' => $newToken], ['oldToken' => 'fake-pm-nobody-x', 'newToken' => '4111111111111111']]];
 

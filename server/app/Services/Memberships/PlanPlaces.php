@@ -25,14 +25,14 @@ final readonly class PlanPlaces
     /**
      * @param  HouseholdRepository  $households  The people in the household.
      * @param  MembershipPlans  $plans  The plan it is on and the change of plan waiting.
-     * @param  MembershipStatusService  $standings  Whether the membership stands as a member's.
+     * @param  MembershipStatusService  $statuses  Whether the membership stands as a member's.
      * @param  MembershipAnnouncements  $announcements  Announces a person put on the plan.
      * @param  MembershipDays  $days  Today, and the moment now.
      */
     public function __construct(
         private HouseholdRepository $households,
         private MembershipPlans $plans,
-        private MembershipStatusService $standings,
+        private MembershipStatusService $statuses,
         private MembershipAnnouncements $announcements,
         private MembershipDays $days,
     ) {}
@@ -98,8 +98,8 @@ final readonly class PlanPlaces
         if ($place === null) {
             return;
         }
-        if (! $this->standings->standingsAt([$stored], $this->days->now())[$stored->id]->isMember()) {
-            if ($this->standings->getFactsByMembership([$stored])[$stored->id]->firstTermWaitsOn($this->days->today(), false)) {
+        if (! $this->statuses->getMembershipStatusesAt([$stored], $this->days->now())[$stored->id]->isMember()) {
+            if ($this->statuses->getDetailsByMembership([$stored])[$stored->id]->firstTermWaitsOn($this->days->today(), false)) {
                 $this->announcements->announceJoined($stored, $this->days->today(), $person, 'place:'.$place->public_id);
             }
 

@@ -29,13 +29,13 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     /** The secret its calls are signed with. */
     private const string SECRET = 'fake-receiver-secret';
 
-    private FakePaymentGateway $company;
+    private FakePaymentGateway $provider;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentGateway;
+        $this->provider = new FakePaymentGateway;
     }
 
     /**
@@ -46,7 +46,7 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     {
         return new FakePaymentPlugin(
             new PluginContext('FakePayments', new PluginSettings([FakePaymentPlugin::SECRET_SETTING => self::SECRET]), new MemoryPluginStore),
-            $this->company,
+            $this->provider,
             new PluginScript,
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
@@ -155,7 +155,7 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     #[\Override]
     protected function effects(WebhookReceiver $receiver): string
     {
-        return serialize($this->company);
+        return serialize($this->provider);
     }
 
     /**
@@ -224,7 +224,7 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     #[\Override]
     protected function senderRequests(WebhookReceiver $receiver): array
     {
-        return $this->company->askedOf;
+        return $this->provider->askedOf;
     }
 
     /**

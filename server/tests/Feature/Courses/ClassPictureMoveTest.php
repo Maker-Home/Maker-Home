@@ -50,15 +50,15 @@ final class ClassPictureMoveTest extends EventsTestCase
 
     public function test_the_newest_classs_picture_becomes_its_courses_and_the_others_are_removed(): void
     {
-        $facts = $this->ground->membersCourse($this->money(0), 10);
-        $older = $this->classOf($facts->id, 7);
-        $newer = $this->classOf($facts->id, 14);
+        $details = $this->ground->membersCourse($this->money(0), 10);
+        $older = $this->classOf($details->id, 7);
+        $newer = $this->classOf($details->id, 14);
         $bare = $this->classOf($this->ground->membersCourse($this->money(0), 10)->id, 7);
         [$olderPicture, $olderFile] = $this->keptOn($older, 3, 2);
         [$newerPicture, $newerFile] = $this->keptOn($newer, 9, 6);
         $general = $this->events->event('Open night', [$this->category], self::elsewhere(), $this->at(7), ['registration' => EventRegistration::None]);
         [$generalPicture] = $this->keptOn($general, 4, 4);
-        $course = $this->stored(Course::class)->where('public_id', $facts->id)->sole();
+        $course = $this->stored(Course::class)->where('public_id', $details->id)->sole();
         $removals = static fn (): int => DB::table('jobs')->where('payload', 'like', '%'.addslashes(addslashes(RemoveKeptFile::class)).'%')->count();
         $window = $this->app->make(MigrationWindow::class);
         [, $admin] = $this->admin();

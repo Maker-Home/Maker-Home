@@ -160,7 +160,7 @@ final class DocumentsForYouTest extends PortalTestCase
             $items[] = ['id' => A::id('menu'.$at), 'etag' => '"r'.md5('menu'.$at).'"', 'title' => 'Menu document '.$at, 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
                 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]];
         }
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list($items));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list($items));
     }
 
     /**
@@ -171,7 +171,7 @@ final class DocumentsForYouTest extends PortalTestCase
      */
     private function answerRegistrations(array $rows, ?string $nextCursor = null): void
     {
-        $this->api->answer('GET', $this->registrations(), 200, A::list($rows, $nextCursor));
+        $this->api->respond('GET', $this->registrations(), 200, A::list($rows, $nextCursor));
     }
 
     /**

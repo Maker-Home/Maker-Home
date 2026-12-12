@@ -47,7 +47,7 @@ final readonly class SecondFactorStepPage
     public const string START_AGAIN = '/signIn';
 
     /** The step page's own address, with its step in the query. */
-    public const string ADDRESS = '/signIn/secondFactor';
+    public const string URL = '/signIn/secondFactor';
 
     /** The ways the page draws a form for, in no order of its own: the page follows the answer's. */
     private const array DRAWN = [AuthenticationWay::PasskeyOrSecurityKey, AuthenticationWay::AuthenticatorCode, AuthenticationWay::RecoveryCode];
@@ -82,7 +82,7 @@ final readonly class SecondFactorStepPage
         if ($begun instanceof Refusal) {
             return $this->stopped($this->refusals->forPerson($begun, 'beginSecondFactorStep'), $step);
         }
-        $next = self::nextAddress($begun->state);
+        $next = self::nextUrl($begun->state);
         if ($next !== null) {
             return self::sendOn($next);
         }
@@ -122,7 +122,7 @@ final readonly class SecondFactorStepPage
         return self::unstored(new Response($this->views->make('signIn.secondFactor.stopped', [
             'refusal' => $refusal,
             'ranOut' => $ranOut,
-            'tryAgain' => self::ADDRESS.'?'.http_build_query(['step' => $step->value]),
+            'tryAgain' => self::URL.'?'.http_build_query(['step' => $step->value]),
             'startAgain' => self::START_AGAIN,
         ])->render(), self::statusOf($refusal)));
     }
@@ -151,7 +151,7 @@ final readonly class SecondFactorStepPage
      * @return ?string The path on this frontend; null where the step still waits, or for a state this
      *                 frontend does not know, which sends nobody anywhere.
      */
-    public static function nextAddress(FrontendSignInState|string $state): ?string
+    public static function nextUrl(FrontendSignInState|string $state): ?string
     {
         return match ($state) {
             FrontendSignInState::SignedIn => self::FINISH,
@@ -186,13 +186,13 @@ final readonly class SecondFactorStepPage
      *
      * @template TAnswer of Response|RedirectResponse
      *
-     * @param  TAnswer  $answer  The answer.
+     * @param  TAnswer  $response  The answer.
      * @return TAnswer
      */
-    private static function unstored(Response|RedirectResponse $answer): Response|RedirectResponse
+    private static function unstored(Response|RedirectResponse $response): Response|RedirectResponse
     {
-        $answer->headers->set('Cache-Control', 'no-store');
+        $response->headers->set('Cache-Control', 'no-store');
 
-        return $answer;
+        return $response;
     }
 }

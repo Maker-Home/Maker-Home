@@ -127,8 +127,8 @@ final class OrganizationTime implements PooledReader
                 ($this->first)();
             }
             try {
-                $answer = $this->pending !== null ? $this->answered($this->pending) : $this->api->readOrganization();
-                $this->organization = $answer instanceof Refusal ? null : $answer;
+                $result = $this->pending !== null ? $this->getResult($this->pending) : $this->api->readOrganization();
+                $this->organization = $result instanceof Refusal ? null : $result;
             } catch (UnexpectedAnswer) {
                 $this->organization = null;
             }
@@ -143,7 +143,7 @@ final class OrganizationTime implements PooledReader
      *
      * @param  PendingCall<Organization>  $pending  The call asked.
      */
-    private function answered(PendingCall $pending): Organization|Refusal
+    private function getResult(PendingCall $pending): Organization|Refusal
     {
         try {
             return $pending->answer();

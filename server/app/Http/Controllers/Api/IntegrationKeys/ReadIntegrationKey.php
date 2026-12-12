@@ -21,9 +21,9 @@ use Illuminate\Http\Request;
 final readonly class ReadIntegrationKey
 {
     /**
-     * @param  KeyResources  $answers  The key's answer.
+     * @param  KeyResources  $resources  The key's answer.
      */
-    public function __construct(private KeyResources $answers) {}
+    public function __construct(private KeyResources $resources) {}
 
     /**
      * The key.
@@ -33,6 +33,6 @@ final readonly class ReadIntegrationKey
      */
     public function __invoke(Request $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey
     {
-        return $this->answers->one($integrationKeyId, Caller::of($request));
+        return $this->resources->one($integrationKeyId, Caller::of($request));
     }
 }

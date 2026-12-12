@@ -172,7 +172,7 @@ final class TasksCountedTest extends TasksTestCase
         $sharedPlace = $taskList->posting->places[0];
         $told = $counted->at(TaskListKey::SecurityEvents, $sharedPlace);
         $new = array_values(array_filter(
-            array_map(static fn (TaskDetails $fact): string => CountedTasks::itemOrigin(TaskListKey::SecurityEvents, $fact), $this->app->make(Tasks::class)->facts($taskList)),
+            array_map(static fn (TaskDetails $detail): string => CountedTasks::itemOrigin(TaskListKey::SecurityEvents, $detail), $this->app->make(Tasks::class)->getDetails($taskList)),
             static fn (string $origin): bool => ! array_key_exists($origin, $told),
         ));
         $this->assertCount(1, $new);

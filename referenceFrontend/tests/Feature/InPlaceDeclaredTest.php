@@ -487,11 +487,11 @@ final class InPlaceDeclaredTest extends TestCase
                 $queue = [...$queue, ...$included[1]];
             }
         }
-        $own = static function (string $address, array $routes): bool {
-            if (preg_match('/\brequest\(\)->(?:url|fullUrl\w*)\(|\burl\(\)->(?:current|full)\(/', $address) === 1) {
+        $own = static function (string $url, array $routes): bool {
+            if (preg_match('/\brequest\(\)->(?:url|fullUrl\w*)\(|\burl\(\)->(?:current|full)\(/', $url) === 1) {
                 return true;
             }
-            if (preg_match('/^route\(\s*\'([\w.]+)\'\s*(?:,(.*))?\)\s*(?:\.\s*\'[^\']*\')?(?:#[\w-]*)?$/s', trim($address), $call) !== 1 || ! isset($routes[$call[1]])) {
+            if (preg_match('/^route\(\s*\'([\w.]+)\'\s*(?:,(.*))?\)\s*(?:\.\s*\'[^\']*\')?(?:#[\w-]*)?$/s', trim($url), $call) !== 1 || ! isset($routes[$call[1]])) {
                 return false;
             }
             preg_match_all('/\'(\w+)\'\s*=>/', $call[2] ?? '', $keys);
@@ -514,13 +514,13 @@ final class InPlaceDeclaredTest extends TestCase
                 if (! isset($pages[$path]) || preg_match('/\shref="([^"]*)"/', $tag, $href) !== 1) {
                     continue;
                 }
-                $address = (string) preg_replace_callback('/\x{2}(\d+)\x{3}/u', static fn (array $at): string => $echoes[(int) $at[1]], $href[1]);
-                if (! $own($address, $pages[$path])) {
+                $url = (string) preg_replace_callback('/\x{2}(\d+)\x{3}/u', static fn (array $at): string => $echoes[(int) $at[1]], $href[1]);
+                if (! $own($url, $pages[$path])) {
                     continue;
                 }
                 $looked++;
                 if (! $declared($tag, 'data-mh-target') && preg_match('/\sdata-mh-(?:modal-close|tab)(?=[\s>])/', $tag) !== 1) {
-                    $found[] = $path.': '.self::shown($address);
+                    $found[] = $path.': '.self::shown($url);
                 }
             }
             foreach (['x-chips', 'x-pager'] as $part) {

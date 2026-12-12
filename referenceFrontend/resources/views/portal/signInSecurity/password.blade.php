@@ -16,7 +16,7 @@
 <x-layouts.portal title="Change your password" width="reading">
     @if ($passkey)
         <x-slot:scripts>
-            <script src="{{ $shell->addressOf('assets/passkey.js') }}" defer></script>
+            <script src="{{ $shell->urlOf('assets/passkey.js') }}" defer></script>
         </x-slot:scripts>
     @endif
     <x-page-header title="Change your password" :back="route('portal.security.signIn')" back-label="How you sign in" />

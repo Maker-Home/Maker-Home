@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\ClassReviews;
 
 use App\Http\Resources\ClassRequests\ClassSummary;
-use App\Http\Resources\ClassReviews\ClassReview as ClassReviewAnswer;
-use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureAnswer;
-use App\Http\Resources\ClassReviews\ClassReviewQuestion as ClassReviewQuestionAnswer;
+use App\Http\Resources\ClassReviews\ClassReview as ClassReviewResource;
+use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureResource;
+use App\Http\Resources\ClassReviews\ClassReviewQuestion as ClassReviewQuestionResource;
 use App\Http\Resources\ClassReviews\CourseClassReviewPicture;
 use App\Http\Resources\Reference;
 use App\Models\ClassReviews\ClassReview;
@@ -28,13 +28,13 @@ use App\Support\Files\PictureAddresses;
 final readonly class ClassReviewResources
 {
     /**
-     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
      * @param  EventRepository  $events  Each class's title and first meeting.
      * @param  ClassReviewPictures  $pictures  Each review's pictures.
      * @param  PictureAddresses  $addresses  The URL of each picture.
      */
     public function __construct(
-        private ClassReviewStatus $standing,
+        private ClassReviewStatus $status,
         private EventRepository $events,
         private ClassReviewPictures $pictures,
         private PictureAddresses $addresses,
@@ -45,7 +45,7 @@ final readonly class ClassReviewResources
      *
      * @param  ClassReview  $review  The review.
      */
-    public function of(ClassReview $review): ClassReviewAnswer
+    public function of(ClassReview $review): ClassReviewResource
     {
         return $this->many([$review], true)[0];
     }
@@ -55,7 +55,7 @@ final readonly class ClassReviewResources
      *
      * @param  list<ClassReview>  $reviews  The reviews.
      * @param  bool  $withQuestions  Whether each carries its questions, as the read gives them; a list's rows do not.
-     * @return list<ClassReviewAnswer>
+     * @return list<ClassReviewResource>
      */
     public function many(array $reviews, bool $withQuestions = false): array
     {
@@ -74,23 +74,23 @@ final readonly class ClassReviewResources
         $questions = [];
         if ($withQuestions) {
             foreach (ClassReviewQuestion::query()->whereIn('class_review_id', array_map(static fn (ClassReview $review): int => $review->id, $reviews))->orderBy('position')->get()->all() as $question) {
-                $questions[$question->class_review_id][] = new ClassReviewQuestionAnswer($question->key, $question->text, $question->type, $question->rating, $question->yes, $question->words);
+                $questions[$question->class_review_id][] = new ClassReviewQuestionResource($question->key, $question->text, $question->type, $question->rating, $question->yes, $question->words);
             }
         }
 
         $pictures = $this->pictures->of(array_map(static fn (ClassReview $review): int => $review->id, $reviews));
 
-        return array_map(function (ClassReview $review) use ($registrations, $people, $courses, $summaries, $questions, $withQuestions, $pictures): ClassReviewAnswer {
+        return array_map(function (ClassReview $review) use ($registrations, $people, $courses, $summaries, $questions, $withQuestions, $pictures): ClassReviewResource {
             $person = $people[$registrations[$review->event_registration_id]->person_id ?? 0] ?? null;
 
-            return new ClassReviewAnswer(
+            return new ClassReviewResource(
                 $review->publicId(),
                 $person === null ? null : Reference::of($person),
                 $summaries[$review->event_id],
                 Reference::of($courses[$review->course_id]),
-                $this->standing->stateOf($review),
+                $this->status->stateOf($review),
                 $review->created_at,
-                $this->standing->closesAt($review),
+                $this->status->closesAt($review),
                 $review->answered_at,
                 $withQuestions ? ($questions[$review->id] ?? []) : null,
                 $review->quotable,
@@ -105,11 +105,11 @@ final readonly class ClassReviewResources
      * Pictures as the answers give them, each at the URL of its own read, which names no review.
      *
      * @param  list<ClassReviewPicture>  $pictures  The pictures, in the order to give them.
-     * @return list<ClassReviewPictureAnswer>
+     * @return list<ClassReviewPictureResource>
      */
     public function picturesOf(array $pictures): array
     {
-        return array_map(fn (ClassReviewPicture $picture): ClassReviewPictureAnswer => $this->pictureOf($picture), $pictures);
+        return array_map(fn (ClassReviewPicture $picture): ClassReviewPictureResource => $this->pictureOf($picture), $pictures);
     }
 
     /**
@@ -117,9 +117,9 @@ final readonly class ClassReviewResources
      *
      * @param  ClassReviewPicture  $picture  The picture.
      */
-    public function pictureOf(ClassReviewPicture $picture): ClassReviewPictureAnswer
+    public function pictureOf(ClassReviewPicture $picture): ClassReviewPictureResource
     {
-        return ClassReviewPictureAnswer::of($picture, $this->addresses->ofClassReviewPicture($picture->publicId()));
+        return ClassReviewPictureResource::of($picture, $this->addresses->ofClassReviewPicture($picture->publicId()));
     }
 
     /**

@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Registrations\ReadSignatureRequestRequest;
-use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
+use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Registrations\SignatureRequestResources;
 use App\Services\Registrations\SignatureRequests;
@@ -34,12 +34,12 @@ final readonly class ReadSignatureRequest
 {
     /**
      * @param  SignatureRequests  $requests  The secret's check, and the link's.
-     * @param  SignatureRequestResources  $answers  The answer.
+     * @param  SignatureRequestResources  $resources  The answer.
      * @param  Authorizer  $permissions  Whether the caller reads the class's roster.
      */
     public function __construct(
         private SignatureRequests $requests,
-        private SignatureRequestResources $answers,
+        private SignatureRequestResources $resources,
         private Authorizer $permissions,
     ) {}
 
@@ -48,11 +48,11 @@ final readonly class ReadSignatureRequest
      *
      * @param  ReadSignatureRequestRequest  $request  The secret, where one is sent.
      * @param  SignatureRequest  $signatureRequestId  The request the path names.
-     * @return SignatureRequestAnswer|Refusal A refusal with code `notFound` for a wrong secret, a link's
-     *                                        token issued for another request, or no secret from a caller
-     *                                        who does not read the roster.
+     * @return SignatureRequestResource|Refusal A refusal with code `notFound` for a wrong secret, a link's
+     *                                          token issued for another request, or no secret from a caller
+     *                                          who does not read the roster.
      */
-    public function __invoke(ReadSignatureRequestRequest $request, SignatureRequest $signatureRequestId): SignatureRequestAnswer|Refusal
+    public function __invoke(ReadSignatureRequestRequest $request, SignatureRequest $signatureRequestId): SignatureRequestResource|Refusal
     {
         $caller = Caller::of($request);
         $secret = $request->secret();
@@ -71,7 +71,7 @@ final readonly class ReadSignatureRequest
             }
         }
 
-        return $this->answers->one($signatureRequestId);
+        return $this->resources->one($signatureRequestId);
     }
 
     /**

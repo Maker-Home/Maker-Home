@@ -318,7 +318,7 @@ final readonly class RegistrationNotices
             $adultByAnother => [$to, $person],
             default => [$to],
         };
-        $parameters = $this->eventFacts($event);
+        $parameters = $this->getEventDetails($event);
         if ($key === self::CHANGED || $key === self::CANCELED) {
             $parameters['reason'] = rtrim((string) ($key === self::CANCELED ? $event->cancel_reason : $event->move_reason), '.');
         }
@@ -413,10 +413,10 @@ final readonly class RegistrationNotices
         }
         $under18 = in_array(AgreementSigner::Guardian, $this->signatures->signersOfEach([$person], $this->days->now())[$person->id] ?? [], true);
         $guardians = $under18 ? $this->guardianships->getGuardians($person) : [];
-        $facts = $this->eventFacts($event);
+        $details = $this->getEventDetails($event);
         $origin = self::SIGN_REMINDER.'.'.$registration->public_id.'.'.$first->starts_at->getTimestamp();
         foreach ($under18 ? $guardians : [$person] as $each) {
-            $named = ['name' => $each->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$facts, self::TO_SIGN => $this->toSignLines($event, $person, $left, $each, $guardians)];
+            $named = ['name' => $each->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$details, self::TO_SIGN => $this->toSignLines($event, $person, $left, $each, $guardians)];
             $this->notifier->send(self::SIGN_REMINDER, new NotificationTarget(Recipient::person($each), $named), $origin);
         }
 
@@ -470,9 +470,9 @@ final readonly class RegistrationNotices
     private function sendStillToSign(Registration $registration, Event $event, Person $person, Person $registrant, array $left, array $guardians, array $parameters): void
     {
         $under18 = in_array(AgreementSigner::Guardian, $this->signatures->signersOfEach([$person], $this->days->now())[$person->id] ?? [], true);
-        $facts = array_intersect_key($parameters, array_flip(['organization', 'event', 'when', 'where']));
+        $details = array_intersect_key($parameters, array_flip(['organization', 'event', 'when', 'where']));
         foreach ($under18 ? $guardians : [$person] as $each) {
-            $named = ['name' => $each->display_name, 'registrant' => $registrant->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$facts, self::TO_SIGN => $this->toSignLines($event, $person, $left, $each, $guardians)];
+            $named = ['name' => $each->display_name, 'registrant' => $registrant->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$details, self::TO_SIGN => $this->toSignLines($event, $person, $left, $each, $guardians)];
             $this->notifier->send(self::STILL_TO_SIGN, new NotificationTarget(Recipient::person($each), $named), self::STILL_TO_SIGN.'.'.$registration->public_id);
         }
     }
@@ -512,7 +512,7 @@ final readonly class RegistrationNotices
      * @param  Event  $event  The event.
      * @return array{organization: string, event: string, when: string, where: string}
      */
-    public function eventFacts(Event $event): array
+    public function getEventDetails(Event $event): array
     {
         $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
 

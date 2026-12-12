@@ -47,13 +47,13 @@ final readonly class CertificationListReport implements ListReport, WholeReport
     /**
      * @param  Certifications  $certifications  The list's own query, and which are required to enter.
      * @param  CertificationSources  $sources  The condition of a certification that carries any permission.
-     * @param  CertificationResources  $answers  Each row, as the list answers it.
+     * @param  CertificationResources  $resources  Each row, as the list answers it.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      */
     public function __construct(
         private Certifications $certifications,
         private CertificationSources $sources,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private ListFilters $filters,
     ) {}
 
@@ -257,7 +257,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
             $keys = array_map(static fn (Certification $certification): int => $certification->id, $batch);
             $required = array_map(intval(...), Certifications::requiredToEnter()->whereIn('area_certifications.certification_id', $keys)->pluck('area_certifications.certification_id')->all());
             $carrier = array_map(intval(...), Certification::query()->whereIn('certifications.id', $keys)->whereRaw($this->sources->carriesCondition())->pluck('certifications.id')->all());
-            foreach ($this->answers->rows($batch) as $index => $certification) {
+            foreach ($this->resources->rows($batch) as $index => $certification) {
                 $key = $keys[$index];
                 $rows[] = new ReportRowValues(null, [
                     'name' => $certification->name,

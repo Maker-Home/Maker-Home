@@ -25,9 +25,9 @@ final class PlanChoiceLimitsTest extends PortalTestCase
 
     public function test_change_plan_says_a_limited_plans_areas_and_hours_under_its_price_and_nothing_for_an_unlimited_one(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
         $weekdays = array_map(static fn (string $day): array => ['dayOfWeek' => $day, 'opens' => '09:00', 'closes' => '17:00'], ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']);
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([
             self::plan('plan', 'Sample plan', 2500),
             self::plan('weekday', 'Weekday', 3000, ['areas' => [['id' => A::id('wood'), 'etag' => '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'name' => 'Wood shop']], 'hours' => $weekdays]),
             self::plan('family', 'Family', 4000),

@@ -21,11 +21,11 @@ final readonly class ListBroadcasts
 {
     /**
      * @param  BroadcastRepository  $broadcasts  The broadcasts.
-     * @param  BroadcastResources  $answers  The answer for each.
+     * @param  BroadcastResources  $resources  The answer for each.
      */
     public function __construct(
         private BroadcastRepository $broadcasts,
-        private BroadcastResources $answers,
+        private BroadcastResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class ListBroadcasts
             return $page;
         }
 
-        return $page->withItems($this->answers->rows($page->items, Caller::of($request)));
+        return $page->withItems($this->resources->rows($page->items, Caller::of($request)));
     }
 }

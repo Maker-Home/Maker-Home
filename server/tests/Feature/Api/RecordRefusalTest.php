@@ -64,9 +64,9 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         // No route names a record beside the mark today, so the declaration of a read of a person is marked here.
         $declared = new OperationDeclaration(...[...get_object_vars($this->declared('GET', '/api/v1/people/'.$member->public_id)), 'ownRecordsOnly' => true]);
 
-        $answer = $this->app->make(RecordPermissions::class)->missing($declared, $this->callers->caller($member), 'personId', []);
+        $response = $this->app->make(RecordPermissions::class)->missing($declared, $this->callers->caller($member), 'personId', []);
 
-        $this->assertSame('notFound', $answer->code->value);
+        $this->assertSame('notFound', $response->code->value);
     }
 
     public function test_a_part_under_a_parent_the_caller_reached_is_not_found_and_under_one_not_reached_is_never_looked_for(): void
@@ -146,9 +146,9 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         $records = $this->app->make(RecordPermissions::class);
         $declared = $this->declared('GET', '/api/v1/people/'.$person->public_id);
 
-        $answer = $records->missing($declared, $this->callers->caller($person), 'personId', []);
+        $response = $records->missing($declared, $this->callers->caller($person), 'personId', []);
 
-        $this->assertSame('notFound', $answer->code->value);
+        $this->assertSame('notFound', $response->code->value);
         $this->assertSame(0, DB::table('role_grant_uses')->where('role_grant_id', $grant->id)->count(), 'Asking what an id of none is answered is no use of a role.');
     }
 
@@ -213,9 +213,9 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
             $this->callOperation('GET', '/api/v1/people/'.$this->none().'/memberships?limit=1', headers: $as),
         ];
 
-        foreach ($answers as $answer) {
-            $this->assertSame([403, 'permissionMissing'], [$answer->getStatusCode(), $answer->json('error.code')], (string) $answer->getContent());
-            $this->assertNotContains($answer->json('error.permission'), $held, (string) $answer->getContent());
+        foreach ($answers as $response) {
+            $this->assertSame([403, 'permissionMissing'], [$response->getStatusCode(), $response->json('error.code')], (string) $response->getContent());
+            $this->assertNotContains($response->json('error.permission'), $held, (string) $response->getContent());
         }
     }
 
@@ -313,9 +313,9 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         // No route asks each record and names a record but a person today, so the declaration of a read of an area is marked here.
         $declared = new OperationDeclaration(...[...get_object_vars($this->declared('GET', '/api/v1/areas/'.$this->none())), 'asksEachRecord' => true]);
 
-        $answer = $this->app->make(RecordPermissions::class)->missing($declared, $caller, 'areaId', []);
+        $response = $this->app->make(RecordPermissions::class)->missing($declared, $caller, 'areaId', []);
 
-        $this->assertSame(['permissionMissing', 'access.area.view'], [$answer->code->value, $this->keyOf($answer)]);
+        $this->assertSame(['permissionMissing', 'access.area.view'], [$response->code->value, $this->keyOf($response)]);
     }
 
     public function test_a_sites_refusal_names_the_key_or_the_class_it_asked_and_is_counted_after_the_transaction(): void
@@ -353,9 +353,9 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
         $member = $this->people->withSignIn();
         $request = $this->requestOf($member, 'GET', '/api/v1/people/'.$this->none());
 
-        $answer = $this->app->make(RecordPermissions::class)->asMissing($request, 'personId');
+        $response = $this->app->make(RecordPermissions::class)->asMissing($request, 'personId');
 
-        $this->assertSame(['permissionMissing', 'members.person.view'], [$answer->code->value, $this->keyOf($answer)]);
+        $this->assertSame(['permissionMissing', 'members.person.view'], [$response->code->value, $this->keyOf($response)]);
         $this->assertTrue(ResponseWithheld::of($request));
     }
 

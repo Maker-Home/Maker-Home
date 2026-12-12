@@ -46,10 +46,10 @@ final class TwoStateReadsAtOnceTest extends AreasTestCase
         $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$doorKey], [], 900, 900, false, [$doorKey => 3600])));
         $key = $this->stored(IntegrationKey::class)->whereNull('revoked_at')->whereIn('hardware_id', DB::table('hardware')->select('id')->where('public_id', $reader['id']))->sole();
 
-        $answers = $this->together(['key' => $reader['key'], 'address' => $this->address], 2);
+        $responses = $this->together(['key' => $reader['key'], 'address' => $this->address], 2);
 
         $untils = [];
-        foreach ($answers as $answer) {
+        foreach ($responses as $answer) {
             [$status, $body] = explode(' ', $answer, 2);
             $this->assertSame('200', $status, $body);
             $read = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
@@ -96,7 +96,7 @@ final class TwoStateReadsAtOnceTest extends AreasTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A reader did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($readers as [$process, $pipes]) {
             $outcome = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -104,9 +104,9 @@ final class TwoStateReadsAtOnceTest extends AreasTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A reader failed: {$outcome} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $outcome;
+            $responses[] = $outcome;
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -153,10 +153,10 @@ final class AffiliationDiscountRuleTest extends PricingTestCase
      */
     private function quote(array $items, Person $payer, ?string $code = null, ?string $day = null): array
     {
-        $answer = $this->quoteOrRefusal($items, $payer, $code, $day);
-        $this->assertIsArray($answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $result = $this->quoteOrRefusal($items, $payer, $code, $day);
+        $this->assertIsArray($result, $result instanceof Refusal ? $result->devMessage : '');
 
-        return $answer;
+        return $result;
     }
 
     /**

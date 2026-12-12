@@ -33,8 +33,8 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_an_admin_page_names_the_organization_as_the_api_answers_it_read_once(): void
     {
         $this->signedIn();
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rc1a2cc313300e91a493028103135ba1f"', 'name' => 'A Workshop Of Its Own', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rc1a2cc313300e91a493028103135ba1f"', 'name' => 'A Workshop Of Its Own', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
 
@@ -48,8 +48,8 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_an_admin_page_draws_the_organizations_logo_in_place_of_the_mark_beside_the_name_from_the_same_read(): void
     {
         $this->signedIn();
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles')->assertOk();
 
@@ -61,8 +61,8 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_where_the_api_does_not_answer_the_name_the_page_names_the_system(): void
     {
         $this->signedIn();
-        $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.'));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.'));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $this->get('/admin/roles')->assertOk()->assertSee('<title>Roles · MakerHome</title>', false);
     }
@@ -70,7 +70,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_every_admin_page_leads_to_the_portals_security_pages_and_never_to_the_servers(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
         $this->get('/admin/roles?cursor=next')->assertSee('href="http://localhost/signInAndSecurity"', false)->assertDontSee('returnTo=%2Fadmin', false);
 
         $toSecurity = $this->get('/signInAndSecurity?returnTo=%2Fadmin%2Froles%3Fcursor%3Dnext');
@@ -87,21 +87,21 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_no_layout_writes_the_address_it_was_drawn_at_into_a_link(): void
     {
         $this->signedIn();
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"r0bf4d75b48fa00316ea2f1f415309609"', 'name' => 'A Workshop', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"r0bf4d75b48fa00316ea2f1f415309609"', 'name' => 'A Workshop', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
-        foreach (['/nowhere/at/all?secret=aSecretInTheQuery' => 404, '/admin/roles?code=aSecretInTheQuery' => 200] as $address => $status) {
-            $page = $this->get($address);
+        foreach (['/nowhere/at/all?secret=aSecretInTheQuery' => 404, '/admin/roles?code=aSecretInTheQuery' => 200] as $url => $status) {
+            $page = $this->get($url);
 
             $page->assertStatus($status)->assertSee('href="http://localhost/signInAndSecurity"', false);
-            $this->assertStringNotContainsString('aSecretInTheQuery', (string) $page->getContent(), $address);
+            $this->assertStringNotContainsString('aSecretInTheQuery', (string) $page->getContent(), $url);
         }
     }
 
     public function test_the_group_that_holds_the_page_shown_is_open_and_the_rest_are_closed(): void
     {
         $this->signInHolding(self::MANY);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
 
@@ -118,7 +118,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_a_page_under_an_entry_opens_the_entrys_group(): void
     {
         $this->signInHolding(self::MANY);
-        $this->api->answer('GET', '/api/v1/roles/'.A::id('role'), 404, A::refusal('notFound', 'There is no such role.'));
+        $this->api->respond('GET', '/api/v1/roles/'.A::id('role'), 404, A::refusal('notFound', 'There is no such role.'));
 
         $page = $this->get('/admin/roles/'.A::id('role'));
 
@@ -129,7 +129,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_for_a_person_with_one_narrow_permission_an_entry_not_theirs_is_disabled_with_no_link_and_theirs_is_a_link(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
 
@@ -146,7 +146,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_the_switch_leads_to_the_members_pages_and_marks_the_admin_side_in_the_header_and_first_in_the_menu(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $html = (string) $this->get('/admin/roles')->getContent();
 
@@ -161,7 +161,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_the_account_menu_names_the_person_as_the_api_answers_and_holds_their_own_pages(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
 
@@ -179,9 +179,9 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_where_the_api_does_not_answer_who_is_calling_the_account_menu_says_signed_in(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 503, A::refusal('unavailable', 'Later.'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 503, A::refusal('unavailable', 'Later.'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
 
@@ -192,7 +192,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_the_admin_frame_asks_who_is_calling_and_the_organization_and_nothing_else(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $this->get('/admin/roles')->assertOk();
 
@@ -202,8 +202,8 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_the_member_frame_asks_who_is_calling_the_organization_and_their_open_payment_cases_for_the_banner_and_nothing_else(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
 
         $this->get('/portal/security/signIn')->assertOk();
 
@@ -213,7 +213,7 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_a_page_says_its_width_in_one_word_and_the_layout_writes_the_class(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
 
         $page = $this->get('/admin/roles');
 
@@ -224,16 +224,16 @@ final class LayoutTest extends AdminScreenTestCase
     public function test_no_portal_page_no_page_under_the_dialog_and_no_list_pager_writes_the_address_it_was_drawn_at_into_a_link(): void
     {
         $this->signedIn();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
 
         $portal = $this->get('/portal/security/signIn?code=aSecretInTheQuery')->assertOk();
 
         $this->assertStringNotContainsString('aSecretInTheQuery', (string) $portal->getContent(), 'The portal layout.');
 
-        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', 'Your role\'s powers have lapsed.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
-        $this->api->answer('GET', '/api/v1/roles', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => 'theNextPage']);
+        $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', 'Your role\'s powers have lapsed.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('GET', '/api/v1/roles', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => 'theNextPage']);
 
         $refused = $this->get('/admin/roles?code=aSecretInTheQuery')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="refusal"', false);
 
@@ -256,7 +256,7 @@ final class LayoutTest extends AdminScreenTestCase
     private function signedIn(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, ['system.role.view'], self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, ['system.role.view'], self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
     }
 
     /**

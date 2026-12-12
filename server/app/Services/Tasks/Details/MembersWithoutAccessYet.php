@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Tasks\Facts;
+namespace App\Services\Tasks\Details;
 
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\Memberships\MembershipStatuses;
@@ -39,14 +39,14 @@ use App\Support\Tasks\TaskDetails;
 final readonly class MembersWithoutAccessYet implements TaskListReader
 {
     /**
-     * @param  MembershipStatuses  $standings  Whether a membership has ended.
+     * @param  MembershipStatuses  $statuses  Whether a membership has ended.
      * @param  CourseStudents  $students  Who has completed a course.
      * @param  MembershipDays  $days  The time now, and the day a term started.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
      * @param  FirstTerms  $terms  The day a first term started.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private CourseStudents $students,
         private MembershipDays $days,
         private MembershipPlans $plans,
@@ -117,7 +117,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
         $plans = $this->plans->plansOn($memberships, $this->days->today());
         $courses = Course::query()->whereIn('id', array_values(array_filter(array_map(static fn (Plan $plan): ?int => $plan->first_term_course_id, $plans), static fn (?int $key): bool => $key !== null)))->get()->keyBy('id');
         $people = Person::query()->whereIn('id', array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))))->whereNull('merged_into_person_id')->get()->keyBy('id');
-        $standings = $this->standings->getOwnStatusesAt($memberships, $this->days->now());
+        $statuses = $this->statuses->getOwnStatusesAt($memberships, $this->days->now());
         $holders = [];
         foreach ($memberships as $membership) {
             $plan = $plans[$membership->id] ?? null;
@@ -135,7 +135,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
             $person = $people->get($membership->person_id);
             $course = $plan instanceof Plan && $plan->first_term_course_id !== null ? $courses->get($plan->first_term_course_id) : null;
             if (! $plan instanceof Plan || ! $person instanceof Person || ! $course instanceof Course || isset($items[$person->id])
-                || ! in_array($standings[$membership->id] ?? null, [Standing::Good, Standing::Grace], true)
+                || ! in_array($statuses[$membership->id] ?? null, [Standing::Good, Standing::Grace], true)
                 || ($completed[$course->id][$person->id] ?? false)) {
                 continue;
             }

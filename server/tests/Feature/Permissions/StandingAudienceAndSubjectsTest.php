@@ -66,7 +66,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 
     public function test_a_person_in_good_standing_or_grace_holds_the_directory_and_a_lapsed_one_does_not(): void
     {
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
         $grace = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGrace()));
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
@@ -87,7 +87,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->swap(RolePowers::class, $powers);
         $keyId = $this->ids->next();
         $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::from('members.websiteDirectory.view')]]));
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
 
         $this->assertTrue($answers->checkOperation($this->callerOf($good), Permission::from('members.websiteDirectory.view')));
@@ -100,7 +100,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
     {
         $keyId = $this->ids->next();
         $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersPersonReferralView, Permission::MembersReferralCodeEdit]]));
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
         $other = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
@@ -118,13 +118,13 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 
     public function test_a_record_for_a_set_of_people_is_reached_by_the_people_in_it_and_refused_to_others_with_the_set_named(): void
     {
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
         $forMembers = new ForAudience(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $role = $this->role();
         $holder = $this->person();
-        $this->give($holder, $role);
+        $this->grantRoleTo($holder, $role);
         $forRole = new ForAudience(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
 
         $this->assertTrue($answers->checkOperation($this->callerOf($lapsed), Permission::MessagesDocumentMineView), 'Each page decides.');
@@ -145,7 +145,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 
     public function test_a_record_for_every_person_signed_in_is_reached_by_each_of_them_and_by_no_link_and_no_key(): void
     {
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $forEveryone = new ForAudience(null);
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
         $nobody = $this->person();
@@ -156,7 +156,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->assertTrue($answers->checkRecord($this->callerOf($nobody), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A person with no membership is signed in all the same.');
         $this->assertTrue($answers->checkRecord($this->personalTokenCallerOf($nobody), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A personal token reads it as the calendar answers such a token.');
         $this->assertNotTrue($answers->checkRecord($this->callerOf($nobody, TokenScope::PayLink), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A link\'s token is for its one record.');
-        $this->assertNotTrue($this->answers()->checkRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A key has nobody to be.');
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A key has nobody to be.');
         $this->assertRefused('permissionMissing', $answers->checkOperation($this->callerOf($nobody), Permission::EventsCourseInstructorView), 'Who teaches a course is no relationship\'s.');
     }
 
@@ -183,8 +183,8 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
     public static function scopesForOneRecord(): array
     {
         $scopes = [];
-        foreach (Scopes::ROWS as $scope => $facts) {
-            if ($facts['issuedForOneRecord']) {
+        foreach (Scopes::ROWS as $scope => $details) {
+            if ($details['issuedForOneRecord']) {
                 $scopes[$scope] = [TokenScope::from($scope)];
             }
         }
@@ -195,7 +195,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
     #[DataProvider('scopesForOneRecord')]
     public function test_a_scoped_caller_with_no_subject_reaches_nothing(TokenScope $scope): void
     {
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $membership = $this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding());
         $person = $this->holder($membership);
         $scoped = $this->callerOf($person, $scope);
@@ -209,7 +209,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
     #[DataProvider('scopesForOneRecord')]
     public function test_a_scoped_caller_reaches_its_subject_and_a_record_under_it_and_no_other(TokenScope $scope): void
     {
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $membership = $this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding());
         $other = $this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding());
         $person = $this->holder($membership);
@@ -242,7 +242,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 
     public function test_a_hand_over_s_token_sees_its_person_s_own_classes_and_nobody_else_s(): void
     {
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $person = $this->person();
         $guardian = $this->person();
         $handOver = $this->callerOf($person, TokenScope::HandOver);
@@ -260,13 +260,13 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
      * Assert an answer is a refusal with a code.
      *
      * @param  string  $code  The code expected.
-     * @param  true|Refusal  $answer  The answer.
+     * @param  true|Refusal  $result  The answer.
      * @param  string  $message  What the assertion is about.
      */
-    private function assertRefused(string $code, true|Refusal $answer, string $message = ''): void
+    private function assertRefused(string $code, true|Refusal $result, string $message = ''): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer, $message);
-        $this->assertSame($code, $answer->code->value, $message);
+        $this->assertInstanceOf(Refusal::class, $result, $message);
+        $this->assertSame($code, $result->code->value, $message);
     }
 
     /**
@@ -280,9 +280,9 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
     }
 
     /**
-     * The permission function made again, so it takes the seams the test bound.
+     * The permission function made again, so it takes the contracts the test bound.
      */
-    private function answers(): Authorizer
+    private function getAuthorizer(): Authorizer
     {
         $this->app->forgetInstance(Authorizer::class);
         $this->app->forgetInstance(PermissionFunction::class);

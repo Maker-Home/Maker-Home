@@ -116,7 +116,7 @@
         @unless ($retired)
             <x-slot:actions>
                 @if (HardwareWords::mayBeSetUp($piece))
-                    <x-permitted-action item operation="makeIntegrationKey" label="Set up" testid="setUpHardware" :words="ShowHardware::MAKE_KEYS_NOT_HELD">
+                    <x-permitted-action item operation="makeIntegrationKey" label="Set up" testid="setUpHardware" :words="ShowHardware::MAKE_KEYS_NOT_GRANTED">
                         <x-permitted-action item operation="makeIntegrationKey" :when="! $buildingNetworkEmpty" label="Set up" testid="setUpHardware" :words="ShowHardware::NO_BUILDING_NETWORK">
                             @if (HardwareWords::keySent($piece))
                                 <x-confirm-action item id="setUpHardware" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Send" tone="primary" page :opens="$sendToFault !== null"
@@ -136,7 +136,7 @@
                     </x-permitted-action>
                 @endif
                 @if ($setUp && $piece->key !== null)
-                    <x-permitted-action item operation="replaceIntegrationKey" label="Replace key" testid="replaceHardwareKey" :words="ShowHardware::MANAGE_KEYS_NOT_HELD">
+                    <x-permitted-action item operation="replaceIntegrationKey" label="Replace key" testid="replaceHardwareKey" :words="ShowHardware::MANAGE_KEYS_NOT_GRANTED">
                         <x-confirm-action item id="replaceHardwareKey" testid="replaceHardwareKey" label="Replace key" :title="'Set up '.$piece->name.' again?'" confirm="Replace key" tone="primary" page :opens="$sendToFault !== null && HardwareWords::keySent($piece)"
                                           :action="route('admin.hardware.replaceKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id, ...$kept])">
                             <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
@@ -149,14 +149,14 @@
                         </x-confirm-action>
                     </x-permitted-action>
                     <x-dropdown.item :href="route('admin.hardware.revokeKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="revokeHardwareKey" tone="danger"
-                                     operation="revokeIntegrationKey" :words="ShowHardware::MANAGE_KEYS_NOT_HELD">Revoke key</x-dropdown.item>
+                                     operation="revokeIntegrationKey" :words="ShowHardware::MANAGE_KEYS_NOT_GRANTED">Revoke key</x-dropdown.item>
                 @elseif ($setUp)
                     {{-- The person may not see the piece's key, so its presses name no key and cannot be pressed. --}}
-                    <x-permitted-action item operation="replaceIntegrationKey" :when="false" label="Replace key" testid="replaceHardwareKey" :words="ShowHardware::MANAGE_KEYS_NOT_HELD" />
-                    <x-permitted-action item operation="revokeIntegrationKey" :when="false" label="Revoke key" testid="revokeHardwareKey" :words="ShowHardware::MANAGE_KEYS_NOT_HELD" />
+                    <x-permitted-action item operation="replaceIntegrationKey" :when="false" label="Replace key" testid="replaceHardwareKey" :words="ShowHardware::MANAGE_KEYS_NOT_GRANTED" />
+                    <x-permitted-action item operation="revokeIntegrationKey" :when="false" label="Revoke key" testid="revokeHardwareKey" :words="ShowHardware::MANAGE_KEYS_NOT_GRANTED" />
                 @endif
                 @if (HardwareWords::mayBeUpdated($piece))
-                    <x-permitted-action item operation="installHardwareRelease" label="Install update" testid="updateHardware" :words="ListHardware::MANAGE_NOT_HELD">
+                    <x-permitted-action item operation="installHardwareRelease" label="Install update" testid="updateHardware" :words="ListHardware::MANAGE_NOT_GRANTED">
                         <x-dropdown.item :href="route('admin.hardware.update', ['hardwareId' => $piece->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" testid="updateHardware"
                                          :when="$releaseOnFile" :words="ShowHardware::UPLOAD_FIRST">Install update</x-dropdown.item>
                     </x-permitted-action>

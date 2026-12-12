@@ -62,7 +62,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_the_fields_are_a_table_with_who_sees_them_and_the_website_directory(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('GET', self::FIELDS, 200, A::list([
+        $this->api->respond('GET', self::FIELDS, 200, A::list([
             self::field('skills', 'Skills', 'profile', true, 'multipleChoice', ['Welding', 'Sewing'], 3),
             self::field('tShirtSize', 'T-shirt size', 'profile', false, 'choice', ['S', 'M', 'L'], 1),
             self::field('notes', 'Admin notes', 'admin', false, 'text', null, 0),
@@ -86,7 +86,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_an_empty_list_tells_a_person_to_add_the_first_field(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('GET', self::FIELDS, 200, A::list([]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([]));
 
         $page = $this->get('/admin/profileFields');
 
@@ -97,7 +97,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_a_person_who_does_not_manage_fields_reads_the_list_with_new_disabled_and_new_profile_field_disabled_with_the_kits_words(): void
     {
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
-        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
+        $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
         $page = $this->get('/admin/profileFields');
 
@@ -110,7 +110,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<fieldset\s+disabled class="mh-record__fields">#', $new);
         foreach ([[self::field('skills', 'Skills')], []] as $fields) {
             $this->assertControlsDisabledNotLeftOut('/admin/profileFields', [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function () use ($fields): void {
-                $this->api->answer('GET', self::FIELDS, 200, A::list($fields));
+                $this->api->respond('GET', self::FIELDS, 200, A::list($fields));
             });
         }
     }
@@ -140,7 +140,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_a_new_field_is_sent_with_its_key_and_leads_to_its_page(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('POST', self::FIELDS, 201, self::field('hamRadioCallSign', 'Ham radio call sign', 'profile', true));
+        $this->api->respond('POST', self::FIELDS, 201, self::field('hamRadioCallSign', 'Ham radio call sign', 'profile', true));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Ham radio call sign', 'key' => 'hamRadioCallSign', 'type' => 'text', 'choices' => "Kept back\n", 'visibility' => 'profile', 'inWebsiteDirectory' => '1', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/hamRadioCallSign')->assertSessionMissing(AdminFeedback::DONE);
@@ -154,7 +154,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_a_refusal_is_drawn_on_its_field_in_the_apis_words_with_what_was_typed(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['key' => 'That key is taken. Choose another.']));
+        $this->api->respond('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['key' => 'That key is taken. Choose another.']));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Skills', 'key' => 'skills', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');
@@ -169,7 +169,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
         $words = 'You can\'t use new as a key. Choose another key.';
-        $this->api->answer('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['key' => $words]));
+        $this->api->respond('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['key' => $words]));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'New members', 'key' => 'new', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');
@@ -209,7 +209,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_a_new_choice_field_sends_its_choices_trimmed_with_empty_lines_dropped(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('POST', self::FIELDS, 201, self::field('tShirtSize', 'T-shirt size', 'profile', false, 'choice', ['S', 'M', 'L']));
+        $this->api->respond('POST', self::FIELDS, 201, self::field('tShirtSize', 'T-shirt size', 'profile', false, 'choice', ['S', 'M', 'L']));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'T-shirt size', 'key' => 'tShirtSize', 'type' => 'choice', 'choices' => " S \r\n\r\nM\nL\n", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/tShirtSize')->assertSessionMissing(AdminFeedback::DONE);
@@ -220,7 +220,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     public function test_a_refusal_of_one_choice_is_drawn_on_choices_with_what_was_typed(): void
     {
         $this->signInManagingFields();
-        $this->api->answer('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['choices.1' => 'Write each choice once.']));
+        $this->api->respond('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['choices.1' => 'Write each choice once.']));
 
         $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Size', 'key' => 'size', 'type' => 'multipleChoice', 'choices' => "S\nS", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');

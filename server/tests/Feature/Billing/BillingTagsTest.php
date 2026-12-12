@@ -83,7 +83,7 @@ final class BillingTagsTest extends BillingTestCase
     public function test_a_token_its_person_narrowed_is_asked_the_tag_where_it_reads_the_membership_and_none_where_it_does_not(): void
     {
         $person = KeyActorChecks::withFactor($this->app, $this->people);
-        $this->give($person, self::ADMIN);
+        $this->grantPermissionsTo($person, self::ADMIN);
         $reads = $this->callers->withPersonalToken($person, [TokenScope::MoneyChange, TokenScope::MembersRead, TokenScope::RolePowers])['headers'];
         // Money changed with the admin work and nothing of members: it sets the renewal and does not read the membership.
         $writesOnly = $this->callers->withPersonalToken($person, [TokenScope::MoneyChange, TokenScope::RolePowers])['headers'];

@@ -143,7 +143,7 @@ final readonly class FirstPartyOnly
             return null;
         }
         $key = $this->keys->find($caller->integrationKeyId->value);
-        if ($key === null || $key->client_id === null || IntegrationKeyType::of($key->givenPermissions()) !== IntegrationKeyType::Frontend) {
+        if ($key === null || $key->client_id === null || IntegrationKeyType::of($key->listGrantedPermissions()) !== IntegrationKeyType::Frontend) {
             return null;
         }
 

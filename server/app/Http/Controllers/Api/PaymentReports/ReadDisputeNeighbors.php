@@ -35,11 +35,11 @@ final readonly class ReadDisputeNeighbors
 {
     /**
      * @param  Disputes  $disputes  The list, and a dispute as the list's row reads it.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's disputes.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's disputes.
      */
     public function __construct(
         private Disputes $disputes,
-        private PayerListVisibility $sight,
+        private PayerListVisibility $visibility,
     ) {}
 
     /**
@@ -53,7 +53,7 @@ final readonly class ReadDisputeNeighbors
      */
     public function __invoke(ReadDisputeNeighborsRequest $request, Dispute $disputeId): ListNeighbors|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request));
+        $refused = $this->visibility->refusal(Caller::of($request));
         if ($refused !== null) {
             return $refused;
         }

@@ -66,7 +66,7 @@ final class NothingSecretKeptTest extends TestCase
     public function test_a_right_answer_is_kept_nowhere(string $way): void
     {
         $answer = self::ANSWERS[$way];
-        $this->api->answer('POST', self::ANSWER, 200, ['state' => 'signedIn']);
+        $this->api->respond('POST', self::ANSWER, 200, ['state' => 'signedIn']);
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]);
 
@@ -78,8 +78,8 @@ final class NothingSecretKeptTest extends TestCase
     public function test_a_refused_answer_is_kept_nowhere(string $way): void
     {
         $answer = self::ANSWERS[$way];
-        $this->api->answer('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That is not right. Try again.']));
-        $this->api->answer('POST', self::BEGIN, 200, ['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
+        $this->api->respond('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That is not right. Try again.']));
+        $this->api->respond('POST', self::BEGIN, 200, ['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'link', 'way' => $way, 'answer' => $answer]);
 
@@ -92,7 +92,7 @@ final class NothingSecretKeptTest extends TestCase
     {
         $answer = self::ANSWERS[$way];
         config(['app.debug' => true]);
-        $this->api->answerOutsideTheContract('POST', self::ANSWER, 200, ['notAState' => true]);
+        $this->api->respondOutsideTheContract('POST', self::ANSWER, 200, ['notAState' => true]);
 
         $page = ReportedFailures::keepingArguments(fn (): TestResponse => $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]));
 

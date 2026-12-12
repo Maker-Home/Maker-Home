@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Tasks\Facts;
+namespace App\Services\Tasks\Details;
 
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\HouseholdRepository;
@@ -52,7 +52,7 @@ final readonly class GuardianMissing implements TaskListReader
      * @param  PersonAges  $ages  Today, in the organization's days.
      * @param  Minors  $minors  Says who is under 18.
      * @param  AuditReader  $trail  When a person last lost a guardian.
-     * @param  MembershipStatuses  $standings  Says who is a member now.
+     * @param  MembershipStatuses  $statuses  Says who is a member now.
      * @param  HouseholdRepository  $households  The households people are in today.
      * @param  ClockInterface  $clock  The time now.
      */
@@ -60,7 +60,7 @@ final readonly class GuardianMissing implements TaskListReader
         private PersonAges $ages,
         private Minors $minors,
         private AuditReader $trail,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private HouseholdRepository $households,
         private ClockInterface $clock,
     ) {}
@@ -146,17 +146,17 @@ final readonly class GuardianMissing implements TaskListReader
      */
     private function membersOf(array $people): array
     {
-        $standings = $this->standings->getStatusesNow($people);
+        $statuses = $this->statuses->getStatusesNow($people);
 
-        return array_values(array_filter($people, function (Person $person) use ($standings): bool {
-            $standing = $standings[$person->id] ?? null;
-            if ($standing === Standing::Suspended) {
-                $membership = $this->standings->getStatusNow($person)->membership;
+        return array_values(array_filter($people, function (Person $person) use ($statuses): bool {
+            $status = $statuses[$person->id] ?? null;
+            if ($status === Standing::Suspended) {
+                $membership = $this->statuses->getStatusNow($person)->membership;
 
-                return $membership !== null && $this->standings->getMembershipStatusAt($membership, $this->clock->now()) !== Standing::Ended;
+                return $membership !== null && $this->statuses->getMembershipStatusAt($membership, $this->clock->now()) !== Standing::Ended;
             }
 
-            return $standing !== null && $standing !== Standing::Ended;
+            return $status !== null && $status !== Standing::Ended;
         }));
     }
 

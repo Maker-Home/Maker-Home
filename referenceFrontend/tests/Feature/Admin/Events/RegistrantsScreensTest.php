@@ -127,9 +127,9 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'pricingLevel' => PricingLevelAnswers::summary(), 'classReview' => null, 'cancelReason' => 'Asked by phone.', 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'noShow' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r1815d5a0af5f8b7c3334aa5f3302db83"', ...$registration, 'state' => 'confirmed', 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true,
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r1815d5a0af5f8b7c3334aa5f3302db83"', ...$registration, 'state' => 'confirmed', 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true,
             'linked' => [['id' => A::id('router'), 'etag' => '"rea7ec182b17bfceab1a8f4ae81a7ed4f"', 'event' => ['id' => A::id('routerEvent'), 'etag' => '"ra277a5ee8fe5bcf1955807307e4d8999"', 'name' => 'Router Table'], 'startsOn' => $laterStarts->format('Y-m-d'), 'link' => 'restsOnThis']]]);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => ['etag' => '"r1815d5a0af5f8b7c3334aa5f3302db83"', ...$registration, 'linked' => []], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund'), 'heldAsCredit' => null, 'canceled' => [
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => ['etag' => '"r1815d5a0af5f8b7c3334aa5f3302db83"', ...$registration, 'linked' => []], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund'), 'heldAsCredit' => null, 'canceled' => [
             ['registrationId' => $id, 'eventTitle' => 'Safety class one', 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund'), 'heldAsCredit' => null],
             ['registrationId' => A::id('router'), 'eventTitle' => 'Router Table', 'givenBack' => ['amount' => 3000, 'currency' => 'USD'], 'refundOrderId' => A::id('other'), 'heldAsCredit' => null],
         ]]);
@@ -150,7 +150,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         // A refusal names a linked registration as a summary, without the tag the registration's read gives it.
         $linkedId = A::id('router');
         $refusal['error']['linked'] = [['id' => $linkedId, 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d'), 'link' => 'restsOnThis']];
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, $refusal);
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, $refusal);
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['etag' => self::ROW_TAG, 'reason' => '', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $this->scriptPage();
@@ -198,7 +198,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     public function test_an_admin_who_may_not_see_registrations_sees_no_list_and_nothing_is_asked(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $this->get('/admin/events/'.self::EVENT)->assertOk()->assertDontSee('Who is registered');
 
@@ -208,19 +208,19 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     public function test_finding_a_person_leads_to_the_form_in_a_modal_which_sends_the_reason_and_the_charge(): void
     {
         $this->holding(PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('found', 'Found Person')]));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('found', 'Found Person')]));
 
         $found = $this->get('/admin/events/'.self::EVENT.'/registrations/people?search=Found')->assertOk();
         $found->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found').'" data-mh-modal', false);
 
-        $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Open night', new \DateTimeImmutable('+10 days'))));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Open night', new \DateTimeImmutable('+10 days'))));
         $form = (string) $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-modal-body', $form);
         $this->assertStringContainsString('Register Found Person for this event.', $form);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="([0-9a-f]{32})"#', $form);
 
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 201, ['registrations' => [], 'charge' => null]);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/registrations', 201, ['registrations' => [], 'charge' => null]);
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.A::id('found'), ['reason' => 'Teaches it next time.', 'charge' => 'invoice', 'idempotencyKey' => str_repeat('ab', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done');
         $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/registrations')[0];
@@ -232,8 +232,8 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate, PermissionKey::EventsEventRegistrationCancel);
         $page = 'http://localhost/admin/events/'.self::EVENT;
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('found', 'Found Person')]));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 201, ['registrations' => [], 'charge' => null]);
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('found', 'Found Person')]));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/registrations', 201, ['registrations' => [], 'charge' => null]);
         $this->scriptPage(['person' => A::personSummary('found', 'Found Person')]);
 
         $search = $this->get('/admin/events/'.self::EVENT.'/registrations/people?search=Found', InPlace::fromModal($page))->assertOk();
@@ -270,15 +270,15 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     public function test_a_refused_registering_goes_back_to_the_form_with_the_servers_words(): void
     {
         $this->holding(PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 422, A::refusal('ageLineExcludes', 'This event is for ages 16 and up, and Found Person is younger.'));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/registrations', 422, A::refusal('ageLineExcludes', 'This event is for ages 16 and up, and Found Person is younger.'));
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.A::id('found'), ['reason' => 'Why not.', 'idempotencyKey' => str_repeat('cd', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'));
 
         $body = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/registrations')[0]['body'];
         $this->assertTrue(is_array($body) && $body['withoutCharge'] === true, 'At no charge where nothing else is chosen.');
-        $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Open night', new \DateTimeImmutable('+10 days'))));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Open night', new \DateTimeImmutable('+10 days'))));
         $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk()->assertSee('Found Person is younger.')->assertSee('Why not.');
     }
 
@@ -286,7 +286,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate);
         $id = A::id('first');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => [
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => [
             'id' => $id,
             'etag' => '"r074b58100354afb8845bc8f1e0ac8b73"', 'event' => ['id' => self::EVENT, 'etag' => '"r06b730bff6c88fc7309d1e799fe9a1fe"', 'name' => 'Safety class one'], 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
@@ -308,13 +308,13 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
      */
     private function scriptPage(array $first = []): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
             ['id' => A::id('first'), 'etag' => '"r202a155f97e2597f80e930ad7854a596"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 2, 'passIssuedAt' => null, 'photoUrl' => ContractAnswers::PHOTO_URL, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$first],
             ['id' => A::id('second'), 'etag' => '"rdc32e1c3f29ab33d85a69bb8de768065"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'toSign' => [['documentId' => A::id('liabilityWaiver'), 'title' => 'Liability waiver', 'stillToSign' => ['person'], 'signers' => ['person']], ['documentId' => A::id('laserRules'), 'title' => 'Laser safety rules', 'stillToSign' => ['person'], 'signers' => ['person']]], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []],
             ['id' => A::id('third'), 'etag' => '"rf70ec38e416a6311d8827699cecea13b"', 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => []],
         ]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
     }
 
@@ -327,15 +327,15 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     private function formRequiring(array $limitedTo): void
     {
         $this->holding(PermissionKey::EventsEventPurchaseDelete, PermissionKey::EventsEventRegistrationCreate, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([
             A::personPermission(PermissionKey::EventsEventRegistrationCreate->value),
             ['etag' => '"r470353957d702539e4458c37f575072a"', ...A::personPermission(PermissionKey::CertificationsCertificationHoldingView->value), 'limitedTo' => $limitedTo],
         ]));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser class', new \DateTimeImmutable('+10 days'), [
+        $this->api->respond('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser class', new \DateTimeImmutable('+10 days'), [
             'requiredCertifications' => [['id' => A::id('laser'), 'etag' => '"r6e2b45c009e2c915fb4d85c4dcdebcf7"', 'name' => 'Laser engraver safety'], ['id' => A::id('shop'), 'etag' => '"r027109aeb4efefa1fa545dccdb3306ed"', 'name' => 'Shop safety']],
         ])));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings', 200, A::list([self::certificationHolding('shop', 'Shop safety', 'current'), self::certificationHolding('laser', 'Laser engraver safety', 'expired')]));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings', 200, A::list([self::certificationHolding('shop', 'Shop safety', 'current'), self::certificationHolding('laser', 'Laser engraver safety', 'expired')]));
     }
 
     /**

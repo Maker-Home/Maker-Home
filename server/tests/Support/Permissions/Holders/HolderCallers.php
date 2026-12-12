@@ -126,7 +126,7 @@ final class HolderCallers
     {
         foreach (self::STARTING as $key) {
             $person = $this->freshPerson();
-            $this->giveRole($person, $this->startingRole($key));
+            $this->grantRoleTo($person, $this->startingRole($key));
             $this->tokens[$key] = $this->signIn($person);
             if ($key === 'systemAdmin') {
                 $this->systemAdmin = $person;
@@ -135,7 +135,7 @@ final class HolderCallers
         $this->tokens['goodStanding'] = $this->personToken($goodStanding);
         $this->tokens['nobody'] = $this->signIn($this->freshPerson());
         $notLive = $this->freshPerson();
-        $this->giveRole($notLive, $this->startingRole('boardMember'));
+        $this->grantRoleTo($notLive, $this->startingRole('boardMember'));
         $this->tokens['notLive'] = $this->signIn($notLive, TokenScope::Everything, false);
 
         foreach (['reader' => HardwareType::Reader, 'checkInTablet' => HardwareType::CheckInTablet, 'wallDisplay' => HardwareType::WallDisplay] as $column => $type) {
@@ -195,7 +195,7 @@ final class HolderCallers
     public function holding(array $keys): string
     {
         $person = $this->freshPerson();
-        $this->giveRole($person, $this->role($keys));
+        $this->grantRoleTo($person, $this->role($keys));
 
         return $this->signIn($person);
     }
@@ -210,7 +210,7 @@ final class HolderCallers
     public function holdingWithId(array $keys): array
     {
         $person = $this->freshPerson();
-        $this->giveRole($person, $this->role($keys));
+        $this->grantRoleTo($person, $this->role($keys));
 
         return [$this->signIn($person), $person->publicId()->value];
     }
@@ -314,7 +314,7 @@ final class HolderCallers
     private function limited(string $limit, Role $role, HoldingLimitType $type, string $recordId): void
     {
         $person = $this->freshPerson();
-        $grant = $this->acting(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit($type, $recordId)));
+        $grant = $this->acting(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), new GrantLimit($type, $recordId)));
         if (! $grant instanceof RoleGrant) {
             throw new \LogicException('A limited holding was refused: '.$grant->devMessage);
         }
@@ -330,7 +330,7 @@ final class HolderCallers
     private function holderOf(Role $role): int
     {
         $person = $this->freshPerson();
-        $this->giveRole($person, $role);
+        $this->grantRoleTo($person, $role);
         $this->people[(int) $person->id] = $this->signIn($person);
 
         return (int) $person->id;
@@ -366,9 +366,9 @@ final class HolderCallers
      *
      * @throws \LogicException When the holding is refused.
      */
-    private function giveRole(Person $person, Role $role): void
+    private function grantRoleTo(Person $person, Role $role): void
     {
-        $grant = $this->acting(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $grant = $this->acting(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
         if (! $grant instanceof RoleGrant) {
             throw new \LogicException('A role was refused: '.$grant->devMessage);
         }

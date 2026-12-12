@@ -125,7 +125,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->travelTo($start->copy()->addDays(9)->addMinutes(5));
         $this->runVolumes();
 
-        $items = array_values(array_filter($this->app->make(SecurityAlerts::class)->list(), static fn (TaskDetails $fact): bool => $fact->recordId->value === $key->public_id));
+        $items = array_values(array_filter($this->app->make(SecurityAlerts::class)->list(), static fn (TaskDetails $detail): bool => $detail->recordId->value === $key->public_id));
         $this->assertCount(1, $items);
         $this->assertSame(TaskRecordType::IntegrationKey, $items[0]->type);
         $named = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && ($entry['context']['integrationKeyId'] ?? null) === $key->public_id));
@@ -343,12 +343,12 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $this->calls($other, 1, '198.51.100.82');
         $admin = $this->admin();
 
-        $answer = $this->callOperation('GET', '/api/v1/integrationKeys/'.$key->public_id, headers: $admin['headers'])->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/integrationKeys/'.$key->public_id, headers: $admin['headers'])->assertStatus(200);
 
         $this->assertSame([
             ['type' => 'newAddress', 'address' => '198.51.100.81', 'day' => null, 'at' => $start->copy()->addDays(9)->addHours(2)->format('Y-m-d\TH:i:s\Z')],
             ['type' => 'unusualVolume', 'address' => null, 'day' => $start->copy()->addDays(8)->format('Y-m-d'), 'at' => $start->copy()->addDays(9)->addMinutes(5)->format('Y-m-d\TH:i:s\Z')],
-        ], ApiTestCase::withoutTags($answer->json('unusualUses')));
+        ], ApiTestCase::withoutTags($response->json('unusualUses')));
         $listed = $this->callOperation('GET', '/api/v1/integrationKeys?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items');
         $byId = array_column($listed, 'unusualUses', 'id');
         $this->assertCount(2, $byId[$key->public_id]);
@@ -375,8 +375,8 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $busyRows = array_values(array_filter($fetched, static fn (\stdClass $row): bool => str_starts_with((string) $row->subject, $busy->public_id.' ')));
         $this->assertSame($busy->public_id.' 198.51.100.'.(KeyUnusualUses::MOST + 5), $busyRows[0]->subject, 'The newest first.');
         $this->assertSame($busy->public_id.' 198.51.100.6', $busyRows[KeyUnusualUses::MOST - 1]->subject, 'The five oldest are not read.');
-        $answer = $this->callOperation('GET', '/api/v1/integrationKeys/'.$busy->public_id, headers: $this->admin()['headers'])->assertStatus(200);
-        $addresses = array_column($answer->json('unusualUses'), 'address');
+        $response = $this->callOperation('GET', '/api/v1/integrationKeys/'.$busy->public_id, headers: $this->admin()['headers'])->assertStatus(200);
+        $addresses = array_column($response->json('unusualUses'), 'address');
         $this->assertCount(KeyUnusualUses::MOST, $addresses);
         $this->assertSame('198.51.100.'.(KeyUnusualUses::MOST + 5), $addresses[0]);
         $this->assertNotContains('192.0.2.7', $addresses);

@@ -24,7 +24,7 @@ interface AnswersOneKey extends RecordAuthorization
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The key.
      */
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal;
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal;
 
     /**
      * The test's own answer for one key and one record.
@@ -33,5 +33,5 @@ interface AnswersOneKey extends RecordAuthorization
      * @param  Permission  $permission  The key.
      * @param  object  $record  The record the path named.
      */
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal;
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal;
 }

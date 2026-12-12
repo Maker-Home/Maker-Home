@@ -71,12 +71,12 @@ final class CheckoutGuardUnreadableTest extends CheckoutGuardTestCase
     /**
      * The code of a refusal, failing where the answer is none.
      *
-     * @param  true|Refusal  $answer  The guard's answer.
+     * @param  true|Refusal  $result  The guard's answer.
      */
-    private function refusalOf(true|Refusal $answer): RefusalCode
+    private function refusalOf(true|Refusal $result): RefusalCode
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->code;
+        return $result->code;
     }
 }

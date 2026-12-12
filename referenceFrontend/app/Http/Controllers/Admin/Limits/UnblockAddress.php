@@ -18,12 +18,12 @@ final readonly class UnblockAddress
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  Back to the blocked addresses.
+     * @param  AdminResponses  $responses  Back to the blocked addresses.
      * @param  UrlGenerator  $urls  The blocked addresses' page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -38,9 +38,9 @@ final readonly class UnblockAddress
         $backTo = $this->urls->route('admin.limits.blocked');
         $lifted = $this->api->unblockAddress($blockedAddressId);
         if ($lifted instanceof Refusal) {
-            return $this->answers->actionRefused($lifted, 'unblockAddress', ['blockedAddressId' => $blockedAddressId], $request, $backTo, ListBlockedAddresses::unblockForm($blockedAddressId));
+            return $this->responses->actionRefused($lifted, 'unblockAddress', ['blockedAddressId' => $blockedAddressId], $request, $backTo, ListBlockedAddresses::unblockForm($blockedAddressId));
         }
 
-        return $this->answers->shown($this->urls->route('admin.limits.blocked'), 'blockedList');
+        return $this->responses->shown($this->urls->route('admin.limits.blocked'), 'blockedList');
     }
 }

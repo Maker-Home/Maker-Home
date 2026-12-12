@@ -32,13 +32,13 @@ final readonly class ListSavedViews
      * @param  SavedViews  $views  The saved views.
      * @param  ReportDefinitions  $definitions  The reports whose shared views may be given.
      * @param  ReportEngine  $engine  Whether the caller could open a report's list.
-     * @param  SavedViewResources  $answers  Which views the caller may be given, and each as they are given it.
+     * @param  SavedViewResources  $resources  Which views the caller may be given, and each as they are given it.
      */
     public function __construct(
         private SavedViews $views,
         private ReportDefinitions $definitions,
         private ReportEngine $engine,
-        private SavedViewResources $answers,
+        private SavedViewResources $resources,
     ) {}
 
     /**
@@ -64,11 +64,11 @@ final readonly class ListSavedViews
                 }
             }
         }
-        $page = $this->views->page($person, $request->page(), $request->reportKey(), $sharedOf, $this->answers->givenTo($caller));
+        $page = $this->views->page($person, $request->page(), $request->reportKey(), $sharedOf, $this->resources->givenTo($caller));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new SavedViewList($this->answers->of($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new SavedViewList($this->resources->of($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

@@ -78,9 +78,9 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->admin());
         $role = $this->role();
-        $first = $this->give($this->person(), $role);
-        $second = $this->give($this->person(), $role);
-        $ended = $this->give($this->person(), $role, CarbonImmutable::now()->addMinute());
+        $first = $this->grantRoleTo($this->person(), $role);
+        $second = $this->grantRoleTo($this->person(), $role);
+        $ended = $this->grantRoleTo($this->person(), $role, CarbonImmutable::now()->addMinute());
         $this->travelTo(CarbonImmutable::now()->addMinutes(2));
 
         $items = (array) $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $as)->assertStatus(200)->json('items');
@@ -118,9 +118,9 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $person = $this->person();
         $role = $this->role([Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingCreate]);
-        $grant = $this->give($person, $role);
+        $grant = $this->grantRoleTo($person, $role);
         $other = $this->person();
-        $this->give($other, $this->role());
+        $this->grantRoleTo($other, $this->role());
         $as = $this->signedIn($person);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)
@@ -145,7 +145,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->admin());
         $person = $this->person();
-        $grant = $this->give($person, $this->role());
+        $grant = $this->grantRoleTo($person, $this->role());
         $endsAt = CarbonImmutable::now()->addDays(3)->startOfSecond();
         $path = '/api/v1/people/'.$person->public_id.'/givenRoles/'.$grant->public_id;
 
@@ -161,8 +161,8 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($this->admin());
         $person = $this->person();
         $other = $this->person();
-        $grant = $this->give($person, $this->role());
-        $this->give($other, $this->role());
+        $grant = $this->grantRoleTo($person, $this->role());
+        $this->grantRoleTo($other, $this->role());
 
         $underOther = $this->callOperation('PATCH', '/api/v1/people/'.$other->public_id.'/givenRoles/'.$grant->public_id, ['endsAt' => null], $this->withTagOf('/api/v1/people/'.$other->public_id, $as))->assertStatus(404);
         $missing = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/givenRoles/'.$this->ids->next()->value, ['endsAt' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(404);
@@ -176,7 +176,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->admin());
         $person = $this->person();
-        $grant = $this->give($person, $this->role([Permission::SystemRoleView]));
+        $grant = $this->grantRoleTo($person, $this->role([Permission::SystemRoleView]));
         $personAs = $this->signedIn($person);
         $path = '/api/v1/people/'.$person->public_id.'/givenRoles/'.$grant->public_id;
         $this->callOperation('GET', '/api/v1/roles', headers: $personAs)->assertStatus(200);
@@ -193,7 +193,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $as = $this->signedIn($admin);
-        $grant = $this->give($admin, $this->role());
+        $grant = $this->grantRoleTo($admin, $this->role());
         $path = '/api/v1/people/'.$admin->public_id.'/givenRoles/'.$grant->public_id;
 
         $this->callOperation('PATCH', $path, ['endsAt' => CarbonImmutable::now()->addDay()->format('Y-m-d\TH:i:sP')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
@@ -212,7 +212,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             $roleKeys = DB::table('role_permissions')->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
             $grant = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->whereIn('role_id', $roleKeys)->whereNull('ends_at')->firstOrFail();
             $path = '/api/v1/people/'.$admin->public_id.'/givenRoles/'.$grant->public_id;
-            $this->give($limited, $this->stored(Role::class)->findOrFail($grant->role_id), CarbonImmutable::now()->addDay());
+            $this->grantRoleTo($limited, $this->stored(Role::class)->findOrFail($grant->role_id), CarbonImmutable::now()->addDay());
 
             $this->callOperation('DELETE', $path, headers: $limitedAs)->assertStatus(409)->assertJsonPath('error.code', 'lastSystemAdmin');
             $this->callOperation('PATCH', $path, ['endsAt' => CarbonImmutable::now()->addDay()->format('Y-m-d\TH:i:sP')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $limitedAs))->assertStatus(409)->assertJsonPath('error.code', 'lastSystemAdmin');
@@ -242,7 +242,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $guardian, 'minor' => $child] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
         foreach ([$adult, $minor, $child] as $subject) {
-            $this->give($subject, $this->role([Permission::EventsEventView]));
+            $this->grantRoleTo($subject, $this->role([Permission::EventsEventView]));
         }
         $cases = ['payer' => [$payer, $adult], 'householdAdult' => [$adult, $payer], 'guardian' => [$guardian, $child], 'payer of a young person' => [$payer, $minor]];
 
@@ -262,9 +262,9 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $role = $this->role([Permission::SystemRoleView]);
         $viewer = $this->person();
-        $own = $this->give($viewer, $role);
+        $own = $this->grantRoleTo($viewer, $role);
         $other = $this->person();
-        $theirs = $this->give($other, $role);
+        $theirs = $this->grantRoleTo($other, $role);
         $as = $this->signedIn($viewer);
 
         $listed = array_column((array) $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $as)->assertStatus(200)->json('items'), 'id');
@@ -291,9 +291,9 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     {
         $role = $this->role([Permission::SystemRoleView]);
         $viewer = $this->person();
-        $this->give($viewer, $role);
+        $this->grantRoleTo($viewer, $role);
         for ($others = 0; $others < 3; $others++) {
-            $this->give($this->person(), $role);
+            $this->grantRoleTo($this->person(), $role);
         }
         $as = $this->signedIn($viewer);
 

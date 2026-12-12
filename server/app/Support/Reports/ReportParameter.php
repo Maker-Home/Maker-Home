@@ -78,7 +78,7 @@ final readonly class ReportParameter
     public function permissions(): array
     {
         $permissions = [];
-        foreach ([$this->filters?->seenWith(), $this->asks] as $permission) {
+        foreach ([$this->filters?->getVisibilityPermission(), $this->asks] as $permission) {
             if ($permission !== null) {
                 $permissions[$permission->value] = $permission;
             }

@@ -268,7 +268,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
     private function runReport(array $body, array $headers): TestResponse
     {
         $response = $this->callOperation('POST', '/api/v1/reports/agreementsUnsignedForEvents/runs', $body, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

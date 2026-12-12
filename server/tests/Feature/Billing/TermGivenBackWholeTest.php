@@ -198,7 +198,7 @@ final class TermGivenBackWholeTest extends BillingTestCase
      */
     private function paidThrough(Membership $membership): ?string
     {
-        return $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+        return $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
     }
 
     /**

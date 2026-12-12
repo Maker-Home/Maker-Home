@@ -99,7 +99,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_every_admin_page_holds_the_box_which_sends_its_words_to_the_results_page_and_a_phone_its_link(): void
     {
         $this->signInHolding(['events.course.view']);
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/eventCategories', 200, A::list([]));
 
         $page = $this->get('/admin/eventCategories');
 
@@ -116,7 +116,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_the_box_stands_after_the_brand_before_the_space_and_the_phones_magnifier_apart_before_the_account_menu(): void
     {
         $this->signInHolding(['events.course.view']);
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/eventCategories', 200, A::list([]));
 
         $content = (string) $this->get('/admin/eventCategories')->getContent();
 
@@ -135,7 +135,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.person.identify', 'members.personList.view', 'events.event.view', 'events.eventPublisher.view', 'members.plan.view', 'money.invoice.view']);
         $lines = static fn (string $word, int $count): array => array_map(static fn (int $at): array => self::line($word.$at, 'Sample '.$word.' '.$at), range(1, $count));
-        $this->api->answer('GET', self::GROUPS, 200, self::found([
+        $this->api->respond('GET', self::GROUPS, 200, self::found([
             self::group('people', $lines('person', 9)),
             self::group('events', $lines('event', 5)),
             self::group('invoices', $lines('invoice', 5), 'invoicesNext'),
@@ -172,7 +172,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_past_lines_come_after_the_others_each_in_the_servers_order_before_the_group_is_cut(): void
     {
         $this->signInHolding(['events.course.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([self::group('courses', [
+        $this->api->respond('GET', self::GROUPS, 200, self::found([self::group('courses', [
             self::line('first', 'First gone', past: true),
             self::line('second', 'Second kept'),
             self::line('third', 'Third gone', past: true),
@@ -189,7 +189,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_the_page_with_words_does_not_take_the_focus_from_them(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([]));
+        $this->api->respond('GET', self::GROUPS, 200, self::found([]));
 
         $page = $this->get('/admin/search?search=anything');
 
@@ -200,7 +200,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_a_match_is_marked_inside_a_search_line_whose_stylesheet_leaves_the_word_whole(): void
     {
         $this->signInHolding(['members.plan.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([self::group('plans', [self::line('plan', 'Sample plan', [['start' => 0, 'length' => 3]])])]));
+        $this->api->respond('GET', self::GROUPS, 200, self::found([self::group('plans', [self::line('plan', 'Sample plan', [['start' => 0, 'length' => 3]])])]));
 
         $page = $this->get('/admin/search?search=sam');
 
@@ -213,7 +213,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_lines_in_several_groups_stand_under_their_headings_in_the_servers_order_each_a_link_to_its_page(): void
     {
         $this->signInHolding(['members.person.identify', 'members.personList.view', 'events.event.view', 'events.eventPublisher.view', 'members.plan.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([
+        $this->api->respond('GET', self::GROUPS, 200, self::found([
             self::group('people', [self::line('alex', 'Alex Sample', [['start' => 0, 'length' => 4]], 'Sample plan · In good standing')]),
             self::group('events', [self::line('open', 'Open night', detail: 'Main room')], 'eventsNext'),
             self::group('plans', [self::line('plan', 'Sample plan')]),
@@ -240,7 +240,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_one_group_alone_is_drawn_when_one_has_lines(): void
     {
         $this->signInHolding(['events.course.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([self::group('courses', [self::line('wood', 'Woodworking basics')])]));
+        $this->api->respond('GET', self::GROUPS, 200, self::found([self::group('courses', [self::line('wood', 'Woodworking basics')])]));
 
         $page = $this->get('/admin/search?search=wood');
 
@@ -252,7 +252,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_words_that_match_nothing_say_so_and_what_to_try(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([]));
+        $this->api->respond('GET', self::GROUPS, 200, self::found([]));
 
         $page = $this->get('/admin/search?search=zzqq');
 
@@ -290,7 +290,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_search_pressed_in_place_is_answered_with_the_results_part_an_empty_search_included(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([]));
+        $this->api->respond('GET', self::GROUPS, 200, self::found([]));
 
         $empty = InPlace::part((string) $this->get('/admin/search?search=', InPlace::read('searchResults'))->assertOk()->getContent(), 'searchResults');
         $found = InPlace::part((string) $this->get('/admin/search?search=zzqq', InPlace::read('searchResults'))->assertOk()->getContent(), 'searchResults');
@@ -302,7 +302,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_search_not_set_up_says_so_in_the_servers_words_and_go_to_still_works(): void
     {
         $this->signInHolding(['members.plan.view']);
-        $this->api->answer('GET', self::GROUPS, 503, A::refusal('unavailable', self::NOT_SET_UP));
+        $this->api->respond('GET', self::GROUPS, 503, A::refusal('unavailable', self::NOT_SET_UP));
 
         $page = $this->get('/admin/search?search=plans');
 
@@ -316,7 +316,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_search_not_working_says_so_in_the_servers_words(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 503, A::refusal('unavailable', self::NOT_WORKING));
+        $this->api->respond('GET', self::GROUPS, 503, A::refusal('unavailable', self::NOT_WORKING));
 
         $page = $this->get('/admin/search?search=anything');
 
@@ -328,7 +328,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_words_the_server_refuses_are_shown_with_what_to_change(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['search' => 'Type eight words at most.']));
+        $this->api->respond('GET', self::GROUPS, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['search' => 'Type eight words at most.']));
 
         $page = $this->get('/admin/search?search=one+two+three+four+five+six+seven+eight+nine');
 
@@ -339,7 +339,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_any_other_refusal_is_answered_as_every_screen_answers_it(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 403, A::refusal('permissionMissing', 'You may not search.', permission: 'system.search.view'));
+        $this->api->respond('GET', self::GROUPS, 403, A::refusal('permissionMissing', 'You may not search.', permission: 'system.search.view'));
 
         $page = $this->get('/admin/search?search=alex');
 
@@ -350,7 +350,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_a_past_line_is_greyed_and_says_which_in_its_groups_word(): void
     {
         $this->signInHolding(['events.course.view', 'events.event.view', 'events.eventPublisher.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([
+        $this->api->respond('GET', self::GROUPS, 200, self::found([
             self::group('events', [self::line('over', 'Old night', detail: 'Canceled', past: true)]),
             self::group('courses', [self::line('gone', 'Old course', past: true), self::line('kept', 'New course')]),
         ]));
@@ -366,7 +366,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_a_group_with_no_page_of_its_own_draws_its_lines_without_a_link(): void
     {
         $this->signInHolding(['money.invoice.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([
+        $this->api->respond('GET', self::GROUPS, 200, self::found([
             self::group('invoices', [self::line('bill', 'Sample Payer', detail: '$25.00 owed')]),
             self::group('documents', [self::line('page', 'Sample page')]),
         ]));
@@ -381,7 +381,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_each_piece_of_a_title_is_escaped_and_a_mark_past_the_text_draws_nothing_wrong(): void
     {
         $this->signInHolding(['members.plan.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([self::group('plans', [
+        $this->api->respond('GET', self::GROUPS, 200, self::found([self::group('plans', [
             self::line('tags', '<b>Fish</b> & chips', [['start' => 3, 'length' => 4], ['start' => 14, 'length' => 40]]),
         ])]));
 
@@ -395,7 +395,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_go_to_offers_only_the_entries_the_persons_menu_offers(): void
     {
         $this->signInHolding(['events.course.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([]));
+        $this->api->respond('GET', self::GROUPS, 200, self::found([]));
 
         $page = $this->get('/admin/search?search=roles');
 
@@ -403,7 +403,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page->assertDontSee('data-testid="searchGoTo"', false)->assertSee(self::NOTHING);
 
         $this->signInHolding(['events.course.view']);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([]));
+        $this->api->respond('GET', self::GROUPS, 200, self::found([]));
         $courses = $this->get('/admin/search?search=cours');
 
         $this->assertSame(['Events › Courses'], self::texts($courses, '[data-testid="goToLine"]'));
@@ -414,7 +414,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS, 200, self::found([]));
+        $this->api->respond('GET', self::GROUPS, 200, self::found([]));
 
         $page = $this->get('/admin/search?search=anything');
 
@@ -429,7 +429,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.document.view']);
         $path = self::GROUPS.'/documents/results';
-        $this->api->answer('GET', $path, 200, A::list([self::line('rules', 'Shop rules')], 'pageTwo'));
+        $this->api->respond('GET', $path, 200, A::list([self::line('rules', 'Shop rules')], 'pageTwo'));
 
         $page = $this->get('/admin/search/documents?search=rules');
 
@@ -444,9 +444,9 @@ final class AdminSearchTest extends AdminScreenTestCase
     {
         $this->signInHolding(['events.event.view', 'events.eventPublisher.view']);
         $path = self::GROUPS.'/events/results';
-        $this->api->answer('GET', $path, 200, [...A::list([self::line('first', 'Open night')], 'pageTwo'), 'totalSize' => 248, 'totalSizeIsMore' => true]);
-        $this->api->answer('GET', $path, 200, [...A::list([self::line('second', 'Late night')], 'pageThree'), 'totalSize' => 248, 'totalSizeIsMore' => true]);
-        $this->api->answer('GET', $path, 200, A::list([self::line('third', 'Last night')]));
+        $this->api->respond('GET', $path, 200, [...A::list([self::line('first', 'Open night')], 'pageTwo'), 'totalSize' => 248, 'totalSizeIsMore' => true]);
+        $this->api->respond('GET', $path, 200, [...A::list([self::line('second', 'Late night')], 'pageThree'), 'totalSize' => 248, 'totalSizeIsMore' => true]);
+        $this->api->respond('GET', $path, 200, A::list([self::line('third', 'Last night')]));
 
         $first = $this->get('/admin/search/events?search=night');
 
@@ -477,7 +477,7 @@ final class AdminSearchTest extends AdminScreenTestCase
     public function test_see_all_says_when_search_cannot_answer(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', self::GROUPS.'/people/results', 503, A::refusal('unavailable', self::NOT_WORKING));
+        $this->api->respond('GET', self::GROUPS.'/people/results', 503, A::refusal('unavailable', self::NOT_WORKING));
 
         $page = $this->get('/admin/search/people?search=alex');
 

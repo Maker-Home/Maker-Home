@@ -26,11 +26,11 @@ final readonly class CancelEvent
 {
     /**
      * @param  EventRanges  $ranges  The event, or the range of its run, canceled.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
         private EventRanges $ranges,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
     ) {}
 
     /**
@@ -46,6 +46,6 @@ final readonly class CancelEvent
     {
         $event = $this->ranges->cancel($eventId, $request->range(), $request->reason());
 
-        return $event instanceof Refusal ? $event : $this->answers->of([$event], Caller::of($request))[0];
+        return $event instanceof Refusal ? $event : $this->resources->of([$event], Caller::of($request))[0];
     }
 }

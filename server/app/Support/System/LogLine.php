@@ -61,13 +61,13 @@ final readonly class LogLine
      */
     public static function fromRecord(LogRecord $record): self
     {
-        $facts = $record->extra;
-        $requestId = self::publicIdOrNull($facts[LogContextKey::RequestId->value] ?? null);
-        $actor = $facts[LogContextKey::Actor->value] ?? null;
+        $details = $record->extra;
+        $requestId = self::publicIdOrNull($details[LogContextKey::RequestId->value] ?? null);
+        $actor = $details[LogContextKey::Actor->value] ?? null;
         $personId = is_string($actor) && str_starts_with($actor, 'person:') ? self::publicIdOrNull(substr($actor, strlen('person:'))) : null;
-        unset($facts[LogContextKey::RequestId->value]);
+        unset($details[LogContextKey::RequestId->value]);
         $context = [];
-        foreach ([...$facts, ...$record->context] as $name => $value) {
+        foreach ([...$details, ...$record->context] as $name => $value) {
             $context[(string) $name] = self::plain($value, self::DEPTH);
         }
 

@@ -148,7 +148,7 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
         $secret = $factors->newAuthenticator($person)->secret;
         $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Phone', $secret, $this->app->make(Google2FA::class)->getCurrentOtp($secret)));
         $made = $this->callers->withPersonalToken($person, [TokenScope::EventsRead, TokenScope::RolePowers]);
-        $this->give($person, [Permission::EventsEventPublisherEdit, Permission::EventsEventPublisherView]);
+        $this->grantPermissionsTo($person, [Permission::EventsEventPublisherEdit, Permission::EventsEventPublisherView]);
 
         return $made['headers'];
     }

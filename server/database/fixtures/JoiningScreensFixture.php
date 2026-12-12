@@ -53,7 +53,7 @@ final readonly class JoiningScreensFixture
      * @param  PluginRegistry  $registry  The plugins on this machine.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
      * @param  SignInAddressRepository  $signInAddresses  Who signs in with an address.
-     * @param  MembershipStatuses  $standings  Where they stand.
+     * @param  MembershipStatuses  $statuses  Where they stand.
      * @param  ConnectionInterface  $database  The transaction the plugin's state is changed in.
      * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
      */
@@ -69,7 +69,7 @@ final readonly class JoiningScreensFixture
         private PluginRegistry $registry,
         private PluginAdministration $administration,
         private SignInAddressRepository $signInAddresses,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private ConnectionInterface $database,
         private PaymentPluginUsesFixture $uses,
     ) {}
@@ -126,7 +126,7 @@ final readonly class JoiningScreensFixture
     {
         $person = $this->signInAddresses->findHolder($email);
 
-        return ['standing' => $person === null ? null : $this->standings->getStatusNow($person)->standing?->value];
+        return ['standing' => $person === null ? null : $this->statuses->getStatusNow($person)->standing?->value];
     }
 
     /**

@@ -26,13 +26,13 @@ final readonly class ListPlans
 {
     /**
      * @param  PlanService  $plans  The plans.
-     * @param  PlanListVisibility  $sight  Whether the caller sees every plan.
-     * @param  PlanResources  $answers  The plans' answers.
+     * @param  PlanListVisibility  $visibility  Whether the caller sees every plan.
+     * @param  PlanResources  $resources  The plans' answers.
      */
     public function __construct(
         private PlanService $plans,
-        private PlanListVisibility $sight,
-        private PlanResources $answers,
+        private PlanListVisibility $visibility,
+        private PlanResources $resources,
     ) {}
 
     /**
@@ -43,11 +43,11 @@ final readonly class ListPlans
      */
     public function __invoke(PagedListRequest $request): Page|Refusal
     {
-        $page = $this->plans->page($request->page(), ! $this->sight->everyPlan(Caller::of($request)));
+        $page = $this->plans->page($request->page(), ! $this->visibility->everyPlan(Caller::of($request)));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return $page->withItems($this->answers->page($page->items));
+        return $page->withItems($this->resources->page($page->items));
     }
 }

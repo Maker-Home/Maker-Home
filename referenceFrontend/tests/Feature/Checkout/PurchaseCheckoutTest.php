@@ -43,7 +43,7 @@ final class PurchaseCheckoutTest extends CheckoutTestCase
     public function test_a_purchases_checkout_paid_goes_straight_back_to_the_purchases_page(): void
     {
         $this->keepPurchaseCheckout();
-        $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->purchaseCheckout('succeeded'));
+        $this->api->respond('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->purchaseCheckout('succeeded'));
 
         $this->get('/checkout/'.$this->checkoutId)->assertStatus(303)->assertRedirect(self::BACK_TO);
     }
@@ -51,7 +51,7 @@ final class PurchaseCheckoutTest extends CheckoutTestCase
     public function test_a_checkout_of_invoices_paid_is_still_drawn_paid(): void
     {
         $this->keepPurchaseCheckout();
-        $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->checkout('succeeded'));
+        $this->api->respond('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->checkout('succeeded'));
 
         $this->get('/checkout/'.$this->checkoutId)->assertOk()->assertSee('Paid. Thank you.');
     }
@@ -59,7 +59,7 @@ final class PurchaseCheckoutTest extends CheckoutTestCase
     public function test_a_purchases_checkout_dropped_offers_the_way_back_to_the_purchase(): void
     {
         $this->keepPurchaseCheckout();
-        $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->purchaseCheckout('dropped'));
+        $this->api->respond('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->purchaseCheckout('dropped'));
 
         $this->get('/checkout/'.$this->checkoutId)->assertOk()->assertSeeInOrder(['nothing was charged', 'href="'.self::BACK_TO.'"', 'Back to joining'], false);
     }
@@ -83,8 +83,8 @@ final class PurchaseCheckoutTest extends CheckoutTestCase
     public function test_a_purchases_checkout_refused_says_what_to_do_next_beside_the_way_back(string $code, int $status, string $next): void
     {
         $this->keepPurchaseCheckout();
-        $this->api->answer('POST', '/api/v1/checkouts/'.$this->checkoutId.'/complete', $status, A::refusal($code, 'The server\'s own sentence.'));
-        $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->purchaseCheckout('open'));
+        $this->api->respond('POST', '/api/v1/checkouts/'.$this->checkoutId.'/complete', $status, A::refusal($code, 'The server\'s own sentence.'));
+        $this->api->respond('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->purchaseCheckout('open'));
 
         $this->post('/checkout/'.$this->checkoutId.'/completions', ['entry' => '{"testOutcome":"succeeded"}', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303);
 
@@ -94,8 +94,8 @@ final class PurchaseCheckoutTest extends CheckoutTestCase
     public function test_a_refusal_of_a_checkout_of_invoices_adds_nothing(): void
     {
         $this->keepPurchaseCheckout();
-        $this->api->answer('POST', '/api/v1/checkouts/'.$this->checkoutId.'/complete', 409, A::refusal('purchaseExpired', 'The server\'s own sentence.'));
-        $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->checkout('open'));
+        $this->api->respond('POST', '/api/v1/checkouts/'.$this->checkoutId.'/complete', 409, A::refusal('purchaseExpired', 'The server\'s own sentence.'));
+        $this->api->respond('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->checkout('open'));
 
         $this->post('/checkout/'.$this->checkoutId.'/completions', ['entry' => '{"testOutcome":"succeeded"}', 'idempotencyKey' => str_repeat('ab', 16)]);
 

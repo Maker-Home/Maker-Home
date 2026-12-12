@@ -31,8 +31,8 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
     public function test_each_tablet_is_drawn_with_where_it_is_and_the_press_its_state_takes(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->answer('GET', self::TABLETS, 200, ['items' => [
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->respond('GET', self::TABLETS, 200, ['items' => [
             self::tablet('free', 'Front door tablet', available: true, seen: true),
             self::tablet('here', 'Shop tablet', pointedHere: true, seen: true),
             self::tablet('busy', 'Classroom tablet'),
@@ -64,7 +64,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
     public function test_no_tablet_says_none_is_set_up(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), CheckInTabletsCard::PART);
 
@@ -74,8 +74,8 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
     public function test_a_person_who_may_not_point_a_tablet_sees_point_a_tablet_drawn_disabled_with_why(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-        $this->api->answer('GET', self::TABLETS, 403, A::refusal('permissionMissing', 'You do not have permission to check people in.', permission: 'events.checkInTablet.view'));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', self::TABLETS, 403, A::refusal('permissionMissing', 'You do not have permission to check people in.', permission: 'events.checkInTablet.view'));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), CheckInTabletsCard::PART);
 
@@ -89,7 +89,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
         $this->api->fallback('POST', self::TABLETS, 200, self::tablet('free', 'Front door tablet', pointedHere: true));
-        $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', pointedHere: true)]]);
+        $this->api->respond('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', pointedHere: true)]]);
 
         $this->call('PUT', self::PAGE.'/checkInTablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
@@ -106,7 +106,7 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
         $this->api->fallback('DELETE', self::TABLETS.'/'.A::id('here'), 204);
-        $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('here', 'Shop tablet', available: true)]]);
+        $this->api->respond('GET', self::TABLETS, 200, ['items' => [self::tablet('here', 'Shop tablet', available: true)]]);
 
         $this->call('DELETE', self::PAGE.'/checkInTablets/'.A::id('here'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
@@ -122,8 +122,8 @@ final class EventCheckInTabletsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->answer('POST', self::TABLETS, 409, A::refusal('takenByAnother', 'Another class took this tablet a moment ago.'));
-        $this->api->answer('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', available: true)]]);
+        $this->api->respond('POST', self::TABLETS, 409, A::refusal('takenByAnother', 'Another class took this tablet a moment ago.'));
+        $this->api->respond('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', available: true)]]);
 
         $this->call('PUT', self::PAGE.'/checkInTablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))->assertRedirect(self::PAGE);
         $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent(), CheckInTabletsCard::PART);

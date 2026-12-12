@@ -49,7 +49,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
         foreach (array_keys($details) as $detail) {
             $rows[] = self::referral($detail, ['detail' => $detail]);
         }
-        $this->api->answer('GET', '/api/v1/referrals', 200, A::list($rows));
+        $this->api->respond('GET', '/api/v1/referrals', 200, A::list($rows));
 
         $page = $this->get('/admin/referrals');
 
@@ -68,8 +68,8 @@ final class ReferralsScreensTest extends AdminScreenTestCase
     public function test_the_bar_draws_status_referrer_and_referred_person_and_sends_each_with_its_pages_in_place(): void
     {
         $this->signInHolding([...self::LIST]);
-        $this->api->answer('GET', '/api/v1/referrals', 200, A::list([self::referral('pending', ['status' => 'pending'])], 'moreReferrals'));
-        $this->api->answer('GET', '/api/v1/referrals', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/referrals', 200, A::list([self::referral('pending', ['status' => 'pending'])], 'moreReferrals'));
+        $this->api->respond('GET', '/api/v1/referrals', 200, A::list([]));
 
         $html = (string) $this->get('/admin/referrals?status=pending&referrerId='.A::id('referrer'), InPlace::read(ListBar::TARGET))->assertOk()->getContent();
         $bare = (string) $this->get('/admin/referrals')->assertOk()->getContent();
@@ -95,7 +95,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
     public function test_the_entry_is_drawn_disabled_for_a_person_who_may_not_list_every_membership(): void
     {
         $this->signInHolding(['members.person.identify', 'members.personList.view']);
-        $this->api->answer('GET', '/api/v1/referrals', 403, A::refusal('permissionMissing', 'You may not list memberships.', [], 'members.referral.view'));
+        $this->api->respond('GET', '/api/v1/referrals', 403, A::refusal('permissionMissing', 'You may not list memberships.', [], 'members.referral.view'));
 
         $page = $this->get('/admin/referrals');
 

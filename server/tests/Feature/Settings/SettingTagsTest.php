@@ -28,8 +28,8 @@ final class SettingTagsTest extends SystemTestCase
         $record = function (SettingType $type, mixed $default) use ($adminId, $otherId): \Closure {
             return function () use ($type, $default, $adminId, $otherId): string {
                 $setting = $this->declareSetting($type, $default);
-                $this->permissions->reachSetting($adminId, $setting->name);
-                $this->permissions->reachSetting($otherId, $setting->name);
+                $this->permissions->authorizeSetting($adminId, $setting->name);
+                $this->permissions->authorizeSetting($otherId, $setting->name);
 
                 return '/api/v1/settings/'.$setting->name;
             };

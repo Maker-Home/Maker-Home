@@ -71,13 +71,13 @@ final readonly class PermissionRuleWalk
      * @param  OperationDeclarations  $operations  Reads each route's declarations.
      * @param  PathRule  $pathRule  The path rule, with its censuses.
      * @param  array<string, PartType>  $partOf  The census of routes declared a part of their record.
-     * @param  PermissionDetails  $facts  The facts, whose groups place a resource no route names.
+     * @param  PermissionDetails  $details  The facts, whose groups place a resource no route names.
      */
     public function __construct(
         private OperationDeclarations $operations,
         private PathRule $pathRule = new PathRule,
         private array $partOf = PathCensus::PART_OF,
-        private PermissionDetails $facts = new PermissionDetails,
+        private PermissionDetails $details = new PermissionDetails,
     ) {}
 
     /**
@@ -306,7 +306,7 @@ final readonly class PermissionRuleWalk
     private function pathFindings(array $declared): array
     {
         $routes = array_map(static fn (array $entry): PathRoute => new PathRoute($entry[1]->method, '/'.implode('/', RoutePermission::segments($entry[1]->path)), $entry[1]->operationId,
-            $entry[1]->firstParty, $entry[1]->method === 'GET' && self::answersPage($entry[1]->controller)), $declared);
+            $entry[1]->firstParty, $entry[1]->method === 'GET' && self::respondsWithPage($entry[1]->controller)), $declared);
 
         return array_map(static fn (string $line): string => "the path rule: {$line}", $this->pathRule->lines($routes));
     }
@@ -321,7 +321,7 @@ final readonly class PermissionRuleWalk
     private function groupFindings(array $declared): array
     {
         $findings = [];
-        PermissionCatalogue::resourceGroups(array_map(static fn (array $entry): OperationDeclaration => $entry[1], $declared), $this->facts->groups, $findings);
+        PermissionCatalogue::resourceGroups(array_map(static fn (array $entry): OperationDeclaration => $entry[1], $declared), $this->details->groups, $findings);
 
         return $findings;
     }
@@ -415,7 +415,7 @@ final readonly class PermissionRuleWalk
      *
      * @param  string  $controller  The controller's class.
      */
-    private static function answersPage(string $controller): bool
+    private static function respondsWithPage(string $controller): bool
     {
         if (! method_exists($controller, '__invoke')) {
             return false;

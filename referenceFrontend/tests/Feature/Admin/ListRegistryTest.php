@@ -33,15 +33,15 @@ final class ListRegistryTest extends AdminScreenTestCase
         $units = new ListDeclaration('admin.store.show', 'listItemUnits', filters: [ListFilter::record('itemId', 'Item', null)->setElsewhere()], routeParameters: ['itemId']);
         $lists->add($holders);
         $lists->add($units);
-        $address = '/admin/store/'.self::ITEM.'?state=active';
+        $url = '/admin/store/'.self::ITEM.'?state=active';
 
         $this->assertSame([$holders, $units], [$lists->named('admin.store.show', 'listRecurringItems'), $lists->named('admin.store.show', 'listItemUnits')]);
-        $this->assertSame(['listRecurringItems', 'listItemUnits'], array_map(static fn (ListAddress $read): string => $read->list->operation, $lists->allAt($address)));
-        $this->assertSame(['active', self::ITEM], [$lists->at($address, 'admin.store.show', 'listRecurringItems')?->query->get('state'), $lists->at($address, 'admin.store.show', 'listRecurringItems')?->query->get('itemId')]);
-        $this->assertSame([null, self::ITEM], [$lists->at($address, 'admin.store.show', 'listItemUnits')?->query->get('state'), $lists->at($address, 'admin.store.show', 'listItemUnits')?->query->get('itemId')], 'Each list reads the address by its own reader.');
-        $this->assertSame($holders, $lists->steppable($address, 'admin.store.show', 'listRecurringItems')?->list);
-        $this->assertNull($lists->steppable($address, 'admin.store.show', 'listItemUnits'), 'A list registered with no read of neighbors is not stepped through, though its route holds one that is.');
-        $this->assertNull($lists->at($address, 'admin.store.show', 'listItemWaitlistEntries'), 'An operation the route holds no list of names nothing.');
+        $this->assertSame(['listRecurringItems', 'listItemUnits'], array_map(static fn (ListAddress $read): string => $read->list->operation, $lists->allAt($url)));
+        $this->assertSame(['active', self::ITEM], [$lists->at($url, 'admin.store.show', 'listRecurringItems')?->query->get('state'), $lists->at($url, 'admin.store.show', 'listRecurringItems')?->query->get('itemId')]);
+        $this->assertSame([null, self::ITEM], [$lists->at($url, 'admin.store.show', 'listItemUnits')?->query->get('state'), $lists->at($url, 'admin.store.show', 'listItemUnits')?->query->get('itemId')], 'Each list reads the address by its own reader.');
+        $this->assertSame($holders, $lists->steppable($url, 'admin.store.show', 'listRecurringItems')?->list);
+        $this->assertNull($lists->steppable($url, 'admin.store.show', 'listItemUnits'), 'A list registered with no read of neighbors is not stepped through, though its route holds one that is.');
+        $this->assertNull($lists->at($url, 'admin.store.show', 'listItemWaitlistEntries'), 'An operation the route holds no list of names nothing.');
         $this->assertNull($lists->at('/admin/store', 'admin.store.show', 'listRecurringItems'), 'An address of another page names neither.');
     }
 

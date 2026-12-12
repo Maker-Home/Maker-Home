@@ -42,7 +42,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
-        $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute').'/neighbors', 200, self::neighbors('Sample Payer, $18.00', 'Sample Payer'));
+        $this->api->respond('GET', '/api/v1/disputes/'.A::id('dispute').'/neighbors', 200, self::neighbors('Sample Payer, $18.00', 'Sample Payer'));
         $list = '/admin/disputes?open=yes';
         $kept = ListAddress::FIELD.'='.rawurlencode($list);
 
@@ -64,8 +64,8 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     public function test_a_dispute_stands_under_the_head_with_record_a_chargeback_where_save_would_and_add_note_on_its_card(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
-        $this->api->answer('GET', '/api/v1/disputes/'.A::id('won'), 200, M::dispute('won', ['state' => 'won']));
+        $this->api->respond('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
+        $this->api->respond('GET', '/api/v1/disputes/'.A::id('won'), 200, M::dispute('won', ['state' => 'won']));
 
         $html = (string) $this->get('/admin/disputes/'.A::id('dispute'))->assertOk()->getContent();
         $won = (string) $this->get('/admin/disputes/'.A::id('won'))->assertOk()->getContent();
@@ -88,7 +88,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $page = '/admin/disputes/'.A::id('dispute');
         $kept = '?'.ListAddress::FIELD.'='.rawurlencode('/admin/disputes?open=yes');
         $this->api->fallback('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
-        $this->api->answer('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::dispute('dispute'));
+        $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::dispute('dispute'));
 
         $form = (string) $this->get($page.'/note'.$kept)->assertOk()->getContent();
         $this->from('http://localhost'.$page.$kept)->post($page.'/notes', ['words' => 'Sent the agreement.', 'idempotencyKey' => str_repeat('a', 32)])
@@ -122,7 +122,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Cubby'));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Cubby'));
         $kept = ListAddress::FIELD.'='.rawurlencode(self::BOARD);
 
         $html = (string) $this->get('/admin/recoveryCases/'.A::id('case').'?'.$kept)->assertOk()->getContent();
@@ -171,7 +171,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     public function test_a_case_stands_under_the_head_with_log_a_contact_where_save_would_and_its_acts_in_more(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
 
         $html = (string) $this->get('/admin/recoveryCases/'.A::id('case'))->assertOk()->getContent();
 
@@ -197,7 +197,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $page = '/admin/recoveryCases/'.A::id('case');
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
-        $this->api->answer('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 409, A::refusal('caseNotOpen', 'You can\'t send a reminder for a case that is ended.'));
+        $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 409, A::refusal('caseNotOpen', 'You can\'t send a reminder for a case that is ended.'));
 
         $this->from('http://localhost'.$page)->post($page.'/reminders', ['idempotencyKey' => str_repeat('r', 32)])->assertRedirect('http://localhost'.$page);
         $html = (string) $this->get($page)->getContent();
@@ -235,8 +235,8 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         ];
         foreach ($presses as [$method, $path, $body]) {
             // Each press is sent to its address as the page draws it, carrying where the page was opened from.
-            $answer = $this->{strtolower($method)}($path.$kept, $body);
-            $this->assertSame($opened, $answer->headers->get('Location'), "{$method} {$path} comes back to the page as it was opened.");
+            $response = $this->{strtolower($method)}($path.$kept, $body);
+            $this->assertSame($opened, $response->headers->get('Location'), "{$method} {$path} comes back to the page as it was opened.");
         }
 
         foreach (['sendReminder', 'release', 'hold', 'close', 'notes'] as $act) {
@@ -288,8 +288,8 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 503, A::refusal('unavailable', 'Try again in a moment.'));
-        $this->api->answer('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::openCase());
-        $this->api->answer('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::dispute('dispute'));
+        $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::openCase());
+        $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::dispute('dispute'));
 
         $this->post('/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('a', 32)]);
         $this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Sent.', 'idempotencyKey' => str_repeat('b', 32)]);
@@ -312,8 +312,8 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     public function test_the_disputes_and_the_cases_acts_are_drawn_disabled_without_the_permission(): void
     {
         $this->signInHolding(self::READER);
-        $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
+        $this->api->respond('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
 
         $dispute = $this->get('/admin/disputes/'.A::id('dispute'));
         $case = $this->get('/admin/recoveryCases/'.A::id('case'));

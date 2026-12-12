@@ -17,11 +17,11 @@ final readonly class ListClosures
 {
     /**
      * @param  ClosureRepository  $closures  The closures.
-     * @param  ClosureResources  $answers  The answer for each.
+     * @param  ClosureResources  $resources  The answer for each.
      */
     public function __construct(
         private ClosureRepository $closures,
-        private ClosureResources $answers,
+        private ClosureResources $resources,
     ) {}
 
     /**
@@ -37,6 +37,6 @@ final readonly class ListClosures
             return $page;
         }
 
-        return new ClosureList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ClosureList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

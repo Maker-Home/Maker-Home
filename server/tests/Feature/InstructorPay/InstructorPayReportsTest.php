@@ -291,7 +291,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         [$treasurer, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $grants = $this->app->make(RoleGrantService::class);
         $before = $this->stored(RoleGrant::class)->where('person_id', $treasurer->id)->pluck('id')->all();
-        $this->give($treasurer, [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView]);
+        $this->grantPermissionsTo($treasurer, [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView]);
         $runId = (string) $this->callOperationFromRead('POST', '/api/v1/reports/classPay/runs', $this->runBody('classPay'), $as)->assertStatus(202)->json('id');
         foreach ($this->stored(RoleGrant::class)->where('person_id', $treasurer->id)->whereNotIn('id', $before)->get()->all() as $grant) {
             $this->assertTrue($grants->end($grant, ActedBy::system()));
@@ -339,7 +339,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         foreach (self::KEYS as $key) {
             $this->assertInstanceOf(ReportDefinition::class, $definitions->find($key), $key);
             $run = $this->callOperationFromRead('POST', '/api/v1/reports/'.$key.'/runs', $this->runBody($key), $reader)->assertStatus(202);
-            $this->assertAnswersAsDeclared($run);
+            $this->assertRespondsAsDeclared($run);
             $this->assertStringContainsString('no-store', (string) $run->headers->get('Cache-Control'), $key);
         }
     }

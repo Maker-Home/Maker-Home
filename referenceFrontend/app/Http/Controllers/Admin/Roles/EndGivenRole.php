@@ -20,12 +20,12 @@ final readonly class EndGivenRole
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  Back to the person.
+     * @param  AdminResponses  $responses  Back to the person.
      * @param  UrlGenerator  $urls  The person's roles.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -41,9 +41,9 @@ final readonly class EndGivenRole
         $backTo = $this->urls->route('admin.roles.person', ['personId' => $personId]);
         $ended = $this->api->endGivenRole($personId, $givenRoleId);
         if ($ended instanceof Refusal) {
-            return $this->answers->actionRefused($ended, 'endGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId], $request, $backTo, ShowPersonRoles::endForm($givenRoleId));
+            return $this->responses->actionRefused($ended, 'endGivenRole', ['personId' => $personId, 'givenRoleId' => $givenRoleId], $request, $backTo, ShowPersonRoles::endForm($givenRoleId));
         }
 
-        return $this->answers->shown($this->urls->route('admin.roles.person', ['personId' => $personId]), ShowPersonRoles::HELD);
+        return $this->responses->shown($this->urls->route('admin.roles.person', ['personId' => $personId]), ShowPersonRoles::HELD);
     }
 }

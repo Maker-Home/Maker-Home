@@ -188,10 +188,10 @@ final readonly class ChangeIntegrationKey
     /**
      * The version tag an answer carries, or its refusal.
      *
-     * @param  IntegrationKey|Refusal  $answer  The API's answer.
+     * @param  IntegrationKey|Refusal  $result  The API's answer.
      */
-    private static function tagOf(IntegrationKey|Refusal $answer): Refusal|string
+    private static function tagOf(IntegrationKey|Refusal $result): Refusal|string
     {
-        return $answer instanceof Refusal ? $answer : $answer->etag;
+        return $result instanceof Refusal ? $result : $result->etag;
     }
 }

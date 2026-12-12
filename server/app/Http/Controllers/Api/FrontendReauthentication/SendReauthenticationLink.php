@@ -26,12 +26,12 @@ use Illuminate\Http\Request;
 final readonly class SendReauthenticationLink
 {
     /**
-     * @param  Reauthenticating  $giving  Sends the link.
+     * @param  Reauthenticating  $reauthenticating  Sends the link.
      * @param  SignInLinkLimits  $limits  The counts of a link to the person's own address.
      * @param  SignInAddressRepository  $addresses  The person's sign-in address.
      */
     public function __construct(
-        private Reauthenticating $giving,
+        private Reauthenticating $reauthenticating,
         private SignInLinkLimits $limits,
         private SignInAddressRepository $addresses,
     ) {}
@@ -56,8 +56,8 @@ final readonly class SendReauthenticationLink
         if ($counted !== null) {
             return $counted;
         }
-        $sent = $this->giving->sendLink($request, $reauthenticationId->reauthentication->public_id);
+        $sent = $this->reauthenticating->sendLink($request, $reauthenticationId->reauthentication->public_id);
 
-        return $sent->answer instanceof Refusal ? $sent->answer : null;
+        return $sent->result instanceof Refusal ? $sent->result : null;
     }
 }

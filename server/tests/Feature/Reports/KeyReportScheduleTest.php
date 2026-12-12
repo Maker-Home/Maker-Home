@@ -85,7 +85,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
         $toPlace = (string) $this->create($sample, $this->place(), KeysAlone::headers($made))->assertStatus(201)->json('id');
         $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $holder = $this->people->withSignIn();
-        $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
+        $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system())));
         $toRole = (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'daily', 'roleId' => $role->public_id], KeysAlone::headers($made))->assertStatus(201)->json('id');
         $this->travel(1)->days();
 

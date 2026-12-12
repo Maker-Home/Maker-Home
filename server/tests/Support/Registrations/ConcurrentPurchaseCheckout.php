@@ -88,14 +88,14 @@ final class ConcurrentPurchaseCheckout
         }
         $locks->releaseForSession($gate);
         $database->beginTransaction();
-        $answer = $checkouts->begin($purchase, $plugin, PaymentPluginUse::SinglePayments, false, null, null, null, $attempt, null, null, new Money((int) $shown, $currency));
-        if ($answer instanceof StartedCheckout) {
+        $result = $checkouts->begin($purchase, $plugin, PaymentPluginUse::SinglePayments, false, null, null, null, $attempt, null, null, new Money((int) $shown, $currency));
+        if ($result instanceof StartedCheckout) {
             $database->commit();
             fwrite(STDOUT, 'begun');
 
             return;
         }
         $database->rollBack();
-        fwrite(STDOUT, $answer->code->value);
+        fwrite(STDOUT, $result->code->value);
     }
 }

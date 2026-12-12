@@ -248,28 +248,28 @@ abstract class ImportsTestCase extends ApiTestCase
     /**
      * A person as a source holds them.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $name  The name.
      * @param  array<string, string|int|float|bool|null>  $more  Other fields, by the import's names.
      */
-    protected static function personRecord(string $outsideId, string $name, array $more = []): ImportedRecord
+    protected static function personRecord(string $externalId, string $name, array $more = []): ImportedRecord
     {
-        return new ImportedRecord(ImportType::People, $outsideId, [ImportFields::NAME => $name, ...$more]);
+        return new ImportedRecord(ImportType::People, $externalId, [ImportFields::NAME => $name, ...$more]);
     }
 
     /**
      * A membership as a source holds it.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $personRef  The source's id for its person.
      * @param  string  $planRef  The source's id for its plan.
      * @param  ?string  $startsOn  The first day of its span.
      * @param  ?string  $paidThrough  Its last paid day.
      * @param  ?string  $standing  The standing the source gives it.
      */
-    protected static function membershipRecord(string $outsideId, string $personRef, string $planRef, ?string $startsOn, ?string $paidThrough, ?string $standing = null): ImportedRecord
+    protected static function membershipRecord(string $externalId, string $personRef, string $planRef, ?string $startsOn, ?string $paidThrough, ?string $standing = null): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Memberships, $outsideId, [
+        return new ImportedRecord(ImportType::Memberships, $externalId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::PLAN_REFERENCE => $planRef,
             ImportFields::STARTS_ON => $startsOn,
@@ -388,7 +388,7 @@ abstract class ImportsTestCase extends ApiTestCase
         $personId = $this->people->person()->publicId();
         $credential = CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
-        $this->permissions->hold($personId, ...$permissions);
+        $this->permissions->grant($personId, ...$permissions);
 
         return [$personId, ['Authorization' => 'Bearer '.$personId->value]];
     }

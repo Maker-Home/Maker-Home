@@ -30,10 +30,10 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_a_failed_item_waits_again_keeps_its_id_and_runs(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
+        $this->permissions->grant($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('retried');
         $id = $this->failedItem($queue);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $response = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retry', headers: $as);
 
@@ -71,7 +71,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_an_item_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
+        $this->permissions->grant($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('unreached');
         $id = $this->failedItem($queue);
 
@@ -119,10 +119,10 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_a_failed_item_whose_work_is_no_longer_in_the_code_stays_failed_and_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
+        $this->permissions->grant($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('gone');
         $id = $this->failedItem($queue);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
         // As a row kept from before a rename names the class it ran under its old name.
         $payload = (array) json_decode((string) DB::table('failed_jobs')->where('queue', $queue)->value('payload'), true);
         $payload['displayName'] = 'App\\Jobs\\Retired\\GoneJob';
@@ -140,10 +140,10 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     public function test_a_failed_item_whose_queue_no_worker_takes_stays_failed_and_is_refused(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemJobQueueItemRetry);
+        $this->permissions->grant($adminId, Permission::SystemJobQueueItemRetry);
         $queue = $this->ownName('served');
         $id = $this->failedItem($queue);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
         // As a row kept from before a rename names the queue its worker took under the old name, which no worker takes now.
         $retired = $this->ownName('retiredCalls');
         $this->app->make(WorkingStore::class)->write(WorkingTable::FailedJobs, static fn (Builder $failed): int => $failed->where('queue', $queue)->update(['queue' => $retired]));

@@ -22,11 +22,11 @@ final readonly class RemoveEventPicture
 {
     /**
      * @param  EventPictures  $pictures  Removes the picture.
-     * @param  EventReadResources  $answers  The event as reading it gives it to the caller.
+     * @param  EventReadResources  $resources  The event as reading it gives it to the caller.
      */
     public function __construct(
         private EventPictures $pictures,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
     ) {}
 
     /**
@@ -40,6 +40,6 @@ final readonly class RemoveEventPicture
     {
         $removed = $this->pictures->remove($eventId);
 
-        return $removed instanceof Refusal ? $removed : $this->answers->of([$eventId->refresh()], Caller::of($request))[0];
+        return $removed instanceof Refusal ? $removed : $this->resources->of([$eventId->refresh()], Caller::of($request))[0];
     }
 }

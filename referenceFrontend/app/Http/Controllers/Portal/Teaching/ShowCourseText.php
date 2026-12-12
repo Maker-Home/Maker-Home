@@ -46,7 +46,7 @@ final readonly class ShowCourseText
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the course cannot be read.
+     * @param  PortalResponses  $responses  The page when the course cannot be read.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $session  What the last sending of the form left.
      * @param  AdminFeedback  $feedback  Whether the description was saved before the picture was refused.
@@ -55,7 +55,7 @@ final readonly class ShowCourseText
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private UrlGenerator $urls,
         private Session $session,
         private AdminFeedback $feedback,
@@ -84,7 +84,7 @@ final readonly class ShowCourseText
         $this->access->token();
         $course = $this->pool->readCourse($courseId)->answer();
         if ($course instanceof Refusal) {
-            return $this->answers->refusedPage($course, 'readCourse', self::TITLE);
+            return $this->responses->refusedPage($course, 'readCourse', self::TITLE);
         }
         $eventId = self::fromEvent(is_string($request->query(self::FROM_EVENT)) ? $request->query(self::FROM_EVENT) : null);
 

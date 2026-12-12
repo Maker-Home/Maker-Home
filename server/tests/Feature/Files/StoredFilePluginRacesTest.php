@@ -35,12 +35,12 @@ final class StoredFilePluginRacesTest extends FilesTestCase
         $disable->ready();
         $this->assertSame("held\n", $disable->line(), 'Disable was refused.');
 
-        $answer = $this->keep(self::PICTURES, $person, $this->picture());
+        $result = $this->keep(self::PICTURES, $person, $this->picture());
 
         [$said, $errors, $exit] = $disable->finish();
         $this->assertSame([0, '', 'waited'], [$exit, $errors, $said], 'The keep waited for Disable.');
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('unavailable', $answer->code->value);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame('unavailable', $result->code->value);
         $this->assertSame(0, DB::table('stored_files')->where('purpose', self::PICTURES)->where('owner_id', $person->id)->count(), 'No record stands on a plugin that is off.');
     }
 
@@ -73,12 +73,12 @@ final class StoredFilePluginRacesTest extends FilesTestCase
         $hold->ready();
         $this->assertSame("on\n", $hold->line());
 
-        $answer = $this->keep(self::PICTURES, $person, $this->picture());
+        $result = $this->keep(self::PICTURES, $person, $this->picture());
 
         $hold->release();
         [$said, $errors, $exit] = $hold->finish();
         $this->assertSame([0, '', 'released'], [$exit, $errors, $said], 'The keep did not wait for the other hold.');
-        $this->assertInstanceOf(StoredFile::class, $answer);
+        $this->assertInstanceOf(StoredFile::class, $result);
     }
 
     /**

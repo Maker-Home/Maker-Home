@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Documents;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Documents\ReadDocumentRequest;
-use App\Http\Resources\Documents\Document as DocumentAnswer;
+use App\Http\Resources\Documents\Document as DocumentResource;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentResources;
@@ -37,13 +37,13 @@ use App\Support\Refusal;
 final readonly class ReadDocument
 {
     /**
-     * @param  DocumentRepository  $book  Whether the caller may read it.
-     * @param  DocumentResources  $answers  The answer.
+     * @param  DocumentRepository  $repository  Whether the caller may read it.
+     * @param  DocumentResources  $resources  The answer.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private DocumentRepository $book,
-        private DocumentResources $answers,
+        private DocumentRepository $repository,
+        private DocumentResources $resources,
         private IncludeReader $includes,
     ) {}
 
@@ -52,23 +52,23 @@ final readonly class ReadDocument
      *
      * @param  ReadDocumentRequest  $request  The includes named, and the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
-     * @return DocumentAnswer|Refusal A refusal with code `permissionMissing` naming `messages.document.view` for
-     *                                a retired document to a caller who does not read every document, `scopeExcludes`
-     *                                for a document for a set to a token that carries no roles, or
-     *                                `audienceExcludes` naming the set to a caller outside it.
+     * @return DocumentResource|Refusal A refusal with code `permissionMissing` naming `messages.document.view` for
+     *                                  a retired document to a caller who does not read every document, `scopeExcludes`
+     *                                  for a document for a set to a token that carries no roles, or
+     *                                  `audienceExcludes` naming the set to a caller outside it.
      */
-    public function __invoke(ReadDocumentRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
+    public function __invoke(ReadDocumentRequest $request, Document|DocumentForAudience $documentId): DocumentResource|Refusal
     {
         $caller = Caller::of($request);
         $document = DocumentForAudience::documentOf($documentId);
         $current = $documentId instanceof DocumentForAudience ? $documentId->current : null;
 
-        $refused = $this->book->refusalToRead($caller, $document, $current);
+        $refused = $this->repository->refusalToRead($caller, $document, $current);
         if ($refused !== null) {
             return $refused->code === RefusalCode::PermissionMissing ? RecordPermissions::notPermitted($request, Permission::MessagesDocumentView) : $refused;
         }
 
-        $answer = $this->answers->one($caller, $document, $current);
+        $answer = $this->resources->one($caller, $document, $current);
 
         return $request->sentInclude() ? $answer->withIncluded($this->includes->read($caller, $document, $document->publicId(), $request->includes())) : $answer;
     }

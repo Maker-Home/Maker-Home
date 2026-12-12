@@ -45,18 +45,18 @@ final readonly class ChangeEvent
 {
     /**
      * @param  EventRanges  $ranges  The event, or the range of its run, changed.
-     * @param  EventRepository  $book  What the event's registrations open now, whose places the caller may not see a save keeps as they stand.
+     * @param  EventRepository  $repository  What the event's registrations open now, whose places the caller may not see a save keeps as they stand.
      * @param  EventAccessPlaces  $places  Finds each place its registrations open and asks whether the caller reaches it.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller reaches a person a refusal would name.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction its facts and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
         private EventRanges $ranges,
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventAccessPlaces $places,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
         private PersonViews $views,
         private EventListingChoices $choices,
         private ConnectionResolverInterface $connections,
@@ -83,7 +83,7 @@ final readonly class ChangeEvent
         $caller = Caller::of($request);
         $choices = $request->listingChoices();
         $sent = $request->access();
-        $access = $sent === null ? null : $this->places->resolve($caller, $sent, EventAccessFields::FIELD.'.', $this->book->accessOf([$eventId])[$eventId->id]);
+        $access = $sent === null ? null : $this->places->resolve($caller, $sent, EventAccessFields::FIELD.'.', $this->repository->accessOf([$eventId])[$eventId->id]);
         if ($access instanceof Refusal) {
             return $access;
         }
@@ -96,7 +96,7 @@ final readonly class ChangeEvent
                 }
             }
             $keep = $access === null ? null : fn (EventAccess $own, EventAccess $resolved): EventAccess|Refusal => $this->places->keep($caller, $resolved, $own, EventAccessFields::FIELD.'.');
-            $event = $this->ranges->change($eventId, $request->range(), $request->facts(), fn (Person $person): bool => $this->views->mayAddress($person, $caller), $access, $keep);
+            $event = $this->ranges->change($eventId, $request->range(), $request->getDetails(), fn (Person $person): bool => $this->views->mayAddress($person, $caller), $access, $keep);
             if ($event instanceof Event && $locked !== null) {
                 $this->choices->write($locked, $choices);
             }
@@ -104,6 +104,6 @@ final readonly class ChangeEvent
             return $event;
         });
 
-        return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
+        return $event instanceof Refusal ? $event : $this->resources->of([$event], $caller)[0];
     }
 }

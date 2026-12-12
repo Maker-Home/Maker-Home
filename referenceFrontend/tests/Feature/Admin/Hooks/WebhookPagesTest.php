@@ -68,9 +68,9 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     public function test_the_list_leads_to_each_subscription_with_its_address_and_the_page_is_its_form_stepping_through_the_list(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [self::subscription()], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [self::subscription()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH.'/neighbors', 200, self::neighbors('Subscription'));
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH.'/neighbors', 200, self::neighbors('Subscription'));
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/webhooks');
 
         $list = (string) $this->get('/admin/webhooks')->assertOk()->getContent();
@@ -99,7 +99,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertSame(['https://hooks.example.org/in', ['person.created', 'membership.lapsed']], [$fields['address'] ?? null, $fields['hooks'] ?? null]);
         $this->assertSeeInOrderOf($details, ['>Added<', '>Changed<', '>Last delivered<', self::shown('-90 minutes'), 'href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'"', 'See its deliveries']);
 
-        $this->api->answer('GET', '/api/v1/webhookSubscriptions/'.self::SUBSCRIPTION_ID, 200, self::subscription());
+        $this->api->respond('GET', '/api/v1/webhookSubscriptions/'.self::SUBSCRIPTION_ID, 200, self::subscription());
         $elsewhere = InPlace::part((string) $this->get(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/webhooks'))->assertOk()->getContent(), 'subscriptionHead');
         $this->assertStringContainsString('href="'.url('/admin/webhooks').'"', $elsewhere, 'Back leads to the list, not to a place the page does not believe.');
         $this->assertStringNotContainsString('href="https://elsewhere.example', $elsewhere);
@@ -116,7 +116,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->patch(self::PAGE.'?'.$kept, $drawn)->assertRedirect(url(self::PAGE).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
 
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['hooks' => ['person.created']])]);
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['hooks' => ['person.created']])]);
         $this->patch(self::PAGE.'?'.$kept, ['hooks' => ['person.created']] + $drawn)
             ->assertRedirect(url(self::PAGE).'?'.$kept)->assertSessionHas(AdminFeedback::DONE, 'Webhook saved');
 
@@ -128,10 +128,10 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     public function test_a_change_made_by_another_admin_since_the_page_was_drawn_is_not_put_back(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $drawn = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionForm');
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['hooks' => ['person.created']]));
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['hooks' => ['person.created']]));
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
 
         $this->patch(self::PAGE, ['hooks' => ['membership.lapsed', 'person.created', 'person.updated']] + $drawn);
 
@@ -142,7 +142,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::MANAGES);
         $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 422, self::refusal('addressRefused', 'That address cannot be sent to.', ['address' => 'It points inside the network.']));
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 422, self::refusal('addressRefused', 'That address cannot be sent to.', ['address' => 'It points inside the network.']));
         $drawn = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionForm');
 
         $this->from(url(self::PAGE))->patch(self::PAGE, ['address' => 'https://192.0.2.1/in', 'hooks' => ['membership.lapsed']] + $drawn)->assertRedirect(url(self::PAGE));
@@ -160,10 +160,10 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     public function test_a_change_since_the_page_was_drawn_is_refused_and_the_page_is_drawn_again_from_the_webhook_as_it_stands_with_what_was_typed(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['etag' => '"r0000000000000000000000000000beef"', 'address' => 'https://moved.example.org/in']));
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['etag' => '"r0000000000000000000000000000beef"', 'address' => 'https://moved.example.org/in']));
         $drawn = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionForm');
 
         $this->from(url(self::PAGE))->patch(self::PAGE, ['address' => 'https://typed.example.org/in'] + $drawn)->assertRedirect(url(self::PAGE));
@@ -184,8 +184,8 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $this->api->always('GET', self::SUBSCRIPTION_PATH.'/neighbors', 200, self::neighbors('Subscription'));
         $drawn = self::fieldsOf((string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent(), 'subscriptionForm');
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['address' => 'https://new.example.org/in']), 'signingSecret' => self::SECRET]);
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['address' => 'https://new.example.org/in']), 'signingSecret' => self::SECRET]);
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
         $input = ['address' => 'https://new.example.org/in'] + $drawn;
 
         $shown = $this->from(url(self::PAGE).'?'.$kept)->patch(self::PAGE.'?'.$kept, $input);
@@ -211,10 +211,10 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     public function test_a_reload_of_the_page_that_showed_the_new_secret_says_it_was_already_shown(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $drawn = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionForm');
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['etag' => '"r0000000000000000000000000000beef"', 'address' => 'https://new.example.org/in']));
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['etag' => '"r0000000000000000000000000000beef"', 'address' => 'https://new.example.org/in']));
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
 
         $this->from(url(self::PAGE))->patch(self::PAGE, ['address' => 'https://new.example.org/in'] + $drawn)
             ->assertRedirect(url(self::PAGE))->assertSessionHas('admin.refusal', ['code' => 'changedSinceRead', 'message' => ChangeWebhookSubscription::SECRET_SHOWN, 'fields' => [], 'form' => 'subscriptionForm']);
@@ -228,9 +228,9 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $this->api->always('GET', self::SUBSCRIPTION_PATH.'/neighbors', 200, self::neighbors('Subscription'));
         $drawn = self::fieldsOf((string) $this->get($page)->assertOk()->getContent(), 'subscriptionForm');
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['address' => 'https://new.example.org/in']), 'signingSecret' => self::SECRET]);
+        $this->api->respond('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['address' => 'https://new.example.org/in']), 'signingSecret' => self::SECRET]);
 
         $this->from(url($page))->patch($page, ['address' => 'https://new.example.org/in'] + $drawn)->assertRedirect(url($page));
         $dialog = app(Reauthentications::class)->dialogFor(self::PAGE);
@@ -284,9 +284,9 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(url(self::PAGE).'?'.$trusted, '#').'" data-mh-page(="")?>#', $head, 'Remove is sent as a page of its own.');
         $forms = $head.InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'subscriptionDetails').(string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
         $this->assertDoesNotMatchRegularExpression('#<form [^>]*data-mh-target#', $forms, 'No form whose answer may show the secret, nor Remove, names a part.');
-        $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 204);
-        $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 204);
-        $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
+        $this->api->respond('DELETE', self::SUBSCRIPTION_PATH, 204);
+        $this->api->respond('DELETE', self::SUBSCRIPTION_PATH, 204);
+        $this->api->respond('DELETE', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
 
         $this->delete(self::PAGE.'?'.$trusted, ['etag' => self::DRAWN_TAG])
             ->assertRedirect(url('/admin/plugins/PluginId00000000000001'))->assertSessionHas(AdminFeedback::DONE, 'Webhook deleted');
@@ -304,8 +304,8 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => self::SECRET]);
+        $this->api->respond('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => self::SECRET]);
 
         $list = (string) $this->get('/admin/webhooks')->assertOk()->getContent();
         $new = (string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
@@ -330,7 +330,7 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     public function test_a_refused_new_webhook_comes_back_to_its_form_with_what_was_typed_and_its_field_marked(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 422, self::refusal('addressRefused', 'That address cannot be sent to.', ['address' => 'It points inside the network.']));
+        $this->api->respond('POST', '/api/v1/webhookSubscriptions', 422, self::refusal('addressRefused', 'That address cannot be sent to.', ['address' => 'It points inside the network.']));
 
         $this->from(url('/admin/webhooks'))->post('/admin/webhooks/new', ['address' => 'https://192.0.2.1/in', 'hooks' => ['person.created', 'membership.lapsed']])
             ->assertRedirect('http://localhost/admin/webhooks/new');
@@ -344,9 +344,9 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     public function test_new_webhook_meets_the_dialog_over_the_page_it_was_opened_on_and_its_answer_shows_the_secret_once(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', '/api/v1/webhookSubscriptions', 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
-        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => self::SECRET]);
+        $this->api->respond('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => self::SECRET]);
 
         $this->from(url('/admin/webhooks'))->post('/admin/webhooks/new', ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created']])->assertRedirect('/admin/webhooks');
         $dialog = app(Reauthentications::class)->dialogFor('/admin/webhooks');
@@ -367,28 +367,28 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         $this->api->always('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
-        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/neighbors', 200, self::neighbors('Delivery'));
+        $this->api->respond('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/neighbors', 200, self::neighbors('Delivery'));
 
         $subscription = (string) $this->get(self::PAGE)->assertOk()->getContent();
         preg_match('#href="([^"]*)" data-testid="subscriptionDeliveries"#', $subscription, $log);
         $list = (string) $this->get(html_entity_decode($log[1] ?? '').'&state=failed')->assertOk()->getContent();
         preg_match('#href="(http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID.'\?'.ListAddress::FIELD.'=[^"]+)"#', $list, $row);
         $this->assertArrayHasKey(1, $row, 'The log\'s row leads to the delivery\'s page with the log\'s address.');
-        $address = html_entity_decode($row[1] ?? '');
-        $html = (string) $this->get($address)->assertOk()->getContent();
+        $url = html_entity_decode($row[1] ?? '');
+        $html = (string) $this->get($url)->assertOk()->getContent();
 
         $query = $this->api->callsTo('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/neighbors')[0]['query'];
         ksort($query);
         $this->assertSame(['state' => 'failed', 'webhookSubscriptionId' => self::SUBSCRIPTION_ID], $query, 'The neighbors are read within the subscription, under the log\'s filters.');
         $head = InPlace::part($html, 'deliveryHead');
-        $kept = substr($address, strpos($address, '?') + 1);
+        $kept = substr($url, strpos($url, '?') + 1);
         $this->assertStringContainsString('href="'.url('/admin/webhookDeliveries/'.str_pad('DeliveryNewer', 22, '0')).'?'.e($kept).'" rel="prev"', $head);
         $this->assertStringContainsString('2 of 3', $head);
         $this->assertStringContainsString('action="'.url('/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays').'?'.e($kept).'"', $head, 'Resend keeps where the page was opened from.');
         $this->assertStringNotContainsString('data-testid="more"', $head, 'A delivery has no other act.');
         $this->assertMatchesRegularExpression('#<a [^>]*href="\#deliveryAttempts"#', $head);
         $this->assertMatchesRegularExpression('#<a [^>]*href="\#deliverySent"#', $head);
-        $this->api->answer('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay', 202, self::delivery(['state' => 'waiting']));
+        $this->api->respond('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay', 202, self::delivery(['state' => 'waiting']));
 
         $this->post('/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays?'.$kept)->assertRedirect(url('/admin/webhookDeliveries/'.self::DELIVERY_ID).'?'.$kept);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay'));
@@ -398,9 +398,9 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/incomingWebhooks?state=failed&pluginId=PluginId00000000000001');
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r08ebf0b7d2e1ceb5b17b7f4c63ff7e9a"', 'state' => 'failed', 'body' => '{}', 'proven' => true, 'mayBeGivenUp' => true]));
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/neighbors', 200, self::neighbors('Incoming'));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r08ebf0b7d2e1ceb5b17b7f4c63ff7e9a"', 'state' => 'failed', 'body' => '{}', 'proven' => true, 'mayBeGivenUp' => true]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/neighbors', 200, self::neighbors('Incoming'));
 
         $list = (string) $this->get('/admin/incomingWebhooks?state=failed&pluginId=PluginId00000000000001')->assertOk()->getContent();
         $html = (string) $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID.'?'.$kept)->assertOk()->getContent();
@@ -412,12 +412,12 @@ final class WebhookPagesTest extends IntegrationScreenTestCase
         $head = InPlace::part($html, 'incomingHead');
         $this->assertStringContainsString('href="'.url('/admin/incomingWebhooks/'.str_pad('IncomingOlder', 22, '0')).'?'.$kept.'" rel="next"', $head);
         $this->assertMatchesRegularExpression('#data-testid="more".*<summary class="dropdown-item text-danger">Give it up</summary>.*action="'.preg_quote(url('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals').'?'.$kept, '#').'".*</details>\s*</div>\s*</details>\s*<form method="post" action="'.preg_quote(url('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays').'?'.$kept, '#').'"[^>]*data-testid="replayForm">.*>Retry</button>#s', $head, 'Give it up stands in More, Retry after it where Save would, each keeping where the page was opened from.');
-        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 200, self::incoming(['state' => 'refused']));
-        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replay', 202, self::incoming(['state' => 'waiting']));
+        $this->api->respond('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 200, self::incoming(['state' => 'refused']));
+        $this->api->respond('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replay', 202, self::incoming(['state' => 'waiting']));
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals?'.$kept)->assertRedirect(url('/admin/incomingWebhooks/'.self::INCOMING_ID).'?'.$kept);
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays?'.$kept)->assertRedirect(url('/admin/incomingWebhooks/'.self::INCOMING_ID).'?'.$kept);
 
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming());
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming());
         $neither = InPlace::part((string) $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->getContent(), 'incomingHead');
         $this->assertStringNotContainsString('replayForm', $neither, 'Nothing kept: no Retry.');
         $this->assertStringNotContainsString('data-testid="more"', $neither, 'Not to be given up: no More.');

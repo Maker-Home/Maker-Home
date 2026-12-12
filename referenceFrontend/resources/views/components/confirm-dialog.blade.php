@@ -53,7 +53,7 @@
             @endif
 
             @if ($dialog->setUpDue)
-                @if (app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission())
+                @if (app(\App\Services\Admin\CurrentPerson::class)->hasRolePermission())
                     <p data-testid="setUpDue">Your role asks for a second factor, and you have none yet. Set one up, then do what you asked again.</p>
                 @else
                     <p data-testid="setUpDue">You need a second factor to take attendance for a class you teach, and you have none yet. Set one up, then do what you asked again.</p>

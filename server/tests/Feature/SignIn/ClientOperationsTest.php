@@ -135,12 +135,12 @@ final class ClientOperationsTest extends SignInTestCase
             'custom-scheme://frontend.example.org/signedIn',
         ];
 
-        foreach ($refused as $address) {
+        foreach ($refused as $url) {
             $this->prove($admin, 'registerClient', []);
-            $this->callOperation('POST', '/api/v1/clients', ['name' => 'Refused', 'returnAddresses' => [$address]], $admin['headers'])
+            $this->callOperation('POST', '/api/v1/clients', ['name' => 'Refused', 'returnAddresses' => [$url]], $admin['headers'])
                 ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddresses.0']]]);
             $this->prove($admin, 'changeClient', ['clientId' => $client['client']->public_id]);
-            $this->callOperation('PATCH', '/api/v1/clients/'.$client['client']->public_id, ['returnAddresses' => [$address]], $this->withTagOf('/api/v1/clients/'.$client['client']->public_id, $admin['headers']))
+            $this->callOperation('PATCH', '/api/v1/clients/'.$client['client']->public_id, ['returnAddresses' => [$url]], $this->withTagOf('/api/v1/clients/'.$client['client']->public_id, $admin['headers']))
                 ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddresses.0']]]);
         }
         $this->prove($admin, 'registerClient', []);
@@ -151,25 +151,25 @@ final class ClientOperationsTest extends SignInTestCase
 
     public function test_the_authorization_address_refuses_a_registered_address_at_another_port(): void
     {
-        $returnAddress = 'https://ported-'.bin2hex(random_bytes(4)).'.example.org:8443/signedIn';
-        $registered = $this->app->make(ClientService::class)->register('Ported client', [$returnAddress]);
+        $returnUrl = 'https://ported-'.bin2hex(random_bytes(4)).'.example.org:8443/signedIn';
+        $registered = $this->app->make(ClientService::class)->register('Ported client', [$returnUrl]);
         $session = $this->callers->signedIn()['session'];
-        $query = static fn (string $address): string => '/oauth/authorize?'.http_build_query([
+        $query = static fn (string $url): string => '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $registered->client->public_id,
-            'redirect_uri' => $address,
+            'redirect_uri' => $url,
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', str_repeat('v', 64), true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => 'state-of-the-ported-client',
             'scope' => 'everything',
         ]);
 
-        $elsewhere = $this->actingAs($session, 'signIn')->get($query(str_replace(':8443/', ':9443/', $returnAddress)));
-        $exact = $this->actingAs($session, 'signIn')->get($query($returnAddress));
+        $elsewhere = $this->actingAs($session, 'signIn')->get($query(str_replace(':8443/', ':9443/', $returnUrl)));
+        $exact = $this->actingAs($session, 'signIn')->get($query($returnUrl));
 
         $elsewhere->assertStatus(401)->assertJsonPath('error', 'invalid_client');
         $exact->assertStatus(302);
-        $this->assertStringStartsWith($returnAddress.'?', (string) $exact->headers->get('Location'));
+        $this->assertStringStartsWith($returnUrl.'?', (string) $exact->headers->get('Location'));
     }
 
     public function test_the_list_pages_through_clients_made_in_one_second_and_skips_none(): void

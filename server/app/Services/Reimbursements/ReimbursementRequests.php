@@ -369,9 +369,9 @@ final readonly class ReimbursementRequests
      *
      * @param  HookName  $hook  The hook.
      * @param  ReimbursementRequest  $request  The request, locked.
-     * @param  array<string, string>  $facts  Plain facts the hook carries beside the ids.
+     * @param  array<string, string>  $details  Plain facts the hook carries beside the ids.
      */
-    private function announceEnd(HookName $hook, ReimbursementRequest $request, array $facts = []): void
+    private function announceEnd(HookName $hook, ReimbursementRequest $request, array $details = []): void
     {
         $eventId = $request->event_id === null ? null : Event::query()->whereKey($request->event_id)->value('public_id');
         $this->announce(
@@ -379,7 +379,7 @@ final readonly class ReimbursementRequests
             $request,
             (string) Person::query()->whereKey($request->person_id)->value('public_id'),
             is_string($eventId) ? $eventId : null,
-            $facts,
+            $details,
         );
     }
 
@@ -390,15 +390,15 @@ final readonly class ReimbursementRequests
      * @param  ReimbursementRequest  $request  The request.
      * @param  string  $personId  The public id of the person who asked.
      * @param  ?string  $eventId  The class's public id; null for a request that names none.
-     * @param  array<string, string>  $facts  Plain facts the hook carries beside the ids.
+     * @param  array<string, string>  $details  Plain facts the hook carries beside the ids.
      */
-    private function announce(HookName $hook, ReimbursementRequest $request, string $personId, ?string $eventId, array $facts = []): void
+    private function announce(HookName $hook, ReimbursementRequest $request, string $personId, ?string $eventId, array $details = []): void
     {
         $this->hooks->announce($hook, [
             'reimbursementRequestId' => $request->public_id,
             'personId' => $personId,
             ...($eventId === null ? [] : ['eventId' => $eventId]),
-            ...$facts,
+            ...$details,
         ]);
     }
 

@@ -22,7 +22,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
     public function test_the_bar_offers_the_search_and_the_filters_with_no_sort_and_sends_nothing_unset(): void
     {
         $this->signInHolding(['certifications.certification.view']);
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([]));
 
         $html = (string) $this->get('/admin/certifications')->assertOk()->getContent();
 
@@ -43,7 +43,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
     public function test_the_search_and_each_filter_are_sent_by_their_names_from_the_address(): void
     {
         $this->signInHolding(['certifications.certification.view']);
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([]));
 
         $html = (string) $this->get('/admin/certifications?search=laser&requiredToEnter=yes&carriesPermissions=no')->assertOk()->getContent();
 
@@ -59,7 +59,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
     public function test_apply_redraws_the_bar_and_the_results_in_place(): void
     {
         $this->signInHolding(['certifications.certification.view']);
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([], 'certificationsNext'));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([], 'certificationsNext'));
 
         $html = (string) $this->get('/admin/certifications?requiredToEnter=yes', InPlace::read(ListBar::TARGET))->assertOk()->getContent();
 

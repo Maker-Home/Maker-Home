@@ -34,7 +34,7 @@ final class MemberSearchTest extends PortalTestCase
     public function test_a_members_search_asks_for_the_members_groups_alone_and_each_line_opens_its_page_in_the_members_area(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([
+        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([
             AdminSearchTest::group('events', [AdminSearchTest::line('open', 'Open night', [['start' => 0, 'length' => 4]], 'Main room')], 'more'),
             AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')]),
         ]));
@@ -57,7 +57,7 @@ final class MemberSearchTest extends PortalTestCase
     public function test_a_members_results_hold_no_line_to_a_directory(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([]));
+        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([]));
 
         $page = $this->get('/portal/search?search=sam+sample');
 
@@ -68,7 +68,7 @@ final class MemberSearchTest extends PortalTestCase
     public function test_go_to_offers_the_members_own_menu(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::GROUPS, 503, A::refusal('unavailable', 'Search is not set up yet.'));
+        $this->api->respond('GET', self::GROUPS, 503, A::refusal('unavailable', 'Search is not set up yet.'));
 
         $page = $this->get('/portal/search?search=prof');
 
@@ -81,19 +81,19 @@ final class MemberSearchTest extends PortalTestCase
     public function test_see_all_of_the_documents_is_at_the_documents_address_and_the_old_one_leads_there(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::GROUPS.'/documents/results', 200, A::list([AdminSearchTest::line('rules', 'Shop rules')]));
+        $this->api->respond('GET', self::GROUPS.'/documents/results', 200, A::list([AdminSearchTest::line('rules', 'Shop rules')]));
 
         $this->get('/portal/search/documents?search=rules')->assertOk()->assertSee('Shop rules');
         $this->assertCount(1, $this->api->callsTo('GET', self::GROUPS.'/documents/results'));
         $this->get('/portal/search/pages?search=rules')->assertStatus(301)->assertRedirect('http://localhost/portal/search/documents?search=rules');
-        $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')], 'more')]));
+        $this->api->respond('GET', self::GROUPS, 200, AdminSearchTest::found([AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')], 'more')]));
         $this->get('/portal/search?search=rules')->assertSee('href="http://localhost/portal/search/documents?search=rules" data-mh-combobox-option data-testid="searchSeeAll"', false);
     }
 
     public function test_see_all_is_offered_for_the_members_groups_alone(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::GROUPS.'/events/results', 200, A::list([AdminSearchTest::line('open', 'Open night')]));
+        $this->api->respond('GET', self::GROUPS.'/events/results', 200, A::list([AdminSearchTest::line('open', 'Open night')]));
 
         $events = $this->get('/portal/search/events?search=open');
 

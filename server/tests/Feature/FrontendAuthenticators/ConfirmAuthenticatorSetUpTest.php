@@ -223,8 +223,8 @@ final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
         $begun = $this->as('POST', $this->of($as['person'], 'authenticatorSetUps'), $as);
         $confirmed = $this->as('POST', $this->of($as['person'], 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))]);
 
-        foreach ([$begun, $confirmed] as $answer) {
-            $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        foreach ([$begun, $confirmed] as $response) {
+            $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         }
         $this->assertContains(['personId' => $as['person']->public_id, 'factor' => 'authenticatorCode'], $this->announced(HookName::SecondFactorSetUp));
     }

@@ -44,12 +44,12 @@ final class RepeatedPressRacesTest extends CheckoutsTestCase
         $invoice = $this->ledgerRows->invoice($payer, [1700]);
         $id = (string) $this->start($invoice, $plugin, $as)->assertStatus(201)->json('checkout.id');
 
-        $answers = $this->completeTogether([$id, $id]);
+        $responses = $this->completeTogether([$id, $id]);
 
-        $this->assertSame(['pending', 'pending'], $answers, 'The second answers the checkout as it stands.');
+        $this->assertSame(['pending', 'pending'], $responses, 'The second answers the checkout as it stands.');
         $this->assertSame(1, $this->chargesOf($payer));
         $this->workNow();
-        $this->assertSame(1, $this->company->taken[$this->checkoutOf($id)->charge_reference] ?? 0);
+        $this->assertSame(1, $this->provider->taken[$this->checkoutOf($id)->charge_reference] ?? 0);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
 
@@ -61,13 +61,13 @@ final class RepeatedPressRacesTest extends CheckoutsTestCase
         $first = (string) $this->start($invoice, $plugin, $as)->assertStatus(201)->json('checkout.id');
         $second = (string) $this->start($invoice, $plugin, $as)->assertStatus(201)->json('checkout.id');
 
-        $answers = $this->completeTogether([$first, $second]);
+        $responses = $this->completeTogether([$first, $second]);
 
-        sort($answers);
-        $this->assertSame(['nothingOwed', 'pending'], $answers);
+        sort($responses);
+        $this->assertSame(['nothingOwed', 'pending'], $responses);
         $this->assertSame(1, $this->chargesOf($payer));
         $this->workNow();
-        $taken = ($this->company->taken[$this->checkoutOf($first)->charge_reference] ?? 0) + ($this->company->taken[$this->checkoutOf($second)->charge_reference] ?? 0);
+        $taken = ($this->provider->taken[$this->checkoutOf($first)->charge_reference] ?? 0) + ($this->provider->taken[$this->checkoutOf($second)->charge_reference] ?? 0);
         $this->assertSame(1, $taken, 'The company took money once.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }

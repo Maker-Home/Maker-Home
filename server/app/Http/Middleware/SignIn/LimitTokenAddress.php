@@ -38,6 +38,6 @@ final readonly class LimitTokenAddress
             return $refused;
         }
 
-        return $this->limits->judgeAnswer($request, $next($request));
+        return $this->limits->judgeResponse($request, $next($request));
     }
 }

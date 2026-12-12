@@ -10,7 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\Reimbursements\ReadReimbursementRequest;
-use App\Http\Resources\Reimbursements\ReimbursementRequest as ReimbursementRequestAnswer;
+use App\Http\Resources\Reimbursements\ReimbursementRequest as ReimbursementRequestResource;
 use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\Reimbursements\PersonOfReimbursementRequest;
 use App\Services\Reimbursements\ReimbursementReceiptPathResolver;
@@ -70,7 +70,7 @@ final class ReimbursementsServiceProvider extends ServiceProvider
         $this->app->make(FilePurposes::class)->declare(ReimbursementReceipts::purpose());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReimbursementRequestReferenceHolder::class));
         $this->app->make(PathRecords::class)->register('reimbursementRequestId', fn (): PathRecordResolver => $this->app->make(ReimbursementRequestPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('reimbursementRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'reimbursementRequestId', ReimbursementRequest::class, ReadReimbursementRequest::class, fn (ReimbursementRequest $request): ReimbursementRequestAnswer => $this->app->make(ReimbursementRequestResources::class)->one($request)));
+        $this->app->make(PathRecords::class)->registerResource('reimbursementRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'reimbursementRequestId', ReimbursementRequest::class, ReadReimbursementRequest::class, fn (ReimbursementRequest $request): ReimbursementRequestResource => $this->app->make(ReimbursementRequestResources::class)->one($request)));
         $this->app->make(PathRecords::class)->register('receiptId', fn (): PathRecordResolver => $this->app->make(ReimbursementReceiptPathResolver::class));
         $this->app->make(RecordNames::class)->add('reimbursementRequestId', fn (string $id): ?string => $this->app->make(ReimbursementRequestReader::class)->nameOf($id));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::Reimbursements, 'Reimbursements', [TaskListKey::Reimbursements->startingRole()], fn (): TaskListReader => $this->app->make(ReimbursementsTaskList::class)));

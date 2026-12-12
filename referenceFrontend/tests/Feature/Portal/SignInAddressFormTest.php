@@ -55,12 +55,12 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 202);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 202);
 
-        $answer = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode', 'recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => '', 'recoveryCode' => self::RECOVERY_CODE]);
+        $response = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['authenticatorCode', 'recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'code' => '', 'recoveryCode' => self::RECOVERY_CODE]);
 
-        $answer->assertStatus(303)->assertRedirect('http://localhost/portal/security/signIn');
+        $response->assertStatus(303)->assertRedirect('http://localhost/portal/security/signIn');
         $this->assertSame(['way' => 'recoveryCode', 'answer' => self::RECOVERY_CODE, 'passwordInUse' => self::PASSWORD_IN_USE], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers')[0]['body']);
         $this->assertSame(['address' => 'new@example.org'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges')[0]['body']);
         $done = $this->get('/portal/security/signIn');
@@ -73,14 +73,14 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptReauthentication(['recoveryCode']);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 202);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 202);
 
         $page = $this->get('/portal/security/signInAddress?from=profile');
-        $answer = $this->post('/portal/security/signInAddress', ['from' => 'profile', 'reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
+        $response = $this->post('/portal/security/signInAddress', ['from' => 'profile', 'reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
 
         $page->assertSee('href="http://localhost/portal/profile"', false)->assertSee('<input type="hidden" name="from" value="profile">', false);
-        $answer->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
+        $response->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
         $this->assertSame(['address' => 'new@example.org'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges')[0]['body']);
     }
 
@@ -89,12 +89,12 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptReauthentication(['recoveryCode']);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 409, A::refusal('undoPending', 'Your last change can still be undone. Try again later.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 409, A::refusal('undoPending', 'Your last change can still be undone. Try again later.'));
 
-        $answer = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
+        $response = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
 
-        $answer->assertStatus(303)->assertRedirect('http://localhost/portal/security/signInAddress');
+        $response->assertStatus(303)->assertRedirect('http://localhost/portal/security/signInAddress');
         $page = $this->get('/portal/security/signInAddress');
         self::assertPortalPage($page);
         $page->assertSee('Your last change can still be undone. Try again later.')->assertSee('data-code="undoPending"', false)->assertSee('value="new@example.org"', false);
@@ -107,12 +107,12 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptReauthentication(['recoveryCode']);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 400, A::refusal('invalidArgument', 'Give an email address.', ['address' => 'This is not an email address.']));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 400, A::refusal('invalidArgument', 'Give an email address.', ['address' => 'This is not an email address.']));
 
-        $answer = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'not an address', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
+        $response = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'not an address', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
 
-        $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/signInAddress', 'This is not an email address.', 'signInAddress-address');
+        $this->assertBackWithRefusal($response, 'http://localhost/portal/security/signInAddress', 'This is not an email address.', 'signInAddress-address');
     }
 
     public function test_a_wrong_answer_asks_no_change(): void
@@ -120,11 +120,11 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptReauthentication(['recoveryCode']);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('invalidArgument', 'That recovery code did not work.', ['answer' => 'That recovery code did not work.']));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 400, A::refusal('invalidArgument', 'That recovery code did not work.', ['answer' => 'That recovery code did not work.']));
 
-        $answer = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
+        $response = $this->post('/portal/security/signInAddress', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
 
-        $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/signInAddress', 'That recovery code did not work.', 'signInAddress-recoveryCode');
+        $this->assertBackWithRefusal($response, 'http://localhost/portal/security/signInAddress', 'That recovery code did not work.', 'signInAddress-recoveryCode');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges'));
     }
 
@@ -132,7 +132,7 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptReauthentication(['emailedLink']);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 202);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 202);
 
         $this->post('/portal/security/signInAddress/link', ['reauthenticationId' => $this->reauthenticationId])->assertRedirect('http://localhost/portal/security/signInAddress');
 
@@ -144,10 +144,10 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
         $this->scriptReauthentication(['password', 'emailedLink']);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 429, A::refusal('overLimit', 'Too many links just now.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/links', 429, A::refusal('overLimit', 'Too many links just now.'));
 
-        $answer = $this->post('/portal/security/signInAddress/link', ['reauthenticationId' => $this->reauthenticationId]);
+        $response = $this->post('/portal/security/signInAddress/link', ['reauthenticationId' => $this->reauthenticationId]);
 
-        $this->assertBackWithRefusal($answer, 'http://localhost/portal/security/signInAddress', 'Too many links just now.');
+        $this->assertBackWithRefusal($response, 'http://localhost/portal/security/signInAddress', 'Too many links just now.');
     }
 }

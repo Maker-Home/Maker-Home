@@ -173,8 +173,8 @@ final readonly class MailingListRepository
      */
     public function readsEvery(Caller $caller): bool
     {
-        return (TokenChoice::givesArea($caller, Permission::MessagesMailingListView) && $this->permissions->checkAllRecords($caller, Permission::MessagesMailingListView) === true)
-            || (TokenChoice::givesArea($caller, Permission::MessagesMailingListEdit) && $this->permissions->checkAllRecords($caller, Permission::MessagesMailingListEdit) === true);
+        return (TokenChoice::isGrantedInArea($caller, Permission::MessagesMailingListView) && $this->permissions->checkAllRecords($caller, Permission::MessagesMailingListView) === true)
+            || (TokenChoice::isGrantedInArea($caller, Permission::MessagesMailingListEdit) && $this->permissions->checkAllRecords($caller, Permission::MessagesMailingListEdit) === true);
     }
 
     /**

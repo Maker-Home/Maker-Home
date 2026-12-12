@@ -18,7 +18,7 @@ use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
- * The audit path's one seam (docs/design.md AUD-1): just before a transaction commits it hands the types
+ * The audit path's one listener point (docs/design.md AUD-1): just before a transaction commits it hands the types
  * and the ids of the records it changed, each once and never a value, to every registered listener; it
  * hands nothing for a change rolled back, a savepoint rolled back or a transaction that changed nothing;
  * what a listener writes commits with the change; and a listener that throws is logged as an error, what

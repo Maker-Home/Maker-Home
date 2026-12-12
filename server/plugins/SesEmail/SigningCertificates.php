@@ -13,7 +13,7 @@ use App\Support\Refusal;
  * Fetches the certificate Amazon signs a topic's notices with (docs/design.md SEC-26, SEC-65): only from
  * the address in the plugin's settings, never from one a notice names.
  *
- * The address must be Amazon's own: HTTPS, at most {@see MAXIMUM_ADDRESS_LENGTH} characters, a host of
+ * The address must be Amazon's own: HTTPS, at most {@see MAXIMUM_URL_LENGTH} characters, a host of
  * the form `sns.<region>.amazonaws.com` (or `.com.cn`) with a region of the size Amazon's are, a path of
  * the form `/SimpleNotificationService-<id>.pem`, and no user, query or fragment; so an address a notice
  * names is bounded before it is ever logged. It is then fetched through the one checked call out
@@ -37,7 +37,7 @@ final class SigningCertificates
     public const string HOST = '/^sns\.[a-z]{2}(-[a-z]{1,12}){1,3}-\d{1,2}\.amazonaws\.com(\.cn)?$/';
 
     /** The most characters an address of Amazon's has: theirs are far shorter. */
-    public const int MAXIMUM_ADDRESS_LENGTH = 200;
+    public const int MAXIMUM_URL_LENGTH = 200;
 
     /** What the path of a signing certificate looks like. */
     public const string PATH = '/^\/SimpleNotificationService-[A-Za-z0-9]{1,64}\.pem$/';
@@ -76,14 +76,14 @@ final class SigningCertificates
     /**
      * Whether an address is one of Amazon's signing certificates by its form.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    public static function isAmazons(string $address): bool
+    public static function isAmazons(string $url): bool
     {
-        if (strlen($address) > self::MAXIMUM_ADDRESS_LENGTH) {
+        if (strlen($url) > self::MAXIMUM_URL_LENGTH) {
             return false;
         }
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if ($parts === false || ($parts['scheme'] ?? '') !== 'https' || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment']) || isset($parts['port'])) {
             return false;
         }
@@ -94,7 +94,7 @@ final class SigningCertificates
     /**
      * The certificate at an address from the settings: the one kept, or one fetched now.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  PluginCache  $kept  The plugin's memory, where a certificate is kept.
      * @param  bool  $fresh  Whether to fetch it again whatever is kept, as when a signature failed under
      *                       the kept one; at most once in {@see FRESH_EVERY_SECONDS}, else the kept one.
@@ -102,14 +102,14 @@ final class SigningCertificates
      *                        address that is not Amazon's or fails the checks, or `unavailable` when it
      *                        could not be fetched.
      */
-    public function fetch(string $address, PluginCache $kept, bool $fresh = false): string|Refusal
+    public function fetch(string $url, PluginCache $kept, bool $fresh = false): string|Refusal
     {
-        $key = 'signingCertificate:'.$address;
-        $known = $this->fetched[$address] ?? $kept->get($key);
+        $key = 'signingCertificate:'.$url;
+        $known = $this->fetched[$url] ?? $kept->get($key);
         if (! $fresh && $known !== null) {
-            return $this->fetched[$address] = $known;
+            return $this->fetched[$url] = $known;
         }
-        if (! self::isAmazons($address)) {
+        if (! self::isAmazons($url)) {
             return new Refusal(RefusalCode::AddressRefused, 'The signing certificate\'s address is not one of Amazon\'s.', 'The address in the settings is not an Amazon signing certificate\'s.', ['signingCertificateAddress' => 'Not an Amazon signing certificate\'s address.']);
         }
         $failed = $kept->get('failed:'.$key);
@@ -118,26 +118,26 @@ final class SigningCertificates
         }
         if ($known !== null && ! $kept->claim('fresh:'.$key, self::FRESH_EVERY_SECONDS)) {
             // A fresh fetch of this address went out within the time: the kept certificate is the answer.
-            return $this->fetched[$address] = $known;
+            return $this->fetched[$url] = $known;
         }
         if ($known === null && ! $kept->claim('fetch:'.$key, self::FAILED_KEPT_SECONDS)) {
             return self::unavailable('Amazon\'s signing certificate is being fetched by another call, or could not be fetched a moment ago.');
         }
-        $answer = $this->outbound->get($this->port === null ? $address : (string) preg_replace('/^(https:\/\/[^\/]+)/', '$1:'.$this->port, $address), ['Accept' => 'application/x-pem-file']);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->outbound->get($this->port === null ? $url : (string) preg_replace('/^(https:\/\/[^\/]+)/', '$1:'.$this->port, $url), ['Accept' => 'application/x-pem-file']);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        $body = $answer->body;
-        if ($answer->failure === 'noAnswer') {
+        $body = $response->body;
+        if ($response->failure === 'noAnswer') {
             return $this->failed($key, $kept, 'Amazon\'s signing certificate could not be fetched in time.');
         }
-        if (! $answer->succeeded() || $answer->status !== 200 || $body === null || ! self::isCertificate($body)) {
+        if (! $response->succeeded() || $response->status !== 200 || $body === null || ! self::isCertificate($body)) {
             return $this->failed($key, $kept, 'Amazon did not answer with a certificate at the signing certificate\'s address.');
         }
 
         $kept->put($key, $body, self::KEPT_SECONDS);
 
-        return $this->fetched[$address] = $body;
+        return $this->fetched[$url] = $body;
     }
 
     /**

@@ -79,7 +79,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
      */
     private static function student(array $holdings = [], array $settable = self::SETTABLE): array
     {
-        return self::personAnswer(self::NEW_MEMBER, [
+        return self::personResponse(self::NEW_MEMBER, [
             'displayName' => 'Sam', 'privatePhoto' => null, 'photoUrl' => ContractAnswers::PHOTO_URL, 'standing' => 'good',
             'dateOfBirth' => '2001-04-02',
             'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent'],
@@ -103,7 +103,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->api->fallback('GET', self::PERSON, 200, self::student([], $settable));
         $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
-        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
     }
 
     public function test_opened_from_a_course_each_field_it_lists_is_a_step_in_its_order_and_a_step_not_read_is_left_out(): void
@@ -131,8 +131,8 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, self::student());
         $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
-        $this->api->answer('GET', '/api/v1/courses/'.A::id('orientation'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
-        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('orientation'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
+        $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
@@ -150,8 +150,8 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student(), 'profileFields' => []]);
         $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
-        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
-        $this->api->answer('GET', '/api/v1/profileFields', 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
+        $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respond('GET', '/api/v1/profileFields', 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
@@ -165,7 +165,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'emergencyContact']]), 'dateOfBirth' => null]);
         $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
-        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
@@ -176,9 +176,9 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     public function test_confirm_sends_the_value_on_record_through_the_course_and_redraws_the_steps_in_place(): void
     {
         $this->scriptPage();
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
+        $this->api->respond('PATCH', self::PERSON.'/courseFields', 200, self::student());
+        $this->api->respond('PATCH', self::PERSON.'/courseFields', 200, self::student());
+        $this->api->respond('PATCH', self::PERSON.'/courseFields', 200, self::student());
         $page = 'http://localhost'.self::PAGE;
 
         $this->call('PATCH', '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'confirmed' => '1', 'dateOfBirth' => '2001-04-02'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, $page))
@@ -206,8 +206,8 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $form->assertSee('name="emergencyContact[name]"', false)->assertSee('value="Alex Sample"', false)
             ->assertSee('action="http://localhost/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation').'"', false);
 
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 422, A::refusal('inChargeElsewhere', 'You can\'t change the date of birth while the import keeps it.', ['dateOfBirth' => 'The import keeps it.']));
+        $this->api->respond('PATCH', self::PERSON.'/courseFields', 200, self::student());
+        $this->api->respond('PATCH', self::PERSON.'/courseFields', 422, A::refusal('inChargeElsewhere', 'You can\'t change the date of birth while the import keeps it.', ['dateOfBirth' => 'The import keeps it.']));
         $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'emergencyContact' => ['name' => 'Riley Sample', 'phone' => '+15555550111', 'relationship' => '']])
             ->assertRedirect('http://localhost'.self::PAGE);
         $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields/dateOfBirth/edit?course='.A::id('orientation');
@@ -222,12 +222,12 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     {
         $this->scriptPage();
         $student = ['profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'multipleChoice', 'value' => ['Welding', 'Lathe']]]] + self::student();
-        $this->api->answer('GET', self::PERSON, 200, $student);
-        $this->api->answer('GET', self::PERSON, 200, $student);
-        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([['key' => 'skills', 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => 'Skills', 'type' => 'multipleChoice', 'choices' => ['Welding', 'Sewing'], 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
-        $this->api->answer('PATCH', self::PERSON.'/courseFields', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['profileFields.0.value' => 'Choose only from the choices offered.']));
+        $this->api->respond('GET', self::PERSON, 200, $student);
+        $this->api->respond('GET', self::PERSON, 200, $student);
+        $this->api->respond('GET', '/api/v1/profileFields', 200, A::list([['key' => 'skills', 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => 'Skills', 'type' => 'multipleChoice', 'choices' => ['Welding', 'Sewing'], 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
+        $this->api->respond('PATCH', self::PERSON.'/courseFields', 200, self::student());
+        $this->api->respond('PATCH', self::PERSON.'/courseFields', 200, self::student());
+        $this->api->respond('PATCH', self::PERSON.'/courseFields', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['profileFields.0.value' => 'Choose only from the choices offered.']));
         $set = '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation');
         $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields/profileField:skills/edit?course='.A::id('orientation');
 
@@ -248,8 +248,8 @@ final class OnboardingCourseStepsTest extends PortalTestCase
             ['course' => A::id('orientation'), 'profileFields' => [['fieldKey' => 'skills', 'value' => ['Sewing']]]],
             ['course' => A::id('orientation'), 'profileFields' => [['fieldKey' => 'skills', 'value' => ['Wood']]]],
         ], array_column($this->api->callsTo('PATCH', self::PERSON.'/courseFields'), 'body'));
-        $this->api->answer('GET', self::PERSON, 200, $student);
-        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([['key' => 'skills', 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => 'Skills', 'type' => 'multipleChoice', 'choices' => ['Welding', 'Sewing'], 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
+        $this->api->respond('GET', self::PERSON, 200, $student);
+        $this->api->respond('GET', '/api/v1/profileFields', 200, A::list([['key' => 'skills', 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => 'Skills', 'type' => 'multipleChoice', 'choices' => ['Welding', 'Sewing'], 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
         $again = (string) $this->get($edit)->assertOk()->getContent();
         $this->assertStringContainsString('<div class="invalid-feedback d-block" id="onboardingCourseField-profileFields-0-value-error">Choose only from the choices offered.</div>', $again);
         $this->assertMatchesRegularExpression('#value="Wood"\s*checked[^>]*>\s*<span class="form-check-label">Wood \(no longer offered\)</span>#', $again, 'What was sent comes back ticked.');
@@ -258,7 +258,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     public function test_use_this_photo_keeps_the_photo_they_gave_as_their_private_photo(): void
     {
         $this->scriptPage();
-        $this->api->answer('PUT', self::PERSON.'/privatePhoto', 200, self::student());
+        $this->api->respond('PUT', self::PERSON.'/privatePhoto', 200, self::student());
 
         $this->post('/portal/onboarding/'.self::NEW_MEMBER.'/privatePhoto/fromPhoto?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG])->assertRedirect('http://localhost'.self::PAGE);
 
@@ -283,7 +283,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...array_diff_key(self::student([], []), ['dateOfBirth' => true, 'emergencyContact' => true, 'profileFields' => true])]);
         $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
-        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
@@ -298,7 +298,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->scriptPage(self::GUIDE, [['field' => 'dateOfBirth']]);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'dateOfBirth']]), 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => $this->now->format(C::MOMENT), 'takenBy' => null]]);
         $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
-        $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PICTURE, 'image/png', 'private.png');
+        $this->api->respondWithFile('GET', self::PERSON.'/privatePhoto', self::PICTURE, 'image/png', 'private.png');
 
         $page = $this->get(self::PAGE)->assertOk();
         $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
@@ -311,7 +311,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     public function test_grant_from_a_course_grants_what_it_grants_and_goes_back_to_the_class_with_its_line(): void
     {
         $this->scriptPage();
-        $this->api->answer('POST', self::PERSON.'/certificationHoldings', 200, $this->holding());
+        $this->api->respond('POST', self::PERSON.'/certificationHoldings', 200, $this->holding());
         $from = '?course='.A::id('orientation').'&class='.A::id('tourClass').'&meeting='.A::id('tourClassm0');
 
         $this->get('/portal/onboarding/'.self::NEW_MEMBER.'/grant'.$from)->assertOk()

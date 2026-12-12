@@ -197,7 +197,7 @@ final readonly class ShowTeachingCard
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterReader  $roster  The roster at the meeting.
-     * @param  PortalResponses  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $responses  The page when the class cannot be read.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
      * @param  ClockInterface  $clock  Today.
@@ -219,7 +219,7 @@ final readonly class ShowTeachingCard
         private CurrentPerson $access,
         private ApiPool $pool,
         private RosterReader $roster,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
         private ClockInterface $clock,
@@ -261,7 +261,7 @@ final readonly class ShowTeachingCard
         $askedReimbursements = $personId === null ? null : $this->pool->listPersonReimbursementRequests($personId, eventId: $eventId, limit: self::REIMBURSEMENTS_SHOWN);
         $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
+            return $this->responses->refusedPage($event, 'readEvent', self::TITLE);
         }
         // The tablets and the course are read with the card's first reads once the class is given.
         $askedTablets = $this->tablets->ask($eventId);

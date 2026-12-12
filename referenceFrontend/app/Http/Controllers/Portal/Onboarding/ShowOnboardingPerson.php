@@ -166,7 +166,7 @@ final readonly class ShowOnboardingPerson
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $caller  What the person may do.
-     * @param  PortalResponses  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $responses  The page when the person cannot be read.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  OrganizationTime  $organization  The time zone every time is written in.
      * @param  ClockInterface  $clock  Now, which says whether a time was today.
@@ -180,7 +180,7 @@ final readonly class ShowOnboardingPerson
         private ApiPool $pool,
         private ApiClient $api,
         private CurrentPerson $caller,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private OrganizationTime $organization,
         private ClockInterface $clock,
@@ -209,7 +209,7 @@ final readonly class ShowOnboardingPerson
         $this->caller->token();
         $person = $this->pool->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::AccessCards->value, PersonInclude::CertificationHoldings->value, PersonInclude::SignatureRequests->value]), $course?->id)->answer();
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
         $at = ['personId' => $person->id, ...$from, ...($course === null ? [] : [OnboardingFrom::COURSE => $course->id])];
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());

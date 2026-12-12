@@ -92,7 +92,7 @@ final readonly class IncludedUnits
     private const string INCLUDED_BEFORE = '((select min(first.created_at) from recurring_item_periods first where first.recurring_item_id = recurring_items.id and first.item_included_unit_id = ?), recurring_items.id) < (?::timestamptz, ?::bigint)';
 
     /**
-     * @param  MembershipStatuses  $standings  The membership that covers a person on a day, and their standing.
+     * @param  MembershipStatuses  $statuses  The membership that covers a person on a day, and their standing.
      * @param  TermPlans  $plans  The plan a membership is on, on a day.
      * @param  IncludedUnitsTable  $table  Whether the included units are there yet.
      * @param  RoleGrantReader  $roles  The roles a person holds now.
@@ -100,7 +100,7 @@ final readonly class IncludedUnits
      * @param  MembershipDays  $days  The organization's day of a moment a role's holding ends at.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private TermPlans $plans,
         private IncludedUnitsTable $table,
         private RoleGrantReader $roles,
@@ -211,7 +211,7 @@ final readonly class IncludedUnits
      */
     public function isIncluded(RecurringItemView $view): bool
     {
-        return $view->facts->includedUnitKey !== null;
+        return $view->details->includedUnitKey !== null;
     }
 
     /**
@@ -225,8 +225,8 @@ final readonly class IncludedUnits
     {
         $rowKeys = [];
         foreach ($views as $view) {
-            if ($view->facts->includedUnitKey !== null) {
-                $rowKeys[$view->holding->id] = $view->facts->includedUnitKey;
+            if ($view->details->includedUnitKey !== null) {
+                $rowKeys[$view->holding->id] = $view->details->includedUnitKey;
             }
         }
         if ($rowKeys === []) {
@@ -275,18 +275,18 @@ final readonly class IncludedUnits
      */
     public function waitsForRenewal(RecurringItemView $view, string $day): bool
     {
-        $graceEndsOn = $view->facts->graceEndsOn();
+        $graceEndsOn = $view->details->graceEndsOn();
         if (! $view->item->numbered || ! $this->table->isThere() || $graceEndsOn === null || $day >= $graceEndsOn) {
             return false;
         }
-        $standing = $this->standings->getStatusOnDate($view->holder, $day);
-        if ($standing->standing !== Standing::Grace || $standing->membership === null) {
+        $status = $this->statuses->getStatusOnDate($view->holder, $day);
+        if ($status->standing !== Standing::Grace || $status->membership === null) {
             return false;
         }
-        $plan = $this->plans->getPlan($standing->membership, $day);
+        $plan = $this->plans->getPlan($status->membership, $day);
         $row = ItemIncludedUnit::query()->where('item_id', $view->item->id)->where('plan_id', $plan->id)->where('offered', true)->first();
 
-        return $row !== null && $row->units - $this->heldUnderRow($view->item, $row, $standing->membership, null, $day, $view->holding) > 0;
+        return $row !== null && $row->units - $this->heldUnderRow($view->item, $row, $status->membership, null, $day, $view->holding) > 0;
     }
 
     /**
@@ -299,17 +299,17 @@ final readonly class IncludedUnits
      */
     private function planCover(Item $item, Person $holder, string $day): ?IncludedCover
     {
-        $standing = $this->standings->getStatusOnDate($holder, $day);
-        if ($standing->standing !== Standing::Good || $standing->membership === null) {
+        $status = $this->statuses->getStatusOnDate($holder, $day);
+        if ($status->standing !== Standing::Good || $status->membership === null) {
             return null;
         }
-        $plan = $this->plans->getPlan($standing->membership, $day);
+        $plan = $this->plans->getPlan($status->membership, $day);
         $row = ItemIncludedUnit::query()->where('item_id', $item->id)->where('plan_id', $plan->id)->where('offered', true)->first();
-        if ($row === null || ($standing->paidThrough !== null && $standing->paidThrough < $day)) {
+        if ($row === null || ($status->paidThrough !== null && $status->paidThrough < $day)) {
             return null;
         }
 
-        return new IncludedCover(new IncludedWith(IncludedUnitType::Plan, $row, $plan), $standing->membership, $standing->paidThrough);
+        return new IncludedCover(new IncludedWith(IncludedUnitType::Plan, $row, $plan), $status->membership, $status->paidThrough);
     }
 
     /**

@@ -49,7 +49,7 @@ final class ImportIncrementalRunTest extends ImportsTestCase
     /** A plan's price for one term, as the fixture makes it. */
     private const int PRICE = 2500;
 
-    private FakePaymentGateway $company;
+    private FakePaymentGateway $provider;
 
     private CarbonImmutable $old;
 
@@ -57,8 +57,8 @@ final class ImportIncrementalRunTest extends ImportsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentGateway;
-        $this->swap(FakePaymentGateway::class, $this->company);
+        $this->provider = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->provider);
         $this->old = CarbonImmutable::now()->subDays(5);
     }
 
@@ -116,12 +116,12 @@ final class ImportIncrementalRunTest extends ImportsTestCase
         $this->mapPlans($source, ['level' => $this->memberships->plan()]);
         $key = 'I-'.strtoupper(bin2hex(random_bytes(6)));
         $subscriber = [self::changed(self::personRecord('f1', 'Fern Sample', [ImportFields::SUBSCRIPTION_REFERENCE => $key]), $this->old), self::changed($this->accountRecord('f1:level', 'f1', $this->endOf(1)), $this->old)];
-        $this->company->subscriptionPayments[] = new PaymentSubscriptionPayment($key, 'PAY-'.$key, new Money(self::PRICE, 'USD'), $this->noonOf($this->offset($this->firstOf(1), -1)), 'payer@example.org');
+        $this->provider->subscriptionPayments[] = new PaymentSubscriptionPayment($key, 'PAY-'.$key, new Money(self::PRICE, 'USD'), $this->noonOf($this->offset($this->firstOf(1), -1)), 'payer@example.org');
         $this->held->hold($source->name(), ...[...$subscriber, self::changed(self::personRecord('g1', 'Gone Sample'), $this->old)]);
         $this->importFrom($source);
         $this->importFrom($source);
-        $this->assertNotSame([], $this->company->subscriptionPaymentsAsked, 'A full run reads the payment company\'s record.');
-        $this->company->subscriptionPaymentsAsked = [];
+        $this->assertNotSame([], $this->provider->subscriptionPaymentsAsked, 'A full run reads the payment company\'s record.');
+        $this->provider->subscriptionPaymentsAsked = [];
         $this->held->clear($source->name());
         $this->held->hold($source->name(), ...$subscriber);
 
@@ -131,7 +131,7 @@ final class ImportIncrementalRunTest extends ImportsTestCase
         $this->assertSame([], $this->comparison($run));
         $this->assertSame(0, DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->count(), 'A person the source no longer gives is not listed as gone.');
         $this->assertSame(1, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', 'g1')->whereNull('ended_at')->count());
-        $this->assertSame([], $this->company->subscriptionPaymentsAsked);
+        $this->assertSame([], $this->provider->subscriptionPaymentsAsked);
     }
 
     public function test_a_failed_incremental_run_leaves_the_next_ones_moment_at_the_newest_finished_run(): void
@@ -306,13 +306,13 @@ final class ImportIncrementalRunTest extends ImportsTestCase
     /**
      * A membership as the account gives it: in force, its last paid day, and no first day of that span.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $personRef  The source's id for its person.
      * @param  string  $paidThrough  Its last paid day.
      */
-    private function accountRecord(string $outsideId, string $personRef, string $paidThrough): ImportedRecord
+    private function accountRecord(string $externalId, string $personRef, string $paidThrough): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Memberships, $outsideId, [
+        return new ImportedRecord(ImportType::Memberships, $externalId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::PLAN_REFERENCE => 'level',
             ImportFields::PAID_THROUGH => $paidThrough,
@@ -324,15 +324,15 @@ final class ImportIncrementalRunTest extends ImportsTestCase
     /**
      * An invoice of one line, as a source holds it in full: a renewal of one membership term, or a fee.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $personRef  The source's id for its payer.
      * @param  string  $raisedOn  The day it was raised.
      * @param  int  $amount  What its one line comes to, in minor units.
      * @param  bool  $renewal  Whether it is a renewal of a membership term.
      */
-    private static function invoice(string $outsideId, string $personRef, string $raisedOn, int $amount, bool $renewal = false): ImportedRecord
+    private static function invoice(string $externalId, string $personRef, string $raisedOn, int $amount, bool $renewal = false): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Invoices, $outsideId, [
+        return new ImportedRecord(ImportType::Invoices, $externalId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::RAISED_ON => $raisedOn,
             ImportFields::TOTAL => $amount,
@@ -346,15 +346,15 @@ final class ImportIncrementalRunTest extends ImportsTestCase
     /**
      * A payment of one invoice, as a source holds it in full.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $personRef  The source's id for who paid.
      * @param  int  $amount  How much, in minor units.
      * @param  string  $receivedOn  The day it was received.
      * @param  string  $pays  The source's id of the invoice it pays.
      */
-    private static function payment(string $outsideId, string $personRef, int $amount, string $receivedOn, string $pays): ImportedRecord
+    private static function payment(string $externalId, string $personRef, int $amount, string $receivedOn, string $pays): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Payments, $outsideId, [
+        return new ImportedRecord(ImportType::Payments, $externalId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::AMOUNT => $amount,
             ImportFields::RECEIVED_ON => $receivedOn,
@@ -408,11 +408,11 @@ final class ImportIncrementalRunTest extends ImportsTestCase
      * The membership a source's membership record is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linkedMembership(InstalledPlugin $source, string $outsideId): Membership
+    private function linkedMembership(InstalledPlugin $source, string $externalId): Membership
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Membership::class)->whereKey($link->localId())->sole();
     }

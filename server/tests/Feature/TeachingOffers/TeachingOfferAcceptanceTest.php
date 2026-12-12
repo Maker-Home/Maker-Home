@@ -38,7 +38,7 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
         $accepted = $this->accept($id, ['startsAt' => $starts[1], 'endsAt' => substr($starts[1], 0, 11).'21:00:00Z'], $asAdmin, 'accept-once-'.$id)->assertStatus(200);
         $again = $this->accept($id, ['startsAt' => $starts[1], 'endsAt' => substr($starts[1], 0, 11).'21:00:00Z'], $asAdmin, 'accept-once-'.$id)->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($accepted);
+        $this->assertRespondsAsDeclared($accepted);
         $accepted->assertJsonPath('status', 'accepted');
         $this->assertSame($accepted->json('event.id'), $again->json('event.id'));
         $this->assertSame($before + 1, $this->stored(Event::class)->where('course_id', $course->id)->count(), 'One class is made.');

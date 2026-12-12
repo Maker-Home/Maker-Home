@@ -260,12 +260,12 @@ final class AreaClashTest extends EventsTestCase
     /**
      * The code of a refusal; fails the test for anything else.
      *
-     * @param  Event|Refusal  $answer  The answer.
+     * @param  Event|Refusal  $result  The answer.
      */
-    private function refusalCode(Event|Refusal $answer): string
+    private function refusalCode(Event|Refusal $result): string
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->code->value;
+        return $result->code->value;
     }
 }

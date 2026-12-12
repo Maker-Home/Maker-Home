@@ -43,7 +43,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     public function test_the_page_draws_the_childs_registrations_from_the_list_for_the_childs_id(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'mayCancel' => true, 'passIssuedAt' => A::MOMENT]),
             self::registration('missed', 'A missed class', self::noShow()),
             self::registration('dropped', 'A dropped class', ['state' => 'canceled', 'canceledAt' => A::MOMENT]),
@@ -86,7 +86,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $left = [['documentId' => A::id('release'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']];
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'toSign' => $left]),
             self::registration('signed', 'A signed class', ['eventStartsAt' => self::at('+6 days'), 'toSign' => []]),
             self::registration('dropped', 'A dropped class', ['state' => 'canceled', 'canceledAt' => A::MOMENT, 'eventStartsAt' => self::at('+7 days'), 'toSign' => []]),
@@ -106,7 +106,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $handout = ['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkAddress' => null];
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'documents' => [$handout], 'links' => [['title' => 'Laser slides', 'address' => 'https://slides.example.org/laser']]]),
             self::registration('past', 'A past class', ['documents' => [], 'links' => [['title' => 'Laser video', 'address' => 'https://video.example.org/laser']]]),
             self::registration('untold', 'An untold class', ['eventStartsAt' => self::at('+6 days'), 'documents' => [$handout]]),
@@ -124,7 +124,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     public function test_a_class_under_way_that_has_not_ended_still_shows_what_is_left_to_sign_among_the_past(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('underWay', 'A class under way', ['eventStartsAt' => self::at('-8 days'), 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]]),
             self::registration('signed', 'A signed class', ['eventStartsAt' => self::at('-8 days'), 'toSign' => []]),
             self::registration('untold', 'An untold class', ['eventStartsAt' => self::at('-8 days'), 'toSign' => null]),
@@ -140,7 +140,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     public function test_a_registration_the_server_tells_nothing_of_what_is_left_to_sign_marks_nothing(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'toSign' => null]),
         ]));
 
@@ -155,16 +155,16 @@ final class ChildRegistrationsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $page = '/portal/profile/children/'.$child.'/registrations';
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow())]));
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow())]));
         $part = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowChildRegistrations::LIST);
         $modal = '/portal/noShows/'.A::id('missed').'/appeal?from=child&amp;personId='.$child;
         $this->assertStringContainsString('href="http://localhost'.$modal.'" data-mh-modal="" data-mh-target="'.ShowChildRegistrations::LIST.'" data-testid="earlierAppeal">Appeal</a>', $part);
 
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::registration('missed', 'A missed class', self::noShow()));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'A missed class', self::ended())));
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::registration('missed', 'A missed class', self::noShow()));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'A missed class', self::ended())));
         $this->get(html_entity_decode($modal))->assertOk()->assertSee('href="http://localhost'.$page.'" data-mh-modal-close>Cancel</a>', false)
             ->assertSee('name="'.NoShowAppealForm::PERSON.'" value="'.$child.'"', false);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
 
         $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'They were sick.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'child', 'personId' => $child], [], [], InPlace::fromModal(url($page)))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($page));
@@ -172,7 +172,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertSame(['reason' => 'They were sick.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
         $this->drawAfresh();
         $this->signInAsGuardian();
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'status' => 'pending']]))]));
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'status' => 'pending']]))]));
         $html = (string) $this->get($page, InPlace::read(ShowChildRegistrations::LIST))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="earlierAppealStatus">Appeal sent</span>', InPlace::part($html, ShowChildRegistrations::LIST));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(NoShowAppealForm::DONE).'</div>', $html);
@@ -183,13 +183,13 @@ final class ChildRegistrationsTest extends PortalTestCase
         $child = $this->signInAsGuardian();
         $page = '/portal/profile/children/'.$child.'/registrations';
         $modal = '/portal/noShows/'.A::id('missed').'/appeal?from=child&personId='.$child;
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 409, A::refusal('appealClosed', 'You can\'t appeal this no-show any more. The last day was Friday, December 18.'));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 409, A::refusal('appealClosed', 'You can\'t appeal this no-show any more. The last day was Friday, December 18.'));
 
         $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'They were sick.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'child', 'personId' => $child], [], [], InPlace::fromModal(url($page)))
             ->assertRedirect(url($modal));
 
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::registration('missed', 'A missed class', self::noShow()));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'A missed class', self::ended())));
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::registration('missed', 'A missed class', self::noShow()));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'A missed class', self::ended())));
         $html = (string) $this->get($modal)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*?You can&\#039;t appeal this no-show any more\. The last day was Friday, December 18\.#s', $html);
         $this->assertStringContainsString('>They were sick.</textarea>', $html);
@@ -202,7 +202,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $child = $this->signInAsGuardian();
         $page = '/portal/profile/children/'.$child.'/registrations';
         $missed = self::registration('missed', 'A missed class', self::noShow());
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             $missed,
             self::registration('again', 'A class missed again', self::noShow(['step' => 2])),
         ]));
@@ -211,7 +211,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertStringContainsString('action="'.$action.'" class="mt-1" data-mh-target="'.ShowChildRegistrations::LIST.'"', $part);
         $this->assertSame(1, substr_count($part, 'data-testid="earlierAcknowledge"'), 'Only the first missed class is a warning to acknowledge.');
         $acknowledged = self::registration('missed', 'A missed class', self::noShow(['acknowledgedAt' => A::MOMENT]));
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 200, $acknowledged);
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 200, $acknowledged);
 
         $rowTag = $missed['etag'];
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($rowTag).'">', $part, 'Acknowledge carries the tag of the registration\'s row of the list.');
@@ -223,7 +223,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id('missed')), 'No registration is read for its tag.');
         $this->drawAfresh();
         $this->signInAsGuardian();
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([$acknowledged]));
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([$acknowledged]));
         $html = (string) $this->get($page, InPlace::read(ShowChildRegistrations::LIST))->assertOk()->getContent();
         $this->assertStringNotContainsString('data-testid="earlierAcknowledge"', InPlace::part($html, ShowChildRegistrations::LIST));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(AcknowledgeNoShow::DONE).'</div>', $html);
@@ -235,7 +235,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $page = '/portal/profile/children/'.$child.'/registrations';
         $missed = self::registration('missed', 'A missed class', self::noShow());
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([$missed]));
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 422, A::refusal('notANoShow', 'This class is no longer marked as missed, so there is nothing to acknowledge.'));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 422, A::refusal('notANoShow', 'This class is no longer marked as missed, so there is nothing to acknowledge.'));
         $action = 'http://localhost'.$page.'/'.A::id('missed').'/noShowAcknowledgment';
 
         $this->call('PUT', $action, ['etag' => $missed['etag']], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))
@@ -273,7 +273,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     public function test_a_child_the_server_no_longer_lets_the_guardian_read_is_refused_with_nothing_of_them(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.registration.view'));
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.registration.view'));
 
         $page = $this->get('/portal/profile/children/'.$child.'/registrations');
 
@@ -285,7 +285,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     public function test_the_child_page_and_my_registrations_lead_to_the_page_for_a_guardian_and_not_for_a_person_with_no_children(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => self::CHILD]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personResponse($child, ['displayName' => self::CHILD]));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
@@ -297,7 +297,7 @@ final class ChildRegistrationsTest extends PortalTestCase
 
         $this->drawAfresh();
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
         $this->get('/portal/registrations')->assertOk()->assertDontSee('data-testid="childrenRegistrations"', false)->assertDontSee('/registrations" data-testid="childRegistrationsLink"', false);
     }
 
@@ -305,8 +305,8 @@ final class ChildRegistrationsTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->assertControlsDisabledNotLeftOut('/portal/profile/children/'.$child.'/registrations', [], function () use ($child): void {
-            $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [A::personSummary('child', self::CHILD)]]));
-            $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow())]));
+            $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [A::personSummary('child', self::CHILD)]]));
+            $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([self::registration('missed', 'A missed class', self::noShow())]));
         });
     }
 
@@ -335,7 +335,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     {
         $guardianOf = ['guardianOf' => [A::personSummary('child', self::CHILD)]];
         $this->signInAsMember($guardianOf);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, $guardianOf));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, $guardianOf));
 
         return A::id('child');
     }

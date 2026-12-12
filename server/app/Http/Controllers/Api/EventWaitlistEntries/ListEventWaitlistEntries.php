@@ -20,12 +20,12 @@ final readonly class ListEventWaitlistEntries
 {
     /**
      * @param  WaitlistReader  $reader  The places.
-     * @param  WaitlistResources  $answers  The answer for each.
+     * @param  WaitlistResources  $resources  The answer for each.
      * @param  RegistrationChecks  $checks  Whether the event still takes registrations.
      */
     public function __construct(
         private WaitlistReader $reader,
-        private WaitlistResources $answers,
+        private WaitlistResources $resources,
         private RegistrationChecks $checks,
     ) {}
 
@@ -43,6 +43,6 @@ final readonly class ListEventWaitlistEntries
             return $page;
         }
 
-        return new WaitlistEntryList($this->answers->of($page->items, true, true), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new WaitlistEntryList($this->resources->of($page->items, true, true), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

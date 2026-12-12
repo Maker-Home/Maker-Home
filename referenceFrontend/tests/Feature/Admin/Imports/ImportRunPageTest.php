@@ -29,19 +29,19 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
     public function test_the_plugins_runs_lead_to_each_run_with_their_address_and_the_run_steps_through_them_as_filtered(): void
     {
         $this->holding(...self::RUNS);
-        $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::onlyRuns());
-        $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/neighbors', 200, ['etag' => '"rf3bc321ade091197facebffa883f5a44"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
-        $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [self::importRun()], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::onlyRuns());
+        $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/neighbors', 200, ['etag' => '"rf3bc321ade091197facebffa883f5a44"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
+        $this->api->respond('GET', '/api/v1/importRuns', 200, ['items' => [self::importRun()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->scriptRun();
-        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => 'ImportRunId000000Newer', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => self::at('-10 minutes')],
             'next' => ['id' => 'ImportRunId000000Older', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Not started yet'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $pluginPage = '/admin/plugins/'.self::SOURCE_ID.'?runState=finished&'.ListAddress::FIELD.'='.rawurlencode('/admin/plugins');
-        $runsAddress = '/admin/plugins/'.self::SOURCE_ID.'?runState=finished&'.ListAddress::FIELD.'='.rawurlencode('/admin/plugins');
-        $kept = ListAddress::FIELD.'='.rawurlencode($runsAddress);
+        $runsUrl = '/admin/plugins/'.self::SOURCE_ID.'?runState=finished&'.ListAddress::FIELD.'='.rawurlencode('/admin/plugins');
+        $kept = ListAddress::FIELD.'='.rawurlencode($runsUrl);
 
         $plugin = (string) $this->get($pluginPage)->assertOk()->getContent();
         $response = $this->get(self::RUN_PAGE.'?'.$kept)->assertOk();
@@ -86,9 +86,9 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
      */
     private function scriptRun(): void
     {
-        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
-        $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::onlyRuns());
+        $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
+        $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::onlyRuns());
     }
 
     /**

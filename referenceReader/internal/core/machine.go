@@ -37,7 +37,7 @@ var (
 	ErrAddressNotAllowed = errors.New("the server takes the reader's calls only from the building's own network")
 	// ErrOverLimit is a caller over a limit (429 overLimit). The reader waits RetryAfter.
 	ErrOverLimit = errors.New("the reader is over a limit of the server's")
-	// ErrOwnFault is a request the server cannot take (400 malformed, 413 requestTooLarge): the
+	// ErrOwnFault is a request the server cannot take (400 invalidArgument, 413 requestTooLarge): the
 	// reader's own program is at fault.
 	ErrOwnFault = errors.New("the server could not take the reader's request")
 	// ErrNotOffered is a call the server answered not found (404, or the code notFound): something

@@ -45,7 +45,7 @@ use Closure;
  * who holds global admin with no limit may be named as the maker of a frontend's key, the mark among its
  * permissions, whatever their role's other permissions: the operator at the server's own terminal is the
  * root of trust, and a role edited to lose the mark must not leave an install that nobody can sign in to
- * ({@see KeyStatus::makerGives()}).
+ * ({@see KeyStatus::isGrantedToMaker()}).
  *
  * Only a holding with no limit gives a permission to a key, on either path (PRM-5): a holding limited to
  * one type of record never gives the mark, nor stating callers' addresses, nor anything else.
@@ -54,14 +54,14 @@ final readonly class KeyGrantRules
 {
     /**
      * @param  Authorizer  $permissions  What the maker holds for every record.
-     * @param  RoleGrantReader  $holdings  What a person named on the command line holds by their roles.
+     * @param  RoleGrantReader  $grants  What a person named on the command line holds by their roles.
      * @param  SuspensionRepository  $suspensions  Whether that person is suspended.
      * @param  ClientService  $clients  Whether a client a marked key names is registered.
      * @param  PersonRepository  $people  Finds the maker's person, whose roles give what a key may be given.
      */
     public function __construct(
         private Authorizer $permissions,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private SuspensionRepository $suspensions,
         private ClientService $clients,
         private PersonRepository $people,
@@ -78,11 +78,11 @@ final readonly class KeyGrantRules
     public function typeOf(Caller $maker, array $given): IntegrationKeyType|Refusal
     {
         // By the maker's roles and certifications, as the key's standing reads them for whether it has outlived its maker
-        // ({@see KeyStatus::makerGives()}), and live: never by good standing or a relationship, which give a key nothing.
+        // ({@see KeyStatus::isGrantedToMaker()}), and live: never by good standing or a relationship, which give a key nothing.
         $person = $maker->personId === null ? null : $this->people->find($maker->personId->value);
-        $byRoles = $person === null ? PersonGrants::none() : $this->holdings->of($person->id);
+        $byRoles = $person === null ? PersonGrants::none() : $this->grants->of($person->id);
 
-        return $this->rules(fn (Permission $permission): bool => $byRoles->gives($permission) && $this->permissions->checkAllRecords($maker, $permission) === true, $given);
+        return $this->rules(fn (Permission $permission): bool => $byRoles->isGranted($permission) && $this->permissions->checkAllRecords($maker, $permission) === true, $given);
     }
 
     /**
@@ -107,10 +107,10 @@ final readonly class KeyGrantRules
                 'The person named is suspended, and a suspended person gives a key nothing.',
             );
         }
-        $holdings = $this->holdings->of($maker->id);
+        $grants = $this->grants->of($maker->id);
         $type = IntegrationKeyType::of($given);
-        $frontendByGlobalAdmin = $type === IntegrationKeyType::Frontend && $holdings->gives(Permission::SystemGlobalAdmin);
-        if (! $frontendByGlobalAdmin && ! $holdings->gives(Permission::SystemIntegrationKeyCreate)) {
+        $frontendByGlobalAdmin = $type === IntegrationKeyType::Frontend && $grants->isGranted(Permission::SystemGlobalAdmin);
+        if (! $frontendByGlobalAdmin && ! $grants->isGranted(Permission::SystemIntegrationKeyCreate)) {
             return new Refusal(
                 RefusalCode::PermissionMissing,
                 'Only a person who may create API keys can have one created for them.',
@@ -119,7 +119,7 @@ final readonly class KeyGrantRules
             );
         }
 
-        return $this->rules(static fn (Permission $permission): bool => $type !== null && KeyStatus::makerGives($holdings, $type, $permission), $given);
+        return $this->rules(static fn (Permission $permission): bool => $type !== null && KeyStatus::isGrantedToMaker($grants, $type, $permission), $given);
     }
 
     /**

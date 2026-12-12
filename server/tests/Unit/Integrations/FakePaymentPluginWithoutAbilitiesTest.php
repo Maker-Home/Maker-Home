@@ -18,11 +18,11 @@ final class FakePaymentPluginWithoutAbilitiesTest extends FakePaymentPluginTest
      * A company whose plugin declares nothing and sends the payer away.
      */
     #[\Override]
-    protected function company(): FakePaymentGateway
+    protected function createProvider(): FakePaymentGateway
     {
-        $company = new FakePaymentGateway([]);
-        $company->presents = PaymentPresentationType::Redirect;
+        $provider = new FakePaymentGateway([]);
+        $provider->presents = PaymentPresentationType::Redirect;
 
-        return $company;
+        return $provider;
     }
 }

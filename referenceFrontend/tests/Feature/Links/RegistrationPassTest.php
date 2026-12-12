@@ -73,7 +73,7 @@ final class RegistrationPassTest extends PortalTestCase
     public function test_without_an_event_it_can_read_the_page_draws_the_pass_with_no_facts(string $query): void
     {
         $refused = A::id('refused');
-        $this->api->answer('GET', '/api/v1/events/'.$refused, 404, A::refusal('notFound', 'There is no such event.'));
+        $this->api->respond('GET', '/api/v1/events/'.$refused, 404, A::refusal('notFound', 'There is no such event.'));
 
         $page = $this->get('/registrations/pass'.str_replace('REFUSED', $refused, $query));
 
@@ -121,7 +121,7 @@ final class RegistrationPassTest extends PortalTestCase
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $whole = C::event('event', 'Sample class', $starts, ['move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'], 'over' => $over]);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, ['etag' => '"ra600f861229215daa05893476e4330d3"', ...array_intersect_key($whole, array_flip(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'place', 'over', 'move'])), 'whole' => false]);
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, ['etag' => '"ra600f861229215daa05893476e4330d3"', ...array_intersect_key($whole, array_flip(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'place', 'over', 'move'])), 'whole' => false]);
 
         $page = $this->get('/registrations/pass?event='.$this->eventId)->assertOk();
 
@@ -184,6 +184,6 @@ final class RegistrationPassTest extends PortalTestCase
     private function scriptEvent(array $fields = [], int $meetings = 1): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, $fields, $meetings));
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, $fields, $meetings));
     }
 }

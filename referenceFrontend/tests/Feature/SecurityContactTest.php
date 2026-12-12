@@ -74,6 +74,6 @@ final class SecurityContactTest extends TestCase
      */
     private function organizationAnswers(int $status, array $body): void
     {
-        $this->app->instance(ApiTransport::class, (new ScriptedApi)->answer('GET', '/api/v1/organization', $status, $body));
+        $this->app->instance(ApiTransport::class, (new ScriptedApi)->respond('GET', '/api/v1/organization', $status, $body));
     }
 }

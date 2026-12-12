@@ -17,15 +17,15 @@ use App\Services\InstructorPay\PersonPaymentResources;
 final readonly class ListPersonPaymentsDue
 {
     /**
-     * @param  PersonPaymentResources  $answers  What is owed.
+     * @param  PersonPaymentResources  $resources  What is owed.
      */
-    public function __construct(private PersonPaymentResources $answers) {}
+    public function __construct(private PersonPaymentResources $resources) {}
 
     /**
      * Every item.
      */
     public function __invoke(): PersonPaymentDueList
     {
-        return new PersonPaymentDueList($this->answers->due());
+        return new PersonPaymentDueList($this->resources->due());
     }
 }

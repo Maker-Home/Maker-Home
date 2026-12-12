@@ -31,13 +31,13 @@ final readonly class ShowUnlock
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -53,7 +53,7 @@ final readonly class ShowUnlock
         if ($fixed !== null) {
             $piece = $this->pool->readHardware($fixed)->answer();
             if ($piece instanceof Refusal) {
-                return $this->answers->refusedPage($piece, 'readHardware', 'Unlock');
+                return $this->responses->refusedPage($piece, 'readHardware', 'Unlock');
             }
             $pieces = [$piece];
         } else {
@@ -62,7 +62,7 @@ final readonly class ShowUnlock
             do {
                 $page = $this->pool->listHardware(cursor: $cursor, limit: 100)->answer();
                 if ($page instanceof Refusal) {
-                    return $this->answers->refusedPage($page, 'listHardware', 'Unlock');
+                    return $this->responses->refusedPage($page, 'listHardware', 'Unlock');
                 }
                 $pieces = [...$pieces, ...$page->items];
                 $cursor = $page->nextCursor;

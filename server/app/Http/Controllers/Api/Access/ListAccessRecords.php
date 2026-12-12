@@ -89,9 +89,9 @@ final readonly class ListAccessRecords
         $area = $request->areaId() === null ? null : $this->areas->record($request->areaId());
         $piece = $request->hardwareId() === null ? null : $this->hardware->find($request->hardwareId());
         if (($request->personId() !== null && $person === null)
-            || ($request->toolId() !== null && ($tool === null || ! $this->records->reachesArea($caller, Permission::AccessToolView, $tool->area_id)))
-            || ($request->areaId() !== null && ($area === null || ! $this->records->reachesArea($caller, Permission::AccessAreaView, $area->id)))
-            || ($request->hardwareId() !== null && ($piece === null || ! $this->records->reachesArea($caller, Permission::AccessHardwareView, $piece->tool_id !== null ? $piece->tool?->area_id : $piece->area_id)))) {
+            || ($request->toolId() !== null && ($tool === null || ! $this->records->isAuthorizedForArea($caller, Permission::AccessToolView, $tool->area_id)))
+            || ($request->areaId() !== null && ($area === null || ! $this->records->isAuthorizedForArea($caller, Permission::AccessAreaView, $area->id)))
+            || ($request->hardwareId() !== null && ($piece === null || ! $this->records->isAuthorizedForArea($caller, Permission::AccessHardwareView, $piece->tool_id !== null ? $piece->tool?->area_id : $piece->area_id)))) {
             $none = Page::empty($request->page());
 
             return new AccessRecordList([], null, null, $none->totalSize, $none->totalSizeIsMore);
@@ -113,7 +113,7 @@ final readonly class ListAccessRecords
             return $page;
         }
 
-        return new AccessRecordList($this->records->answers($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new AccessRecordList($this->records->getResources($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**

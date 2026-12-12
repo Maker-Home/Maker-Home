@@ -14,10 +14,10 @@ final readonly class NewAuthenticator
 {
     /**
      * @param  string  $secret  The shared secret, in base32 as an app takes it typed in.
-     * @param  string  $setUpAddress  The `otpauth://` address an app reads the secret from.
+     * @param  string  $setUpUrl  The `otpauth://` address an app reads the secret from.
      */
     public function __construct(
         #[\SensitiveParameter] public string $secret,
-        #[\SensitiveParameter] public string $setUpAddress,
+        #[\SensitiveParameter] public string $setUpUrl,
     ) {}
 }

@@ -21,9 +21,9 @@ final readonly class PictureAddresses
     public const string VERSION = 'v';
 
     /**
-     * @param  string  $serverAddress  The server's own address, as the environment gives it.
+     * @param  string  $serverUrl  The server's own address, as the environment gives it.
      */
-    public function __construct(private string $serverAddress) {}
+    public function __construct(private string $serverUrl) {}
 
     /**
      * The address of `readPersonPhoto`: the picture a person is shown by.
@@ -188,6 +188,6 @@ final readonly class PictureAddresses
      */
     private function base(): string
     {
-        return rtrim($this->serverAddress, '/').'/api/v1';
+        return rtrim($this->serverUrl, '/').'/api/v1';
     }
 }

@@ -35,14 +35,14 @@ final readonly class RemoveRequirement
      * @param  Places  $places  The tools and areas.
      * @param  PlaceRequirements  $requirements  What a place requires.
      * @param  UrlGenerator  $urls  The place's page.
-     * @param  AdminResponses  $answers  On to the place's page once it is done.
+     * @param  AdminResponses  $responses  On to the place's page once it is done.
      * @param  FormOutcome  $outcome  Back to the place's page with the refusal on the Requires card, or on to the dialog.
      */
     public function __construct(
         private Places $places,
         private PlaceRequirements $requirements,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
     ) {}
 
@@ -78,6 +78,6 @@ final readonly class RemoveRequirement
             return $this->outcome->refused($request, $set, PlaceRequirements::operation($type), self::FORM, $backTo, PlaceRequirements::pathParameters($type, $placeId));
         }
 
-        return $this->answers->shown($backTo, ShowPlace::REQUIRES);
+        return $this->responses->shown($backTo, ShowPlace::REQUIRES);
     }
 }

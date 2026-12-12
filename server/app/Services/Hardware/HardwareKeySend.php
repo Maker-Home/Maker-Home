@@ -74,7 +74,7 @@ final readonly class HardwareKeySend
             $hardware->typeOf()->keyDelivery() !== HardwareKeyDelivery::Sent => 'This hardware takes its key from the page, so it is not sent.',
             $this->settings->text(HardwareSettings::SERVER_ADDRESS) === '' => 'Set the server\'s address for legacy hardware in Settings first.',
             ! $this->settings->boolean(HardwareSettings::PLAIN_HTTP_ENABLED) => 'Turn on plain HTTP for legacy hardware in Settings first.',
-            $this->building->check(CheckedBuildingHttp::setUpAddressOf($address)) !== true => 'That address isn\'t on the building\'s network.',
+            $this->building->check(CheckedBuildingHttp::setUpUrlOf($address)) !== true => 'That address isn\'t on the building\'s network.',
             default => null,
         };
 
@@ -93,9 +93,9 @@ final readonly class HardwareKeySend
      */
     public function probe(Hardware $hardware, string $address): true|Refusal
     {
-        $asked = CheckedBuildingHttp::setUpAddressOf($address);
-        $answer = $this->building->get($asked, CheckedBuildingHttp::PROBE_SECONDS);
-        $status = $answer instanceof Refusal || $answer->failure !== null ? null : $answer->status;
+        $asked = CheckedBuildingHttp::setUpUrlOf($address);
+        $response = $this->building->get($asked, CheckedBuildingHttp::PROBE_SECONDS);
+        $status = $response instanceof Refusal || $response->failure !== null ? null : $response->status;
         if ($status === 204) {
             return true;
         }
@@ -126,10 +126,10 @@ final readonly class HardwareKeySend
             'server' => rtrim($this->settings->text(HardwareSettings::SERVER_ADDRESS), '/'),
             'settings' => (object) $this->secrets->ownValues($hardware),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $sentTo = CheckedBuildingHttp::setUpAddressOf($address);
+        $sentTo = CheckedBuildingHttp::setUpUrlOf($address);
         $this->commit->commit();
-        $answer = $this->building->post($sentTo, $body, ['Content-Type' => 'application/json'], CheckedBuildingHttp::SET_UP_SECONDS);
-        $failure = $answer instanceof Refusal ? KeySendFailure::NoAnswer : KeySendFailure::of($answer->failure === null ? $answer->status : null);
+        $response = $this->building->post($sentTo, $body, ['Content-Type' => 'application/json'], CheckedBuildingHttp::SET_UP_SECONDS);
+        $failure = $response instanceof Refusal ? KeySendFailure::NoAnswer : KeySendFailure::of($response->failure === null ? $response->status : null);
         $this->connections->connection()->transaction(function () use ($record, $sentTo, $failure): void {
             $this->audit->recordSent($record, $sentTo, ['keyTaken' => $failure === null, 'keyNotTakenReason' => $failure?->value]);
         });

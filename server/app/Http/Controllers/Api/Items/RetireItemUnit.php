@@ -22,11 +22,11 @@ final readonly class RetireItemUnit
 {
     /**
      * @param  ItemUnits  $units  The units.
-     * @param  RecurringItemResources  $answers  The answer, as the unit's read gives it.
+     * @param  RecurringItemResources  $resources  The answer, as the unit's read gives it.
      */
     public function __construct(
         private ItemUnits $units,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
     ) {}
 
     /**
@@ -40,6 +40,6 @@ final readonly class RetireItemUnit
     {
         $unit = $this->units->retire($itemUnitId);
 
-        return $unit instanceof Refusal ? $unit : $this->answers->unit($unit, Caller::of($request));
+        return $unit instanceof Refusal ? $unit : $this->resources->unit($unit, Caller::of($request));
     }
 }

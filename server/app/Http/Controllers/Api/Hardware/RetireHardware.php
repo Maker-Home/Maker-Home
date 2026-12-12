@@ -21,11 +21,11 @@ final readonly class RetireHardware
 {
     /**
      * @param  HardwareService  $hardware  Retires the piece.
-     * @param  HardwareResources  $answers  The piece's answer.
+     * @param  HardwareResources  $resources  The piece's answer.
      */
     public function __construct(
         private HardwareService $hardware,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
     ) {}
 
     /**
@@ -39,6 +39,6 @@ final readonly class RetireHardware
     {
         $retired = $this->hardware->retire($hardwareId);
 
-        return $retired instanceof Refusal ? $retired : $this->answers->one($retired, Caller::of($request));
+        return $retired instanceof Refusal ? $retired : $this->resources->one($retired, Caller::of($request));
     }
 }

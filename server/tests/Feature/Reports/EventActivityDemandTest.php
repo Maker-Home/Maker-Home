@@ -92,7 +92,7 @@ final class EventActivityDemandTest extends ClassDemandTestCase
     private function flags(array $period, array $as): array
     {
         $response = $this->callOperation('POST', '/api/v1/reports/eventActivity/runs', $period, $as)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
         $flags = [];
         foreach ((array) $response->json('result.rows') as $row) {

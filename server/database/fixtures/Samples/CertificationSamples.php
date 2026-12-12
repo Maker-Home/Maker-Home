@@ -407,18 +407,18 @@ final readonly class CertificationSamples implements SampleChapter
      *
      * @template TAnswer of object
      *
-     * @param  TAnswer|Refusal  $answer  What a service answered.
+     * @param  TAnswer|Refusal  $result  What a service answered.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(object $answer): object
+    private static function accepted(object $result): object
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample requirement was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample requirement was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 
     /**
@@ -602,7 +602,7 @@ final readonly class CertificationSamples implements SampleChapter
         $names = array_column(self::CERTIFICATIONS, 0);
 
         return array_values(array_filter(
-            array_values($this->certifications->reached(null)->get()->all()),
+            array_values($this->certifications->queryAuthorized(null)->get()->all()),
             static fn (Certification $certification): bool => in_array($certification->name, $names, true),
         ));
     }
@@ -645,8 +645,8 @@ final readonly class CertificationSamples implements SampleChapter
      */
     private function course(SampleContext $context, ?string $key): ?Course
     {
-        $facts = $key === null ? null : ($context->courses[$key] ?? null);
+        $details = $key === null ? null : ($context->courses[$key] ?? null);
 
-        return $facts === null ? null : $this->courses->record($facts->id);
+        return $details === null ? null : $this->courses->record($details->id);
     }
 }

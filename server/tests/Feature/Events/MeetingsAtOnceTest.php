@@ -31,12 +31,12 @@ final class MeetingsAtOnceTest extends EventsTestCase
         $second = $this->events->event('Second', [$category], self::elsewhere(), $this->at(9), publish: false);
         $body = ['meetings' => [['startsAt' => self::iso($this->at(5, 18)), 'endsAt' => self::iso($this->at(5, 21)), 'areas' => [['areaId' => $area->id]]]], 'place' => ['type' => 'area']];
 
-        $answers = $this->sendTogether([$first->public_id, $second->public_id], $body, $as);
+        $responses = $this->sendTogether([$first->public_id, $second->public_id], $body, $as);
 
-        $statuses = array_map(static fn (array $answer): int => $answer[0], $answers);
+        $statuses = array_map(static fn (array $answer): int => $answer[0], $responses);
         sort($statuses);
         $this->assertSame([200, 409], $statuses);
-        foreach ($answers as [$status, $answer]) {
+        foreach ($responses as [$status, $answer]) {
             if ($status === 409) {
                 $this->assertSame('areaClash', $answer['error']['code'] ?? null);
             }
@@ -77,7 +77,7 @@ final class MeetingsAtOnceTest extends EventsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $printed = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -86,9 +86,9 @@ final class MeetingsAtOnceTest extends EventsTestCase
             $this->assertSame(0, proc_close($process), "A process failed: {$printed} {$errors}");
             [$status, $json] = explode(' ', $printed, 2) + [1 => ''];
             $decoded = json_decode($json, true);
-            $answers[] = [(int) $status, is_array($decoded) ? $decoded : []];
+            $responses[] = [(int) $status, is_array($decoded) ? $decoded : []];
         }
 
-        return $answers;
+        return $responses;
     }
 }

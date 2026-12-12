@@ -61,11 +61,11 @@ final class ImportedDocuments
      * The key of one document, as {@see keptOf()} answers by it.
      *
      * @param  ImportType  $type  Invoices, payments or events.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    public static function key(ImportType $type, string $outsideId): string
+    public static function key(ImportType $type, string $externalId): string
     {
-        return $type->value.':'.$outsideId;
+        return $type->value.':'.$externalId;
     }
 
     /**
@@ -149,13 +149,13 @@ final class ImportedDocuments
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportType  $type  Invoices, payments or events.
-     * @param  string  $outsideId  The source's id for it; never one that could hold a card's number.
+     * @param  string  $externalId  The source's id for it; never one that could hold a card's number.
      * @param  ?\DateTimeImmutable  $changedAt  When the source said it last changed, as it gave it in full; for an event, the last moment its outline gives it.
      * @param  bool  $brought  Whether it is brought here.
      *
      * @throws \LogicException For a type that is not kept as read.
      */
-    public function keep(int $pluginId, ImportType $type, string $outsideId, ?\DateTimeImmutable $changedAt, bool $brought): void
+    public function keep(int $pluginId, ImportType $type, string $externalId, ?\DateTimeImmutable $changedAt, bool $brought): void
     {
         if ($type !== ImportType::Invoices && $type !== ImportType::Payments && $type !== ImportType::Events) {
             throw new \LogicException('Only an invoice, a payment or an event is kept as a record read.');
@@ -163,7 +163,7 @@ final class ImportedDocuments
         if (! $this->ready()) {
             return;
         }
-        $row = ImportedDocument::query()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->first() ?? new ImportedDocument;
+        $row = ImportedDocument::query()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $externalId)->first() ?? new ImportedDocument;
         $moment = self::momentOf($changedAt);
         if ($row->exists && self::momentOf($row->source_changed_at) === $moment && $row->brought === $brought) {
             return;
@@ -171,7 +171,7 @@ final class ImportedDocuments
         $row->fill([
             'plugin_id' => $pluginId,
             'type' => $type,
-            'source_reference' => $outsideId,
+            'source_reference' => $externalId,
             'source_changed_at' => $changedAt === null ? null : CarbonImmutable::instance($changedAt),
             'brought' => $brought,
         ]);
@@ -184,13 +184,13 @@ final class ImportedDocuments
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportType  $type  Invoices, payments or events.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    public function forget(int $pluginId, ImportType $type, string $outsideId): void
+    public function forget(int $pluginId, ImportType $type, string $externalId): void
     {
         if (! $this->ready()) {
             return;
         }
-        ImportedDocument::query()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->first()?->delete();
+        ImportedDocument::query()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $externalId)->first()?->delete();
     }
 }

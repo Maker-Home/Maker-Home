@@ -42,7 +42,7 @@ final readonly class ChildAgreementReturn
      * @param  UrlGenerator  $urls  The routes.
      * @param  string  $personId  The child's id.
      */
-    public function address(UrlGenerator $urls, string $personId): string
+    public function url(UrlGenerator $urls, string $personId): string
     {
         return $urls->route($this->registrations ? 'portal.profile.child.registrations' : 'portal.profile.child', ['personId' => $personId]);
     }

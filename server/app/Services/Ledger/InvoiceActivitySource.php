@@ -32,12 +32,12 @@ final readonly class InvoiceActivitySource implements ActivitySource
     /**
      * @param  \Closure(): Caller  $caller  Who is calling now, to give the payer's money only to a caller who may see it.
      * @param  LedgerReader  $reader  The ledger.
-     * @param  PayerVisibility  $sight  Whether the caller may be given the payer's money.
+     * @param  PayerVisibility  $visibility  Whether the caller may be given the payer's money.
      */
     public function __construct(
         private \Closure $caller,
         private LedgerReader $reader,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
     ) {}
 
     /**
@@ -77,7 +77,7 @@ final readonly class InvoiceActivitySource implements ActivitySource
     #[\Override]
     public function count(Person $person): int
     {
-        if (! $this->sight->shows(($this->caller)(), $person->publicId())) {
+        if (! $this->visibility->shows(($this->caller)(), $person->publicId())) {
             return 0;
         }
 
@@ -94,7 +94,7 @@ final readonly class InvoiceActivitySource implements ActivitySource
     #[\Override]
     public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
-        if (! $this->sight->shows(($this->caller)(), $person->publicId())) {
+        if (! $this->visibility->shows(($this->caller)(), $person->publicId())) {
             return [];
         }
         $invoices = $this->reader->invoicesOfPayerWithTotals($person);

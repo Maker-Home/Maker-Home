@@ -61,7 +61,7 @@ final readonly class MembershipJoins
      * @param  Purchases  $purchases  Opens the purchase, and lets an earlier one go.
      * @param  MembershipPurchaseType  $type  What joining refuses.
      * @param  AgreementRepository  $agreements  What joining asks to be signed.
-     * @param  AgreementDocuments  $book  The agreements' keys.
+     * @param  AgreementDocuments  $repository  The agreements' keys.
      * @param  PersonAges  $ages  Today, as ages count it.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
@@ -75,7 +75,7 @@ final readonly class MembershipJoins
         private Purchases $purchases,
         private MembershipPurchaseType $type,
         private AgreementRepository $agreements,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private PersonAges $ages,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
@@ -279,6 +279,6 @@ final readonly class MembershipJoins
      */
     private function idsToSign(?Person $buyer, \DateTimeImmutable $now): array
     {
-        return array_map(fn (DocumentVersion $version): string => $this->book->agreementOf($version)->public_id, $this->agreements->listUnsigned($buyer, $now));
+        return array_map(fn (DocumentVersion $version): string => $this->repository->agreementOf($version)->public_id, $this->agreements->listUnsigned($buyer, $now));
     }
 }

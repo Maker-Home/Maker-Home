@@ -465,7 +465,7 @@ final readonly class PluginRegistry
      * @param  InstalledPlugin  $plugin  The plugin.
      * @return list<PluginFact>|Refusal A refusal with code `unavailable` for a fault.
      */
-    public function ownFacts(InstalledPlugin $plugin): array|Refusal
+    public function getOwnDetails(InstalledPlugin $plugin): array|Refusal
     {
         if (! $plugin->can(PluginOwnAbility::ReportsStatus) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
             return [];
@@ -483,7 +483,7 @@ final readonly class PluginRegistry
             $plugin,
             $plugin->manifest->actionPrefix().'.details',
             static fn (): array => $made->details(),
-            static fn (mixed $answer): bool => is_array($answer) && self::factsAllowed($answer, $secrets),
+            static fn (mixed $answer): bool => is_array($answer) && self::hasAllowedDetails($answer, $secrets),
         );
     }
 
@@ -616,7 +616,7 @@ final readonly class PluginRegistry
      * @param  array<array-key, mixed>  $answer  What it answered.
      * @param  list<string>  $secrets  The values of its secret settings that are set.
      */
-    private static function factsAllowed(array $answer, array $secrets): bool
+    private static function hasAllowedDetails(array $answer, array $secrets): bool
     {
         if (! array_is_list($answer) || count($answer) > PluginFact::MOST_OWN) {
             return false;

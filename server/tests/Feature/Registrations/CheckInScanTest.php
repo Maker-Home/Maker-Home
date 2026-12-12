@@ -147,7 +147,7 @@ final class CheckInScanTest extends AttendanceTestCase
             ->assertJsonPath('error.seatFree', true)->assertJsonPath('error.message', 'This person is not registered for this class. A seat is free: they can register on their own phone.');
         $this->travelTo($meeting->starts_at);
 
-        $answers = [
+        $responses = [
             $before,
             $this->scan($event, $this->codeOf($phone, $stranger), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'notRegistered')
                 ->assertJsonPath('error.seatFree', false)->assertJsonPath('error.message', 'This person is not registered for this class.'),
@@ -155,8 +155,8 @@ final class CheckInScanTest extends AttendanceTestCase
             $this->scan($event, $this->codeOf($phone, $stranger, 16), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'badgeExpired'),
         ];
 
-        foreach ($answers as $answer) {
-            $body = (string) $answer->getContent();
+        foreach ($responses as $response) {
+            $body = (string) $response->getContent();
             $this->assertStringNotContainsString($stranger->display_name, $body, 'The answer names nobody.');
             $this->assertStringNotContainsString($stranger->public_id, $body, 'The answer gives no id.');
             $this->assertStringNotContainsString($phone['enrollment']->public_id, $body);
@@ -255,15 +255,15 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->checkIn($event, $tapped, $meeting, $theirs)->assertStatus(201);
         [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
 
-        $answers = [
+        $responses = [
             $this->scan($event, $this->codeOf($this->phoneOf($member), $member), $meeting->public_id, $blind),
             $this->scan($event, $this->passOf($guest), $meeting->public_id, $blind),
         ];
 
-        foreach ($answers as $answer) {
-            $answer->assertStatus(201);
+        foreach ($responses as $response) {
+            $response->assertStatus(201);
         }
-        $this->assertSame(['Sample Guest One'], [$answers[1]->json('person.name')], 'A check-in names its person to a reader of the roster.');
+        $this->assertSame(['Sample Guest One'], [$responses[1]->json('person.name')], 'A check-in names its person to a reader of the roster.');
         $this->assertSame(3, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', $this->stored(Registration::class)->where('event_id', $event->id)->select('id'))->count(), 'Each is checked in, beside the tap.');
     }
 
@@ -276,7 +276,7 @@ final class CheckInScanTest extends AttendanceTestCase
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
         [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
-        $this->give($admin, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $this->grantPermissionsTo($admin, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $pass = $this->passOf($guest);
         $path = '/api/v1/events/'.$event->public_id.'/checkIns';
         $scanBody = ['credential' => $pass, 'meetingId' => $meeting->public_id];
@@ -492,12 +492,12 @@ final class CheckInScanTest extends AttendanceTestCase
         $unknown = 'mhp_'.bin2hex(random_bytes(16));
         $paused = $this->codeOf($phone, $person, 1);
 
-        $answers = [];
+        $responses = [];
         $statuses = [];
         foreach ([$pass, $badge, $pass, $replayed, $expired, $notRegistered, $otherClass, $unknown, $paused] as $text) {
-            $answer = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $text, 'meetingId' => $meeting->public_id], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value]);
-            $answers[] = (string) $answer->getContent();
-            $statuses[] = $answer->getStatusCode().' '.($answer->json('error.code') ?? '');
+            $response = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $text, 'meetingId' => $meeting->public_id], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value]);
+            $responses[] = (string) $response->getContent();
+            $statuses[] = $response->getStatusCode().' '.($response->json('error.code') ?? '');
         }
 
         $this->assertSame(['201 ', '201 ', '409 alreadyCheckedIn', '422 credentialNotAccepted', '422 credentialNotAccepted', '422 notRegistered', '422 registrationNotValid', '422 credentialNotAccepted', '429 overLimit'], $statuses, 'Every answer the operation gives is searched.');
@@ -510,8 +510,8 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->assertContains('idempotency_keys', $tables);
         foreach ([$pass, $badge, $expired, $notRegistered, $otherClass, $unknown, $paused] as $text) {
             $this->assertStringNotContainsString($text, $logged, 'No log line holds it.');
-            foreach ($answers as $answer) {
-                $this->assertStringNotContainsString($text, $answer, 'No answer holds it.');
+            foreach ($responses as $response) {
+                $this->assertStringNotContainsString($text, $response, 'No answer holds it.');
             }
             foreach ($tables as $table) {
                 $this->assertFalse(TableText::anyHolds([$table], $text), "Nothing in {$table} holds it.");

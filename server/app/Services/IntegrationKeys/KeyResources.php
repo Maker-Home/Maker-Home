@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\IntegrationKeys;
 
-use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyAnswer;
+use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyResource;
 use App\Http\Resources\IntegrationKeys\KeyHardware;
 use App\Http\Resources\IntegrationKeys\KeySend;
 use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
@@ -20,7 +20,7 @@ use Illuminate\Contracts\Config\Repository;
 /**
  * The answers for integration keys (docs/design.md API-22, INT-14, PRM-8, SEC-10, SEC-28): the one place
  * a key's answer is put together for a caller, each fact read once for all the keys of an answer. Its
- * health is {@see KeyHealth}'s, where it stands {@see IntegrationKeyService::standingsOf()}'s, and its
+ * health is {@see KeyHealth}'s, where it stands {@see IntegrationKeyService::getStatuses()}'s, and its
  * recent unusual uses {@see KeyUnusualUses}'. Its maker is named as a person summary, the person kept
  * where they were merged into another record (R73), and only to a caller who may see that person's name:
  * whole or not at all (R129), so no answer about a key brings its maker's record. A key just made or
@@ -53,9 +53,9 @@ final readonly class KeyResources
      */
     public function made(MadeKey $made, Caller $caller, ?KeySend $send = null): MadeIntegrationKey
     {
-        $address = $this->config->get('app.url');
+        $url = $this->config->get('app.url');
 
-        return MadeIntegrationKey::of($made, $this->one($made->key, $caller), rtrim(is_string($address) ? $address : '', '/'), $send);
+        return MadeIntegrationKey::of($made, $this->one($made->key, $caller), rtrim(is_string($url) ? $url : '', '/'), $send);
     }
 
     /**
@@ -64,7 +64,7 @@ final readonly class KeyResources
      * @param  IntegrationKey  $key  The key, saved.
      * @param  Caller  $caller  Who is asking.
      */
-    public function one(IntegrationKey $key, Caller $caller): IntegrationKeyAnswer
+    public function one(IntegrationKey $key, Caller $caller): IntegrationKeyResource
     {
         return $this->of([$key], $caller)[0];
     }
@@ -74,20 +74,20 @@ final readonly class KeyResources
      *
      * @param  list<IntegrationKey>  $keys  The keys, saved.
      * @param  Caller  $caller  Who is asking.
-     * @return list<IntegrationKeyAnswer>
+     * @return list<IntegrationKeyResource>
      */
     public function of(array $keys, Caller $caller): array
     {
         $health = $this->health->of($keys);
         $makers = $this->keys->makersOf($keys);
-        $standings = $this->keys->standingsOf($keys, $makers);
+        $standings = $this->keys->getStatuses($keys, $makers);
         $uses = $this->uses->of($keys);
         $shown = $this->mentions->givenTo($caller);
         $hardware = $this->hardwareOf($keys);
-        $answers = [];
+        $resources = [];
         foreach ($keys as $key) {
             $maker = $makers[$key->id];
-            $answers[] = IntegrationKeyAnswer::of(
+            $resources[] = IntegrationKeyResource::of(
                 $key,
                 $health[$key->id] ?? new KeyHealthDetails(null, false),
                 $standings[$key->id],
@@ -97,7 +97,7 @@ final readonly class KeyResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

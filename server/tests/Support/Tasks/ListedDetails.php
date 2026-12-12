@@ -18,9 +18,9 @@ final class ListedDetails implements TaskListReader
     public int $asked = 0;
 
     /**
-     * @param  list<TaskDetails>  $facts  The items it answers.
+     * @param  list<TaskDetails>  $details  The items it answers.
      */
-    public function __construct(public array $facts) {}
+    public function __construct(public array $details) {}
 
     /**
      * The items it was given.
@@ -32,7 +32,7 @@ final class ListedDetails implements TaskListReader
     {
         $this->asked++;
 
-        return $this->facts;
+        return $this->details;
     }
 
     /**
@@ -41,7 +41,7 @@ final class ListedDetails implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->facts);
+        return count($this->details);
     }
 
     /**
@@ -52,9 +52,9 @@ final class ListedDetails implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        foreach ($this->facts as $fact) {
-            if ($fact->recordId->value === $recordId->value) {
-                return $fact;
+        foreach ($this->details as $detail) {
+            if ($detail->recordId->value === $recordId->value) {
+                return $detail;
             }
         }
 

@@ -60,7 +60,7 @@ final readonly class FreeMonthService implements FreeMonths
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each write. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The billing schedule's lock of the payer.
-     * @param  MembershipStatuses  $standings  Whether the membership has lapsed or ended.
+     * @param  MembershipStatuses  $statuses  Whether the membership has lapsed or ended.
      * @param  MembershipDays  $days  Today, and the moment now.
      * @param  MembershipCoverage  $coverage  Whom a membership covers.
      * @param  ResponsiblePerson  $responsible  The person answerable for the act.
@@ -72,7 +72,7 @@ final readonly class FreeMonthService implements FreeMonths
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
         private MembershipCoverage $coverage,
         private ResponsiblePerson $responsible,
@@ -205,9 +205,9 @@ final readonly class FreeMonthService implements FreeMonths
         if ($answerable !== null && $this->coverage->gainsFrom($membership, $answerable->id)) {
             return new Refusal(RefusalCode::OwnRecord, "You can't give free months to a membership you hold or pay for. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, or they pay for it as its payer or its household\'s, and nobody gives free months to a membership they would gain from (PAY-73).');
         }
-        $standing = $this->standings->getFactsByMembership([$membership])[$membership->id]->standingOn($this->days->today(), false);
-        if ($standing === Standing::Ended || $standing === Standing::Lapsed) {
-            return new Refusal(RefusalCode::MembershipEnded, "You can't give free months to a membership that has lapsed or ended.", "The membership's own standing today is {$standing->value}; a free month covers a renewal, and it has none (PAY-73).");
+        $status = $this->statuses->getDetailsByMembership([$membership])[$membership->id]->getStatusOn($this->days->today(), false);
+        if ($status === Standing::Ended || $status === Standing::Lapsed) {
+            return new Refusal(RefusalCode::MembershipEnded, "You can't give free months to a membership that has lapsed or ended.", "The membership's own standing today is {$status->value}; a free month covers a renewal, and it has none (PAY-73).");
         }
         if ($membership->isSponsored() || $membership->canceled_at !== null) {
             return new Refusal(RefusalCode::NotRenewing, "You can't give free months to a membership that does not renew.", 'The membership is sponsored or canceled, so no renewal is left for a free month to cover (PAY-73).');

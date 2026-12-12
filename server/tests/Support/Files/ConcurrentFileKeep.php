@@ -142,8 +142,8 @@ final class ConcurrentFileKeep
         $kept = self::person($keptId);
         $merged = self::person($mergedId);
         self::waitAt($app, $gate);
-        $answer = $app->make(PersonMerger::class)->merge($kept, $merged);
-        self::say($answer instanceof Refusal ? $answer->code->value : 'merged');
+        $result = $app->make(PersonMerger::class)->merge($kept, $merged);
+        self::say($result instanceof Refusal ? $result->code->value : 'merged');
     }
 
     /**

@@ -73,7 +73,7 @@ final class EventsTest extends PortalTestCase
 
     public function test_a_line_of_the_calendar_opens_the_events_own_page_as_a_page_of_its_own(): void
     {
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('opened', 'A sample class', new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC')))]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('opened', 'A sample class', new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC')))]));
 
         $response = $this->get('/');
 
@@ -85,7 +85,7 @@ final class EventsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC'));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('mine', 'A class of theirs', $starts)]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('mine', 'A class of theirs', $starts)]));
 
         $html = (string) $this->get('/portal?view=month')->assertOk()->getContent();
 

@@ -28,13 +28,13 @@ final readonly class LeaveItemWaitlist
 {
     /**
      * @param  ItemWaitlists  $waitlists  Leaves it.
-     * @param  ItemWaitlistResources  $answers  The answer.
+     * @param  ItemWaitlistResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who leaves it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the entry keeps the key yet.
      */
     public function __construct(
         private ItemWaitlists $waitlists,
-        private ItemWaitlistResources $answers,
+        private ItemWaitlistResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -58,6 +58,6 @@ final readonly class LeaveItemWaitlist
             return $pending;
         }
 
-        return $this->answers->one($this->waitlists->leave($itemWaitlistEntryId, $by), $caller);
+        return $this->resources->one($this->waitlists->leave($itemWaitlistEntryId, $by), $caller);
     }
 }

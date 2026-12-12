@@ -38,11 +38,11 @@ final class MessagesPageTest extends AdminTestCase
     public function test_a_row_opens_the_message_with_its_text_and_a_class_message_with_its_conversation(): void
     {
         $this->holding(PermissionKey::MessagesMessageView, PermissionKey::MembersPersonView, PermissionKey::EventsEventRegistrationMessageView);
-        $this->api->answer('GET', self::LIST.'/MessageMessageMessag02', 200, PersonMessagesCardTest::message('MessageMessageMessag02', ['source' => 'student', 'notificationKey' => 'registration.messageFromStudent', 'subject' => 'A question about the class', 'eventRegistrationId' => 'RegistrationRegistra01', 'body' => "Hello.\nDo I bring glasses?"]));
-        $this->api->answer('GET', '/api/v1/eventRegistrations/RegistrationRegistra01/messages', 200, self::page([
+        $this->api->respond('GET', self::LIST.'/MessageMessageMessag02', 200, PersonMessagesCardTest::message('MessageMessageMessag02', ['source' => 'student', 'notificationKey' => 'registration.messageFromStudent', 'subject' => 'A question about the class', 'eventRegistrationId' => 'RegistrationRegistra01', 'body' => "Hello.\nDo I bring glasses?"]));
+        $this->api->respond('GET', '/api/v1/eventRegistrations/RegistrationRegistra01/messages', 200, self::page([
             ['id' => 'RegMessageRegMessage01', 'etag' => '"r5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a"', 'eventRegistrationId' => 'RegistrationRegistra01', 'writtenBy' => ['id' => self::OTHER, 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'writtenByIntegrationKey' => null, 'writtenAs' => 'student', 'arrivedBy' => 'portal', 'text' => 'Do I bring glasses?', 'attachmentsDropped' => 0, 'createdAt' => self::at('-1 hour'), 'deliveries' => null],
         ]));
-        $this->api->answer('GET', self::LIST.'/MessageMessageMessag03', 200, PersonMessagesCardTest::message('MessageMessageMessag03', ['body' => null]));
+        $this->api->respond('GET', self::LIST.'/MessageMessageMessag03', 200, PersonMessagesCardTest::message('MessageMessageMessag03', ['body' => null]));
 
         $window = $this->get('/admin/messages/MessageMessageMessag02')->assertOk();
         $notKept = $this->get('/admin/messages/MessageMessageMessag03')->assertOk();

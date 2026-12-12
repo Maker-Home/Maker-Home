@@ -47,7 +47,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_task_lists_page_is_one_table_with_the_six_columns_and_an_item_about_a_person_draws_the_person_link_in_the_first_cell(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::ITEMS, 200, self::page([
+        $this->api->respond('GET', self::ITEMS, 200, self::page([
             self::item(['assignee' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'assignedAt' => self::at('-2 hours'), 'notes' => [
                 ['id' => 'NoteNoteNoteNoteNote01', 'etag' => '"r0734639ce62243aafd3fd9f9058cbaf1"', 'by' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Third Person'], 'at' => self::at('-1 hour'), 'text' => 'Called the <b>family</b>.'],
             ]]),
@@ -75,9 +75,9 @@ final class TaskListsTest extends AdminTestCase
     {
         $this->holding();
         $note = static fn (string $id, ?array $by, string $text): array => ['id' => $id, 'etag' => '"r0734639ce62243aafd3fd9f9058cbaf1"', 'by' => $by, 'at' => self::at('-1 hour'), 'text' => $text];
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['notes' => [$note('NoteNoteNoteNoteNote01', null, 'Left a <b>message</b>.')]])]));
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 201, self::item());
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['notes' => [$note('NoteNoteNoteNoteNote01', null, 'Left a message.'), $note('NoteNoteNoteNoteNote02', null, 'Called again.')]])]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item(['notes' => [$note('NoteNoteNoteNoteNote01', null, 'Left a <b>message</b>.')]])]));
+        $this->api->respond('POST', self::ITEMS.'/'.self::ITEM.'/notes', 201, self::item());
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item(['notes' => [$note('NoteNoteNoteNoteNote01', null, 'Left a message.'), $note('NoteNoteNoteNoteNote02', null, 'Called again.')]])]));
         $taskList = 'http://localhost/admin/taskLists/guardianMissing?assigneeId=none';
 
         $modal = $this->get('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/notes?assigneeId=none')->assertOk();
@@ -95,7 +95,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_an_item_assigned_to_someone_the_caller_may_not_see_reads_so_and_still_offers_unassign(): void
     {
         $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['assignee' => null, 'assignedAt' => self::at('-2 hours')])]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item(['assignee' => null, 'assignedAt' => self::at('-2 hours')])]));
 
         $response = $this->get('/admin/taskLists/guardianMissing')->assertOk();
 
@@ -108,7 +108,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_the_assignee_pill_and_sort_are_drawn_on_the_bar_and_asked_of_the_api(): void
     {
         $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([]));
 
         $page = $this->get('/admin/taskLists/guardianMissing?assigneeId=none&sort=-since')->assertOk()->assertSee('data-testid="emptyTaskList"', false);
 
@@ -122,10 +122,10 @@ final class TaskListsTest extends AdminTestCase
     {
         $this->holding();
         $me = ['id' => self::ME, 'etag' => '"r93c65ed942980dcefabfbd558c903061"', 'name' => 'Me'];
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 200, self::item(['assignee' => $me, 'assignedAt' => self::at('now')]));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['assignee' => $me, 'assignedAt' => self::at('now')])]));
-        $this->api->answer('DELETE', self::ITEMS.'/'.self::ITEM.'/assignee', 200, self::item());
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->respond('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 200, self::item(['assignee' => $me, 'assignedAt' => self::at('now')]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item(['assignee' => $me, 'assignedAt' => self::at('now')])]));
+        $this->api->respond('DELETE', self::ITEMS.'/'.self::ITEM.'/assignee', 200, self::item());
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item()]));
         $page = 'http://localhost/admin/taskLists/guardianMissing?assigneeId=none';
 
         $this->call('POST', '/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee', ['etag' => self::TAG, 'personId' => self::ME, 'assigneeId' => 'none'], [], [], InPlace::pressed(ShowTaskList::ITEMS, $page))
@@ -147,12 +147,12 @@ final class TaskListsTest extends AdminTestCase
     public function test_assign_to_sends_the_person_picked_and_draws_a_refusal_in_the_row(): void
     {
         $this->holding(PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('third', 'Third Person')]));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('third', 'Third Person')]));
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 422, self::refusal('personDoesNotWorkTaskList', 'That person does not work this list. Choose someone who holds one of its roles.'));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('third', 'Third Person')]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('third', 'Third Person')]));
+        $this->api->respond('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 422, self::refusal('personDoesNotWorkTaskList', 'That person does not work this list. Choose someone who holds one of its roles.'));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item()]));
 
         $find = $this->get('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee/find?search=Third')->assertOk();
         $this->post('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee/find', ['search' => 'Third'])->assertOk()->assertSee('data-testid="assignThisPerson"', false);
@@ -170,10 +170,10 @@ final class TaskListsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemLogEntryView);
         $faults = '/api/v1/taskLists/systemFaults/tasks';
         $fault = self::fault('LineLineLineLineLine01');
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-        $this->api->answer('GET', $faults, 200, self::page([$fault]));
-        $this->api->answer('POST', $faults.'/GroupGroupGroupGroup01/resolve', 204, null);
-        $this->api->answer('GET', $faults, 200, self::page([]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->respond('GET', $faults, 200, self::page([$fault]));
+        $this->api->respond('POST', $faults.'/GroupGroupGroupGroup01/resolve', 204, null);
+        $this->api->respond('GET', $faults, 200, self::page([]));
         $page = 'http://localhost/admin/taskLists/systemFaults';
 
         $this->get('/admin/taskLists/guardianMissing')->assertOk()->assertDontSee('data-testid="resolve"', false);
@@ -192,7 +192,7 @@ final class TaskListsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemLogEntryView);
         $fingerprint = str_repeat('ab12', 16);
-        $this->api->answer('GET', '/api/v1/taskLists/systemFaults/tasks', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists/systemFaults/tasks', 200, self::page([
             self::fault('LineLineLineLineLine01', ['count' => 17, 'fingerprint' => $fingerprint, 'lastSeenAt' => self::at('-2 hours'), 'since' => self::at('-3 days'),
                 'lastResolution' => ['by' => ['id' => self::THIRD, 'etag' => '"rc540433b74813b46abc80867f4a3f6da"', 'name' => 'Rowan Steward'], 'byIntegrationKey' => null, 'at' => self::at('-4 days')]]),
         ]));
@@ -210,7 +210,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_task_list_the_api_will_not_show_is_its_refusal_and_an_unknown_key_is_not_found(): void
     {
         $this->holding();
-        $this->api->answer('GET', self::ITEMS, 403, self::refusal('permissionMissing', 'You may not see this list.'));
+        $this->api->respond('GET', self::ITEMS, 403, self::refusal('permissionMissing', 'You may not see this list.'));
 
         $this->get('/admin/taskLists/guardianMissing')->assertForbidden()->assertSee('You may not see this list.');
         $this->get('/admin/taskLists/noSuchList')->assertNotFound();
@@ -219,8 +219,8 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_refused_note_is_drawn_again_in_the_notes_with_what_was_typed(): void
     {
         $this->holding();
-        $this->api->answer('POST', self::ITEMS.'/'.self::ITEM.'/notes', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['text' => 'A note is at most 2000 characters.']));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->respond('POST', self::ITEMS.'/'.self::ITEM.'/notes', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['text' => 'A note is at most 2000 characters.']));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item()]));
 
         $this->post('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/notes', ['text' => 'Too long a note'])->assertStatus(303)->assertRedirect('http://localhost/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/notes');
         $notes = $this->get('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/notes');
@@ -231,8 +231,8 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_refusal_about_an_item_no_longer_on_the_page_is_shown_above_the_list_on_the_page_it_was_sent_from(): void
     {
         $this->holding();
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
+        $this->api->respond('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
 
         $this->post('/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee', ['etag' => self::TAG, 'personId' => self::ME, 'assigneeId' => 'none', 'cursor' => 'pageTwo'])
             ->assertRedirect('http://localhost/admin/taskLists/guardianMissing?assigneeId=none&cursor=pageTwo');
@@ -248,9 +248,9 @@ final class TaskListsTest extends AdminTestCase
         $this->holding();
         $drawn = '"rbdbebf6107209840179ef679fe4c8dc6"';
         $page = 'http://localhost/admin/taskLists/guardianMissing';
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item()]));
-        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['etag' => '"r0000000000000000000000000000beef"'])]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item()]));
+        $this->api->respond('PUT', self::ITEMS.'/'.self::ITEM.'/assignee', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([self::item(['etag' => '"r0000000000000000000000000000beef"'])]));
 
         $first = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowTaskList::ITEMS);
         $this->call('POST', '/admin/taskLists/guardianMissing/tasks/'.self::ITEM.'/assignee', ['etag' => $drawn, 'personId' => self::ME], [], [], InPlace::pressed(ShowTaskList::ITEMS, $page))->assertRedirect($page);
@@ -267,7 +267,7 @@ final class TaskListsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::SystemLogEntryView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemWebhookDeliveryView);
         $faults = '/api/v1/taskLists/systemFaults/tasks';
         $about = static fn (string $type, string $id): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'taskListKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null]);
-        $this->api->answer('GET', $faults, 200, self::page([
+        $this->api->respond('GET', $faults, 200, self::page([
             $about('integrationKey', 'KeyKeyKeyKeyKeyKeyKey01'),
             $about('logEntry', 'LineLineLineLineLine01'),
             $about('jobQueueItem', 'JobJobJobJobJobJobJob01'),
@@ -291,7 +291,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_an_item_about_a_payment_with_no_member_is_headed_unmatched_payment(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/taskLists/systemFaults/tasks', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists/systemFaults/tasks', 200, self::page([
             self::item(['id' => 'PaymentPaymentPaymen01', 'taskListKey' => 'systemFaults', 'record' => ['type' => 'heldPayment', 'id' => 'PaymentPaymentPaymen01', 'etag' => '"rfb0cf004d73155e871a80230cb1444bf"'], 'person' => null]),
         ]));
 
@@ -306,19 +306,19 @@ final class TaskListsTest extends AdminTestCase
         $registrationId = 'RegistrationRegistrat01';
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/taskLists/certificationNotEarned/tasks', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists/certificationNotEarned/tasks', 200, self::page([
             self::item(['taskListKey' => 'certificationNotEarned', 'record' => ['type' => 'registration', 'id' => $registrationId, 'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"']]),
         ]));
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$registrationId, 200, [
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$registrationId, 200, [
             'id' => $registrationId,
             'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"', 'event' => ['id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'name' => 'Router Table'], 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null,
             'createdAt' => self::at('-3 days'), 'confirmedAt' => self::at('-3 days'), 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null,
             'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ]);
-        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
+        $this->api->respond('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
             'requiredCertifications' => [['id' => 'CertificationSafety0001', 'etag' => '"r65ca81ffbbfc5efa381df51914e0bc25"', 'name' => 'Wood Shop Safety'], ['id' => 'CertificationOrient0001', 'etag' => '"rdb64bd3e1ba26d985cfcd7637726ef59"', 'name' => 'Shop Orientation']]]);
-        $this->api->answer('GET', '/api/v1/people/'.self::OTHER.'/certificationHoldings', 200, A::list([[
+        $this->api->respond('GET', '/api/v1/people/'.self::OTHER.'/certificationHoldings', 200, A::list([[
             'id' => 'HoldingHoldingHolding01',
             'etag' => '"r28705c4dbee13fa0e1b739d107992c29"', 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'certification' => ['id' => 'CertificationOrient0001', 'etag' => '"rdb64bd3e1ba26d985cfcd7637726ef59"', 'name' => 'Shop Orientation'],
             'state' => 'current', 'validFrom' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
@@ -340,15 +340,15 @@ final class TaskListsTest extends AdminTestCase
         $requestId = 'RequestRequestRequest01';
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/taskLists/instructorRequests/tasks', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists/instructorRequests/tasks', 200, self::page([
             self::item(['taskListKey' => 'instructorRequests', 'record' => ['type' => 'eventChangeRequest', 'id' => $requestId, 'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"'], 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher']]),
         ]));
-        $this->api->answer('GET', '/api/v1/eventChangeRequests/'.$requestId, 200, [
+        $this->api->respond('GET', '/api/v1/eventChangeRequests/'.$requestId, 200, [
             'id' => $requestId,
             'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"', 'event' => ['id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'name' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher'], 'type' => 'cancel',
             'reason' => 'Too few registered.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'),
         ]);
-        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"']);
+        $this->api->respond('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"']);
 
         $page = $this->get('/admin/taskLists/instructorRequests')->assertOk();
 
@@ -363,10 +363,10 @@ final class TaskListsTest extends AdminTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $eventId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->subDays(4)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/taskLists/attendanceDue/tasks', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists/attendanceDue/tasks', 200, self::page([
             self::item(['taskListKey' => 'attendanceDue', 'record' => ['type' => 'event', 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"'], 'person' => null]),
         ]));
-        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
+        $this->api->respond('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
             'instructors' => [['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher', 'photoUrl' => null]]]);
 
         $page = $this->get('/admin/taskLists/attendanceDue')->assertOk();
@@ -381,7 +381,7 @@ final class TaskListsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemLogEntryView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemBackupView);
         $faults = '/api/v1/taskLists/systemFaults/tasks';
         $about = static fn (string $type, string $id, array $fields): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'taskListKey' => 'systemFaults', 'record' => ['type' => $type, 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null, ...$fields]);
-        $this->api->answer('GET', $faults, 200, self::page([
+        $this->api->respond('GET', $faults, 200, self::page([
             $about('pluginFault', 'FaultFaultFaultFault01', ['pluginId' => 'PluginTestTestTestTes01']),
             $about('logEntry', 'LineLineLineLineLine01', ['staleBackup' => true]),
             $about('logEntry', 'LineLineLineLineLine02', ['staleBackup' => false]),
@@ -399,8 +399,8 @@ final class TaskListsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemBlockedAddressView, PermissionKey::SystemSecurityEventView);
         $events = '/api/v1/taskLists/securityEvents/tasks';
-        $event = static fn (string $id, array $facts): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'taskListKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null, 'securityEvent' => $facts]);
-        $this->api->answer('GET', $events, 200, self::page([
+        $event = static fn (string $id, array $details): array => self::item(['id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'taskListKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => $id, 'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"'], 'person' => null, 'securityEvent' => $details]);
+        $this->api->respond('GET', $events, 200, self::page([
             $event('EventEventEventEvent01', ['type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'count' => 14, 'subject' => '192.0.2.10']),
             $event('EventEventEventEvent02', ['type' => 'wrongPassword', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 1, 'subject' => null]),
         ]));
@@ -418,7 +418,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_security_events_item_leads_nowhere_for_a_person_who_may_not_see_the_rate_limits(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([
             self::item(['id' => 'EventEventEventEvent01', 'taskListKey' => 'securityEvents', 'record' => ['type' => 'securityEvent', 'id' => 'EventEventEventEvent01', 'etag' => '"r5e016d2b1e04cc76999d6001786662e4"'], 'person' => null,
                 'securityEvent' => ['type' => 'badCredential', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 20, 'subject' => null]]),
         ]));
@@ -432,7 +432,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_security_event_counted_for_a_sign_in_address_shows_the_fingerprint_the_api_gives(): void
     {
         $this->holding(PermissionKey::SystemSecurityEventView);
-        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
+        $this->api->respond('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
             'id' => 'EventEventEventEvent01',
             'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'wrongPasswordForAddress', 'rateLimitClass' => null, 'countedBy' => null,
             'subject' => 'address:5f0c1e2d3b4a', 'count' => 31, 'firstCountedAt' => self::at('-2 hours'), 'lastCountedAt' => self::at('-1 hour'),
@@ -447,12 +447,12 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_security_event_is_read_by_its_id_and_leads_a_holder_of_blocking_to_the_blocked_addresses(): void
     {
         $this->holding(PermissionKey::SystemBlockedAddressView, PermissionKey::SystemSecurityEventView, PermissionKey::SystemBlockedAddressCreate, PermissionKey::SystemBlockedAddressDelete);
-        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
+        $this->api->respond('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
             'id' => 'EventEventEventEvent01',
             'etag' => '"r5e016d2b1e04cc76999d6001786662e4"', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
             'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ]);
-        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent02', 404, self::refusal('notFound', 'There is no such security event.'));
+        $this->api->respond('GET', '/api/v1/securityEvents/EventEventEventEvent02', 404, self::refusal('notFound', 'There is no such security event.'));
 
         $page = $this->get('/admin/taskLists/securityEvents/events/EventEventEventEvent01')->assertOk();
         $gone = $this->get('/admin/taskLists/securityEvents/events/EventEventEventEvent02');
@@ -472,21 +472,21 @@ final class TaskListsTest extends AdminTestCase
             'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
         ];
         $this->holding(PermissionKey::SystemSecurityEventView);
-        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, $event);
+        $this->api->respond('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, $event);
 
         $page = $this->get('/admin/taskLists/securityEvents/events/EventEventEventEvent01')->assertOk();
 
         self::assertControlDisabled($page, 'blockedAddresses');
         $page->assertDontSee('href="http://localhost/admin/limits/blocked"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/taskLists/securityEvents/events/EventEventEventEvent01', [PermissionKey::SystemBlockedAddressView, PermissionKey::SystemSecurityEventView], function () use ($event): void {
-            $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, $event);
+            $this->api->respond('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, $event);
         });
     }
 
     public function test_a_security_event_stands_under_the_head_with_back_alone_to_its_task_list_and_no_save(): void
     {
         $this->holding(PermissionKey::SystemBlockedAddressView, PermissionKey::SystemSecurityEventView);
-        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, self::securityEvent());
+        $this->api->respond('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, self::securityEvent());
 
         $html = (string) $this->get('/admin/taskLists/securityEvents/events/EventEventEventEvent01')->assertOk()->getContent();
 
@@ -506,7 +506,7 @@ final class TaskListsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemSecurityEventView);
         foreach (range(1, 5) as $read) {
-            $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, self::securityEvent());
+            $this->api->respond('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, self::securityEvent());
         }
         $page = '/admin/taskLists/securityEvents/events/EventEventEventEvent01';
         $person = '/admin/people/'.self::OTHER.'?section=history';
@@ -533,7 +533,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_holder_of_the_task_lists_settings_is_led_to_them_from_the_task_list(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
-        $this->api->answer('GET', self::ITEMS, 200, self::page([]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([]));
 
         $this->get('/admin/taskLists/guardianMissing')->assertSee('href="http://localhost/admin/taskLists/guardianMissing/settings"', false);
     }
@@ -541,12 +541,12 @@ final class TaskListsTest extends AdminTestCase
     public function test_the_task_lists_settings_are_not_offered_to_a_person_who_may_not_manage_them(): void
     {
         $this->holding(PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView);
-        $this->api->answer('GET', self::ITEMS, 200, self::page([]));
+        $this->api->respond('GET', self::ITEMS, 200, self::page([]));
 
         $page = $this->get('/admin/taskLists/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Task lists</span>', false);
         self::assertControlDisabled($page, 'listSettings');
         $this->assertControlsDisabledNotLeftOut('/admin/taskLists/guardianMissing', [PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView], function (): void {
-            $this->api->answer('GET', self::ITEMS, 200, self::page([]));
+            $this->api->respond('GET', self::ITEMS, 200, self::page([]));
         });
     }
 
@@ -554,11 +554,11 @@ final class TaskListsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         foreach (array_diff(array_map(static fn (TaskListKey $key): string => $key->value, TaskListKey::cases()), ['securityEvents', 'disputes']) as $key) {
-            $this->api->answer('GET', '/api/v1/taskLists/'.$key, 200, self::taskList($key, ['roleIds' => ['RoleRoleRoleRoleRole01']]));
+            $this->api->respond('GET', '/api/v1/taskLists/'.$key, 200, self::taskList($key, ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         }
-        $this->api->answer('GET', '/api/v1/taskLists/securityEvents', 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
-        $this->api->answer('GET', '/api/v1/taskLists/disputes', 404, self::refusal('notFound', 'There is no such list.'));
+        $this->api->respond('GET', '/api/v1/taskLists/securityEvents', 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
+        $this->api->respond('GET', '/api/v1/taskLists/disputes', 404, self::refusal('notFound', 'There is no such list.'));
 
         $page = $this->get('/admin/taskLists')->assertOk();
 
@@ -576,9 +576,9 @@ final class TaskListsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $path = '/api/v1/taskLists/guardianMissing';
         $this->api->always('GET', $path, 200, self::taskList('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01']]));
-        $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership'), self::role('RoleRoleRoleRoleRole02', 'Board member')]));
-        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));
-        $this->api->answer('PATCH', $path, 200, self::taskList('guardianMissing'));
+        $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership'), self::role('RoleRoleRoleRoleRole02', 'Board member')]));
+        $this->api->respond('GET', '/api/v1/plugins', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));
+        $this->api->respond('PATCH', $path, 200, self::taskList('guardianMissing'));
         $drawn = ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none'];
 
         $page = $this->get('/admin/taskLists/guardianMissing/settings')->assertOk();
@@ -618,8 +618,8 @@ final class TaskListsTest extends AdminTestCase
         $this->assertCount(0, $this->api->callsTo('PATCH', $path));
         $this->assertControlsDisabledNotLeftOut('/admin/taskLists/guardianMissing/settings', [PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView], function () use ($path, $taskList): void {
             $this->api->always('GET', $path, 200, $taskList);
-            $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership')]));
-            $this->api->answer('GET', '/api/v1/plugins', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));
+            $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership')]));
+            $this->api->respond('GET', '/api/v1/plugins', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));
         });
     }
 
@@ -628,7 +628,7 @@ final class TaskListsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         $path = '/api/v1/taskLists/unreachable';
         $this->api->always('GET', $path, 200, self::taskList('unreachable', ['roleIds' => ['RoleRoleRoleRoleRole01']]));
-        $this->api->answer('PATCH', $path, 422, self::refusal('unknownReference', 'One of the roles is not on record.', ['roleIds.1' => 'No such role.']));
+        $this->api->respond('PATCH', $path, 422, self::refusal('unknownReference', 'One of the roles is not on record.', ['roleIds.1' => 'No such role.']));
 
         $this->post('/admin/taskLists/unreachable/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01', 'NoRoleNoRoleNoRoleNo01'], 'mode' => 'eachItem'])->assertRedirect('http://localhost/admin/taskLists/unreachable/settings');
         $page = $this->get('/admin/taskLists/unreachable/settings')->assertOk();
@@ -647,7 +647,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_task_lists_settings_the_api_will_not_read_are_its_refusal(): void
     {
         $this->holding(PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView);
-        $this->api->answer('GET', '/api/v1/taskLists/goneQuiet', 403, self::refusal('permissionMissing', 'You may not change task lists.'));
+        $this->api->respond('GET', '/api/v1/taskLists/goneQuiet', 403, self::refusal('permissionMissing', 'You may not change task lists.'));
 
         $this->get('/admin/taskLists/goneQuiet/settings')->assertForbidden()->assertSee('You may not change task lists.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Task lists</span>', false);
         $this->get('/admin/taskLists/noSuchList/settings')->assertNotFound();

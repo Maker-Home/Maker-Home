@@ -229,11 +229,11 @@ final class ImportMergeTest extends ImportsTestCase
         $this->held->hold($source->name(), ...$given);
         $gone = $this->importFrom($source);
         $households = $this->app->make(HouseholdRepository::class);
-        $standings = $this->app->make(MembershipStatusService::class);
+        $statuses = $this->app->make(MembershipStatusService::class);
         $household = $households->findForPerson($kept);
         $this->assertNotNull($household);
         $membershipLink = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8:fam')->sole();
-        $membership = $standings->getStatusOnDate($kept, $this->day(1))->membership?->id;
+        $membership = $statuses->getStatusOnDate($kept, $this->day(1))->membership?->id;
         $this->assertNotNull($membership);
         $line = DB::table('import_unplaced_records')->where('import_run_id', $gone->id)->where('gone', true)->where('source_reference', 'k7')->sole();
         $this->assertSame('The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', $line->reason, 'Their other record keeps them in the household, so the line says nothing of it.');
@@ -243,18 +243,18 @@ final class ImportMergeTest extends ImportsTestCase
         $this->assertSame($household->id, $households->findForPerson($kept)?->id, 'Their place is as it was.');
         $this->assertSame($pays ? $kept->id : $this->linkedPerson($source, 'p9')->id, $households->getPayer($household)->id);
         $this->assertNull($this->stored(ImportLink::class)->whereKey($membershipLink->id)->sole()->ended_at, 'Their other record still leads to the household\'s membership.');
-        $this->assertSame($membership, $standings->getStatusOnDate($kept, $this->day(1))->membership?->id, 'And tomorrow they stand through it as before.');
+        $this->assertSame($membership, $statuses->getStatusOnDate($kept, $this->day(1))->membership?->id, 'And tomorrow they stand through it as before.');
     }
 
     /**
      * The person a source's record of people is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linkedPerson(InstalledPlugin $source, string $outsideId): Person
+    private function linkedPerson(InstalledPlugin $source, string $externalId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', 'person')->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', 'person')->where('source_reference', $externalId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

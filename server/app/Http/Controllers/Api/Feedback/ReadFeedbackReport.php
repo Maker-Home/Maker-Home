@@ -16,9 +16,9 @@ use App\Services\Feedback\FeedbackReportResources;
 final readonly class ReadFeedbackReport
 {
     /**
-     * @param  FeedbackReportResources  $answers  The answer.
+     * @param  FeedbackReportResources  $resources  The answer.
      */
-    public function __construct(private FeedbackReportResources $answers) {}
+    public function __construct(private FeedbackReportResources $resources) {}
 
     /**
      * Read it.
@@ -27,6 +27,6 @@ final readonly class ReadFeedbackReport
      */
     public function __invoke(FeedbackReportRecord $feedbackReportId): FeedbackReport
     {
-        return $this->answers->of([$feedbackReportId])[0];
+        return $this->resources->of([$feedbackReportId])[0];
     }
 }

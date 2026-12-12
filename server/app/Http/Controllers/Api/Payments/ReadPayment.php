@@ -20,9 +20,9 @@ use App\Services\PaymentReports\PaymentResources;
 final readonly class ReadPayment
 {
     /**
-     * @param  PaymentResources  $answers  The payment as answered.
+     * @param  PaymentResources  $resources  The payment as answered.
      */
-    public function __construct(private PaymentResources $answers) {}
+    public function __construct(private PaymentResources $resources) {}
 
     /**
      * The payment.
@@ -31,6 +31,6 @@ final readonly class ReadPayment
      */
     public function __invoke(Payment $paymentId): LedgerPayment
     {
-        return $this->answers->read($paymentId);
+        return $this->resources->read($paymentId);
     }
 }

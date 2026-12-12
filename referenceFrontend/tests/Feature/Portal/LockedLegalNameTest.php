@@ -39,10 +39,10 @@ final class LockedLegalNameTest extends PortalTestCase
     public function test_the_members_locked_legal_name_is_drawn_disabled_with_the_day_and_is_not_sent(): void
     {
         $this->signInAsMember(['legalName' => 'Sample Member Legal', 'legalNameLocked' => true]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['legalName' => 'Sample Member Legal', 'legalNameLocked' => true]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/identityChecks', 200, ['items' => [self::check($this->personId, '-3 days')], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('legalNameLocked', 'Your legal name was checked against your ID, so only an admin can change it.'));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['legalName' => 'Sample Member Legal', 'legalNameLocked' => true]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/identityChecks', 200, ['items' => [self::check($this->personId, '-3 days')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('legalNameLocked', 'Your legal name was checked against your ID, so only an admin can change it.'));
         $day = CarbonImmutable::now('UTC')->modify('-3 days')->format('j M Y');
 
         $form = $this->get('/portal/profile')->assertOk();
@@ -64,7 +64,7 @@ final class LockedLegalNameTest extends PortalTestCase
     public function test_a_legal_name_not_locked_is_drawn_to_be_typed_and_no_check_is_read(): void
     {
         $this->signInAsMember(['legalNameLocked' => false]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['legalNameLocked' => false]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['legalNameLocked' => false]));
 
         $form = $this->get('/portal/profile')->assertOk();
 
@@ -77,8 +77,8 @@ final class LockedLegalNameTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"ra94e809991136521a9861b51f7781f12"', 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"ra94e809991136521a9861b51f7781f12"', 'name' => 'Sample Child']]]));
-        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child', 'legalName' => 'Sample Child Legal', 'legalNameLocked' => true]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"ra94e809991136521a9861b51f7781f12"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personResponse($child, ['displayName' => 'Sample Child', 'legalName' => 'Sample Child Legal', 'legalNameLocked' => true]));
 
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([]));

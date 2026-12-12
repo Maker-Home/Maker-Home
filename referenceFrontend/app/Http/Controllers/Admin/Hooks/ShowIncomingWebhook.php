@@ -51,7 +51,7 @@ final readonly class ShowIncomingWebhook
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page, or the reauthentication.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page, or the reauthentication.
      * @param  AdminFeedback  $feedback  What the last replay said.
      * @param  Stepping  $stepping  The way to step through the log the page was opened from.
      * @param  UrlGenerator  $urls  The log, which Back leads to.
@@ -60,7 +60,7 @@ final readonly class ShowIncomingWebhook
         private CurrentPerson $access,
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private AdminFeedback $feedback,
         private Stepping $stepping,
         private UrlGenerator $urls,
@@ -81,7 +81,7 @@ final readonly class ShowIncomingWebhook
         $this->access->token();
         $call = $this->pool->readIncomingWebhook($incomingWebhookId)->answer();
         if (! $call instanceof IncomingWebhook) {
-            return $this->answers->unreadable($call, 'readIncomingWebhook', 'Incoming webhook', new ReauthenticationFor(['incomingWebhookId' => $incomingWebhookId], $request));
+            return $this->responses->unreadable($call, 'readIncomingWebhook', 'Incoming webhook', new ReauthenticationFor(['incomingWebhookId' => $incomingWebhookId], $request));
         }
 
         return $this->views->make('admin.hooks.incomingOne', [

@@ -60,7 +60,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_the_menu_offers_announcements_after_broadcasts_to_a_person_who_may_read_broadcasts(): void
     {
         $this->signInHolding(['messages.broadcast.view', 'messages.directorySync.view']);
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
 
         $offered = $this->get('/admin/announcements')->assertOk();
 
@@ -72,7 +72,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_the_menu_offers_announcements_to_a_person_who_may_not_read_broadcasts_since_their_list_is_public(): void
     {
         $this->signInHolding(['messages.mailingList.view']);
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
 
         self::assertMenuOffers($this->get('/admin/announcements')->assertOk(), 'Announcements');
     }
@@ -80,7 +80,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_the_status_filter_is_drawn_disabled_for_a_person_who_may_not_read_every_broadcast_and_sends_nothing(): void
     {
         $this->signInHolding(['messages.mailingList.view']);
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
 
         $html = (string) $this->get('/admin/announcements')->assertOk()->getContent();
 
@@ -91,12 +91,12 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_the_list_names_each_announcement_with_its_start_end_and_status_and_is_filtered_by_status(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([
             self::announcement(['id' => A::id('soon'), 'title' => 'Open house', 'status' => 'scheduled', 'startsAt' => '2030-01-20T18:00:00Z', 'endsAt' => '2030-01-27T18:00:00Z']),
             self::announcement(['id' => A::id('sent'), 'title' => 'Shop closed Saturday', 'websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]),
             self::announcement(['id' => A::id('old'), 'title' => 'Old news', 'status' => 'ended', 'retiredAt' => A::MOMENT]),
         ], 'nextAnnouncements'));
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
 
         $page = $this->get('/admin/announcements')->assertOk();
         $filtered = $this->get('/admin/announcements?status=ended')->assertOk();
@@ -115,7 +115,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_new_announcement_is_drawn_disabled_for_a_person_who_may_not_post_them(): void
     {
         $this->signInHolding(['messages.broadcast.view']);
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/messageTransports', 200, A::list([]));
 
         self::assertControlDisabled($this->get('/admin/announcements')->assertOk(), 'newAnnouncement');
@@ -130,15 +130,15 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->travelTo(new \DateTimeImmutable('2030-01-15T09:30:42Z'));
-        $this->api->answer('GET', '/api/v1/messageTransports', 200, A::list([
+        $this->api->respond('GET', '/api/v1/messageTransports', 200, A::list([
             self::transport('mail', 'Sample mail', ['email', 'text']),
             self::transport('chat', 'Sample chat', ['chatChannel']),
             self::transport('plain', 'Sample chat three', ['chatChannel']),
             self::transport('down', 'Sample chat two', ['chatChannel']),
         ]));
-        $this->api->answer('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces', 200, A::list([self::place('C0001', '#general', 250), self::place('C0002', '#shop-news')]));
-        $this->api->answer('GET', '/api/v1/messageTransports/'.A::id('plain').'/sharedPlaces', 200, A::list([self::place('C0003', '#random')]));
-        $this->api->answer('GET', '/api/v1/messageTransports/'.A::id('down').'/sharedPlaces', 503, A::refusal('unavailable', 'The chat service did not answer. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces', 200, A::list([self::place('C0001', '#general', 250), self::place('C0002', '#shop-news')]));
+        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('plain').'/sharedPlaces', 200, A::list([self::place('C0003', '#random')]));
+        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('down').'/sharedPlaces', 503, A::refusal('unavailable', 'The chat service did not answer. Try again in a minute.'));
 
         $page = $this->get('/admin/announcements/new')->assertOk();
         $html = (string) $page->getContent();
@@ -171,7 +171,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_where_the_transports_cannot_be_read_the_form_says_so_and_still_asks_the_rest(): void
     {
         $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend']);
-        $this->api->answer('GET', '/api/v1/messageTransports', 403, A::refusal('permissionMissing', 'You can\'t see the message transports.', permission: 'messages.messageTransport.view'));
+        $this->api->respond('GET', '/api/v1/messageTransports', 403, A::refusal('permissionMissing', 'You can\'t see the message transports.', permission: 'messages.messageTransport.view'));
 
         $page = $this->get('/admin/announcements/new')->assertOk();
 
@@ -230,9 +230,9 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->travelTo(new \DateTimeImmutable(A::MOMENT));
         $review = url('/admin/announcements/review');
-        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
-        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
-        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
+        $this->api->respond('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
+        $this->api->respond('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
+        $this->api->respond('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
 
         $this->from($review)->post('/admin/announcements/new', self::typed())->assertRedirect(url(self::PAGE))->assertSessionMissing(AdminFeedback::DONE);
         $this->travelTo(new \DateTimeImmutable('2030-01-15T21:10:07Z'));
@@ -275,7 +275,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_a_post_with_a_changed_start_and_no_tick_sends_the_start_and_no_channel_or_place(): void
     {
         $this->signInHolding(self::ALL, 'America/New_York');
-        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement());
+        $this->api->respond('POST', '/api/v1/announcements', 201, self::announcement());
 
         $this->post('/admin/announcements/new', ['title' => 'Open late', 'body' => 'Open until ten.', 'idempotencyKey' => self::KEY,
             'startsAt' => '2030-01-16T18:00', 'startsAtShown' => self::NOW_TYPED, 'endsAt' => self::ENDS_TYPED])->assertRedirect(url(self::PAGE));
@@ -287,8 +287,8 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_back_from_the_confirm_posts_nothing_and_draws_the_form_with_what_was_typed_and_the_same_key(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', '/api/v1/messageTransports', 200, A::list([self::transport('mail', 'Sample mail', ['email', 'text']), self::transport('chat', 'Sample chat', ['chatChannel'])]));
-        $this->api->answer('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces', 200, A::list([self::place('C0001', '#general', 250), self::place('C0002', '#shop-news')]));
+        $this->api->respond('GET', '/api/v1/messageTransports', 200, A::list([self::transport('mail', 'Sample mail', ['email', 'text']), self::transport('chat', 'Sample chat', ['chatChannel'])]));
+        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces', 200, A::list([self::place('C0001', '#general', 250), self::place('C0002', '#shop-news')]));
 
         $form = (string) $this->post('/admin/announcements/new', [...self::typed(), 'startsAt' => '2030-01-16T18:00', 'press' => 'back'])->assertOk()->getContent();
 
@@ -338,7 +338,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             [400, A::refusal('invalidArgument', 'The announcement cannot be posted as it is.', ['endsAt' => 'The end must come after the start.'])],
         ];
         foreach ($refusals as [$status, $refusal]) {
-            $this->api->answer('POST', '/api/v1/announcements', $status, $refusal);
+            $this->api->respond('POST', '/api/v1/announcements', $status, $refusal);
         }
 
         $drawn = [];
@@ -363,10 +363,10 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_the_page_is_its_form_under_the_head_with_where_it_went_after_it_and_delete_in_more(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast'),
+        $this->api->respond('GET', self::API, 200, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast'),
             'body' => "# Clean-up\nThe shop is closed for a *clean-up*.",
             'persistentPlaces' => [self::persistent('C0001', '#general', 'shown')]]));
-        $this->api->answer('GET', '/api/v1/broadcasts/'.A::id('broadcast'), 200, self::broadcast());
+        $this->api->respond('GET', '/api/v1/broadcasts/'.A::id('broadcast'), 200, self::broadcast());
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -403,7 +403,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_each_persistent_places_state_is_said_in_words(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::announcement(['persistentPlaces' => [
+        $this->api->respond('GET', self::API, 200, self::announcement(['persistentPlaces' => [
             self::persistent('P1', '#a', 'waiting', 'start'),
             self::persistent('P2', '#b', 'waiting', 'room'),
             self::persistent('P3', '#c', 'waiting', 'plugin'),
@@ -412,7 +412,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             self::persistent('P6', '#f', 'failed', null, 'The channel is archived.'),
             self::persistent('P7', '#g', 'shown', null, null, true),
         ]]));
-        $this->api->answer('GET', self::API, 200, self::announcement(['persistentPlaces' => [self::persistent('P4', '#d', 'waiting', 'nextRun', null, true)]]));
+        $this->api->respond('GET', self::API, 200, self::announcement(['persistentPlaces' => [self::persistent('P4', '#d', 'waiting', 'nextRun', null, true)]]));
 
         $where = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'announcementWhere');
         $changed = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'announcementWhere');
@@ -426,7 +426,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_where_nothing_was_sent_the_page_reads_no_broadcast(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::announcement());
+        $this->api->respond('GET', self::API, 200, self::announcement());
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -437,9 +437,9 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_the_fields_save_and_delete_are_drawn_disabled_without_the_permission_and_an_ended_one_has_no_save_and_no_more(): void
     {
         $this->signInHolding(['messages.broadcast.view']);
-        $this->api->answer('GET', self::API, 200, self::announcement());
-        $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => '2030-01-18T12:00:00Z']));
-        $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended']));
+        $this->api->respond('GET', self::API, 200, self::announcement());
+        $this->api->respond('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => '2030-01-18T12:00:00Z']));
+        $this->api->respond('GET', self::API, 200, self::announcement(['status' => 'ended']));
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $retired = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -457,7 +457,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="retiredAt">Retired <time datetime="2030-01-18T12:00:00Z">18 Jan 2030, 12:00 UTC</time>\s*\.#', $retired);
         $this->assertMatchesRegularExpression('#data-testid="endedAt">Ended <time datetime="2030-01-22T09:30:00Z">22 Jan 2030, 09:30 UTC</time>\s*\.#', $ended);
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MessagesBroadcastView], function (): void {
-            $this->api->answer('GET', self::API, 200, self::announcement());
+            $this->api->respond('GET', self::API, 200, self::announcement());
         }, ['discard', 'discardItem']);
     }
 
@@ -465,9 +465,9 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $scheduled = self::announcement(['status' => 'scheduled', 'startsAt' => '2030-01-16T18:00:00Z']);
-        $this->api->answer('GET', self::API, 200, $scheduled);
-        $this->api->answer('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
-        $this->api->answer('GET', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
+        $this->api->respond('GET', self::API, 200, $scheduled);
+        $this->api->respond('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
+        $this->api->respond('GET', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
         $page = url(self::PAGE).'?'.self::kept();
 
         $form = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
@@ -492,8 +492,8 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_save_of_a_current_one_draws_starts_disabled_and_sends_no_start(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::announcement());
-        $this->api->answer('PATCH', self::API, 200, self::announcement());
+        $this->api->respond('GET', self::API, 200, self::announcement());
+        $this->api->respond('PATCH', self::API, 200, self::announcement());
 
         $form = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->call('PATCH', self::PAGE, ['etag' => self::TAG, 'title' => 'Shop closed Saturday', 'body' => 'Closed.', 'websiteVisibility' => 'signedIn',
@@ -510,7 +510,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', self::API, 200, self::announcement(['status' => 'scheduled', 'startsAt' => '2030-01-16T18:00:00Z', 'body' => "Line one.\nLine two."]));
         $fields = self::fieldsOf((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent());
-        $this->api->answer('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
+        $this->api->respond('PATCH', self::API, 200, self::announcement(['title' => 'Shop closed Sunday']));
 
         $this->patch(self::PAGE.'?'.self::kept(), $fields)->assertRedirect(url(self::PAGE).'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->patch(self::PAGE, [...$fields, 'title' => 'Shop closed Sunday'])->assertRedirect(url(self::PAGE).'?'.self::kept());
@@ -544,10 +544,10 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $page = url(self::PAGE).'?'.self::kept();
-        $this->api->answer('PATCH', self::API, 409, A::refusal('announcementEnded', 'This announcement has ended. Post a new one instead.'));
-        $this->api->answer('GET', self::API, 200, self::announcement());
-        $this->api->answer('PATCH', self::API, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', self::API, 200, self::announcement(['etag' => '"r0000000000000000000000000000beef"', 'title' => 'Shop closed all weekend']));
+        $this->api->respond('PATCH', self::API, 409, A::refusal('announcementEnded', 'This announcement has ended. Post a new one instead.'));
+        $this->api->respond('GET', self::API, 200, self::announcement());
+        $this->api->respond('PATCH', self::API, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', self::API, 200, self::announcement(['etag' => '"r0000000000000000000000000000beef"', 'title' => 'Shop closed all weekend']));
         $typed = ['etag' => self::TAG, 'title' => 'Shop closed Sunday', 'body' => 'Closed all day.', 'websiteVisibility' => 'everyone', 'endsAt' => '2030-01-24T09:30', 'endsAtShown' => self::ENDS_AT];
 
         $this->call('PATCH', self::PAGE.'?'.self::kept(), $typed, [], [], InPlace::pressed(ShowAnnouncement::SAVE, $page))->assertRedirect($page);
@@ -567,11 +567,11 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $page = url(self::PAGE).'?'.self::kept();
-        $this->api->answer('GET', self::API, 200, self::announcement());
-        $this->api->answer('DELETE', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => A::MOMENT]));
-        $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => A::MOMENT]));
-        $this->api->answer('DELETE', self::API, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', self::API, 200, self::announcement());
+        $this->api->respond('GET', self::API, 200, self::announcement());
+        $this->api->respond('DELETE', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => A::MOMENT]));
+        $this->api->respond('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => A::MOMENT]));
+        $this->api->respond('DELETE', self::API, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', self::API, 200, self::announcement());
 
         $drawn = InPlace::part((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent(), 'announcementHead');
         $this->call('DELETE', self::PAGE.'?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowAnnouncement::WHOLE, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
@@ -591,7 +591,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', self::API, 200, self::announcement());
-        $this->api->answer('GET', self::API.'/neighbors', 200, [
+        $this->api->respond('GET', self::API.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('newer'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Open house'],
             'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Old news'],
@@ -663,10 +663,10 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
      */
     private function scriptReauthentication(string $method, string $path, int $status, array $success): void
     {
-        $this->api->answer($method, $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer($method, $path, $status, $success);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond($method, $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond($method, $path, $status, $success);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
     }
 
     /**

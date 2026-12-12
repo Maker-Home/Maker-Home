@@ -13,8 +13,8 @@ final class ShowClientReturnTest extends TestCase
 {
     public function test_a_browser_sent_back_to_a_client_on_the_stage_lands_on_a_plain_page_that_keeps_nothing(): void
     {
-        $answer = $this->get('/stage/clientReturns/otherClient123/signedIn?code=sampleCode&state=sampleState');
-        $this->assertSame(404, $answer->getStatusCode(), 'Only one path segment names the client.');
+        $response = $this->get('/stage/clientReturns/otherClient123/signedIn?code=sampleCode&state=sampleState');
+        $this->assertSame(404, $response->getStatusCode(), 'Only one path segment names the client.');
 
         $landed = $this->get('/stage/clientReturns/otherClient123?code=sampleCode&state=sampleState');
 
@@ -30,10 +30,10 @@ final class ShowClientReturnTest extends TestCase
         foreach ([EnvironmentName::Local, EnvironmentName::Production] as $environment) {
             $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($environment));
 
-            $answer = $this->get('/stage/clientReturns/otherClient123?code=sampleCode&state=sampleState');
+            $response = $this->get('/stage/clientReturns/otherClient123?code=sampleCode&state=sampleState');
 
-            $answer->assertNotFound()->assertJsonPath('error.code', 'notFound');
-            $this->assertStringNotContainsString('Back at the client', (string) $answer->getContent(), $environment->value);
+            $response->assertNotFound()->assertJsonPath('error.code', 'notFound');
+            $this->assertStringNotContainsString('Back at the client', (string) $response->getContent(), $environment->value);
         }
     }
 }

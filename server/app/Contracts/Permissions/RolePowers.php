@@ -7,7 +7,7 @@ namespace App\Contracts\Permissions;
 use App\Support\Api\Caller;
 
 /**
- * Whether a role's powers are live for a caller now (docs/design.md SEC-21, SEC-2): the one seam through
+ * Whether a role's powers are live for a caller now (docs/design.md SEC-21, SEC-2): the one contract through
  * which the second factor reaches the permission function. A role's powers start only once its holder
  * has set up a second factor, and lapse a set time after it was last proven in the session, and sooner
  * when idle; outside that the session is a member's session. The permission function asks this before

@@ -26,12 +26,12 @@ final readonly class GiveFreeMonths
 {
     /**
      * @param  FreeMonthService  $grants  Gives them.
-     * @param  FreeMonthGrantResources  $answers  The grant as the list gives it.
+     * @param  FreeMonthGrantResources  $resources  The grant as the list gives it.
      * @param  ActedByCaller  $actors  Who acts: the caller's person, or an integration key.
      */
     public function __construct(
         private FreeMonthService $grants,
-        private FreeMonthGrantResources $answers,
+        private FreeMonthGrantResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -53,6 +53,6 @@ final readonly class GiveFreeMonths
         }
         $grant = $this->grants->grant($membershipId, $request->months(), $request->reason(), $by, null);
 
-        return $grant instanceof Refusal ? $grant : $this->answers->one($grant);
+        return $grant instanceof Refusal ? $grant : $this->resources->one($grant);
     }
 }

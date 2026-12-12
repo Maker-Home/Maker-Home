@@ -134,7 +134,7 @@ final readonly class ShowCertification
             $this->bars->ask($list, $query);
             $bar = $this->bars->bar($list, $query, $view, $fromList);
             if ($bar->openView !== $view) {
-                return new RedirectResponse(self::withList($this->bars->address($list, $query, null), $fromList), 303);
+                return new RedirectResponse(self::withList($this->bars->url($list, $query, null), $fromList), 303);
             }
         }
         $certification = $askedCertification->answer();
@@ -177,11 +177,11 @@ final readonly class ShowCertification
     /**
      * An address of the page with the list it was opened from kept in its query.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  array<string, string>  $fromList  The list's address and place, as the page's query carried them.
      */
-    private static function withList(string $address, array $fromList): string
+    private static function withList(string $url, array $fromList): string
     {
-        return $fromList === [] ? $address : $address.(str_contains($address, '?') ? '&' : '?').http_build_query($fromList);
+        return $fromList === [] ? $url : $url.(str_contains($url, '?') ? '&' : '?').http_build_query($fromList);
     }
 }

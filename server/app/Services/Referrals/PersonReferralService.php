@@ -20,9 +20,9 @@ use App\Support\Referrals\PersonReferralDetails;
 final readonly class PersonReferralService implements PersonReferrals
 {
     /**
-     * @param  ReferralStatusService  $standing  Where each referral stands.
+     * @param  ReferralStatusService  $referralStatus  Where each referral stands.
      */
-    public function __construct(private ReferralStatusService $standing) {}
+    public function __construct(private ReferralStatusService $referralStatus) {}
 
     /**
      * The facts of each of some people.
@@ -44,7 +44,7 @@ final readonly class PersonReferralService implements PersonReferrals
         $referrerKeys = array_values(array_unique(array_map(static fn (Referral $referral): int => $referral->referrer_person_id, $joinedBy)));
         /** @var array<int, Person> $referrers */
         $referrers = $referrerKeys === [] ? [] : Person::query()->whereKey($referrerKeys)->get()->keyBy('id')->all();
-        $standings = $this->standing->of([...$made, ...$joinedBy]);
+        $standings = $this->referralStatus->of([...$made, ...$joinedBy]);
 
         $counts = [];
         foreach ($made as $referral) {
@@ -55,12 +55,12 @@ final readonly class PersonReferralService implements PersonReferrals
         foreach ($joinedBy as $referral) {
             $byReferred[$referral->referred_person_id] = $referral;
         }
-        $facts = [];
+        $details = [];
         foreach ($personKeys as $key) {
             $none = PersonReferralDetails::none();
             $referral = $byReferred[$key] ?? null;
             $code = $codes[$key] ?? null;
-            $facts[$key] = new PersonReferralDetails(
+            $details[$key] = new PersonReferralDetails(
                 is_string($code) ? $code : null,
                 array_replace($none->counts, $counts[$key] ?? []),
                 $referral?->publicId(),
@@ -69,6 +69,6 @@ final readonly class PersonReferralService implements PersonReferrals
             );
         }
 
-        return $facts;
+        return $details;
     }
 }

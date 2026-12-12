@@ -36,12 +36,12 @@ final readonly class ReadRefundOrderNeighbors
     /**
      * @param  RefundOrderList  $list  The list.
      * @param  RefundOrders  $orders  An order as the list's row reads it.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's orders.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's orders.
      */
     public function __construct(
         private RefundOrderList $list,
         private RefundOrders $orders,
-        private PayerListVisibility $sight,
+        private PayerListVisibility $visibility,
     ) {}
 
     /**
@@ -55,7 +55,7 @@ final readonly class ReadRefundOrderNeighbors
      */
     public function __invoke(ReadRefundOrderNeighborsRequest $request, RefundOrder $refundOrderId): ListNeighbors|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request));
+        $refused = $this->visibility->refusal(Caller::of($request));
         if ($refused !== null) {
             return $refused;
         }

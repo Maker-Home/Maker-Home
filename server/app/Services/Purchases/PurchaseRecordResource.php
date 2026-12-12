@@ -7,7 +7,7 @@ namespace App\Services\Purchases;
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Purchases\CompletePurchase;
 use App\Http\Controllers\Api\Purchases\ReadPurchase;
-use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
+use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Purchases\Purchase;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
@@ -54,7 +54,7 @@ final readonly class PurchaseRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PurchaseAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PurchaseResource
     {
         $named = self::provenIn($path, $this->request, $this->purchases);
         if ($named === null) {
@@ -63,7 +63,7 @@ final readonly class PurchaseRecordResource implements PathRecordResource
         $route = $this->request->route();
         $completes = $route instanceof Route && $route->getControllerClass() === CompletePurchase::class;
 
-        return PurchaseAnswer::of($this->purchases->view($completes ? $this->placing->lockToComplete($named) : $this->purchases->locked($named)));
+        return PurchaseResource::of($this->purchases->view($completes ? $this->placing->lockToComplete($named) : $this->purchases->locked($named)));
     }
 
     /**

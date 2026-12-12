@@ -170,8 +170,8 @@ use Illuminate\Support\ServiceProvider;
  * Registrations for events (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6, MSG-2): who is registered for an
  * event, at what price, paid how, and canceled when.
  *
- * It fulfils the seam by which the calendar asks what events are to a person ({@see RegistrationDetails})
- * with {@see RegistrationDetailsReader}, and the seam by which the access decision reads registrations
+ * It fulfils the contract by which the calendar asks what events are to a person ({@see RegistrationDetails})
+ * with {@see RegistrationDetailsReader}, and the contract by which the access decision reads registrations
  * ({@see AccessRegistrations}) with {@see RegistrationAccessReader}. It adds the class pass to the types of
  * credential, so a reader's check finds whose a pass is through the registry. It adds the registrations not canceled to the seats an event has
  * taken; registers an event's seat and its materials as things anyone may ask the price of, and the
@@ -199,7 +199,7 @@ use Illuminate\Support\ServiceProvider;
 final class RegistrationsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the seams of what events are to a person and of what access reads of registrations, and keep
+     * Fulfil the contracts of what events are to a person and of what access reads of registrations, and keep
      * the one registry of what ends with a class, which submitting its attendance asks.
      */
     #[\Override]

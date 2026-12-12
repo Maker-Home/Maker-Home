@@ -33,13 +33,13 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
 
     /**
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that count, and today.
-     * @param  CertificationStatuses  $standings  The rule of a holding that counts, as a condition of a query.
+     * @param  CertificationStatuses  $statuses  The rule of a holding that counts, as a condition of a query.
      * @param  ConnectionResolverInterface  $connections  The courses a person teaches, read in one statement. Its default connection is asked at each call.
      * @param  CourseActiveInstructorsTable  $table  Whether who is active for each course is kept yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
-        private CertificationStatuses $standings,
+        private CertificationStatuses $statuses,
         private ConnectionResolverInterface $connections,
         private CourseActiveInstructorsTable $table,
     ) {}
@@ -194,7 +194,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     public function onAnyListNow(): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$counting, $countingBindings] = $this->standings->countingCondition($today);
+        [$counting, $countingBindings] = $this->statuses->countingCondition($today);
 
         return $this->connections->connection()->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
@@ -243,7 +243,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     private function listing(int $personKey): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$counting, $countingBindings] = $this->standings->countingCondition($today);
+        [$counting, $countingBindings] = $this->statuses->countingCondition($today);
 
         return $this->connections->connection()->table('courses')
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
@@ -263,7 +263,7 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     private function active(QueryBuilder $holdings): QueryBuilder
     {
         $today = $this->holdings->today();
-        [$counting, $countingBindings] = $this->standings->countingCondition($today);
+        [$counting, $countingBindings] = $this->statuses->countingCondition($today);
         $holdings->whereRaw($counting, $countingBindings);
         if ($this->table->isThere()) {
             $holdings->whereExists(static fn (QueryBuilder $row): QueryBuilder => $row->from('course_active_instructors')

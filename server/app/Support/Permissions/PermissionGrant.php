@@ -13,7 +13,7 @@ use App\Enums\Catalogue\Permission;
  * and a certification whose permissions reach its area or its course alike: a source with no limit gives
  * everything it carries everywhere; a limited one gives each permission it carries that may be limited to
  * a limit's type ({@see GrantLimit::limits()}), under that limit, and nothing else of what it carries.
- * A permission given only within a limit ({@see Permission::givenOnlyWithinLimit()}) is given by no source
+ * A permission given only within a limit ({@see Permission::isGrantedOnlyWithinLimit()}) is given by no source
  * with no limit: held everywhere, it gives nothing.
  */
 final readonly class PermissionGrant
@@ -37,22 +37,22 @@ final readonly class PermissionGrant
      */
     public static function within(array $carried, ?array $limits): array
     {
-        $givings = [];
+        $grants = [];
         foreach ($carried as $permission) {
             if ($limits === null) {
-                if (! $permission->givenOnlyWithinLimit()) {
-                    $givings[] = new self($permission, null);
+                if (! $permission->isGrantedOnlyWithinLimit()) {
+                    $grants[] = new self($permission, null);
                 }
 
                 continue;
             }
             foreach ($limits as $limit) {
                 if ($limit->limits($permission)) {
-                    $givings[] = new self($permission, $limit);
+                    $grants[] = new self($permission, $limit);
                 }
             }
         }
 
-        return $givings;
+        return $grants;
     }
 }

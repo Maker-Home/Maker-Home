@@ -25,16 +25,16 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
     use AnswersEachKey;
 
     /** @var array<string, list<Permission>> A person's id to what they hold. */
-    private array $held = [];
+    private array $granted = [];
 
     /** @var array<string, list<string>> A person's id to the records they reach, as `setting:<name>`. */
-    private array $reached = [];
+    private array $authorized = [];
 
     /** @var list<array{Permission, string}> Each record question asked: the permission and the record. */
     public array $asked = [];
 
     /** @var array<string, list<VisibilityClass>> A caller's and a person's ids, as `<caller>:<person>`, to the classes shown. */
-    private array $seen = [];
+    private array $visible = [];
 
     /**
      * Give a person a permission.
@@ -42,9 +42,9 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  Permission  $permission  The permission.
      */
-    public function hold(PublicId $personId, Permission $permission): void
+    public function grant(PublicId $personId, Permission $permission): void
     {
-        $this->held[$personId->value][] = $permission;
+        $this->granted[$personId->value][] = $permission;
     }
 
     /**
@@ -56,7 +56,7 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
      */
     public function see(PublicId $callerId, PublicId $personId, VisibilityClass ...$classes): void
     {
-        $this->seen[$callerId->value.':'.$personId->value] = array_values($classes);
+        $this->visible[$callerId->value.':'.$personId->value] = array_values($classes);
     }
 
     /**
@@ -65,9 +65,9 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  string  $name  The setting's name.
      */
-    public function reachSetting(PublicId $personId, string $name): void
+    public function authorizeSetting(PublicId $personId, string $name): void
     {
-        $this->reached[$personId->value][] = 'setting:'.$name;
+        $this->authorized[$personId->value][] = 'setting:'.$name;
     }
 
     /**
@@ -77,9 +77,9 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
-        return in_array($permission, $this->held[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+        return in_array($permission, $this->granted[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -90,9 +90,9 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
+        return $this->isAuthorized($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**
@@ -102,7 +102,7 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      * @param  object  $record  A setting, or any other record asked about.
      */
-    private function reaches(Caller $caller, Permission $permission, object $record): bool
+    private function isAuthorized(Caller $caller, Permission $permission, object $record): bool
     {
         $key = match (true) {
             $record instanceof SettingDeclaration => 'setting:'.$record->name,
@@ -110,7 +110,7 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
         };
         $this->asked[] = [$permission, $key];
 
-        return in_array($key, $this->reached[$caller->personId->value ?? ''] ?? [], true);
+        return in_array($key, $this->authorized[$caller->personId->value ?? ''] ?? [], true);
     }
 
     /**
@@ -122,7 +122,7 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        return $this->isGrantedEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -131,7 +131,7 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    private function holdsEverywhere(Caller $caller, Permission $permission): bool
+    private function isGrantedEverywhere(Caller $caller, Permission $permission): bool
     {
         return $this->checkOperation($caller, $permission) === true;
     }
@@ -146,6 +146,6 @@ final class SystemPermissions implements AnswersOneKey, Authorizer
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return $this->seen[($caller->personId->value ?? '').':'.$personId->value] ?? [];
+        return $this->visible[($caller->personId->value ?? '').':'.$personId->value] ?? [];
     }
 }

@@ -59,7 +59,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView]);
+        $this->grantPermissionsTo($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView]);
         $order = $this->orderFor($this->people->person(name: 'Sample Payer'), $made['person']);
 
         $this->assertSame(['A payout of $2.00 to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)), 'The payer is named, as every answer of the order names them.');
@@ -69,7 +69,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $this->grantPermissionsTo($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $order = $this->orderFor($this->people->person(name: 'Sample Payer'), $made['person']);
 
         $this->assertSame(['A payout of $2.00 to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)));

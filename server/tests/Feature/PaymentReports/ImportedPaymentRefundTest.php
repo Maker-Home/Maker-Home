@@ -79,8 +79,8 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->work();
 
         $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertHeader('Cache-Control', 'no-store');
-        $this->assertSame([$order->public_id => 1], $this->company->givenBack, 'The company gave the money back once.');
-        $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[(string) $imported['providerReference']]), 'The whole of the charge made elsewhere went back.');
+        $this->assertSame([$order->public_id => 1], $this->provider->givenBack, 'The company gave the money back once.');
+        $this->assertSame(0, $this->provider->leftOf($this->provider->madeElsewhere[(string) $imported['providerReference']]), 'The whole of the charge made elsewhere went back.');
         $refund = $this->stored(Refund::class)->where('reference', $order->public_id)->sole();
         $this->assertSame([$imported['payment']->id, $admin->id], [$refund->payment_id, $refund->made_by_person_id]);
     }
@@ -99,7 +99,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->work();
 
         $this->assertSame(1800, (int) $this->stored(RefundLine::class)->whereIn('refund_id', $this->stored(Refund::class)->select('id')->where('payment_id', $imported['payment']->id))->sum('amount'));
-        $this->assertSame(0, $this->company->leftOf($this->company->madeElsewhere[(string) $imported['providerReference']]), 'The company gave back the part, then the rest.');
+        $this->assertSame(0, $this->provider->leftOf($this->provider->madeElsewhere[(string) $imported['providerReference']]), 'The company gave back the part, then the rest.');
         $this->callOperationFromRead('POST', $this->orderPath($imported['payment']), $body(1), [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'refundTooLarge');
     }
 
@@ -107,7 +107,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
     {
         [, $as] = $this->admin();
         $body = ['amount' => ['amount' => 500, 'currency' => self::CURRENCY], 'reason' => 'Back.'];
-        $noId = $this->imported(500, withCompanyId: false)['payment'];
+        $noId = $this->imported(500, withProviderReference: false)['payment'];
         $named = $this->imported(500)['payment'];
 
         $this->callOperationFromRead('POST', $this->orderPath($noId), $body, [...$as, ...$this->key()])->assertStatus(422)->assertJsonPath('error.code', 'notRefundableHere')
@@ -140,7 +140,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
     public function test_an_imported_refund_the_company_has_not_answered_is_sent_again_under_its_key_and_gives_back_once(): void
     {
         $imported = $this->imported(1800);
-        $this->company->actsWithoutAnswering = ['refund'];
+        $this->provider->actsWithoutAnswering = ['refund'];
         $order = $this->confirmed($imported['payment'], 1800);
         $this->work();
         $this->assertSame(PaymentReportsRefundState::Sending, $this->fresh($order)->state, 'Never failed by a guess.');
@@ -150,7 +150,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->work();
 
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);
-        $this->assertSame([$order->public_id => 1], $this->company->givenBack, 'A refund whose answer was lost is given back once.');
+        $this->assertSame([$order->public_id => 1], $this->provider->givenBack, 'A refund whose answer was lost is given back once.');
     }
 
     public function test_an_imported_payment_is_given_back_through_its_source_s_plugin_with_every_column_of_the_payment_settings_at_no(): void
@@ -163,7 +163,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
 
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);
         $this->assertSame($this->plugin->recordId, $order->plugin_id, 'The plugin the setting names for its source gave it back.');
-        $this->assertSame([$order->public_id => 1], $this->company->givenBack);
+        $this->assertSame([$order->public_id => 1], $this->provider->givenBack);
     }
 
     /**
@@ -171,15 +171,15 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
      * id for a charge it made before the system where one is asked for.
      *
      * @param  int  $amount  What was paid, in minor units.
-     * @param  bool  $withCompanyId  Whether the source gave the company's id for its charge.
+     * @param  bool  $withProviderReference  Whether the source gave the company's id for its charge.
      * @return array{payment: Payment, payer: Person, providerReference: ?string}
      */
-    private function imported(int $amount, bool $withCompanyId = true): array
+    private function imported(int $amount, bool $withProviderReference = true): array
     {
         $payer = $this->people->person(name: 'Imported Payer');
         $line = new PricedLine(new DueItem(InvoiceLineType::Fee, $payer->public_id, 'A fee brought from before', new Money($amount, self::CURRENCY)));
         $sourceId = $this->unknownId()->value;
-        $providerReference = $withCompanyId ? $this->company->chargedElsewhere($amount, self::CURRENCY, $this->app->make(ClockInterface::class)->now()) : null;
+        $providerReference = $withProviderReference ? $this->provider->chargedElsewhere($amount, self::CURRENCY, $this->app->make(ClockInterface::class)->now()) : null;
         $payment = $this->actors->actingAs(self::importActor(), function () use ($payer, $line, $sourceId, $amount, $providerReference): Payment {
             return DB::transaction(function () use ($payer, $line, $sourceId, $amount, $providerReference): Payment {
                 $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::ByHand, [$line], $this->ledgerRows->day(0), originKey: 'import:'.$this->source->id->value.':invoice:'.$sourceId));

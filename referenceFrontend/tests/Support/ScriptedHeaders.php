@@ -51,7 +51,7 @@ final class ScriptedHeaders
      * @param  string  $body  The answer's JSON body; empty for none.
      * @param  array<string, string>  $headers  The answer's headers beyond its content type.
      */
-    public static function answer(array $callHeaders, ?BrowserHandle $handle, int $status, string $body, array $headers): Response
+    public static function respond(array $callHeaders, ?BrowserHandle $handle, int $status, string $body, array $headers): Response
     {
         $response = new Response(new PsrResponse($status, ['Content-Type' => 'application/json', ...$headers], $body));
         if (self::firstParty($callHeaders)) {

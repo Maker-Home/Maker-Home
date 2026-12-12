@@ -40,7 +40,7 @@ final readonly class ShowInvoice
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API, for the ways to pay offered.
      * @param  PortalPerson  $person  Whose invoice this is.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key each form sends once.
      * @param  Session  $session  What the last form left.
@@ -51,7 +51,7 @@ final readonly class ShowInvoice
         private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -69,13 +69,13 @@ final readonly class ShowInvoice
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::TITLE);
         }
         $askedInvoice = $this->pool->readInvoice($invoiceId);
         $askedAccount = $this->pool->readAccount($token->person->id, AccountInclude::PaymentMethods->value);
         $invoice = $askedInvoice->answer();
         if ($invoice instanceof Refusal) {
-            return $this->answers->refusedPage($invoice, 'readInvoice', 'Invoice');
+            return $this->responses->refusedPage($invoice, 'readInvoice', 'Invoice');
         }
         $account = $askedAccount->answer();
         $methods = $account instanceof Refusal ? $account : ($account->included->paymentMethods ?? PortalRefusals::unreadable());

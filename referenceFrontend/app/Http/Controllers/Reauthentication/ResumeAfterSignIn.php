@@ -27,12 +27,12 @@ final readonly class ResumeAfterSignIn
 {
     /**
      * @param  Reauthentications  $reauthentications  The form kept across the sign-in.
-     * @param  ConfirmResponses  $answers  The page for an API that cannot say who is signed in.
+     * @param  ConfirmResponses  $responses  The page for an API that cannot say who is signed in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private Reauthentications $reauthentications,
-        private ConfirmResponses $answers,
+        private ConfirmResponses $responses,
         private Factory $views,
     ) {}
 
@@ -47,7 +47,7 @@ final readonly class ResumeAfterSignIn
             return $next;
         }
         if ($next instanceof ConfirmOutcome) {
-            return $this->answers->to($next);
+            return $this->responses->to($next);
         }
 
         return new Response(

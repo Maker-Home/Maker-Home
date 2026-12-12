@@ -28,13 +28,13 @@ final readonly class CloseRecoveryCase
 {
     /**
      * @param  RecoveryClosures  $closures  Closes it.
-     * @param  RecoveryCaseResources  $answers  The case as it then stands.
+     * @param  RecoveryCaseResources  $resources  The case as it then stands.
      * @param  ActedByCaller  $actors  Who closes it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a closing keeps the key yet.
      */
     public function __construct(
         private RecoveryClosures $closures,
-        private RecoveryCaseResources $answers,
+        private RecoveryCaseResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -65,6 +65,6 @@ final readonly class CloseRecoveryCase
             return $closed;
         }
 
-        return $this->answers->whole($recoveryCaseId, $caller);
+        return $this->resources->whole($recoveryCaseId, $caller);
     }
 }

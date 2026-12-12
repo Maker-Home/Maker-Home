@@ -92,10 +92,10 @@ final class DonationMessagesTest extends RecurringItemsTestCase
         $this->assertNotInstanceOf(Refusal::class, $paid);
         $this->given($giver);
         $holding = $this->stored(RecurringItem::class)->where('holder_person_id', $giver->id)->sole();
-        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
+        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->nextDueOn();
         $this->savedFake($giver, $this->plugin, 'neverWorks');
         $this->travelTo(CarbonImmutable::parse($next.' 12:00:00', 'UTC'));
-        $before = $this->standingOf($membership);
+        $before = $this->getStatus($membership);
         // The test's base keeps the charges' follow-ups to its own; a renewal's opens its cases, as the billing part registers it.
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Renewal, function (Charge $charge): void {
             $this->app->make(RenewalCases::class)->told($charge);
@@ -108,7 +108,7 @@ final class DonationMessagesTest extends RecurringItemsTestCase
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $giver->id)->where('state', PaymentsChargeState::Failed->value)->count(), 'The renewal was declined.');
         $cases = $this->stored(RecoveryCase::class)->where('payer_person_id', $giver->id)->get();
         $this->assertSame([[InvoiceLineType::Donation, $holding->public_id]], $cases->map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record])->all(), 'One case, for the donation alone.');
-        $this->assertSame([Standing::Good, Standing::Good], [$before, $this->standingOf($membership)], 'The membership stands as it stood.');
+        $this->assertSame([Standing::Good, Standing::Good], [$before, $this->getStatus($membership)], 'The membership stands as it stood.');
     }
 
     /**
@@ -133,8 +133,8 @@ final class DonationMessagesTest extends RecurringItemsTestCase
      *
      * @param  Membership  $membership  The membership.
      */
-    private function standingOf(Membership $membership): Standing
+    private function getStatus(Membership $membership): Standing
     {
-        return $this->app->make(MembershipStatusService::class)->standingsAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
+        return $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
     }
 }

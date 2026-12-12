@@ -27,12 +27,12 @@ final readonly class PluginRecordResource implements PathRecordResource
 
     /**
      * @param  PluginRegistry  $registry  Finds the plugin again once its record is locked.
-     * @param  PluginResources  $answers  The read's answer.
+     * @param  PluginResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
         private PluginRegistry $registry,
-        private PluginResources $answers,
+        private PluginResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -46,7 +46,7 @@ final readonly class PluginRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?Plugin
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof InstalledPlugin || ! $this->reads->holdsFor($caller, ReadPlugin::class, $named)) {
+        if (! $named instanceof InstalledPlugin || ! $this->reads->isGrantedFor($caller, ReadPlugin::class, $named)) {
             return null;
         }
         if ($named->recordId !== null) {
@@ -54,6 +54,6 @@ final readonly class PluginRecordResource implements PathRecordResource
         }
         $plugin = $this->registry->find($named->id->value);
 
-        return $plugin === null ? null : $this->answers->one($plugin, $caller);
+        return $plugin === null ? null : $this->resources->one($plugin, $caller);
     }
 }

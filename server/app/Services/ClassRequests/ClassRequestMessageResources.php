@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ClassRequests;
 
-use App\Http\Resources\ClassRequests\ClassRequestMessage as MessageAnswer;
+use App\Http\Resources\ClassRequests\ClassRequestMessage as MessageResource;
 use App\Http\Resources\Reference;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\ClassRequests\ClassRequestMessage;
@@ -38,7 +38,7 @@ final readonly class ClassRequestMessageResources
      * @param  ClassRequest  $request  The suggestion.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who reads it.
-     * @return Page<MessageAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<MessageResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(ClassRequest $request, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -56,17 +56,17 @@ final readonly class ClassRequestMessageResources
      * @param  ClassRequest  $request  The suggestion.
      * @param  list<ClassRequestMessage>  $messages  Its messages.
      * @param  Caller  $caller  Who reads them.
-     * @return list<MessageAnswer>
+     * @return list<MessageResource>
      */
     public function of(ClassRequest $request, array $messages, Caller $caller): array
     {
         $writers = array_filter($this->messages->peopleWhoWrote($messages), $this->mentions->givenTo($caller));
         $keys = $this->integrationKeys->referencesOf(array_map(static fn (ClassRequestMessage $message): ?int => $message->written_by_integration_key_id, $messages));
 
-        return array_map(static function (ClassRequestMessage $message) use ($request, $writers, $keys): MessageAnswer {
+        return array_map(static function (ClassRequestMessage $message) use ($request, $writers, $keys): MessageResource {
             $writer = $message->written_by_person_id === null ? null : ($writers[$message->written_by_person_id] ?? null);
 
-            return new MessageAnswer(
+            return new MessageResource(
                 $message->publicId(),
                 $request->publicId(),
                 $writer === null ? null : Reference::of($writer),

@@ -40,12 +40,12 @@ final class RenewalRacesTest extends IncludedUnitsTestCase
         $holding = $this->inGrace();
         $gate = 'test.gate:renewBill-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $this->shown($holding)),
             ConcurrentRenewal::command(ConcurrentRenewal::BILL, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        $this->assertContains($answers, [['renewed', 'nothingOwed'], ['recurringItemStillRuns', 'billed']], 'Whichever goes first, the other finds its line.');
+        $this->assertContains($responses, [['renewed', 'nothingOwed'], ['recurringItemStillRuns', 'billed']], 'Whichever goes first, the other finds its line.');
         $this->assertSame(1, $this->stored(InvoiceLine::class)->where('for_record', $holding->public_id)->where('type', InvoiceLineType::ItemTerm->value)->count(), 'One line for those days, never two.');
         $this->forget($holding);
     }
@@ -56,12 +56,12 @@ final class RenewalRacesTest extends IncludedUnitsTestCase
         $other = $this->yearly($this->items->item(numbered: false));
         $gate = 'test.gate:renewTake-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $this->shown($holding)),
             ConcurrentRenewal::command(ConcurrentRenewal::TAKE, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, $other->public_id),
         ]);
 
-        $this->assertSame(['renewed', 'taken'], $answers, 'Neither waits on the other in a circle.');
+        $this->assertSame(['renewed', 'taken'], $responses, 'Neither waits on the other in a circle.');
         $this->assertSame(2, $this->stored(Charge::class)->where('person_id', $holding->payer_person_id)->count());
         $this->forget($holding);
         foreach ($this->stored(RecurringItem::class)->where('holder_person_id', $holding->holder_person_id)->pluck('public_id')->all() as $holdingId) {
@@ -74,13 +74,13 @@ final class RenewalRacesTest extends IncludedUnitsTestCase
         $holding = $this->inGrace();
         $gate = 'test.gate:renewTwice-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $this->shown($holding)),
             ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: $this->shown($holding)),
         ]);
 
-        sort($answers);
-        $this->assertSame(['paymentUnderWay', 'renewed'], $answers);
+        sort($responses);
+        $this->assertSame(['paymentUnderWay', 'renewed'], $responses);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $holding->payer_person_id)->count());
         $this->forget($holding);
     }
@@ -95,12 +95,12 @@ final class RenewalRacesTest extends IncludedUnitsTestCase
         $this->assertSame('0', $this->shown($holding), 'The renewal is shown free, with room on the row.');
         $gate = 'test.gate:shownFree-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, shown: '0'),
             ConcurrentRenewal::command(ConcurrentRenewal::TAKE, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, $this->yearly($item)->public_id, '0'),
         ]);
 
-        $this->assertContains($answers, [['renewed', 'priceChanged'], ['priceChanged', 'taken']], 'Whichever goes first takes the room, and the other would charge, so it is refused.');
+        $this->assertContains($responses, [['renewed', 'priceChanged'], ['priceChanged', 'taken']], 'Whichever goes first takes the room, and the other would charge, so it is refused.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'Nothing is charged.');
         $this->assertSame(0, $this->stored(InvoiceLine::class)->where('type', InvoiceLineType::ItemTerm->value)->whereIn('for_record', $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->pluck('public_id')->all())->count(), 'Nothing is raised.');
         foreach ($this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->get()->all() as $held) {
@@ -237,7 +237,7 @@ final class RenewalRacesTest extends IncludedUnitsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -245,9 +245,9 @@ final class RenewalRacesTest extends IncludedUnitsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

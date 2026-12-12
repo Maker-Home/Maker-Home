@@ -26,12 +26,12 @@ final readonly class ReadViolationNeighbors
 {
     /**
      * @param  Violations  $violations  The list.
-     * @param  ViolationAuthorization  $reach  What a limited caller reaches.
+     * @param  ViolationAuthorization  $authorization  What a limited caller reaches.
      * @param  ViolationTypes  $types  The neighbors' types.
      */
     public function __construct(
         private Violations $violations,
-        private ViolationAuthorization $reach,
+        private ViolationAuthorization $authorization,
         private ViolationTypes $types,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class ReadViolationNeighbors
     public function __invoke(ReadViolationNeighborsRequest $request, Violation $violationId): ListNeighbors
     {
         $filters = $this->violations->filters($request->idOf('personId'), $request->idOf('violationTypeId'), $request->statuses(), $request->atThreshold(), $request->momentOf('occurredFrom'), $request->momentOf('occurredBefore'), $request->idOf('areaId'), $request->idOf('toolId'));
-        $neighbors = $this->violations->neighbors($filters, $this->reach->areaKeys(Caller::of($request), Permission::MembersViolationView), $violationId);
+        $neighbors = $this->violations->neighbors($filters, $this->authorization->areaKeys(Caller::of($request), Permission::MembersViolationView), $violationId);
         $beside = array_values(array_filter([$neighbors->previous, $neighbors->next], static fn (mixed $one): bool => $one instanceof Violation));
         $types = $this->types->byKeys(array_map(static fn (Violation $violation): int => $violation->violation_type_id, $beside));
         $names = $this->violations->personNames(array_map(static fn (Violation $violation): int => $violation->person_id, $beside));

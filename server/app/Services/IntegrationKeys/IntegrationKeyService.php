@@ -102,7 +102,7 @@ final readonly class IntegrationKeyService
      * @param  CursorPager  $pager  Pages the list.
      * @param  KeyHealth  $health  Filters the list by quiet.
      * @param  PersonRepository  $people  Finds a key's maker.
-     * @param  RoleGrantReader  $holdings  What the maker's roles give now.
+     * @param  RoleGrantReader  $grants  What the maker's roles give now.
      * @param  SuspensionRepository  $suspensions  Whether the maker is suspended now.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one key production refuses.
      * @param  KeySecretCheck  $secrets  Compares a presented secret with a hash.
@@ -111,7 +111,7 @@ final readonly class IntegrationKeyService
      * @param  RequestMemo  $memo  Keeps the key a call came with for a request that only reads, so a later step that finds it by its id reads it no more.
      * @param  HardwareSubscriptions  $hardwareSubscriptions  Keys the own subscription of the hardware a key is tied to.
      * @param  HardwareChanges  $hardwareChanges  Announces a change of a key tied to hardware, and ends what a revoked one made possible.
-     * @param  KeyMakerGrantsMemo  $makerHoldings  Keeps what each working key's maker holds for the request or the job, so every layer that asks where a key stands reads its maker once.
+     * @param  KeyMakerGrantsMemo  $makerGrants  Keeps what each working key's maker holds for the request or the job, so every layer that asks where a key stands reads its maker once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -121,7 +121,7 @@ final readonly class IntegrationKeyService
         private CursorPager $pager,
         private KeyHealth $health,
         private PersonRepository $people,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private SuspensionRepository $suspensions,
         private RuntimeEnvironment $environment,
         private KeySecretCheck $secrets,
@@ -130,7 +130,7 @@ final readonly class IntegrationKeyService
         private RequestMemo $memo,
         private HardwareSubscriptions $hardwareSubscriptions,
         private HardwareChanges $hardwareChanges,
-        private KeyMakerGrantsMemo $makerHoldings,
+        private KeyMakerGrantsMemo $makerGrants,
     ) {}
 
     /**
@@ -639,9 +639,9 @@ final readonly class IntegrationKeyService
      * @param  PublicId  $integrationKeyId  The key's id.
      * @return list<Permission>
      */
-    public function heldBy(PublicId $integrationKeyId): array
+    public function listGrantedPermissions(PublicId $integrationKeyId): array
     {
-        return $this->keyAndStanding($integrationKeyId)[1]->held ?? [];
+        return $this->getKeyAndStatus($integrationKeyId)[1]->granted ?? [];
     }
 
     /**
@@ -652,7 +652,7 @@ final readonly class IntegrationKeyService
      * @return ?array{0: IntegrationKey, 1: KeyStatus} Null for a key not on file, or before the keys'
      *                                                 table is there.
      */
-    public function keyAndStanding(PublicId $integrationKeyId): ?array
+    public function getKeyAndStatus(PublicId $integrationKeyId): ?array
     {
         try {
             $key = $this->find($integrationKeyId->value);
@@ -664,7 +664,7 @@ final readonly class IntegrationKeyService
             throw $exception;
         }
 
-        return $key === null ? null : [$key, $this->standingOf($key)];
+        return $key === null ? null : [$key, $this->getStatus($key)];
     }
 
     /**
@@ -676,7 +676,7 @@ final readonly class IntegrationKeyService
      * @return array<string, array{0: IntegrationKey, 1: list<Permission>, 2: ?HardwareType}> By the key's
      *                                                                                        id; a key not on file is left out.
      */
-    public function heldByEach(array $integrationKeyIds): array
+    public function listGrantedPermissionsByKey(array $integrationKeyIds): array
     {
         $ids = array_values(array_unique(array_map(static fn (PublicId $id): string => $id->value, $integrationKeyIds)));
         $keys = $ids === [] ? [] : array_values(IntegrationKey::query()->whereIn('public_id', $ids)->get()->all());
@@ -686,7 +686,7 @@ final readonly class IntegrationKeyService
         foreach ($keys as $key) {
             $state = self::stateOf($key, $now);
             [$hardwareType, $layout] = $shapes[$key->hardware_id ?? 0] ?? [null, ''];
-            $held[$key->public_id] = [$key, KeyStatus::heldOf($state, $key->givenPermissions(), $hardwareType, $layout), $hardwareType];
+            $held[$key->public_id] = [$key, KeyStatus::listGrantedPermissions($state, $key->listGrantedPermissions(), $hardwareType, $layout), $hardwareType];
         }
 
         return $held;
@@ -698,9 +698,9 @@ final readonly class IntegrationKeyService
      *
      * @param  IntegrationKey  $key  The key, revoked or not.
      */
-    public function standingOf(IntegrationKey $key): KeyStatus
+    public function getStatus(IntegrationKey $key): KeyStatus
     {
-        return $this->standingsOf([$key])[$key->id];
+        return $this->getStatuses([$key])[$key->id];
     }
 
     /**
@@ -715,28 +715,28 @@ final readonly class IntegrationKeyService
      *                                        read already; null to read it.
      * @return array<int, KeyStatus> By the key's row key.
      */
-    public function standingsOf(array $keys, ?array $makers = null): array
+    public function getStatuses(array $keys, ?array $makers = null): array
     {
         $now = $this->now();
         $states = [];
         $unread = [];
         foreach ($keys as $key) {
             $states[$key->id] = self::stateOf($key, $now);
-            if ($states[$key->id] === IntegrationKeyState::Working && ! $this->makerHoldings->has($key->id)) {
+            if ($states[$key->id] === IntegrationKeyState::Working && ! $this->makerGrants->has($key->id)) {
                 $unread[] = $key;
             }
         }
-        $this->readMakerHoldings($unread, $makers);
-        $standings = [];
+        $this->readMakerGrants($unread, $makers);
+        $statuses = [];
         $shapes = $this->hardwareShapes($keys);
         foreach ($keys as $key) {
             $state = $states[$key->id];
-            $makerHolds = $state === IntegrationKeyState::Working ? $this->makerHoldings->get($key->id) : null;
+            $makerHolds = $state === IntegrationKeyState::Working ? $this->makerGrants->get($key->id) : null;
             [$hardwareType, $layout] = $shapes[$key->hardware_id ?? 0] ?? [null, ''];
-            $standings[$key->id] = KeyStatus::of($state, $key->type(), $key->givenPermissions(), $makerHolds, $hardwareType, $layout);
+            $statuses[$key->id] = KeyStatus::of($state, $key->type(), $key->listGrantedPermissions(), $makerHolds, $hardwareType, $layout);
         }
 
-        return $standings;
+        return $statuses;
     }
 
     /**
@@ -746,20 +746,20 @@ final readonly class IntegrationKeyService
      * @param  list<IntegrationKey>  $keys  The working keys whose makers are not kept yet.
      * @param  ?array<int, ?Person>  $makers  Each key's maker, where it was read already; null to read it.
      */
-    private function readMakerHoldings(array $keys, ?array $makers): void
+    private function readMakerGrants(array $keys, ?array $makers): void
     {
         if ($keys === []) {
             return;
         }
         $makers ??= $this->makersOf($keys);
-        /** @var array<int, ?PersonGrants> $holdings By the maker's row key. */
-        $holdings = [];
+        /** @var array<int, ?PersonGrants> $grants By the maker's row key. */
+        $grants = [];
         foreach ($keys as $key) {
             $maker = $makers[$key->id] ?? null;
-            if ($maker !== null && ! array_key_exists($maker->id, $holdings)) {
-                $holdings[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->holdings->of($maker->id);
+            if ($maker !== null && ! array_key_exists($maker->id, $grants)) {
+                $grants[$maker->id] = $this->suspensions->isSuspended($maker) ? null : $this->grants->of($maker->id);
             }
-            $this->makerHoldings->put($key->id, $maker === null ? null : $holdings[$maker->id]);
+            $this->makerGrants->put($key->id, $maker === null ? null : $grants[$maker->id]);
         }
     }
 
@@ -885,8 +885,8 @@ final readonly class IntegrationKeyService
             // is decided for the keys the other filters leave that are not revoked, each maker read once.
             $candidates = array_values($query->clone()->whereNull('revoked_at')->orderBy('id')->get()->all());
             $outliving = [];
-            foreach ($this->standingsOf($candidates) as $rowId => $standing) {
-                if ($standing->outlivesMaker) {
+            foreach ($this->getStatuses($candidates) as $rowId => $status) {
+                if ($status->outlivesMaker) {
                     $outliving[] = $rowId;
                 }
             }
@@ -945,7 +945,7 @@ final readonly class IntegrationKeyService
     public function anyMarkedKeyLive(): bool
     {
         foreach ($this->liveFrontendKeys() as $key) {
-            if ($key->client_id !== null && IntegrationKeyType::marked($key->givenPermissions())) {
+            if ($key->client_id !== null && IntegrationKeyType::marked($key->listGrantedPermissions())) {
                 return true;
             }
         }

@@ -78,7 +78,7 @@ use Illuminate\Support\ServiceProvider;
  * The items part (docs/design.md SVC-1 to SVC-3): extra items, the terms each is offered on, and
  * their numbered units.
  *
- * It declares the seam {@see UnitOccupancy}, which units are held, and binds its default with
+ * It declares the contract {@see UnitOccupancy}, which units are held, and binds its stub with
  * `singletonIf()`, so the holdings part's own, bound with `singleton()` in its own service provider,
  * stands whichever runs first. It registers a term of an item in {@see QuotableThings}, under the type
  * of line `itemTerm`, declares the purpose an item's pictures are kept under, and resolves the path
@@ -88,7 +88,7 @@ use Illuminate\Support\ServiceProvider;
 final class ItemsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the default of the part's seam. Its items hold nothing between calls, so each is made where
+     * Bind the stub of the part's contract. Its items hold nothing between calls, so each is made where
      * it is asked for.
      */
     #[\Override]

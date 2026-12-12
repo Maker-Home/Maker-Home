@@ -9,8 +9,8 @@ use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
-use App\Http\Resources\Reimbursements\ReimbursementReceipt as ReceiptAnswer;
-use App\Http\Resources\Reimbursements\ReimbursementRequest as Answer;
+use App\Http\Resources\Reimbursements\ReimbursementReceipt as ReceiptResource;
+use App\Http\Resources\Reimbursements\ReimbursementRequest as ReimbursementRequestResource;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Credit;
@@ -56,7 +56,7 @@ final readonly class ReimbursementRequestResources
      *
      * @param  ReimbursementRequest  $request  The request.
      */
-    public function one(ReimbursementRequest $request): Answer
+    public function one(ReimbursementRequest $request): ReimbursementRequestResource
     {
         return $this->of([$request])[0];
     }
@@ -65,7 +65,7 @@ final readonly class ReimbursementRequestResources
      * The answers for some requests, in the order given.
      *
      * @param  list<ReimbursementRequest>  $requests  The requests.
-     * @return list<Answer>
+     * @return list<ReimbursementRequestResource>
      */
     public function of(array $requests): array
     {
@@ -99,7 +99,7 @@ final readonly class ReimbursementRequestResources
         $keyIds = $this->keys->referencesOf(array_map(static fn (ReimbursementRequest $request): ?int => $request->ended_by_integration_key_id, $requests));
         $receipts = $this->receipts->of(array_map(static fn (ReimbursementRequest $request): int => $request->id, $requests));
 
-        return array_map(function (ReimbursementRequest $request) use ($people, $byKey, $titles, $lines, $credits, $voids, $creditVoids, $paid, $creditLeft, $keyIds, $receipts): Answer {
+        return array_map(function (ReimbursementRequest $request) use ($people, $byKey, $titles, $lines, $credits, $voids, $creditVoids, $paid, $creditLeft, $keyIds, $receipts): ReimbursementRequestResource {
             $person = $people->get($request->person_id);
             if (! $person instanceof Person) {
                 throw new \LogicException('The person of a reimbursement request is never removed.');
@@ -113,14 +113,14 @@ final readonly class ReimbursementRequestResources
             $requestId = $request->publicId();
             $approved = $request->approvedMoney();
 
-            return new Answer(
+            return new ReimbursementRequestResource(
                 $requestId,
                 Reference::of($person),
                 $request->event_id === null ? null : Reference::byId($byKey[$request->event_id]->publicId(), $titles[$request->event_id] ?? ''),
                 Money::of($request->money()),
                 $request->description,
                 $request->approvedMethod() ?? $request->method,
-                array_map(fn (ReimbursementReceipt $receipt): ReceiptAnswer => new ReceiptAnswer($receipt->publicId(), $this->addresses->ofReimbursementReceipt($requestId, $receipt->publicId()), $receipt->width, $receipt->height), $receipts[$request->id] ?? []),
+                array_map(fn (ReimbursementReceipt $receipt): ReceiptResource => new ReceiptResource($receipt->publicId(), $this->addresses->ofReimbursementReceipt($requestId, $receipt->publicId()), $receipt->width, $receipt->height), $receipts[$request->id] ?? []),
                 ReimbursementRequestState::of($request->ended_as, $voided),
                 $request->created_at,
                 $request->ended_at,

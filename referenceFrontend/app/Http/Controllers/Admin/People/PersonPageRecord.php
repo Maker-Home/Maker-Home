@@ -126,9 +126,9 @@ final class PersonPageRecord implements PooledReader
     public function listed(PersonInclude $include, ?object $given, ?PendingCall $later, string $operation): ?object
     {
         if ($later !== null) {
-            $answer = $later->answer();
+            $result = $later->answer();
 
-            return $answer instanceof Refusal ? $this->refusals->forPerson($answer, $operation) : $answer;
+            return $result instanceof Refusal ? $this->refusals->forPerson($result, $operation) : $result;
         }
         $person = $this->person();
         if (! $person instanceof Person) {

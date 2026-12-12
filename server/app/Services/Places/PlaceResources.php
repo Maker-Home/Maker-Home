@@ -11,13 +11,13 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AccessArea;
 use App\Http\Resources\Areas\AreaHoursAbove;
-use App\Http\Resources\Areas\AreaRequirement as AreaRequirementAnswer;
+use App\Http\Resources\Areas\AreaRequirement as AreaRequirementResource;
 use App\Http\Resources\Areas\PlaceAgeLine;
 use App\Http\Resources\Documents\DocumentSummary;
-use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
+use App\Http\Resources\Hardware\Hardware as HardwareResource;
 use App\Http\Resources\Hours\HoursPeriod;
 use App\Http\Resources\Reference;
-use App\Http\Resources\Tools\Tool as ToolAnswer;
+use App\Http\Resources\Tools\Tool as ToolResource;
 use App\Http\Resources\Tools\ToolYours;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
@@ -101,7 +101,7 @@ final readonly class PlaceResources
      * @param  Tool  $tool  The tool, saved.
      * @param  Caller  $caller  Who is asking.
      */
-    public function tool(Tool $tool, Caller $caller): ToolAnswer
+    public function tool(Tool $tool, Caller $caller): ToolResource
     {
         $chain = $this->toolChains([$tool])[$tool->id];
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
@@ -109,21 +109,21 @@ final readonly class PlaceResources
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
         $yours = $person === null ? null : ToolYours::of($this->decision->decide(AccessQuestion::atPlace($person, $now, $tool, $chain, $holder)));
 
-        return ToolAnswer::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $this->listed($chain, null), $yours, PlaceAgeLine::list($this->ageLines->listLines($tool, $chain)));
+        return ToolResource::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $this->listed($chain, null), $yours, PlaceAgeLine::list($this->ageLines->listLines($tool, $chain)));
     }
 
     /**
      * The rows of some tools, in their order.
      *
      * @param  list<Tool>  $tools  The tools, saved.
-     * @return list<ToolAnswer>
+     * @return list<ToolResource>
      */
     public function toolRows(array $tools): array
     {
         $chains = $this->toolChains($tools);
         $holders = $this->sessions->holders(array_map(static fn (Tool $tool): int => $tool->id, $tools), $this->clock->now());
 
-        return array_map(static fn (Tool $tool): ToolAnswer => ToolAnswer::of($tool, $chains[$tool->id], isset($holders[$tool->id]), null), $tools);
+        return array_map(static fn (Tool $tool): ToolResource => ToolResource::of($tool, $chains[$tool->id], isset($holders[$tool->id]), null), $tools);
     }
 
     /**
@@ -158,7 +158,7 @@ final readonly class PlaceResources
      *
      * @param  AreaChain  $chain  The place's area and every area above it, nearest first; empty for a place in no area.
      * @param  ?int  $own  The row key of the area whose own rows name no area (`from` null): the area read; null for a tool, whose every row names one.
-     * @return list<AreaRequirementAnswer>
+     * @return list<AreaRequirementResource>
      */
     private function listed(AreaChain $chain, ?int $own): array
     {
@@ -176,10 +176,10 @@ final readonly class PlaceResources
             }
         }
 
-        return array_map(static function (AreaRequirement $each) use ($agreements, $current, $byKey, $own): AreaRequirementAnswer {
+        return array_map(static function (AreaRequirement $each) use ($agreements, $current, $byKey, $own): AreaRequirementResource {
             $agreement = $each->requirement->document_id === null ? null : $agreements[$each->requirement->document_id];
 
-            return new AreaRequirementAnswer(
+            return new AreaRequirementResource(
                 $each->requirement->type,
                 // A requirement names an agreement, never a link, so there is no address to give.
                 $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id], false),
@@ -235,7 +235,7 @@ final readonly class PlaceResources
      * @param  Caller  $caller  Who is asking.
      * @param  Tool|Area  $place  The tool or the area.
      * @param  string  $column  The hardware's column that names it.
-     * @return ?list<HardwareAnswer>
+     * @return ?list<HardwareResource>
      */
     private function located(Caller $caller, Tool|Area $place, string $column): ?array
     {

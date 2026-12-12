@@ -45,14 +45,14 @@ final readonly class AssignItem
     /**
      * @param  ItemAssignments  $assignments  The person, the term and the price, as the preview finds them.
      * @param  RecurringItems  $holdings  Assigns it.
-     * @param  RecurringItemResources  $answers  The answer.
+     * @param  RecurringItemResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who assigns it: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a holding and a charge keep the key yet.
      */
     public function __construct(
         private ItemAssignments $assignments,
         private RecurringItems $holdings,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -94,6 +94,6 @@ final readonly class AssignItem
         // The permission to charge is asked again under the item's lock, where the assignment comes to charge there.
         $taken = $this->holdings->take(new ItemTake($holder, $term, $actor->person, $request->expectedTotal(), true, $request->withoutCharge(), $request->reason(), shownPayerKey: $shownPayerKey, byKey: $actor->key, notToCharge: fn (Person $payer): ?Refusal => $this->assignments->notToCharge($caller)));
 
-        return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
+        return $taken instanceof Refusal ? $taken : $this->resources->taken($taken, $caller);
     }
 }

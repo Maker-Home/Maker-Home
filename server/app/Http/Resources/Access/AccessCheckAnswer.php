@@ -69,7 +69,7 @@ final readonly class AccessCheckAnswer
      */
     public static function of(AccessCheckOutcome $outcome): self
     {
-        return new self($outcome->answer->allowed, $outcome->answer->reason(), $outcome->lines->line1, $outcome->lines->line2, $outcome->sessionId, $outcome->seconds, $outcome->answer->reason() === AccessReason::AgreementMissing ? array_map(static fn (AgreementNotCurrent $agreement): Reference => Reference::byId($agreement->id, $agreement->title), $outcome->answer->missingAgreements) : []);
+        return new self($outcome->result->allowed, $outcome->result->reason(), $outcome->lines->line1, $outcome->lines->line2, $outcome->sessionId, $outcome->seconds, $outcome->result->reason() === AccessReason::AgreementMissing ? array_map(static fn (AgreementNotCurrent $agreement): Reference => Reference::byId($agreement->id, $agreement->title), $outcome->result->missingAgreements) : []);
     }
 
     /**
@@ -82,6 +82,6 @@ final readonly class AccessCheckAnswer
      */
     public static function bare(AccessCheckOutcome $outcome): self
     {
-        return new self($outcome->answer->allowed, AccessReason::None, '', '', '', 0, []);
+        return new self($outcome->result->allowed, AccessReason::None, '', '', '', 0, []);
     }
 }

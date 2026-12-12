@@ -16,7 +16,7 @@ final class ListSchedulableJobsTest extends JobsTestCase
     public function test_the_schedulable_jobs_are_listed_with_their_parameters_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobView);
 
         $response = $this->callOperation('GET', '/api/v1/schedulableJobs?limit=200', headers: $as);
 
@@ -41,7 +41,7 @@ final class ListSchedulableJobsTest extends JobsTestCase
     public function test_the_list_pages_by_cursor(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobView);
 
         $first = $this->callOperation('GET', '/api/v1/schedulableJobs?limit=2', headers: $as)->assertStatus(200);
         $cursor = (string) $first->json('nextCursor');

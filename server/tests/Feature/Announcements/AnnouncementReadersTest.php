@@ -148,9 +148,9 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         foreach (['scheduled', 'currentSignedIn', 'endedByItsEnd', 'endedByRetire'] as $name) {
             $path = '/api/v1/announcements/'.$made[$name];
             $tag = (string) $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->json('etag');
-            $answer = $this->callOperation('PATCH', $path, ['websiteVisibility' => 'everyone'], [...$admin, 'If-Match' => $tag]);
+            $response = $this->callOperation('PATCH', $path, ['websiteVisibility' => 'everyone'], [...$admin, 'If-Match' => $tag]);
             // The tag the read gave passes the check, so what is answered is the change's own.
-            str_starts_with($name, 'ended') ? $answer->assertStatus(409)->assertJsonPath('error.code', 'announcementEnded') : $answer->assertStatus(200)->assertJsonPath('websiteVisibility', 'everyone');
+            str_starts_with($name, 'ended') ? $response->assertStatus(409)->assertJsonPath('error.code', 'announcementEnded') : $response->assertStatus(200)->assertJsonPath('websiteVisibility', 'everyone');
             $this->callOperation('PATCH', $path, ['websiteVisibility' => 'signedIn'], [...$admin, 'If-Match' => '"r00000000000000000000000000000000"'])->assertStatus(412);
         }
     }

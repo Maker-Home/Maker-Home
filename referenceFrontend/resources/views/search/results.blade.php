@@ -51,7 +51,7 @@
         <x-card :title="\App\Support\Search\SearchGroupWords::GO_TO" id="searchGroup-goTo" flush testid="searchGoTo" data-mh-combobox-group>
             <div class="list-group list-group-flush">
                 @foreach ($goTo as $entry)
-                    <a class="list-group-item list-group-item-action mh-search__line" href="{{ $entry->address }}" data-mh-combobox-option data-testid="goToLine">
+                    <a class="list-group-item list-group-item-action mh-search__line" href="{{ $entry->url }}" data-mh-combobox-option data-testid="goToLine">
                         <span class="mh-search__title">{{ $entry->heading !== null ? $entry->heading.' › '.$entry->label : $entry->label }}</span>
                     </a>
                 @endforeach

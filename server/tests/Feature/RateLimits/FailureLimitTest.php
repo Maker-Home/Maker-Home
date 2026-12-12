@@ -102,10 +102,10 @@ final class FailureLimitTest extends RateLimitsTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 1);
         foreach (RefusalType::cases() as $type) {
             $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
-            $this->script->answer = self::refusalOf($type);
+            $this->script->result = self::refusalOf($type);
             $this->callSample(RateLimitClass::PublicReading, ['word' => 'any'])->assertStatus(RefusalResponse::statusOf($type));
 
-            $this->script->answer = null;
+            $this->script->result = null;
             $this->callSample(RateLimitClass::PublicReading, ['word' => 'any'])->assertStatus($type->isFailure() ? 429 : 200);
         }
 
@@ -114,10 +114,10 @@ final class FailureLimitTest extends RateLimitsTestCase
         $this->callSample(RateLimitClass::PublicReading, ['word' => 'any'])->assertStatus(429);
 
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
-        $this->script->answer = new \RuntimeException('Failed on purpose.');
+        $this->script->result = new \RuntimeException('Failed on purpose.');
         $this->callSample(RateLimitClass::PublicReading, ['word' => 'any'])->assertStatus(500);
         $this->callSample(RateLimitClass::PublicReading, ['word' => 'any'])->assertStatus(500);
-        $this->script->answer = null;
+        $this->script->result = null;
         $this->callSample(RateLimitClass::PublicReading, ['word' => 'any'])->assertStatus(200);
 
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
@@ -214,7 +214,7 @@ final class FailureLimitTest extends RateLimitsTestCase
     {
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 2);
         $keyId = $this->ids->next();
-        $this->permissions->hold($keyId, Permission::SystemCallerAddressState);
+        $this->permissions->grant($keyId, Permission::SystemCallerAddressState);
         $this->callers->accept('frontendKey', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         [$one, $two] = [$this->ownAddress(), $this->ownAddress()];
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
@@ -241,14 +241,14 @@ final class FailureLimitTest extends RateLimitsTestCase
                 DeclareRefusals::using(...FailureSamples::DECLARED),
             ]);
         });
-        $this->script->answer = self::refusalOf(RefusalType::Rule);
+        $this->script->result = self::refusalOf(RefusalType::Rule);
 
         foreach ([1, 2, 3, 4, 5, 6] as $source) {
             $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
             $this->postJson('/api/v1/failureSamples/aimed', ['account' => 7])->assertStatus(422);
             $this->app->forgetInstance(AimedFailureSampleRequest::class);
         }
-        $this->script->answer = null;
+        $this->script->result = null;
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
         $this->postJson('/api/v1/failureSamples/aimed', ['account' => 7])->assertStatus(200);
     }
@@ -300,7 +300,7 @@ final class FailureLimitTest extends RateLimitsTestCase
     {
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 2);
         $keyId = $this->ids->next();
-        $this->permissions->hold($keyId, Permission::SystemCallerAddressState);
+        $this->permissions->grant($keyId, Permission::SystemCallerAddressState);
         [$one, $two] = [$this->ownAddress(), $this->ownAddress()];
         $this->withServerVariables(['REMOTE_ADDR' => $connection = $this->ownAddress()]);
         $as = static fn (string $address): array => [KeyBesideRefusedToken::HEADER => $keyId->value, 'Authorization' => 'Bearer ended', 'MH-Caller-Address' => $address];
@@ -348,10 +348,10 @@ final class FailureLimitTest extends RateLimitsTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 2);
         $this->withServerVariables(['REMOTE_ADDR' => $address = $this->ownAddress()]);
 
-        $this->script->answer = new \RuntimeException('Failed on purpose.');
+        $this->script->result = new \RuntimeException('Failed on purpose.');
         $this->callSample(RateLimitClass::PublicReading, ['word' => 'any'])->assertStatus(500);
         $this->assertSame(0, $this->failuresCounted($address));
-        $this->script->answer = self::refusalOf(RefusalType::Unavailable);
+        $this->script->result = self::refusalOf(RefusalType::Unavailable);
         $this->callSample(RateLimitClass::PublicReading, ['word' => 'any'])->assertStatus(503);
         $this->succeedOnce(RateLimitClass::PublicReading);
         $this->assertSame(0, $this->failuresCounted($address));
@@ -414,7 +414,7 @@ final class FailureLimitTest extends RateLimitsTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicReading), 2);
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
         $secret = 'sentSecret'.bin2hex(random_bytes(16));
-        $this->script->answer = self::refusalOf(RefusalType::NotFound);
+        $this->script->result = self::refusalOf(RefusalType::NotFound);
 
         $answers = [
             $this->callSample(RateLimitClass::PublicReading, ['word' => $secret], ['Authorization' => 'Bearer '.$secret]),
@@ -465,9 +465,9 @@ final class FailureLimitTest extends RateLimitsTestCase
      */
     private function failOnce(RateLimitClass $class, array $headers = []): void
     {
-        $this->script->answer = self::refusalOf(RefusalType::Rule);
+        $this->script->result = self::refusalOf(RefusalType::Rule);
         $this->callSample($class, ['word' => 'wrong'], $headers)->assertStatus(422);
-        $this->script->answer = null;
+        $this->script->result = null;
     }
 
     /**
@@ -478,7 +478,7 @@ final class FailureLimitTest extends RateLimitsTestCase
      */
     private function succeedOnce(RateLimitClass $class, array $headers = []): void
     {
-        $this->script->answer = null;
+        $this->script->result = null;
         $this->callSample($class, ['word' => 'right'], $headers)->assertStatus(200);
     }
 
@@ -491,7 +491,7 @@ final class FailureLimitTest extends RateLimitsTestCase
      */
     private function heldOnce(RateLimitClass $class, string $wait, array $headers = []): void
     {
-        $this->script->answer = null;
+        $this->script->result = null;
         $held = $this->callSample($class, ['word' => 'right'], $headers);
         $held->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertSame($wait, $held->headers->get('Retry-After'));

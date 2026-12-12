@@ -8,7 +8,7 @@ use App\Contracts\Documents\DocumentLocks;
 use App\Contracts\PathRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Http\Controllers\Api\Documents\ReadDocument;
-use App\Http\Resources\Documents\Document as DocumentAnswer;
+use App\Http\Resources\Documents\Document as DocumentResource;
 use App\Models\Documents\Document;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
@@ -27,13 +27,13 @@ final readonly class DocumentRecordResource implements PathRecordResource
 
     /**
      * @param  DocumentLocks  $locks  The lock every change to a document takes.
-     * @param  DocumentRepository  $book  Whether the caller may read it.
-     * @param  DocumentResources  $answers  The read's answer.
+     * @param  DocumentRepository  $repository  Whether the caller may read it.
+     * @param  DocumentResources  $resources  The read's answer.
      */
     public function __construct(
         private DocumentLocks $locks,
-        private DocumentRepository $book,
-        private DocumentResources $answers,
+        private DocumentRepository $repository,
+        private DocumentResources $resources,
     ) {}
 
     /**
@@ -43,7 +43,7 @@ final readonly class DocumentRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?DocumentAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?DocumentResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Document && ! $named instanceof DocumentForAudience) {
@@ -55,6 +55,6 @@ final readonly class DocumentRecordResource implements PathRecordResource
             return null;
         }
 
-        return $this->book->refusalToRead($caller, $locked) === null ? $this->answers->one($caller, $locked) : null;
+        return $this->repository->refusalToRead($caller, $locked) === null ? $this->resources->one($caller, $locked) : null;
     }
 }

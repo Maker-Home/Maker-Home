@@ -36,10 +36,10 @@ use Psr\Http\Message\ResponseInterface;
 final readonly class GoogleCalendarApi
 {
     /** Google's token address, which is also the JWT's audience. */
-    public const string TOKEN_ADDRESS = 'https://oauth2.googleapis.com/token';
+    public const string TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     /** The Google Calendar API's address; a path such as `calendars/{calendarId}/events` follows it. */
-    public const string ADDRESS = 'https://www.googleapis.com/calendar/v3/';
+    public const string URL = 'https://www.googleapis.com/calendar/v3/';
 
     /** The one scope asked for: the events of the calendars shared with the service account. */
     public const string SCOPE = 'https://www.googleapis.com/auth/calendar.events';
@@ -81,11 +81,11 @@ final readonly class GoogleCalendarApi
         $assertion = JWT::encode([
             'iss' => (string) $settings->clientEmail,
             'scope' => self::SCOPE,
-            'aud' => self::TOKEN_ADDRESS,
+            'aud' => self::TOKEN_URL,
             'iat' => $issuedAt,
             'exp' => $issuedAt + self::TOKEN_SECONDS,
         ], (string) $settings->privateKey, 'RS256', $settings->privateKeyId);
-        $response = $this->send(static fn (PendingRequest $request): Response => $request->asForm()->post(self::TOKEN_ADDRESS, ['grant_type' => self::GRANT_TYPE, 'assertion' => $assertion]));
+        $response = $this->send(static fn (PendingRequest $request): Response => $request->asForm()->post(self::TOKEN_URL, ['grant_type' => self::GRANT_TYPE, 'assertion' => $assertion]));
         $body = self::decoded($response);
         if ($response->status() !== 200) {
             $error = is_array($body) && is_string($body['error'] ?? null) && preg_match(self::REASON, $body['error']) === 1 ? $body['error'] : null;
@@ -116,11 +116,11 @@ final readonly class GoogleCalendarApi
      */
     public function call(string $method, string $path, array $query, ?array $body, #[\SensitiveParameter] string $token): CalendarResponse|Refusal
     {
-        $address = self::ADDRESS.$path.($query === [] ? '' : '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986));
-        $response = $this->send(static function (PendingRequest $request) use ($method, $address, $body, $token): Response {
+        $url = self::URL.$path.($query === [] ? '' : '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986));
+        $response = $this->send(static function (PendingRequest $request) use ($method, $url, $body, $token): Response {
             $request = $request->withToken($token);
 
-            return $body === null ? $request->send($method, $address) : $request->asJson()->send($method, $address, ['json' => $body]);
+            return $body === null ? $request->send($method, $url) : $request->asJson()->send($method, $url, ['json' => $body]);
         });
         $decoded = self::decoded($response);
         if ($response->successful()) {

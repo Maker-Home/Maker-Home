@@ -35,7 +35,7 @@ final readonly class ShowAttendanceMessages
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the registration cannot be read.
+     * @param  AdminResponses  $responses  The page when the registration cannot be read.
      * @param  CurrentPerson  $person  Who is calling, whose own messages read "You", and whether they may write.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
@@ -45,7 +45,7 @@ final readonly class ShowAttendanceMessages
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private CurrentPerson $person,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
@@ -67,7 +67,7 @@ final readonly class ShowAttendanceMessages
         $token = $this->person->token();
         $registration = $this->pool->readEventRegistration($eventRegistrationId, RegistrationInclude::Messages->value)->answer();
         if ($registration instanceof Refusal) {
-            return $this->answers->refusedPage($registration, 'readEventRegistration', 'Messages');
+            return $this->responses->refusedPage($registration, 'readEventRegistration', 'Messages');
         }
         $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
 

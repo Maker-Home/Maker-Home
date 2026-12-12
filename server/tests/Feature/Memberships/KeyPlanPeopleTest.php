@@ -55,9 +55,9 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
         [$membership] = $this->familyOfOne();
         $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
 
-        $answer = $this->add($membership, $this->person(), KeysAlone::headers($made))->assertStatus(200)->assertJsonCount(1, 'people');
+        $response = $this->add($membership, $this->person(), KeysAlone::headers($made))->assertStatus(200)->assertJsonCount(1, 'people');
 
-        $child = $this->stored(Person::class)->where('public_id', $answer->json('people.0.person.id'))->sole();
+        $child = $this->stored(Person::class)->where('public_id', $response->json('people.0.person.id'))->sole();
         $place = $this->placeOf($child->id);
         $this->assertSame([null, $made->key->id], [$place->added_by_person_id, $place->added_by_integration_key_id]);
         KeyActorChecks::assertActorIsTheKey($this, $place->public_id, $made);

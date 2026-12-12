@@ -58,7 +58,7 @@ final readonly class TakeItem
     /**
      * @param  Items  $items  The term.
      * @param  RecurringItems  $holdings  Takes it.
-     * @param  RecurringItemResources  $answers  The answer.
+     * @param  RecurringItemResources  $resources  The answer.
      * @param  PersonRepository  $people  The caller.
      * @param  Authorizer  $permissions  Whether a caller who does not pay holds the permission to charge every record, and may see who pays.
      * @param  ChargeMatters  $matters  Whether that caller may charge for an item's line.
@@ -66,7 +66,7 @@ final readonly class TakeItem
     public function __construct(
         private Items $items,
         private RecurringItems $holdings,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
         private PersonRepository $people,
         private Authorizer $permissions,
         private ChargeMatters $matters,
@@ -118,7 +118,7 @@ final readonly class TakeItem
         // The same check is asked again under the take's lock, of the payer read there.
         $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount(), shownPayerKey: $shownPayerKey, expectedTotal: $request->expectedTotal(), notToCharge: $notToCharge));
 
-        return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
+        return $taken instanceof Refusal ? $taken : $this->resources->taken($taken, $caller);
     }
 
     /**

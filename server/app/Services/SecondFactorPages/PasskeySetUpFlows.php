@@ -125,7 +125,7 @@ final readonly class PasskeySetUpFlows
      */
     public function register(Request $request, SignInSession $session, string $name, #[\SensitiveParameter] string $answer): FactorSetUp|Refusal
     {
-        return $this->registered($request, $session, $name, $answer)->answer;
+        return $this->registered($request, $session, $name, $answer)->result;
     }
 
     /**

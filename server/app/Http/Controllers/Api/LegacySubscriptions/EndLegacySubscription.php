@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\LegacySubscriptions;
 
 use App\Http\Requests\LegacySubscriptions\EndLegacySubscriptionRequest;
-use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
+use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Services\LegacySubscriptions\LegacySubscriptionChanges;
 use App\Services\LegacySubscriptions\LegacySubscriptionResources;
@@ -23,11 +23,11 @@ final readonly class EndLegacySubscription
 {
     /**
      * @param  LegacySubscriptionChanges  $changes  Records the end.
-     * @param  LegacySubscriptionResources  $answers  It as it stands.
+     * @param  LegacySubscriptionResources  $resources  It as it stands.
      */
     public function __construct(
         private LegacySubscriptionChanges $changes,
-        private LegacySubscriptionResources $answers,
+        private LegacySubscriptionResources $resources,
     ) {}
 
     /**
@@ -35,14 +35,14 @@ final readonly class EndLegacySubscription
      *
      * @param  EndLegacySubscriptionRequest  $request  The day and the note.
      * @param  LegacySubscription  $legacySubscriptionId  The subscription the path named.
-     * @return LegacySubscriptionAnswer|Refusal A refusal with code `paidAfterEnd` where a payment the company
-     *                                          took after that day is on record; `unavailable` while a
-     *                                          report of it is being taken.
+     * @return LegacySubscriptionResource|Refusal A refusal with code `paidAfterEnd` where a payment the company
+     *                                            took after that day is on record; `unavailable` while a
+     *                                            report of it is being taken.
      */
-    public function __invoke(EndLegacySubscriptionRequest $request, LegacySubscription $legacySubscriptionId): LegacySubscriptionAnswer|Refusal
+    public function __invoke(EndLegacySubscriptionRequest $request, LegacySubscription $legacySubscriptionId): LegacySubscriptionResource|Refusal
     {
         $ended = $this->changes->end($legacySubscriptionId, $request->endedOn(), $request->note());
 
-        return $ended instanceof Refusal ? $ended : $this->answers->of($ended);
+        return $ended instanceof Refusal ? $ended : $this->resources->of($ended);
     }
 }

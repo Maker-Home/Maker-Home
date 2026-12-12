@@ -112,7 +112,7 @@ final class ReadHardwareNeighborsTest extends KeyActsTestCase
      */
     private static function manages(): array
     {
-        return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access && $permission->roleMayHold()));
+        return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access && $permission->isGrantable()));
     }
 
     /**
@@ -158,7 +158,7 @@ final class ReadHardwareNeighborsTest extends KeyActsTestCase
     {
         [$person, $headers] = $this->signedIn();
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), self::manages()));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
 
         return $headers;
     }

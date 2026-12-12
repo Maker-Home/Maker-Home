@@ -43,13 +43,13 @@ use App\Support\Reports\ReportRowValues;
 final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
 {
     /**
-     * @param  MembershipStatuses  $standings  The facts of each membership, and where each holder stands.
+     * @param  MembershipStatuses  $statuses  The facts of each membership, and where each holder stands.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
      * @param  PeopleListReport  $people  The list of people, whose permission and past day's class it keeps.
      * @param  MembershipListReport  $memberships  The list of memberships, whose row class it keeps.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipPlans $plans,
         private PeopleListReport $people,
         private MembershipListReport $memberships,
@@ -219,9 +219,9 @@ final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
             ->whereIn('person_id', Person::query()->select('id')->whereNull('merged_into_person_id'))
             ->orderBy('id')->get()->all());
         $lapses = [];
-        foreach ($this->standings->getFactsByMembership($memberships) as $membershipKey => $facts) {
-            foreach (self::lapsesIn($facts, $query->from, $query->to) as $day) {
-                $lapses[] = ['membership' => $membershipKey, 'day' => $day, 'lastPaid' => $facts->lastPaidBy($day)];
+        foreach ($this->statuses->getDetailsByMembership($memberships) as $membershipKey => $details) {
+            foreach (self::lapsesIn($details, $query->from, $query->to) as $day) {
+                $lapses[] = ['membership' => $membershipKey, 'day' => $day, 'lastPaid' => $details->lastPaidBy($day)];
             }
         }
         if ($lapses === []) {
@@ -238,7 +238,7 @@ final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
         $lapsed = array_values($lapsed);
         /** @var array<int, Person> $holders */
         $holders = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->person_id, $lapsed))))->get()->keyBy('id')->all();
-        $back = $this->standings->getPersonStatusesAt(array_values($holders), $query->at);
+        $back = $this->statuses->getPersonStatusesAt(array_values($holders), $query->at);
         $plans = $this->plans->plansNow($lapsed);
         usort($lapses, static function (array $one, array $other) use ($byKey, $holders): int {
             $first = $holders[$byKey[$one['membership']]->person_id];
@@ -267,19 +267,19 @@ final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
     /**
      * The days of a span on which a membership's own standing became lapsed, as the clock announces it.
      *
-     * @param  MembershipDetails  $facts  The membership's facts.
+     * @param  MembershipDetails  $details  The membership's facts.
      * @param  string  $from  The span's first day, `Y-m-d`.
      * @param  string  $to  Its last day, `Y-m-d`.
      * @return list<string>
      */
-    private static function lapsesIn(MembershipDetails $facts, string $from, string $to): array
+    private static function lapsesIn(MembershipDetails $details, string $from, string $to): array
     {
         $days = [];
-        foreach ($facts->boundaryDays() as $day) {
+        foreach ($details->boundaryDays() as $day) {
             if ($day < $from || $day > $to) {
                 continue;
             }
-            if (MembershipAnnouncements::transition($facts->standingOn(MembershipDetails::addDays($day, -1), false), $facts->standingOn($day, false)) === HookName::MembershipLapsed) {
+            if (MembershipAnnouncements::transition($details->getStatusOn(MembershipDetails::addDays($day, -1), false), $details->getStatusOn($day, false)) === HookName::MembershipLapsed) {
                 $days[] = $day;
             }
         }

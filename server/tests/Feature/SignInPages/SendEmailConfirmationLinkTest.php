@@ -49,9 +49,9 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
         $as = $this->signedIn($person);
         $this->assertFalse($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->json('emailConfirmed'));
 
-        $answer = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $as);
-        $answer->assertStatus(202);
-        $this->assertSame('', (string) $answer->getContent());
+        $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $as);
+        $response->assertStatus(202);
+        $this->assertSame('', (string) $response->getContent());
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed), 'Nothing is sent inside the call.');
         $this->workQueue();
 

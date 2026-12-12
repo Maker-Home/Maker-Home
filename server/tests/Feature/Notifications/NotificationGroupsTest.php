@@ -78,14 +78,14 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
         [, $own] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit, Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], person: $person);
         $items = $this->listOf($person, $own);
 
-        $answer = $this->batch($person, [
+        $response = $this->batch($person, [
             ['notificationKey' => $optional->key, 'etag' => $items[$optional->key]['etag'], 'channels' => []],
             ['notificationKey' => $kept->key, 'etag' => $items[$kept->key]['etag'], 'channels' => ['chatDirectMessage']],
         ], $own);
 
-        $answer->assertStatus(200);
-        $this->assertSame([$optional->key, $kept->key], array_column((array) $answer->json('notificationPreferences'), 'notificationKey'));
-        $this->assertSame([[false, []], [true, ['chatDirectMessage']]], array_map(static fn (array $row): array => [$row['wanted'], $row['chosenChannels']], (array) $answer->json('notificationPreferences')));
+        $response->assertStatus(200);
+        $this->assertSame([$optional->key, $kept->key], array_column((array) $response->json('notificationPreferences'), 'notificationKey'));
+        $this->assertSame([[false, []], [true, ['chatDirectMessage']]], array_map(static fn (array $row): array => [$row['wanted'], $row['chosenChannels']], (array) $response->json('notificationPreferences')));
         $listed = $this->listOf($person, $own);
         $this->assertSame([], $listed[$optional->key]['chosenChannels']);
         $this->assertSame(['chatDirectMessage'], $listed[$kept->key]['chosenChannels']);
@@ -134,7 +134,7 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
     {
         $person = $this->people->person();
         $role = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf($name))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
 
         return $person;
     }

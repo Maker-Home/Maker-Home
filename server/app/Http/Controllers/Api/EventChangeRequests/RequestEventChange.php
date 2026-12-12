@@ -29,13 +29,13 @@ final readonly class RequestEventChange
 {
     /**
      * @param  EventChangeRequests  $requests  Makes the request.
-     * @param  EventChangeRequestResources  $answers  The answer.
+     * @param  EventChangeRequestResources  $resources  The answer.
      * @param  PersonRepository  $people  Who asks.
      * @param  Authorizer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private EventChangeRequests $requests,
-        private EventChangeRequestResources $answers,
+        private EventChangeRequestResources $resources,
         private PersonRepository $people,
         private Authorizer $permissions,
     ) {}
@@ -70,6 +70,6 @@ final readonly class RequestEventChange
             return RecordPermissions::notPermitted($request, Permission::EventsEventChangeRequestMineCreate);
         }
 
-        return $made instanceof Refusal || $made instanceof RefusalResponse ? $made : $this->answers->of([$made])[0];
+        return $made instanceof Refusal || $made instanceof RefusalResponse ? $made : $this->resources->of([$made])[0];
     }
 }

@@ -96,7 +96,7 @@ final class WalkInSecretTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptCode('open', ['price' => ['amount' => 0, 'currency' => 'USD'], 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
         $landed = $this->land();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration()], 'charge' => null]);
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration()], 'charge' => null]);
 
         $pressed = $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('d', 32), 'walkInAmount' => '0 USD'])->assertStatus(303);
         $this->registered();
@@ -111,7 +111,7 @@ final class WalkInSecretTest extends PortalTestCase
     {
         $this->scriptCode('open');
         $landed = $this->land();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 422, A::refusal('walkInCodeRefused', 'This code no longer works. Ask the instructor for a new one.'));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 422, A::refusal('walkInCodeRefused', 'This code no longer works. Ask the instructor for a new one.'));
 
         $pressed = $this->post('/events/'.$this->eventId.'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Person', 'email' => 'person@example.org', 'emailConfirmation' => 'person@example.org'])->assertStatus(303);
         $page = $this->get('/events/'.$this->eventId)->assertOk()->assertSee('Ask the instructor for a new one.');
@@ -126,15 +126,15 @@ final class WalkInSecretTest extends PortalTestCase
         $this->scriptCode('open', ['yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
         $landed = $this->land();
         Http::fake(['https://api.mh.test/oauth/token' => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
-        $this->api->answerWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => 'aNewBrowserHandleOfFortyLettersAndDig456']);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
+        $this->api->respondWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => 'aNewBrowserHandleOfFortyLettersAndDig456']);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
         $signedIn = $this->post('/signIn/password', ['address' => 'member@example.org', 'password' => 'aPasswordTyped', 'returnTo' => '/events/'.$this->eventId])
             ->assertStatus(303)->assertRedirect('/events/'.$this->eventId);
         $this->assertNotNull($this->app->make(SessionSignInStore::class)->grant());
         $this->assertSame(['id' => $this->codeId, 'secret' => self::SECRET], array_intersect_key(session(WalkInCodes::SESSION)[$this->eventId] ?? [], ['id' => 1, 'etag' => '"r074728cf518334af5e17d3b9aa60d181"', 'secret' => 1]), 'The code is kept across the sign-in.');
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, self::agreementsIncluded([])));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, self::agreementsIncluded([])));
         $page = $this->get('/events/'.$this->eventId)->assertOk()->assertSee(ShowEvent::WALK_IN_LINE);
 
         $this->assertStringContainsString('>Register</button>', (string) $page->getContent(), 'The member registers there with the code.');

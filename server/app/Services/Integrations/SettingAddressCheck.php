@@ -18,13 +18,13 @@ final readonly class SettingAddressCheck
     /**
      * Whether an address may be saved.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $key  The setting's key, for the refusal.
      * @return true|Refusal A refusal with code `addressRefused`.
      */
-    public function check(string $address, string $key): true|Refusal
+    public function check(string $url, string $key): true|Refusal
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         $host = is_array($parts) ? strtolower(trim((string) ($parts['host'] ?? ''), '[]')) : '';
         $refused = ! is_array($parts)
             || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'

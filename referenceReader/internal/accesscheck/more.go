@@ -22,7 +22,7 @@ import (
 
 // healthReport is the body of the health report: the version running, every fault it has now and the
 // port it takes the server's hook on, sent as PUT /api/v1/hardware/current/health, the key saying which
-// hardware it is. The server refuses the whole report as malformed where one fault breaks its limits, so
+// hardware it is. The server refuses the whole report with invalidArgument where one fault breaks its limits, so
 // each fault is made to fit (fitted). It never says an address: the server sends to where the report
 // came from.
 type healthReport struct {

@@ -174,8 +174,8 @@ final class PersonDetailsReader implements PooledReader
      */
     private function noteShown(Request $request): array
     {
-        $answer = $this->note?->answer();
-        $note = $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'readPersonNote') : $answer;
+        $result = $this->note?->answer();
+        $note = $result instanceof Refusal ? $this->refusals->forPerson($result, 'readPersonNote') : $result;
         $kept = RecordTags::keptFromSending($request, ChangePerson::FORM);
         $drawn = $kept ? $request->old(PersonInput::DRAWN.'.'.self::NOTE) : ($note instanceof PersonNote ? $note->text : null);
         $tag = $kept ? $request->old(self::NOTE_TAG) : ($note instanceof PersonNote ? $note->etag : null);

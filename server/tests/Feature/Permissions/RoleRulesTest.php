@@ -50,10 +50,10 @@ final class RoleRulesTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $role = $this->role([Permission::MembersPersonView]);
-        $grant = $this->give($admin, $role);
+        $grant = $this->grantRoleTo($admin, $role);
         $before = DB::table('role_grants')->where('person_id', $admin->id)->count();
 
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($admin, $this->role(), null, ActedBy::person($admin))));
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->grantRole($admin, $this->role(), null, ActedBy::person($admin))));
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($admin))));
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, ActedBy::person($admin))));
 
@@ -74,7 +74,7 @@ final class RoleRulesTest extends PermissionsTestCase
             $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($other))));
             $this->assertRefusal('lastSystemAdmin', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [], ActedBy::person($other))));
             $this->assertNull($grant->fresh()?->ends_at);
-            $this->assertContains(Permission::SystemGlobalAdmin, $this->app->make(RoleGrantReader::class)->heldOf([$role])[$role->id]);
+            $this->assertContains(Permission::SystemGlobalAdmin, $this->app->make(RoleGrantReader::class)->listPermissionsByRole([$role])[$role->id]);
 
             $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->changeEnd($grant, null, ActedBy::person($other)));
             $this->assertInstanceOf(RoleGrant::class, $changed, 'An end taken away never leaves fewer admins.');
@@ -100,7 +100,7 @@ final class RoleRulesTest extends PermissionsTestCase
     public function test_a_role_still_held_is_not_retired_and_one_no_longer_held_is(): void
     {
         $role = $this->role([Permission::EventsEventView]);
-        $grant = $this->give($this->person(), $role);
+        $grant = $this->grantRoleTo($this->person(), $role);
 
         $this->assertRefusal('roleStillHeld', $this->asSomeone(fn (): true|Refusal => $this->roles->retire($role, ActedBy::system())));
         $this->assertNotNull($this->roles->find($role->public_id));
@@ -116,7 +116,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $now = CarbonImmutable::now()->startOfSecond();
         $person = $this->person();
         $role = $this->role([Permission::EventsEventView]);
-        $grant = $this->give($person, $role, $now->addMinutes(5));
+        $grant = $this->grantRoleTo($person, $role, $now->addMinutes(5));
 
         $this->assertNotNull($this->grants->findCurrent($person, $grant->public_id));
         $this->travelTo($now->addMinutes(5));
@@ -129,11 +129,11 @@ final class RoleRulesTest extends PermissionsTestCase
         $person = $this->person();
         $role = $this->role();
         $endsAt = CarbonImmutable::now()->addDays(2)->startOfSecond();
-        $first = $this->give($person, $role, $endsAt);
+        $first = $this->grantRoleTo($person, $role, $endsAt);
 
-        $same = $this->give($person, $role, $endsAt);
-        $longer = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($person, $role, null, ActedBy::system()));
-        $shorter = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->give($person, $role, $endsAt->subDay(), ActedBy::system()));
+        $same = $this->grantRoleTo($person, $role, $endsAt);
+        $longer = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->grantRole($person, $role, null, ActedBy::system()));
+        $shorter = $this->asSomeone(fn (): RoleGrant|Refusal => $this->grants->grantRole($person, $role, $endsAt->subDay(), ActedBy::system()));
 
         $this->assertSame($first->id, $same->id);
         $this->assertRefusal('roleAlreadyHeld', $longer);
@@ -170,7 +170,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $admin = $this->limitedAdmin();
         $held = [Permission::EventsEventView, Permission::EventsEventEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate];
         $role = $this->role($held);
-        $this->give($admin, $role);
+        $this->grantRoleTo($admin, $role);
         $notHeld = $this->role([Permission::EventsEventView, Permission::EventsEventEdit]);
 
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [...$held, Permission::EventsEventCancel], ActedBy::person($admin))));
@@ -222,14 +222,14 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->app->forgetInstance(PermissionFunction::class);
         $person = $this->person();
         $role = $this->role([Permission::MembersPersonListView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
-        $this->give($person, $role);
+        $this->grantRoleTo($person, $role);
         $caller = $this->callerOf($person);
         DB::beginTransaction();
         try {
             $this->asSomeone(fn (): bool => (new RolePermission(['role_id' => $role->id, 'permission' => 'members.person.noLongerCatalogued']))->save());
             $holdings = $this->app->make(RoleGrantReader::class);
 
-            $this->assertEqualsCanonicalizing([Permission::MembersPersonListView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], $holdings->heldOf([$role])[$role->id]);
+            $this->assertEqualsCanonicalizing([Permission::MembersPersonListView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], $holdings->listPermissionsByRole([$role])[$role->id]);
             $this->assertTrue($this->app->make(Authorizer::class)->checkOperation($caller, Permission::MembersPersonListView));
             $this->assertTrue($log->has('warning', 'A role carries a permission the catalogue no longer holds'));
 
@@ -259,12 +259,12 @@ final class RoleRulesTest extends PermissionsTestCase
      * Assert an answer is a refusal with a code.
      *
      * @param  string  $code  The code expected.
-     * @param  Role|RoleGrant|true|Refusal  $answer  The answer.
+     * @param  Role|RoleGrant|true|Refusal  $result  The answer.
      * @param  string  $message  What a failure says.
      */
-    private function assertRefusal(string $code, Role|RoleGrant|true|Refusal $answer, string $message = ''): void
+    private function assertRefusal(string $code, Role|RoleGrant|true|Refusal $result, string $message = ''): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer, $message);
-        $this->assertSame($code, $answer->code->value, $message);
+        $this->assertInstanceOf(Refusal::class, $result, $message);
+        $this->assertSame($code, $result->code->value, $message);
     }
 }

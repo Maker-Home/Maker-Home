@@ -28,11 +28,11 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
 {
     /**
      * @param  RecurringItemReader  $reader  The holdings.
-     * @param  RecurringItemResources  $answers  The answer for each.
+     * @param  RecurringItemResources  $resources  The answer for each.
      */
     public function __construct(
         private RecurringItemReader $reader,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
     ) {}
 
     /**
@@ -49,7 +49,7 @@ final readonly class PersonRecurringItemsInclude implements RecordInclude
             return $found;
         }
 
-        return $found->withItems($this->answers->holdings($found->items));
+        return $found->withItems($this->resources->holdings($found->items));
     }
 
     /**

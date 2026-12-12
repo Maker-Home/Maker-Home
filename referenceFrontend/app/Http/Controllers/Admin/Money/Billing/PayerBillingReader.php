@@ -272,16 +272,16 @@ final class PayerBillingReader implements PooledReader
      * was read, so only a caller who may not see their money is answered so; otherwise the server's refusal
      * as a person reads it.
      *
-     * @param  object  $answer  The list's answer, or its refusal.
+     * @param  object  $result  The list's answer, or its refusal.
      * @param  string  $operation  The operation that was called, for the log.
      * @param  string  $what  What the list holds, as the sentence names it: "invoices", "saved card".
      */
-    private function listed(object $answer, string $operation, string $what): ShownRefusal|string|null
+    private function listed(object $result, string $operation, string $what): ShownRefusal|string|null
     {
-        if (! $answer instanceof Refusal) {
+        if (! $result instanceof Refusal) {
             return null;
         }
-        $shown = $this->refusals->forPerson($answer, $operation);
+        $shown = $this->refusals->forPerson($result, $operation);
 
         return in_array($shown->knownCode(), [RefusalCode::NotFound, RefusalCode::PermissionMissing], true) ? 'You can\'t see their '.$what.'.' : $shown;
     }

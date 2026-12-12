@@ -65,14 +65,14 @@ final class RefererPage
      * "/"; null for an address elsewhere, or none.
      *
      * @param  Request  $request  The request, whose scheme and host are this frontend's.
-     * @param  string  $address  The address, whole.
+     * @param  string  $url  The address, whole.
      */
-    public static function pathOf(Request $request, string $address): ?string
+    public static function pathOf(Request $request, string $url): ?string
     {
-        if (! str_starts_with($address, $request->getSchemeAndHttpHost().'/')) {
+        if (! str_starts_with($url, $request->getSchemeAndHttpHost().'/')) {
             return null;
         }
-        $path = parse_url($address, PHP_URL_PATH);
+        $path = parse_url($url, PHP_URL_PATH);
 
         return is_string($path) ? $path : null;
     }

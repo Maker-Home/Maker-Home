@@ -23,8 +23,8 @@ final class PersonProfileFieldsTest extends AdminTestCase
     public function test_a_caller_who_may_only_view_finds_each_class_given_drawn_disabled_and_a_class_not_given_left_out(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(true)));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::values(true)));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
         $this->api->always('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 
         $all = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personDetails');
@@ -39,8 +39,8 @@ final class PersonProfileFieldsTest extends AdminTestCase
     public function test_the_form_draws_a_field_for_each_class_given_with_its_value_from_the_list_of_fields(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
-        $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
+        $this->api->respond('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
 
         $form = $this->get(self::PAGE)->assertOk();
 
@@ -52,8 +52,8 @@ final class PersonProfileFieldsTest extends AdminTestCase
     public function test_a_save_sends_only_the_changed_values_last_an_emptied_one_as_none(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
-        $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER, ['profileFields' => []]));
+        $this->api->respond('PATCH', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER, ['profileFields' => []]));
 
         $this->patch(self::PAGE, [
             'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['pronouns' => self::text('they/them'), 'skills' => self::text('Welding'), 'tshirt' => self::text('')]],
@@ -67,10 +67,10 @@ final class PersonProfileFieldsTest extends AdminTestCase
     public function test_a_refusal_stops_the_save_and_is_marked_on_its_field(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonEdit);
-        $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('PUT', self::PERSON.'/profileFields', 400, self::refusal('invalidArgument', 'Some of what you entered is not right.', ['values.0.value' => 'Write at most 1000 characters.']));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
-        $this->api->answer('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
+        $this->api->respond('PATCH', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('PUT', self::PERSON.'/profileFields', 400, self::refusal('invalidArgument', 'Some of what you entered is not right.', ['values.0.value' => 'Write at most 1000 characters.']));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::values(false)));
+        $this->api->respond('GET', '/api/v1/profileFields', 200, self::page(self::fields()));
         $form = self::PAGE;
 
         $this->patch(self::PAGE, [

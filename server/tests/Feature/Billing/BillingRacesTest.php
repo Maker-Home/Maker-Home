@@ -25,12 +25,12 @@ final class BillingRacesTest extends BillingTestCase
         $today = now()->format('Y-m-d');
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::after($today, -30), MembershipTermDays::after($today, -1));
 
-        $answers = $this->runTogether($payer->public_id, $today, 3);
+        $responses = $this->runTogether($payer->public_id, $today, 3);
 
-        $this->assertCount(1, array_unique($answers), 'Each answers the one invoice and the one charge: '.implode(', ', $answers));
+        $this->assertCount(1, array_unique($responses), 'Each answers the one invoice and the one charge: '.implode(', ', $responses));
         $this->assertCount(1, $this->renewals($payer));
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
-        [, $chargeId] = explode(' ', $answers[0]);
+        [, $chargeId] = explode(' ', $responses[0]);
         $this->assertSame(1, DB::table('jobs')->where('payload', 'like', '%'.$chargeId.'%')->count(), 'The charge\'s job is pushed once, on the list of calls to a payment company.');
         DB::table('jobs')->where('payload', 'like', '%'.$chargeId.'%')->delete();
     }
@@ -63,7 +63,7 @@ final class BillingRacesTest extends BillingTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -71,9 +71,9 @@ final class BillingRacesTest extends BillingTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

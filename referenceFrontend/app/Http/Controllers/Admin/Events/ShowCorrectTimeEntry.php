@@ -30,14 +30,14 @@ final readonly class ShowCorrectTimeEntry
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ClassTimeCard  $card  The class's entries, and how one is shown.
-     * @param  AdminResponses  $answers  The page when the API refuses the list.
+     * @param  AdminResponses  $responses  The page when the API refuses the list.
      * @param  OrganizationTime  $organization  The zone the times are shown and typed in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ClassTimeCard $card,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private OrganizationTime $organization,
         private Factory $views,
     ) {}
@@ -56,7 +56,7 @@ final readonly class ShowCorrectTimeEntry
         $this->access->token();
         $entries = $this->card->entries($eventId, $meetingId);
         if ($entries instanceof Refusal) {
-            return $this->answers->refusedPage($entries, 'listEventTimeEntries', self::TITLE);
+            return $this->responses->refusedPage($entries, 'listEventTimeEntries', self::TITLE);
         }
         $found = array_values(array_filter($entries, static fn (TimeEntry $entry): bool => $entry->meetingId === $meetingId && $entry->instructor->id === $personId));
         if ($found === []) {

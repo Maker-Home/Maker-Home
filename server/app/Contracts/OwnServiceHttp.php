@@ -25,21 +25,21 @@ use App\Support\Refusal;
 interface OwnServiceHttp
 {
     /** The most bytes an answer may have: a page of what a service holds, never more. */
-    public const int MAX_ANSWER_BYTES = 67_108_864;
+    public const int MAX_RESPONSE_BYTES = 67_108_864;
 
     /**
      * Whether an address may be called now, as a call would check it.
      *
-     * @param  string  $address  The address, as it was given.
+     * @param  string  $url  The address, as it was given.
      * @return true|Refusal A refusal with code `addressRefused`, saying why.
      */
-    public function check(string $address): true|Refusal;
+    public function check(string $url): true|Refusal;
 
     /**
      * Make one call.
      *
      * @param  HttpMethod  $method  The method.
-     * @param  string  $address  The address, as it was given.
+     * @param  string  $url  The address, as it was given.
      * @param  array<string, string>  $headers  The headers, by name.
      * @param  ?string  $body  The body, exactly as it is to be sent; null for none.
      * @param  int  $timeoutSeconds  The seconds the call may take, connecting included, from 1.
@@ -47,5 +47,5 @@ interface OwnServiceHttp
      *                                    with code `addressRefused` for an address it may not call, or for
      *                                    an answer that is a redirect, which is not followed.
      */
-    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal;
+    public function send(HttpMethod $method, string $url, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal;
 }

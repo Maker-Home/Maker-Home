@@ -91,8 +91,8 @@ final class ConcurrentLegacySubscriptionActs
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $database->transaction($act);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'done');
+        $result = $database->transaction($act);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'done');
     }
 
     /**

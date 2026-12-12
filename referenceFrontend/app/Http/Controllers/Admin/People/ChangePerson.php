@@ -250,16 +250,16 @@ final readonly class ChangePerson
      * The version tag an answer carries, or its refusal, the values of the fields the organization defines at
      * fault named as the form names them where they were sent.
      *
-     * @param  Person|Refusal  $answer  The API's answer.
+     * @param  Person|Refusal  $result  The API's answer.
      * @param  list<SetPersonProfileFieldsRequestValues>  $values  The values sent, in the order sent; empty for another call.
      */
-    private static function tagOf(Person|Refusal $answer, array $values = []): Refusal|string
+    private static function tagOf(Person|Refusal $result, array $values = []): Refusal|string
     {
-        if ($answer instanceof Refusal) {
-            return $values === [] ? $answer : self::byField($answer, $values);
+        if ($result instanceof Refusal) {
+            return $values === [] ? $result : self::byField($result, $values);
         }
 
-        return $answer->etag;
+        return $result->etag;
     }
 
     /**
@@ -287,11 +287,11 @@ final readonly class ChangePerson
     /**
      * The note's version tag its answer carries, or its refusal.
      *
-     * @param  PersonNote|Refusal  $answer  The API's answer.
+     * @param  PersonNote|Refusal  $result  The API's answer.
      */
-    private static function noteTagOf(PersonNote|Refusal $answer): Refusal|string
+    private static function noteTagOf(PersonNote|Refusal $result): Refusal|string
     {
-        return $answer instanceof Refusal ? $answer : $answer->etag;
+        return $result instanceof Refusal ? $result : $result->etag;
     }
 
     /**
@@ -313,10 +313,10 @@ final readonly class ChangePerson
             $key = $place !== null ? ($values[$place] ?? null)?->fieldKey : null;
             $fields[$key !== null ? PersonInput::PROFILE_FIELDS.'.'.$key : (string) $name] = $message;
         }
-        $answer = $refusal->toArray();
-        $error = is_array($answer['error'] ?? null) ? $answer['error'] : [];
+        $result = $refusal->toArray();
+        $error = is_array($result['error'] ?? null) ? $result['error'] : [];
         $error['fields'] = $fields;
 
-        return Refusal::fromArray([...$answer, 'error' => $error]);
+        return Refusal::fromArray([...$result, 'error' => $error]);
     }
 }

@@ -37,14 +37,14 @@ final class PagedTaskListReaderTest extends TestCase
         $this->assertSame($oldest->since, $summary->oldestSince);
         $this->assertSame([0, 1, 1], [$reader->asked, $reader->counted, $reader->paged], 'It is not read whole: a count and a page of one, read in the database.');
 
-        $reader->facts = [];
+        $reader->details = [];
         $empty = $items->summary($taskList);
         $this->assertSame(0, $empty->count);
         $this->assertNull($empty->oldestSince);
         $this->assertSame(1, $reader->paged, 'An empty task list is not asked for its query.');
 
-        $reader->facts = [$newest, $oldest];
-        $given = $items->summary($taskList, static fn (array $facts): array => array_values(array_filter($facts, static fn (TaskDetails $fact): bool => $fact !== $oldest)));
+        $reader->details = [$newest, $oldest];
+        $given = $items->summary($taskList, static fn (array $details): array => array_values(array_filter($details, static fn (TaskDetails $detail): bool => $detail !== $oldest)));
         $this->assertSame($newest->since, $given->oldestSince, 'Where only some items are given, the reader is read whole and those are kept.');
         $this->assertSame(1, $reader->asked);
     }

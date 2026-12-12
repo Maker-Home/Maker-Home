@@ -98,11 +98,11 @@ final class PeopleSetsTest extends PermissionsTestCase
     {
         $role = $this->role();
         $holder = $this->person();
-        $this->give($holder, $role);
+        $this->grantRoleTo($holder, $role);
         $ended = $this->person();
-        $this->give($ended, $role, CarbonImmutable::now()->addHour());
+        $this->grantRoleTo($ended, $role, CarbonImmutable::now()->addHour());
         $other = $this->person();
-        $this->give($other, $this->role());
+        $this->grantRoleTo($other, $this->role());
         $choice = new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id);
         $now = CarbonImmutable::now()->toDateTimeImmutable();
 

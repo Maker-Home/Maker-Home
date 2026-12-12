@@ -31,14 +31,14 @@ final readonly class ShowCharge
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiClient $api,
         private CheckoutWait $wait,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Factory $views,
     ) {}
 
@@ -52,7 +52,7 @@ final readonly class ShowCharge
         $this->access->token();
         $charge = $this->wait->charge($this->api, $chargeId);
         if ($charge instanceof Refusal) {
-            return $this->answers->refusedPage($charge, 'readCharge', self::TITLE);
+            return $this->responses->refusedPage($charge, 'readCharge', self::TITLE);
         }
 
         return new Response($this->views->make('portal.payments.charge', [

@@ -29,7 +29,7 @@ final readonly class RecurringItemView
      * @param  ?ItemUnit  $unit  The unit it hands out; null for none.
      * @param  Person  $holder  Who holds it.
      * @param  Person  $payer  Who pays for it.
-     * @param  RecurringItemDetails  $facts  What it stands on.
+     * @param  RecurringItemDetails  $details  What it stands on.
      * @param  ?UnitRelease  $release  The confirming that its unit was found empty; null while it was not.
      */
     public function __construct(
@@ -39,7 +39,7 @@ final readonly class RecurringItemView
         public ?ItemUnit $unit,
         public Person $holder,
         public Person $payer,
-        public RecurringItemDetails $facts,
+        public RecurringItemDetails $details,
         public ?UnitRelease $release,
     ) {}
 
@@ -50,7 +50,7 @@ final readonly class RecurringItemView
      */
     public function stateOn(string $day): RecurringItemState
     {
-        return $this->facts->stateOn($day);
+        return $this->details->stateOn($day);
     }
 
     /**

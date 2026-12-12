@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
 final readonly class ReadReportRun
 {
     /**
-     * @param  ReportRunResources  $answers  Writes the run's answer.
+     * @param  ReportRunResources  $resources  Writes the run's answer.
      */
-    public function __construct(private ReportRunResources $answers) {}
+    public function __construct(private ReportRunResources $resources) {}
 
     /**
      * The run.
@@ -34,7 +34,7 @@ final readonly class ReadReportRun
      */
     public function __invoke(Request $request, KeptReportRun $reportRunId): ReportRun|Refusal
     {
-        $read = $this->answers->read($request, $reportRunId);
+        $read = $this->resources->read($request, $reportRunId);
 
         return $read instanceof Refusal ? $read : ReportRun::ofRead($read);
     }

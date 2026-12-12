@@ -49,7 +49,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_status_category_and_meets_are_on_the_bar_from_the_start_not_set_and_the_page_calls_what_it_needs_and_no_catalogue(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([self::managed(), self::managed(['state' => 'private'], ['id' => 'EventEventEventEvent02', 'title' => 'A private booking'])]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([self::managed(), self::managed(['state' => 'private'], ['id' => 'EventEventEventEvent02', 'title' => 'A private booking'])]));
 
         $html = (string) $this->get('/admin/events')->assertOk()->getContent();
 
@@ -85,7 +85,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView);
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf66b37894f84a8049fef3ed799bdec0e"', 'name' => 'Sample category', 'comingEventCount' => 0]]));
         $this->api->fallback('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see courses.', [], 'events.course.view'));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?categoryId='.self::CATEGORY)->assertOk()->getContent();
 
@@ -101,7 +101,7 @@ final class EventListBarTest extends EventsScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?from=2030-01-03&until=2030-01-09')->assertOk()->getContent();
 
@@ -114,7 +114,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_a_filter_under_add_filter_is_sent_by_apply_and_drawn_as_a_pill(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?audience=members&courseId='.self::COURSE.'&areaId='.A::id('areaOne').'&needsTeacher=yes')->assertOk()->getContent();
 
@@ -128,7 +128,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_the_search_is_sent_with_the_filters_and_drawn_in_its_box(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events?search=Laser+night&needsTeacher=yes')->assertOk()->getContent();
 
@@ -177,13 +177,13 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_the_homes_shortcut_opens_the_list_with_meets_set_to_today(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([]));
         $today = (new \DateTimeImmutable('now', new \DateTimeZone(self::ZONE)))->format('Y-m-d');
 
         $home = (string) $this->get('/admin')->assertOk()->getContent();
         $this->assertStringContainsString('href="'.self::LIST.'?from='.$today.'&amp;until='.$today.'"', $home);
 
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
         $html = (string) $this->get('/admin/events?from='.$today.'&until='.$today)->assertOk()->getContent();
 
         $this->assertSame(['from' => $today, 'until' => $today, 'state' => 'draft,published,private,canceled', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
@@ -195,7 +195,7 @@ final class EventListBarTest extends EventsScreenTestCase
     {
         $this->scriptBar();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Open night'], 'next' => null,
             'place' => 3, 'totalSize' => 12, 'totalSizeIsMore' => false, 'inList' => true,
@@ -218,9 +218,9 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_an_events_page_opened_from_a_search_steps_through_the_search_and_draws_no_place(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $path = '/api/v1/searchGroups/events/results/'.self::EVENT.'/neighbors';
-        $this->api->answer('GET', $path, 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"rdb6b7965eb9894b67576ffcac7cb0352"', 'name' => 'Late night'], 'place' => null, 'totalSize' => null, 'totalSizeIsMore' => false, 'inList' => true]);
+        $this->api->respond('GET', $path, 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"rdb6b7965eb9894b67576ffcac7cb0352"', 'name' => 'Late night'], 'place' => null, 'totalSize' => null, 'totalSizeIsMore' => false, 'inList' => true]);
         $from = '/admin/search/events?search=night';
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode($from).'&at=1')->assertOk()->getContent();
@@ -237,8 +237,8 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_an_event_no_longer_in_its_list_says_so(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => null, 'place' => null, 'totalSize' => 4, 'totalSizeIsMore' => false, 'inList' => false]);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, ['etag' => '"r51158db3fe130aac893762edc657f952"', 'previous' => null, 'next' => null, 'place' => null, 'totalSize' => 4, 'totalSizeIsMore' => false, 'inList' => false]);
 
         $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode('/admin/events?state=draft'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
     }
@@ -259,7 +259,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_an_events_page_opened_another_way_draws_back_alone_to_the_list_with_nothing_set(string $query): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.$query)->assertOk()->getContent();
 
@@ -274,7 +274,7 @@ final class EventListBarTest extends EventsScreenTestCase
     public function test_the_tour_of_the_bar_is_drawn_and_leaves_out_what_this_bar_does_not_draw(): void
     {
         $this->scriptBar();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/admin/events')->assertOk()->getContent();
 

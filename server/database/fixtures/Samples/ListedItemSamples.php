@@ -54,8 +54,8 @@ final readonly class ListedItemSamples
      */
     public function made(SampleContext $context): int
     {
-        $facts = $context->courses[self::COURSE] ?? null;
-        $course = $facts === null ? null : $this->courses->record($facts->id);
+        $details = $context->courses[self::COURSE] ?? null;
+        $course = $details === null ? null : $this->courses->record($details->id);
         if ($course === null || ($this->listed->ofCourses([$course->id])[$course->id] ?? []) !== []) {
             return 0;
         }

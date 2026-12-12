@@ -28,10 +28,10 @@ final class ImportsPermissions implements AnswersOneKey, Authorizer
     use AnswersEachKey;
 
     /** @var array<string, list<Permission>> A person's id to what they hold. */
-    private array $held = [];
+    private array $granted = [];
 
     /** @var array<string, list<string>> A person's id to the public ids of the people they reach. */
-    private array $reached = [];
+    private array $authorized = [];
 
     /**
      * Give a person permissions.
@@ -39,10 +39,10 @@ final class ImportsPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  Permission  ...$permissions  The permissions.
      */
-    public function hold(PublicId $personId, Permission ...$permissions): void
+    public function grant(PublicId $personId, Permission ...$permissions): void
     {
         foreach ($permissions as $permission) {
-            $this->held[$personId->value][] = $permission;
+            $this->granted[$personId->value][] = $permission;
         }
     }
 
@@ -52,10 +52,10 @@ final class ImportsPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  string  ...$peopleIds  The public ids of the people they reach.
      */
-    public function reach(PublicId $personId, string ...$peopleIds): void
+    public function authorize(PublicId $personId, string ...$peopleIds): void
     {
         foreach ($peopleIds as $id) {
-            $this->reached[$personId->value][] = $id;
+            $this->authorized[$personId->value][] = $id;
         }
     }
 
@@ -66,9 +66,9 @@ final class ImportsPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
-        return in_array($permission, $this->held[$caller->personId->value ?? $caller->integrationKeyId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+        return in_array($permission, $this->granted[$caller->personId->value ?? $caller->integrationKeyId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -79,9 +79,9 @@ final class ImportsPermissions implements AnswersOneKey, Authorizer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
+        return $this->isAuthorized($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**
@@ -91,10 +91,10 @@ final class ImportsPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      * @param  object  $record  The record the path named.
      */
-    private function reaches(Caller $caller, Permission $permission, object $record): bool
+    private function isAuthorized(Caller $caller, Permission $permission, object $record): bool
     {
         return $record instanceof ImportRunRecord || $record instanceof InstalledPlugin
-            || ($record instanceof Person && in_array($record->public_id, $this->reached[$caller->personId->value ?? $caller->integrationKeyId->value ?? ''] ?? [], true));
+            || ($record instanceof Person && in_array($record->public_id, $this->authorized[$caller->personId->value ?? $caller->integrationKeyId->value ?? ''] ?? [], true));
     }
 
     /**
@@ -106,7 +106,7 @@ final class ImportsPermissions implements AnswersOneKey, Authorizer
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        return $this->isGrantedEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -115,7 +115,7 @@ final class ImportsPermissions implements AnswersOneKey, Authorizer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    private function holdsEverywhere(Caller $caller, Permission $permission): bool
+    private function isGrantedEverywhere(Caller $caller, Permission $permission): bool
     {
         return $this->checkOperation($caller, $permission) === true;
     }

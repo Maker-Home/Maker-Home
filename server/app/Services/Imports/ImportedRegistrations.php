@@ -109,7 +109,7 @@ final readonly class ImportedRegistrations
      * @param  ImportLinkColumns  $columns  Whether a link can name a registration.
      * @param  Registrations  $registrations  Brings a registration, and cancels one brought.
      * @param  AttendanceDueAnnouncements  $attendance  Passes over an event that had ended before it was brought.
-     * @param  EventRepository  $book  Each event's meetings.
+     * @param  EventRepository  $repository  Each event's meetings.
      * @param  EventRules  $rules  Each event's seats, a class's its course's.
      * @param  SeatsTaken  $taken  The seats taken of each event.
      */
@@ -119,7 +119,7 @@ final readonly class ImportedRegistrations
         private ImportLinkColumns $columns,
         private Registrations $registrations,
         private AttendanceDueAnnouncements $attendance,
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventRules $rules,
         private SeatsTaken $taken,
     ) {}
@@ -154,8 +154,8 @@ final readonly class ImportedRegistrations
             // Nothing is brought to it and nothing linked is touched: one the source gives live that is not
             // linked yet is refused, the event listed once, and every other is unchanged.
             $listed = false;
-            foreach ($read as $outsideId => $one) {
-                if (isset($links[(string) $outsideId]) || $one['canceled']) {
+            foreach ($read as $externalId => $one) {
+                if (isset($links[(string) $externalId]) || $one['canceled']) {
                     $tally->count(ImportOutcome::Unchanged);
 
                     continue;
@@ -171,8 +171,8 @@ final readonly class ImportedRegistrations
         }
         /** @var array<int, Registration> $linked */
         $linked = Registration::query()->whereKey(array_values(array_map(static fn (ImportLink $link): int => $link->localId(), $links)))->get()->keyBy('id')->all();
-        foreach ($read as $outsideId => $one) {
-            $reference = (string) $outsideId;
+        foreach ($read as $externalId => $one) {
+            $reference = (string) $externalId;
             $link = $links[$reference] ?? null;
             if ($link !== null) {
                 $this->bringUpToDate($event, $linked[$link->localId()] ?? null, $reference, $one, $record->externalId, $tally);
@@ -292,28 +292,28 @@ final readonly class ImportedRegistrations
         $fields = $record->fields;
         $read = [];
         for ($index = 0; array_key_exists(ImportFields::registrationField($index, ImportFields::REGISTRATION_ID), $fields); $index++) {
-            $outsideId = ImportFields::text($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_ID));
-            if ($outsideId === null) {
+            $externalId = ImportFields::text($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_ID));
+            if ($externalId === null) {
                 $tally->unplaced(self::LINE_TYPE, $record->externalId, "A registration of the event {$record->externalId} gives no id.");
 
                 continue;
             }
-            if (isset($read[$outsideId])) {
+            if (isset($read[$externalId])) {
                 continue;
             }
             $guests = ImportFields::amount($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_GUESTS));
             $canceled = $fields[ImportFields::registrationField($index, ImportFields::REGISTRATION_CANCELED)] ?? false;
             if ($guests === false || ($guests !== null && $guests < 0)) {
-                $tally->unplaced(self::LINE_TYPE, $outsideId, "Its guests are not a whole number, 0 or more. It is a registration for the event {$record->externalId}.");
+                $tally->unplaced(self::LINE_TYPE, $externalId, "Its guests are not a whole number, 0 or more. It is a registration for the event {$record->externalId}.");
 
                 continue;
             }
             if (! is_bool($canceled)) {
-                $tally->unplaced(self::LINE_TYPE, $outsideId, "Whether it was canceled is not a yes or no. It is a registration for the event {$record->externalId}.");
+                $tally->unplaced(self::LINE_TYPE, $externalId, "Whether it was canceled is not a yes or no. It is a registration for the event {$record->externalId}.");
 
                 continue;
             }
-            $read[$outsideId] = [
+            $read[$externalId] = [
                 'person' => ImportFields::text($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_PERSON)),
                 'guests' => $guests ?? 0,
                 'canceled' => $canceled,
@@ -329,17 +329,17 @@ final readonly class ImportedRegistrations
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  Event  $event  The event.
-     * @param  string  $outsideId  The source's id for the registration.
+     * @param  string  $externalId  The source's id for the registration.
      * @param  array{person: ?string, guests: int, canceled: bool}  $one  What was read of it.
      * @param  string  $eventId  The source's id for the event.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function bringOne(int $pluginId, Event $event, string $outsideId, array $one, string $eventId, ImportTally $tally): void
+    private function bringOne(int $pluginId, Event $event, string $externalId, array $one, string $eventId, ImportTally $tally): void
     {
         $personLink = $one['person'] === null ? null : $this->links->find($pluginId, ImportLinkType::Person, $one['person']);
         $person = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
         if ($person === null) {
-            $tally->unplaced(self::LINE_TYPE, $outsideId, ($one['person'] === null ? 'It names no person.' : 'The person registered is not placed.')." It is a registration for the event {$eventId}.");
+            $tally->unplaced(self::LINE_TYPE, $externalId, ($one['person'] === null ? 'It names no person.' : 'The person registered is not placed.')." It is a registration for the event {$eventId}.");
 
             return;
         }
@@ -348,15 +348,15 @@ final readonly class ImportedRegistrations
             if ($brought->code !== RefusalCode::AlreadyRegistered) {
                 throw new \LogicException('A registration is brought or refused as already registered.');
             }
-            $tally->difference(self::LINE_TYPE, $outsideId, ($this->heldByBrought($event, $person) ? self::BROUGHT_TWICE : self::REGISTERED_HERE_TOO)." It is a registration for the event {$eventId}.", $person->id);
+            $tally->difference(self::LINE_TYPE, $externalId, ($this->heldByBrought($event, $person) ? self::BROUGHT_TWICE : self::REGISTERED_HERE_TOO)." It is a registration for the event {$eventId}.", $person->id);
             $tally->count(ImportOutcome::Refused);
 
             return;
         }
-        $this->links->link($pluginId, ImportLinkType::Registration, $outsideId, $brought->id);
+        $this->links->link($pluginId, ImportLinkType::Registration, $externalId, $brought->id);
         $tally->count(ImportOutcome::Made);
         if ($one['guests'] > GuestRule::MOST) {
-            $tally->difference(self::LINE_TYPE, $outsideId, 'It brings more than '.GuestRule::MOST.' guests, so it brings '.GuestRule::MOST.' here.', $person->id);
+            $tally->difference(self::LINE_TYPE, $externalId, 'It brings more than '.GuestRule::MOST.' guests, so it brings '.GuestRule::MOST.' here.', $person->id);
         }
     }
 
@@ -379,16 +379,16 @@ final readonly class ImportedRegistrations
      *
      * @param  Event  $event  The event.
      * @param  ?Registration  $registration  The registration it is linked to.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      * @param  array{person: ?string, guests: int, canceled: bool}  $one  What was read of it.
      * @param  string  $eventId  The source's id for the event.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function bringUpToDate(Event $event, ?Registration $registration, string $outsideId, array $one, string $eventId, ImportTally $tally): void
+    private function bringUpToDate(Event $event, ?Registration $registration, string $externalId, array $one, string $eventId, ImportTally $tally): void
     {
         if ($registration === null || $registration->event_id !== $event->id) {
             $tally->count(ImportOutcome::Unchanged);
-            $tally->difference(self::LINE_TYPE, $outsideId, "It is linked to a registration of another event here, so the import leaves it. The source gives it for the event {$eventId}.");
+            $tally->difference(self::LINE_TYPE, $externalId, "It is linked to a registration of another event here, so the import leaves it. The source gives it for the event {$eventId}.");
 
             return;
         }
@@ -396,7 +396,7 @@ final readonly class ImportedRegistrations
             if ($one['canceled']) {
                 $tally->count(ImportOutcome::Unchanged);
             } else {
-                $tally->refused(self::LINE_TYPE, $outsideId, $registration->cancel_reason === Registrations::BROUGHT_CANCEL_REASON ? self::CANCELED_AT_SOURCE : self::CANCELED_HERE);
+                $tally->refused(self::LINE_TYPE, $externalId, $registration->cancel_reason === Registrations::BROUGHT_CANCEL_REASON ? self::CANCELED_AT_SOURCE : self::CANCELED_HERE);
             }
 
             return;
@@ -456,7 +456,7 @@ final readonly class ImportedRegistrations
      */
     private function passOverEndedBefore(Event $event, ImportLink $eventLink): void
     {
-        $ends = array_map(static fn (EventMeeting $meeting): int => $meeting->ends_at->getTimestamp(), $this->book->meetingsOf([$event])[$event->id] ?? []);
+        $ends = array_map(static fn (EventMeeting $meeting): int => $meeting->ends_at->getTimestamp(), $this->repository->meetingsOf([$event])[$event->id] ?? []);
         if ($ends !== [] && max($ends) <= $eventLink->created_at->getTimestamp()) {
             $this->attendance->passOver($event);
         }

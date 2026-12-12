@@ -92,7 +92,7 @@ final readonly class ShowStore
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose Store it is.
      * @param  PortalRecurring  $recurring  What of the person's recurs, which the card Recurring draws.
-     * @param  PortalResponses  $answers  The page when the API refuses who is calling.
+     * @param  PortalResponses  $responses  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key of each form of the card Offered to you.
      * @param  Session  $session  What the last form left.
@@ -102,7 +102,7 @@ final readonly class ShowStore
         private ApiPool $pool,
         private PortalPerson $person,
         private PortalRecurring $recurring,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -118,7 +118,7 @@ final readonly class ShowStore
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $eventId = $this->idFrom($request, self::EVENT);
         $courseId = $this->idFrom($request, self::COURSE);

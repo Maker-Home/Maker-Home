@@ -56,7 +56,7 @@ final class KeyRefundOrderTest extends PaymentReportsTestCase
         $order = $this->stored(RefundOrder::class)->where('public_id', $orderId)->sole();
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->count(), 'One order.');
         $this->assertSame([null, $made->key->id, null, $made->key->id], [$order->ordered_by_person_id, $order->ordered_by_integration_key_id, $order->confirmed_by_person_id, $order->confirmed_by_integration_key_id]);
-        $this->assertSame([$orderId => 1], $this->company->givenBack, 'The company gave the money back once.');
+        $this->assertSame([$orderId => 1], $this->provider->givenBack, 'The company gave the money back once.');
         $refund = $this->stored(Refund::class)->where('reference', $orderId)->sole();
         $this->assertSame([null, $made->key->id], [$refund->made_by_person_id, $refund->made_by_integration_key_id], 'One refund, which names the key that ordered it.');
         KeyColumnChecks::assertHeld($this, $this->app, 'refunds', $refund->id, 'made', $this->people->person()->id);
@@ -81,7 +81,7 @@ final class KeyRefundOrderTest extends PaymentReportsTestCase
         $this->work();
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->count(), 'Nothing more is ordered.');
         $this->assertNull($this->fresh($waiting)->confirmed_at, 'Nothing is confirmed.');
-        $this->assertSame([], $this->company->givenBack, 'Nothing goes back.');
+        $this->assertSame([], $this->provider->givenBack, 'Nothing goes back.');
 
         $orderId = (string) $this->order($paid['payment'], [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('orderedByPersonId', $admin->public_id)->json('id');
         $this->confirm($orderId, [...$as, ...$this->key()])->assertStatus(202)->assertJsonPath('confirmedByPersonId', $admin->public_id);

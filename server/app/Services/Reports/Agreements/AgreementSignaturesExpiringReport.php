@@ -56,7 +56,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
     private const array DAYS = ['7', '14', '30', '60', '90'];
 
     /**
-     * @param  MembershipStatuses  $standings  Where a person stood at a moment.
+     * @param  MembershipStatuses  $statuses  Where a person stood at a moment.
      * @param  PersonListing  $listing  The people on file, as the people list reads them.
      * @param  AgreementSignatures  $signatures  Whether a person is current at a moment.
      * @param  MembershipDays  $days  The end of each day ahead.
@@ -64,7 +64,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
      * @param  AskedAgreements  $asked  Whom each agreement is asked of, read once for a run.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private PersonListing $listing,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
@@ -260,15 +260,15 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
             if ($stopping === []) {
                 continue;
             }
-            $standings = $this->standings->getStatusesAt(array_values($stoppingPeople), $query->at);
+            $statuses = $this->statuses->getStatusesAt(array_values($stoppingPeople), $query->at);
             foreach ($stopping as [$person, $day, $order, $agreement]) {
-                $standing = ReportAgreements::standingOf($standings[$person->id] ?? null);
-                if ($only !== null && $standing !== $only) {
+                $status = ReportAgreements::standingOf($statuses[$person->id] ?? null);
+                if ($only !== null && $status !== $only) {
                     continue;
                 }
                 $found[] = [$day, $person->display_name, $person->id, $order, new ReportRowValues($person->publicId(), [
                     'person' => $person->display_name,
-                    'standing' => $standing,
+                    'standing' => $status,
                     ReportAgreements::COLUMN => $titles[$agreement->id],
                     'expiresOn' => $day,
                 ])];

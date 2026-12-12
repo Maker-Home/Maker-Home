@@ -49,16 +49,16 @@ final readonly class FrontendCredentials
      * The body of the call to the fixture address that registers them, for a frontend whose sign-in
      * comes back to the address given.
      *
-     * @param  string  $returnAddress  The frontend's return address, as the browser reaches it.
+     * @param  string  $returnUrl  The frontend's return address, as the browser reaches it.
      * @return array{arguments: array{clientId: string, clientSecret: string, frontendKey: string, returnAddress: string}}
      */
-    public function fixtureBody(string $returnAddress): array
+    public function fixtureBody(string $returnUrl): array
     {
         return ['arguments' => [
             'clientId' => $this->clientId,
             'clientSecret' => $this->clientSecret,
             'frontendKey' => $this->frontendKey,
-            'returnAddress' => $returnAddress,
+            'returnAddress' => $returnUrl,
         ]];
     }
 

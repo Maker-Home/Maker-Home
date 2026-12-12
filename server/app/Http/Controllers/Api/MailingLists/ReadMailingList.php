@@ -14,9 +14,9 @@ use App\Services\MailingLists\MailingListResources;
 final readonly class ReadMailingList
 {
     /**
-     * @param  MailingListResources  $answers  The answer.
+     * @param  MailingListResources  $resources  The answer.
      */
-    public function __construct(private MailingListResources $answers) {}
+    public function __construct(private MailingListResources $resources) {}
 
     /**
      * Read it.
@@ -25,6 +25,6 @@ final readonly class ReadMailingList
      */
     public function __invoke(MailingList $mailingListId): MailingListView
     {
-        return $this->answers->view($mailingListId);
+        return $this->resources->view($mailingListId);
     }
 }

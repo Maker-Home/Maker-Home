@@ -41,7 +41,7 @@ final readonly class TasksGiven
      *
      * @param  Caller  $caller  Who is calling.
      */
-    public function factsFor(Caller $caller): TaskDetailsShown
+    public function getDetailsFor(Caller $caller): TaskDetailsShown
     {
         return new TaskDetailsShown(
             $this->permissions->checkAllRecords($caller, Permission::SystemSecurityEventView) === true,
@@ -66,22 +66,22 @@ final readonly class TasksGiven
         $tells = $taskList->tells();
         $everyone = true;
         foreach ($tells as $class) {
-            $everyone = $everyone && $this->permissions->checkAllRecords($caller, $class->seenWith()) === true;
+            $everyone = $everyone && $this->permissions->checkAllRecords($caller, $class->getVisibilityPermission()) === true;
         }
         if ($everyone) {
             return null;
         }
 
-        return function (array $facts) use ($caller, $tells): array {
+        return function (array $details) use ($caller, $tells): array {
             $people = [];
-            foreach ($facts as $fact) {
-                if ($fact->person !== null) {
-                    $people[$fact->person->public_id] = $fact->person;
+            foreach ($details as $detail) {
+                if ($detail->person !== null) {
+                    $people[$detail->person->public_id] = $detail->person;
                 }
             }
             $visible = $this->many->listVisibleClasses($caller, array_values($people));
 
-            return array_values(array_filter($facts, static fn (TaskDetails $fact): bool => $fact->person === null || ToldClasses::allSeen($tells, $visible[$fact->person->public_id] ?? [])));
+            return array_values(array_filter($details, static fn (TaskDetails $detail): bool => $detail->person === null || ToldClasses::isAllVisible($tells, $visible[$detail->person->public_id] ?? [])));
         };
     }
 }

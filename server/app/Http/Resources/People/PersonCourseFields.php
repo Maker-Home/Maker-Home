@@ -30,10 +30,10 @@ final readonly class PersonCourseFields
      * The answer for a course named, as the decider answers it.
      *
      * @param  string  $course  The course's id, as named.
-     * @param  CourseFieldAccess  $reach  What the caller may set of the person through it.
+     * @param  CourseFieldAccess  $authorization  What the caller may set of the person through it.
      */
-    public static function of(string $course, CourseFieldAccess $reach): self
+    public static function of(string $course, CourseFieldAccess $authorization): self
     {
-        return new self($course, array_map(static fn (EditableFieldItem $item): EditableField => EditableField::of($item), $reach->items));
+        return new self($course, array_map(static fn (EditableFieldItem $item): EditableField => EditableField::of($item), $authorization->items));
     }
 }

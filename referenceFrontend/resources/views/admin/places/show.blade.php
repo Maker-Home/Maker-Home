@@ -199,7 +199,7 @@
             @endif
             <x-record-section id="placeDetailsSection" title="Details" card testid="sectionDetails">
                 @if ($drawnFacts !== null)
-                    <input type="hidden" name="{{ ChangePlace::DRAWN_FACTS }}" value="{{ $drawnFacts }}">
+                    <input type="hidden" name="{{ ChangePlace::DRAWN_DETAILS }}" value="{{ $drawnFacts }}">
                 @endif
                 @unless ($new)
                     <dl class="row mb-3">

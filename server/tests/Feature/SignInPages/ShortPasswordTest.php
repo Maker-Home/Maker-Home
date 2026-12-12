@@ -117,10 +117,10 @@ final class ShortPasswordTest extends SignInPagesTestCase
     /**
      * Whether the answer flashed the word that a password was too short.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      */
-    private function sessionFlashedTooShort(TestResponse $answer): bool
+    private function sessionFlashedTooShort(TestResponse $response): bool
     {
-        return $answer->getStatusCode() === 303 && data_get($this->sessionValues(), SignInPageController::TOO_SHORT_KEY) === true;
+        return $response->getStatusCode() === 303 && data_get($this->sessionValues(), SignInPageController::TOO_SHORT_KEY) === true;
     }
 }

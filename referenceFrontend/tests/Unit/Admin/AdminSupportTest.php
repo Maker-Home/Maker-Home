@@ -65,7 +65,7 @@ final class AdminSupportTest extends TestCase
 
     public function test_access_holds_nothing_when_the_api_refuses_and_logs_why_once(): void
     {
-        $api = (new ScriptedApi)->answer('GET', '/api/v1/tokens/current', 503, ['error' => ['code' => 'unavailable', 'message' => 'Try again.', 'devMessage' => 'Down for a moment.', 'fields' => new \stdClass]]);
+        $api = (new ScriptedApi)->respond('GET', '/api/v1/tokens/current', 503, ['error' => ['code' => 'unavailable', 'message' => 'Try again.', 'devMessage' => 'Down for a moment.', 'fields' => new \stdClass]]);
         $log = new MemoryLogger;
         $access = new CurrentPerson(new ApiClient($api), self::signedIn(), $log);
 

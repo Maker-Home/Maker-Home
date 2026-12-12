@@ -34,9 +34,9 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
         $at = (string) $this->app->make(ClockInterface::class)->now()->getTimestamp();
         $values = [$this->plugin->id->value, 'I-SUB-RACE-SAME', 'PAY-RACE-SAME', '2500', $email, $at];
 
-        $answers = $this->runTogether([$values, $values]);
+        $responses = $this->runTogether([$values, $values]);
 
-        $this->assertSame(['taken', 'taken'], $answers);
+        $this->assertSame(['taken', 'taken'], $responses);
         $this->assertSame(1, $this->stored(LegacySubscriptionReport::class)->where('subscription_reference', 'I-SUB-RACE-SAME')->count());
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-SAME'))->count());
         $this->assertCount(1, $this->renewals($person));
@@ -48,12 +48,12 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
         $before = (string) $this->paidThrough($membership);
         $at = (string) $this->app->make(ClockInterface::class)->now()->getTimestamp();
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             [$this->plugin->id->value, 'I-SUB-RACE-TWO', 'PAY-RACE-ONE', '2500', $email, $at],
             [$this->plugin->id->value, 'I-SUB-RACE-TWO', 'PAY-RACE-TWO', '2500', $email, $at],
         ]);
 
-        $this->assertSame(['taken', 'taken'], $answers);
+        $this->assertSame(['taken', 'taken'], $responses);
         $this->assertSame(1, $this->stored(LegacySubscription::class)->where('company_reference', 'I-SUB-RACE-TWO')->count(), 'The subscription is linked once.');
         $this->assertSame(2, $this->stored(Payment::class)->whereIn('reference', [LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-ONE'), LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-TWO')])->count());
         $renewals = $this->renewals($person);
@@ -68,12 +68,12 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
         $now = $this->app->make(ClockInterface::class)->now();
         $this->send($this->paymentReport('I-SUB-RACE-END', 'PAY-RACE-END-1', 2500, $email, $now->modify('-1 day')));
 
-        $answers = $this->runTogether([
+        $responses = $this->runTogether([
             [$this->plugin->id->value, 'I-SUB-RACE-END', 'PAY-RACE-END-2', '2500', $email, (string) $now->modify('-1 hour')->getTimestamp()],
             [$this->plugin->id->value, 'I-SUB-RACE-END', '', '0', $email, (string) $now->getTimestamp(), SubscriptionReportType::Ended->value],
         ]);
 
-        $this->assertSame(['taken', 'taken'], $answers);
+        $this->assertSame(['taken', 'taken'], $responses);
         $subscription = $this->subscription('I-SUB-RACE-END');
         $this->assertSame([LegacySubscriptionStatus::Ended, $now->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()]);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-END-2'))->count(), 'The payment is recorded once, whichever came first.');
@@ -105,7 +105,7 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -113,9 +113,9 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -70,7 +70,7 @@ final readonly class BeginAuthenticatorSetUp
         return new AuthenticatorSetUp(
             $setUpId,
             implode(' ', str_split($new->secret, 4)),
-            QrCodeSvg::of($new->setUpAddress, self::QR_LABEL)->markup,
+            QrCodeSvg::of($new->setUpUrl, self::QR_LABEL)->markup,
             $now->addSeconds(WaitingSetUp::LIFE_SECONDS),
         );
     }

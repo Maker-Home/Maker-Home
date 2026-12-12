@@ -30,11 +30,11 @@ final class ViolationPageTest extends AdminTestCase
     public function test_the_page_is_the_violations_form_with_its_files_review_and_aside_and_steps_through_the_list(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, [
+        $this->api->respond('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, [
             'links' => ['https://example.org/photo'], 'files' => [['id' => A::id('file'), 'type' => 'pdf', 'sizeBytes' => 2048, 'createdAt' => self::at('-1 day')]],
         ]));
-        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Jordan Ellis']));
-        $this->api->answer('GET', self::API.A::id('saw').'/neighbors', 200, ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => null, 'next' => ['id' => A::id('next'), 'etag' => V::TAG, 'name' => 'Next one'], 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true]);
+        $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Jordan Ellis']));
+        $this->api->respond('GET', self::API.A::id('saw').'/neighbors', 200, ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => null, 'next' => ['id' => A::id('next'), 'etag' => V::TAG, 'name' => 'Next one'], 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true]);
 
         $html = (string) $this->get('/admin/violations/'.A::id('saw').'?from='.rawurlencode('/admin/violations?status=counting'))->assertOk()->getContent();
 
@@ -55,8 +55,8 @@ final class ViolationPageTest extends AdminTestCase
     public function test_an_admin_who_may_only_read_violations_finds_save_withdraw_add_remove_and_review_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationView);
-        $this->api->answer('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, ['files' => [['id' => A::id('file'), 'type' => 'png', 'sizeBytes' => 10, 'createdAt' => self::at('-1 day')]]]));
-        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, ['files' => [['id' => A::id('file'), 'type' => 'png', 'sizeBytes' => 10, 'createdAt' => self::at('-1 day')]]]));
+        $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
 
         $page = $this->get('/admin/violations/'.A::id('saw'))->assertOk();
 
@@ -72,11 +72,11 @@ final class ViolationPageTest extends AdminTestCase
     public function test_a_withdrawn_violation_is_read_only_with_who_withdrew_it_and_why(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, [
+        $this->api->respond('GET', self::API.A::id('saw'), 200, V::violation('saw', self::OTHER, [
             'status' => 'withdrawn', 'withdrawnAt' => self::at('-1 day'), 'withdrawReason' => 'Recorded on the wrong person',
             'withdrawnBy' => ['id' => A::id('board'), 'etag' => '"r8d3a5b0c1e2f3a4b5c6d7e8f9a0b1c2d"', 'name' => 'Sample Board', 'photoUrl' => null],
         ]));
-        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
+        $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
 
         $html = (string) $this->get('/admin/violations/'.A::id('saw'))->assertOk()->getContent();
 
@@ -92,8 +92,8 @@ final class ViolationPageTest extends AdminTestCase
     {
         $this->holding(...self::EVERY);
         $violation = V::violation('saw', self::OTHER, ['area' => ['id' => A::id('woodshop'), 'etag' => V::TYPE_TAG, 'name' => 'Wood shop']]);
-        $this->api->answer('GET', self::API.A::id('saw'), 200, $violation);
-        $this->api->answer('PATCH', self::API.A::id('saw'), 200, $violation);
+        $this->api->respond('GET', self::API.A::id('saw'), 200, $violation);
+        $this->api->respond('PATCH', self::API.A::id('saw'), 200, $violation);
 
         $this->patch('/admin/violations/'.A::id('saw'), [
             'happened' => 'Ran the table saw with the blade guard off.', 'wordsForPerson' => 'Please keep the guard on.', 'consequence' => 'A written warning',
@@ -108,7 +108,7 @@ final class ViolationPageTest extends AdminTestCase
     public function test_review_from_the_page_sends_the_words_with_the_tag_and_redraws_the_page(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', self::API.A::id('saw').'/review', 200, V::violation('saw', self::OTHER, ['review' => ['words' => 'Warned.', 'reviewedBy' => null, 'reviewedByIntegrationKey' => null, 'reviewedAt' => self::at('-1 minute')]]));
+        $this->api->respond('POST', self::API.A::id('saw').'/review', 200, V::violation('saw', self::OTHER, ['review' => ['words' => 'Warned.', 'reviewedBy' => null, 'reviewedByIntegrationKey' => null, 'reviewedAt' => self::at('-1 minute')]]));
 
         $page = 'http://localhost/admin/violations/'.A::id('saw');
         $this->call('POST', '/admin/violations/'.A::id('saw').'/review', ['words' => ' Warned. ', 'etag' => V::TAG], [], [], InPlace::fromModal($page))

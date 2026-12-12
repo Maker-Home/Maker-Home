@@ -191,11 +191,11 @@ final class ImportTally
      * Note a source id read.
      *
      * @param  ImportType  $type  Its type.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    public function read(ImportType $type, string $outsideId): void
+    public function read(ImportType $type, string $externalId): void
     {
-        $this->read[$type->value][] = $outsideId;
+        $this->read[$type->value][] = $externalId;
     }
 
     /**
@@ -260,7 +260,7 @@ final class ImportTally
      * the source's records is noted once: by the record that names a household where only one does.
      *
      * @param  ?string  $householdReference  The source's id for the household; null when it puts them in none.
-     * @param  string  $outsideId  The source's id for the person.
+     * @param  string  $externalId  The source's id for the person.
      * @param  int  $personId  The person's row key here.
      * @param  bool  $payer  Whether the source names them as its payer.
      * @param  bool  $given  Whether the record carried the field at all: one that did not says nothing of a household.
@@ -268,7 +268,7 @@ final class ImportTally
      * @return bool False where the person was noted already, from another record of theirs, in another
      *              household: the two disagree, so neither moves them.
      */
-    public function household(?string $householdReference, string $outsideId, int $personId, bool $payer, bool $given = true, ?string $since = null): bool
+    public function household(?string $householdReference, string $externalId, int $personId, bool $payer, bool $given = true, ?string $since = null): bool
     {
         foreach ($this->placed as $index => $entry) {
             if ($entry['personId'] !== $personId) {
@@ -279,7 +279,7 @@ final class ImportTally
                 return true;
             }
             if (! $entry['given'] || $entry['householdRef'] === null) {
-                $this->placed[$index] = ['outsideId' => $outsideId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
+                $this->placed[$index] = ['outsideId' => $externalId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
 
                 return true;
             }
@@ -290,7 +290,7 @@ final class ImportTally
 
             return false;
         }
-        $this->placed[] = ['outsideId' => $outsideId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
+        $this->placed[] = ['outsideId' => $externalId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
 
         return true;
     }

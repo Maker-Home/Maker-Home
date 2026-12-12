@@ -74,7 +74,7 @@ final readonly class ShowChild
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalResponses  $answers  The page when the child is not theirs or the API refuses.
+     * @param  PortalResponses  $responses  The page when the child is not theirs or the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
      * @param  UrlGenerator  $urls  The page that signs for the child, a refresher course's page, and the guardian's own profile.
@@ -84,7 +84,7 @@ final readonly class ShowChild
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
@@ -101,11 +101,11 @@ final readonly class ShowChild
     public function __invoke(Request $request, string $personId): Response
     {
         if (! $this->person->isGuardianOf($personId)) {
-            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'readPerson', 'Your child');
+            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'readPerson', 'Your child');
         }
         $child = $this->pool->readPerson($personId, PersonInclude::Agreements->value.','.PersonInclude::CertificationHoldings->value)->answer();
         if ($child instanceof Refusal) {
-            return $this->answers->refusedPage($child, 'readPerson', 'Your child');
+            return $this->responses->refusedPage($child, 'readPerson', 'Your child');
         }
 
         $agreements = $child->included->agreements ?? self::notIncluded($child, PersonInclude::Agreements);

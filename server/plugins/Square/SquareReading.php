@@ -198,7 +198,7 @@ final readonly class SquareReading
      * @throws PluginFailure When its answer is cut off past the size limit.
      * @throws PluginNonsense When an answer is not of the form Square documents.
      */
-    public function outsidePayments(PaymentPeriodRequest $request, SquareSettings $settings): ExternalPaymentPage|Refusal
+    public function listExternalPayments(PaymentPeriodRequest $request, SquareSettings $settings): ExternalPaymentPage|Refusal
     {
         $refused = $settings->callRefusal();
         if ($refused !== null) {
@@ -271,7 +271,7 @@ final readonly class SquareReading
         }
         $payments = [];
         foreach ($completed as $payment) {
-            $payments[] = $this->outsidePayment($payment, $figures, $allotted, $addresses, $names, $settings);
+            $payments[] = $this->makeExternalPayment($payment, $figures, $allotted, $addresses, $names, $settings);
         }
 
         return new ExternalPaymentPage($payments, self::next($index, SquareTerms::filled($answer->getCursor()), 2 * count($locations)));
@@ -473,7 +473,7 @@ final readonly class SquareReading
      *
      * @throws PluginNonsense When the payment is not of the form Square documents.
      */
-    private function outsidePayment(SquarePayment $payment, array $figures, array $allotted, array $addresses, array $names, SquareSettings $settings): ExternalPayment
+    private function makeExternalPayment(SquarePayment $payment, array $figures, array $allotted, array $addresses, array $names, SquareSettings $settings): ExternalPayment
     {
         $figure = $figures[(string) SquareTerms::filled($payment->getId())] ?? null;
         $at = SquareTerms::time($payment->getCreatedAt());

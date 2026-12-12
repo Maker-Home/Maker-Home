@@ -7,7 +7,7 @@ namespace Tests\Feature\Backups;
 use App\Services\Backups\BackupMaker;
 use App\Services\Backups\BackupWatch;
 use App\Services\System\StoredLog;
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\Backups\BackupSettings;
 use Illuminate\Support\Facades\DB;
 

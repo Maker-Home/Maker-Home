@@ -52,15 +52,15 @@ final class FrontendRequestIdTest extends TestCase
      */
     private function resolve(string $sentId, bool $vouched): Repository
     {
-        $facts = $vouched
+        $details = $vouched
             ? new AddressDetails('203.0.113.9', '198.51.100.7', AddressVoucher::FrontendKey, PublicId::fromBits(str_repeat('k', 16)))
             : new AddressDetails('203.0.113.9');
-        $addresses = new class($facts) implements CallerAddress
+        $addresses = new class($details) implements CallerAddress
         {
             /**
-             * @param  AddressDetails  $facts  What it answers for the caller.
+             * @param  AddressDetails  $details  What it answers for the caller.
              */
-            public function __construct(private readonly AddressDetails $facts) {}
+            public function __construct(private readonly AddressDetails $details) {}
 
             /**
              * The connection, as given.
@@ -83,7 +83,7 @@ final class FrontendRequestIdTest extends TestCase
             #[\Override]
             public function getCallerAddress(Request $request, AddressDetails $connection, Caller $caller): AddressDetails
             {
-                return $this->facts;
+                return $this->details;
             }
         };
         $context = new Repository(new Dispatcher);

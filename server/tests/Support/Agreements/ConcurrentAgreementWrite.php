@@ -99,7 +99,7 @@ final class ConcurrentAgreementWrite
      * Sign an agreement's current version for a person, as they would themselves.
      *
      * @param  AgreementRepository  $agreements  Records the signature.
-     * @param  TestAgreements  $book  The agreement and its current version.
+     * @param  TestAgreements  $repository  The agreement and its current version.
      * @param  ConnectionInterface  $database  The transaction the signature is recorded in.
      * @param  Person  $person  The person, as read before the gate.
      * @param  string  $documentId  The agreement's document's id.
@@ -107,10 +107,10 @@ final class ConcurrentAgreementWrite
      *
      * @throws \RuntimeException When the agreement is not there.
      */
-    private static function signing(AgreementRepository $agreements, TestAgreements $book, ConnectionInterface $database, Person $person, string $documentId): \Closure
+    private static function signing(AgreementRepository $agreements, TestAgreements $repository, ConnectionInterface $database, Person $person, string $documentId): \Closure
     {
-        $agreement = $book->find($documentId) ?? throw new \RuntimeException('No such agreement.');
-        $version = $book->currentVersions([$agreement])[$agreement->id];
+        $agreement = $repository->find($documentId) ?? throw new \RuntimeException('No such agreement.');
+        $version = $repository->currentVersions([$agreement])[$agreement->id];
 
         return static function () use ($agreements, $database, $person, $version): string {
             try {
@@ -126,32 +126,32 @@ final class ConcurrentAgreementWrite
     /**
      * Publish a new version of an agreement, as an admin who manages agreements would.
      *
-     * @param  TestAgreements  $book  Publishes it.
+     * @param  TestAgreements  $repository  Publishes it.
      * @param  string  $documentId  The agreement's document's id.
      * @return \Closure(): string The write, answering the number it was published as.
      *
      * @throws \RuntimeException When the agreement is not there.
      */
-    private static function publishing(TestAgreements $book, string $documentId): \Closure
+    private static function publishing(TestAgreements $repository, string $documentId): \Closure
     {
-        $agreement = $book->find($documentId) ?? throw new \RuntimeException('No such agreement.');
+        $agreement = $repository->find($documentId) ?? throw new \RuntimeException('No such agreement.');
 
-        return static fn (): string => (string) $book->publish($agreement, 'The text published at once.')->number;
+        return static fn (): string => (string) $repository->publish($agreement, 'The text published at once.')->number;
     }
 
     /**
      * Clear the signing of an agreement, as an admin who manages agreements would.
      *
      * @param  DocumentRepository  $documents  Clears it.
-     * @param  TestAgreements  $book  Finds it.
+     * @param  TestAgreements  $repository  Finds it.
      * @param  string  $documentId  The agreement's document's id.
      * @return \Closure(): string The write, answering `cleared` or the refusal's code.
      *
      * @throws \RuntimeException When the agreement is not there.
      */
-    private static function clearing(DocumentRepository $documents, TestAgreements $book, string $documentId): \Closure
+    private static function clearing(DocumentRepository $documents, TestAgreements $repository, string $documentId): \Closure
     {
-        $agreement = $book->find($documentId) ?? throw new \RuntimeException('No such agreement.');
+        $agreement = $repository->find($documentId) ?? throw new \RuntimeException('No such agreement.');
 
         return static function () use ($documents, $agreement): string {
             $cleared = $documents->clearSigning($agreement, null);
@@ -171,9 +171,9 @@ final class ConcurrentAgreementWrite
     private static function merging(PersonMerger $merger, Person $kept, Person $merged): \Closure
     {
         return static function () use ($merger, $kept, $merged): string {
-            $answer = $merger->merge($kept, $merged);
+            $result = $merger->merge($kept, $merged);
 
-            return $answer instanceof Refusal ? $answer->code->value : 'merged';
+            return $result instanceof Refusal ? $result->code->value : 'merged';
         };
     }
 

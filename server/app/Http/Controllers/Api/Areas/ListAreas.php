@@ -26,11 +26,11 @@ final readonly class ListAreas
 {
     /**
      * @param  AreaList  $list  The list as the caller is given it.
-     * @param  PlaceResources  $answers  Each row.
+     * @param  PlaceResources  $resources  Each row.
      */
     public function __construct(
         private AreaList $list,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -46,6 +46,6 @@ final readonly class ListAreas
             return $page;
         }
 
-        return $page->withItems($this->answers->areaRows($page->items));
+        return $page->withItems($this->resources->areaRows($page->items));
     }
 }

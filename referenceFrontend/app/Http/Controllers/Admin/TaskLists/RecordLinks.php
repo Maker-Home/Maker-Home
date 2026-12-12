@@ -155,7 +155,7 @@ final readonly class RecordLinks
             'violation' => ['violationId' => $id],
             default => [],
         };
-        $address = $this->urls->route($to[0], $parameters);
+        $url = $this->urls->route($to[0], $parameters);
 
         $anchor = match ($screen) {
             'teachingOffer' => '#offer-'.$id,
@@ -166,6 +166,6 @@ final readonly class RecordLinks
             default => '',
         };
 
-        return ['label' => $to[2], 'address' => $address.$anchor];
+        return ['label' => $to[2], 'address' => $url.$anchor];
     }
 }

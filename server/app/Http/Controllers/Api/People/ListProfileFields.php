@@ -25,11 +25,11 @@ final readonly class ListProfileFields
 {
     /**
      * @param  ProfileFields  $fields  The fields.
-     * @param  ProfileFieldListVisibility  $sight  Whether the caller is given the admins' fields.
+     * @param  ProfileFieldListVisibility  $visibility  Whether the caller is given the admins' fields.
      */
     public function __construct(
         private ProfileFields $fields,
-        private ProfileFieldListVisibility $sight,
+        private ProfileFieldListVisibility $visibility,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class ListProfileFields
      */
     public function __invoke(PagedListRequest $request): ProfileFieldList|Refusal
     {
-        $page = $this->fields->page($request->page(), $this->sight->withAdminFields(Caller::of($request)));
+        $page = $this->fields->page($request->page(), $this->visibility->withAdminFields(Caller::of($request)));
         if ($page instanceof Refusal) {
             return $page;
         }

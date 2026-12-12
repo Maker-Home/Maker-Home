@@ -34,13 +34,13 @@ final readonly class TestPlugin
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  A refusal sent back to the page.
+     * @param  IntegrationScreenResponses  $responses  A refusal sent back to the page.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
@@ -57,7 +57,7 @@ final readonly class TestPlugin
         $key = FormInput::filled($request, IdempotencyKeys::FIELD);
         $answer = $this->api->testPlugin($pluginId, $key);
         if (! $answer instanceof PluginTestResult) {
-            return $this->answers->refused($answer, 'testPlugin', $page, null, $key === null ? [] : [IdempotencyKeys::FIELD => $key], self::FORM);
+            return $this->responses->refused($answer, 'testPlugin', $page, null, $key === null ? [] : [IdempotencyKeys::FIELD => $key], self::FORM);
         }
 
         return $answer->passed

@@ -99,12 +99,12 @@ final readonly class PluginConnections
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  string  $caller  Who connects it: the caller's person id.
-     * @param  string  $returnAddress  Where the outside system sends the caller back: an https address
-     *                                 its own settings at the company list.
+     * @param  string  $returnUrl  Where the outside system sends the caller back: an https address
+     *                             its own settings at the company list.
      * @return string|Refusal A refusal with code `notFound` for a plugin that does not connect so,
      *                        `settingsNeeded` while the settings it needs are unset, `unavailable` for a fault.
      */
-    public function start(InstalledPlugin $plugin, string $caller, string $returnAddress): string|Refusal
+    public function start(InstalledPlugin $plugin, string $caller, string $returnUrl): string|Refusal
     {
         $connector = $this->registry->oauthConnector($plugin);
         if ($connector instanceof Refusal) {
@@ -117,12 +117,12 @@ final readonly class PluginConnections
             'state_hash' => hash('sha256', $state),
             'plugin_id' => $plugin->recordId,
             'caller' => $caller,
-            'return_address' => $returnAddress,
+            'return_address' => $returnUrl,
             'expires_at' => $now->addSeconds(self::STATE_SECONDS),
             'created_at' => $now,
         ]));
 
-        return $this->underLock($plugin, static fn (): string|Refusal => $connector->authorizationUrl($state, $returnAddress));
+        return $this->underLock($plugin, static fn (): string|Refusal => $connector->authorizationUrl($state, $returnUrl));
     }
 
     /**

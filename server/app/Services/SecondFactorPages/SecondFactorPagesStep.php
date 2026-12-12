@@ -69,7 +69,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  SecondFactorChecks  $checks  Checks an answer.
      * @param  SignInSessionRepository  $sessions  Starts and proves the sign-in session.
      * @param  ReauthenticationRepository  $reauthentications  Gives a reauthentication.
-     * @param  RoleGrantReader  $holdings  Whether a person holds a role.
+     * @param  RoleGrantReader  $grants  Whether a person holds a role.
      * @param  Teaching  $teaching  Whether a person teaches a class.
      * @param  SessionManager  $browser  The browser's session on the sign-in pages, where a reauthentication for a change is kept.
      * @param  ClockInterface  $clock  The time now.
@@ -84,7 +84,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         private SecondFactorChecks $checks,
         private SignInSessionRepository $sessions,
         private ReauthenticationRepository $reauthentications,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private Teaching $teaching,
         private SessionManager $browser,
         private ClockInterface $clock,
@@ -214,19 +214,19 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     #[\Override]
     public function getSetUpStep(Person $person): ?string
     {
-        return ! $this->development->standsInForSecondFactor() && ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->holdsAnySource() || $this->teaching->isInstructor($person)) ? SecondFactorPagesAddresses::FACTORS : null;
+        return ! $this->development->standsInForSecondFactor() && ! $this->factors->isSetUp($person) && ($this->grants->of($person->id)->hasAnySource() || $this->teaching->isInstructor($person)) ? SecondFactorPagesAddresses::FACTORS : null;
     }
 
     /**
      * Keep in this browser where the person goes once their first second factor is set up.
      *
      * @param  SignInSession  $session  The sign-in session the browser was just signed in to.
-     * @param  string  $address  An address on the sign-in pages, with its query.
+     * @param  string  $url  An address on the sign-in pages, with its query.
      */
     #[\Override]
-    public function storeSetUpReturn(SignInSession $session, string $address): void
+    public function storeSetUpReturn(SignInSession $session, string $url): void
     {
-        SetUpReturn::keep($this->browser->driver(), $session, $address, $this->now());
+        SetUpReturn::keep($this->browser->driver(), $session, $url, $this->now());
     }
 
     /**
@@ -235,7 +235,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  SignInInProgress  $signIn  The sign-in the first factor began.
      * @param  SignInFactor  $secondFactor  The second factor proven.
      * @param  string  $device  The device and browser.
-     * @param  string  $address  The caller's address.
+     * @param  string  $url  The caller's address.
      * @return SignInSession|Refusal A refusal with code `noCredential` when the sign-in has waited too long,
      *                               its person may no longer sign in, or their factors were reset: whether
      *                               they still have one is read again under their lock, in the transaction
@@ -245,7 +245,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @throws \LogicException For a factor that is not a second factor.
      */
     #[\Override]
-    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): SignInSession|Refusal
+    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $url): SignInSession|Refusal
     {
         if (! $secondFactor->isSecondFactor()) {
             throw new \LogicException('A sign-in is finished with a second factor.');
@@ -255,13 +255,13 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
             return $person;
         }
 
-        return $this->connections->connection()->transaction(function () use ($person, $signIn, $secondFactor, $device, $address): SignInSession|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $signIn, $secondFactor, $device, $url): SignInSession|Refusal {
             $this->factorChanges->lockFor($person);
             if (! $this->factors->isSetUp($person)) {
                 return self::ranOut();
             }
 
-            return $this->sessions->verifyFactor($this->sessions->start($person, $signIn->firstFactor, $device, $address), $secondFactor);
+            return $this->sessions->verifyFactor($this->sessions->start($person, $signIn->firstFactor, $device, $url), $secondFactor);
         });
     }
 

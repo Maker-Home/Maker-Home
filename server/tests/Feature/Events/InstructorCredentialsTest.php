@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class InstructorCredentialsTest extends EventsTestCase
 {
-    private Authorizer $answers;
+    private Authorizer $authorizer;
 
     private TaughtRecords $taught;
 
@@ -33,7 +33,7 @@ final class InstructorCredentialsTest extends EventsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->answers = $this->app->make(Authorizer::class);
+        $this->authorizer = $this->app->make(Authorizer::class);
         $this->taught = $this->app->make(TaughtRecords::class);
     }
 
@@ -47,9 +47,9 @@ final class InstructorCredentialsTest extends EventsTestCase
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
 
         foreach (['a link' => $link, 'a hand-over' => $handOver, 'a key alone' => $key] as $what => $caller) {
-            $answer = $this->answers->checkRecord($caller, Permission::EventsEventMineSubmitAttendance, $own);
-            $this->assertInstanceOf(Refusal::class, $answer, $what);
-            $this->assertNotSame('secondFactorNeeded', $answer->code->value, $what.' is told nothing of a second factor.');
+            $result = $this->authorizer->checkRecord($caller, Permission::EventsEventMineSubmitAttendance, $own);
+            $this->assertInstanceOf(Refusal::class, $result, $what);
+            $this->assertNotSame('secondFactorNeeded', $result->code->value, $what.' is told nothing of a second factor.');
             $this->assertSame([], $this->taught->listGranted($caller, Permission::EventsEventSubmitAttendance, [$own]), $what);
         }
     }
@@ -60,12 +60,12 @@ final class InstructorCredentialsTest extends EventsTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($own, [$teacher]);
 
-        $answer = $this->answers->checkRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventMineSubmitAttendance, $own);
+        $result = $this->authorizer->checkRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventMineSubmitAttendance, $own);
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('secondFactorNeeded', $answer->code->value);
-        $this->assertStringContainsString('take attendance for a class you teach', $answer->message);
-        $this->assertStringNotContainsStringIgnoringCase('role', $answer->message);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame('secondFactorNeeded', $result->code->value);
+        $this->assertStringContainsString('take attendance for a class you teach', $result->message);
+        $this->assertStringNotContainsStringIgnoringCase('role', $result->message);
     }
 
     public function test_the_answer_for_a_list_keeps_to_each_records_answer(): void

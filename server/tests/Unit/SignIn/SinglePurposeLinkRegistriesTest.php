@@ -59,7 +59,7 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
     public function test_a_link_goes_to_a_person_or_an_address_and_never_to_both_or_neither(): void
     {
         $record = new Person;
-        $this->assertSame('someone@example.org', (new LinkSubject($record, null, 'someone@example.org'))->address);
+        $this->assertSame('someone@example.org', (new LinkSubject($record, null, 'someone@example.org'))->url);
         foreach ([[$record, 'someone@example.org'], [null, null], [null, '']] as [$person, $address]) {
             try {
                 new LinkSubject($record, $person, $address);

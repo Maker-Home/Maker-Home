@@ -62,7 +62,7 @@ final readonly class PersistentPlaceSync
     /**
      * @param  NamedLock  $locks  The run's lock.
      * @param  PluginRegistry  $registry  The plugins, and each one made to be called.
-     * @param  PostDestinations  $places  The places a plugin lists now, with the most each holds.
+     * @param  PostDestinations  $destinations  The places a plugin lists now, with the most each holds.
      * @param  ConnectionResolverInterface  $connections  The transaction each write runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now, read once a run.
      * @param  LoggerInterface  $log  A place that could not be kept, which stops no other.
@@ -70,7 +70,7 @@ final readonly class PersistentPlaceSync
     public function __construct(
         private NamedLock $locks,
         private PluginRegistry $registry,
-        private PostDestinations $places,
+        private PostDestinations $destinations,
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -229,7 +229,7 @@ final readonly class PersistentPlaceSync
      */
     private function open(int $pluginId, string $place, GuardedMessageTransportPlugin $transport, InstalledPlugin $plugin, array $current, CarbonImmutable $now, array &$listings, array &$counts): ?PersistentPlaceHolding
     {
-        $listed = $listings[$pluginId] ??= $this->places->list($plugin->id);
+        $listed = $listings[$pluginId] ??= $this->destinations->list($plugin->id);
         if ($listed instanceof Refusal) {
             return null;
         }
@@ -443,16 +443,16 @@ final readonly class PersistentPlaceSync
      */
     private function placesToKeep(CarbonImmutable $now): array
     {
-        $places = [];
+        $destinations = [];
         foreach (AnnouncementPersistentPlace::query()->whereIn('announcement_id', self::notEnded($now))->distinct()->get(['plugin_id', 'place']) as $tick) {
-            $places[$tick->plugin_id.' '.$tick->place] = [$tick->plugin_id, $tick->place];
+            $destinations[$tick->plugin_id.' '.$tick->place] = [$tick->plugin_id, $tick->place];
         }
         foreach (PersistentPlaceHolding::query()->whereNull('ended_at')->get(['plugin_id', 'place']) as $holding) {
-            $places[$holding->plugin_id.' '.$holding->place] = [$holding->plugin_id, $holding->place];
+            $destinations[$holding->plugin_id.' '.$holding->place] = [$holding->plugin_id, $holding->place];
         }
-        ksort($places);
+        ksort($destinations);
 
-        return array_values($places);
+        return array_values($destinations);
     }
 
     /**

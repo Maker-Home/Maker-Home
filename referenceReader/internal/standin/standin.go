@@ -24,7 +24,7 @@
 //     own screen confirms it. A name that is no scene is refused as such and changes nothing. A scene
 //     card never switches a latch on.
 //   - "caller-<code>": that one check is refused as the server refuses a caller: permissionMissing,
-//     addressBlocked, addressNotAllowed, overLimit, malformed, requestTooLarge or noCredential.
+//     addressBlocked, addressNotAllowed, overLimit, invalidArgument, requestTooLarge or noCredential.
 //
 // Cards lists what a presenter scans, with what the reader then shows.
 package standin
@@ -353,7 +353,7 @@ var callerRefusals = map[string]int{
 	"addressBlocked":    http.StatusForbidden,
 	"addressNotAllowed": http.StatusForbidden,
 	"overLimit":         http.StatusTooManyRequests,
-	"malformed":         http.StatusBadRequest,
+	"invalidArgument":   http.StatusBadRequest,
 	"requestTooLarge":   http.StatusRequestEntityTooLarge,
 	"noCredential":      http.StatusUnauthorized,
 }
@@ -385,7 +385,7 @@ func refuseCaller(w http.ResponseWriter, code string, fields map[string]string) 
 func (s *Server) check(w http.ResponseWriter, r *http.Request, version string) {
 	credential, fields := readCheck(w, r)
 	if fields != nil {
-		refuseCaller(w, "malformed", fields)
+		refuseCaller(w, "invalidArgument", fields)
 		return
 	}
 	s.mu.Lock()
@@ -496,13 +496,13 @@ func refusesChecks(r *http.Request, play Scene) bool {
 var endReasons = []string{"done", "timeUp", "idle", "stopped"}
 
 // end ends a session as the server does: a body of reason, one of endReasons, and endedAt, an RFC 3339
-// moment or left out for now, and nothing else, or 400 malformed. A session the scene opened is 204 with
-// no body, whether it is open or past its limit, and a repeat, or an end of one scanned off, changes
-// nothing. Any other id is 404 notFound. The reason is logged, and never anything scanned.
+// moment or left out for now, and nothing else, or 400 invalidArgument. A session the scene opened is
+// 204 with no body, whether it is open or past its limit, and a repeat, or an end of one scanned off,
+// changes nothing. Any other id is 404 notFound. The reason is logged, and never anything scanned.
 func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 	var sent map[string]json.RawMessage
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<14)).Decode(&sent); err != nil {
-		refuseCaller(w, "malformed", map[string]string{"": "the body is not one JSON object"})
+		refuseCaller(w, "invalidArgument", map[string]string{"": "the body is not one JSON object"})
 		return
 	}
 	fields := map[string]string{}
@@ -526,7 +526,7 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 		}
 	}
 	if len(fields) > 0 {
-		refuseCaller(w, "malformed", fields)
+		refuseCaller(w, "invalidArgument", fields)
 		return
 	}
 	id := r.PathValue("id")
@@ -555,7 +555,7 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 // and never says the door is unlocked.
 func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	if r.URL.RawQuery != "" {
-		refuseCaller(w, "malformed", map[string]string{"": "this call takes no query"})
+		refuseCaller(w, "invalidArgument", map[string]string{"": "this call takes no query"})
 		return
 	}
 	s.mu.Lock()

@@ -36,14 +36,14 @@ final readonly class UpdateChild
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalResponses  $answers  The page when the child is not theirs.
+     * @param  PortalResponses  $responses  The page when the child is not theirs.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The child's page, which is the form.
      */
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
@@ -57,7 +57,7 @@ final readonly class UpdateChild
     public function __invoke(Request $request, string $personId): RedirectResponse|Response
     {
         if (! $this->person->isGuardianOf($personId)) {
-            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'changePerson', 'Your child');
+            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'changePerson', 'Your child');
         }
         $page = $this->urls->route('portal.profile.child', ['personId' => $personId]);
         $etag = RecordTags::sent($request);

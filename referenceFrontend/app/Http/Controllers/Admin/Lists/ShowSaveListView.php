@@ -44,7 +44,7 @@ final readonly class ShowSaveListView
         }
 
         return new Response($this->pages->make('admin.lists.saveView', [
-            'list' => $list->address,
+            'list' => $list->url,
             'back' => $this->forms->back($list),
             'idempotencyKey' => $this->keys->forForm($request, SaveListView::FORM),
         ])->render());

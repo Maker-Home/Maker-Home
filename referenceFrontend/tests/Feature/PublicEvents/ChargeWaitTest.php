@@ -52,9 +52,9 @@ final class ChargeWaitTest extends PortalTestCase
     public function test_a_charge_settled_on_the_second_read_is_said_as_registered_on_the_panel(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('pending'));
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('pending'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
 
         $this->press()->assertSessionHas('admin.done', RegisterForEvent::DONE)->assertSessionMissing(ChargeWait::SESSION.'.'.$this->eventId);
 
@@ -84,8 +84,8 @@ final class ChargeWaitTest extends PortalTestCase
     public function test_a_charge_that_fails_says_the_card_was_not_charged_and_what_to_do(string $state, ?string $reason, string $words): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge($state, $reason));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge($state, $reason));
 
         $this->press()->assertSessionMissing('admin.done')->assertSessionMissing(ChargeWait::SESSION.'.'.$this->eventId);
 
@@ -100,8 +100,8 @@ final class ChargeWaitTest extends PortalTestCase
     public function test_a_charge_never_settled_while_the_press_waits_is_checked_again_until_it_is_and_nothing_is_sent_twice(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('sending'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('sending'));
 
         $this->press()->assertSessionMissing('admin.done')->assertSessionHas(ChargeWait::SESSION.'.'.$this->eventId, $this->chargeId);
 
@@ -114,7 +114,7 @@ final class ChargeWaitTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-read-again-for="'.$this->chargeId.'"', $side);
         $this->assertStringNotContainsString('<form', $side, 'Nothing to press that would charge again.');
 
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
         $this->scriptEvent('awaitingPayment');
         $this->assertStringContainsString(e(ChargeOutcome::WAITING), $this->side(), 'A check while it is still being settled says so again.');
         $this->scriptEvent('confirmed');
@@ -130,8 +130,8 @@ final class ChargeWaitTest extends PortalTestCase
     public function test_a_charge_the_server_refuses_at_the_records_is_taken_as_gone_and_not_waited_on(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'payments.charge.view'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'payments.charge.view'));
 
         $this->press()->assertSessionMissing('admin.done')->assertSessionMissing(ChargeWait::SESSION.'.'.$this->eventId);
 
@@ -141,8 +141,8 @@ final class ChargeWaitTest extends PortalTestCase
     public function test_a_press_sent_again_carries_the_first_key_and_waits_on_the_first_charge(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
 
         $this->press();
         $this->press();
@@ -170,20 +170,20 @@ final class ChargeWaitTest extends PortalTestCase
     private function scriptEvent(?string $state): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member',
             'pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), null),
             'yours' => ['registration' => $state === null ? null : C::yoursRegistration(A::id('registration'), state: $state), 'mayRegister' => $state === null, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false],
         ]));
         if ($state === null) {
-            $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
+            $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
                 'id' => A::id('method'),
                 'etag' => '"r15a923cbaeafc4b8552144fbcaadc2fa"', 'personId' => $this->personId, 'plugin' => ['id' => 'samplePayments', 'etag' => '"re41d9d73cb49a8fd822c15ecd99ee07b"', 'name' => 'samplePayments'], 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
                 'expiresBeforeNextRenewal' => false,
             ]]));
             $money = C::money(2000);
-            $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [
+            $this->api->respond('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [
                 'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
                 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
             ]));

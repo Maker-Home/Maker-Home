@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * New mailing list leads to its page, and is drawn disabled where the person may not make one. Its pager
  * redraws the list in place ({@see self::PART}). An address the list's reader had to mend is answered with a
  * redirect to the address as mended. It opens only for a person whose role views the lists
- * ({@see AdminResponses::unlessRoleGives()}), since the API's list is open to anyone.
+ * ({@see AdminResponses::unlessRoleGrants()}), since the API's list is open to anyone.
  */
 final readonly class ListMailingLists
 {
@@ -55,7 +55,7 @@ final readonly class ListMailingLists
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives('readMailingList', self::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('readMailingList', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -70,7 +70,7 @@ final readonly class ListMailingLists
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $lists = $this->mailingLists->page($query);
         if ($lists instanceof Refusal) {

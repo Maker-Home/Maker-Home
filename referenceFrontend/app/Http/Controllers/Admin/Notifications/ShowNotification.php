@@ -82,7 +82,7 @@ final readonly class ShowNotification
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  AdminFeedback  $feedback  The last preview.
      * @param  CurrentPerson  $permissions  Which controls work.
      * @param  IdempotencyKeys  $keys  The tests' idempotency keys.
@@ -93,7 +93,7 @@ final readonly class ShowNotification
         private ApiPool $pool,
         private ApiClient $api,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private AdminFeedback $feedback,
         private CurrentPerson $permissions,
         private IdempotencyKeys $keys,
@@ -116,7 +116,7 @@ final readonly class ShowNotification
         $this->permissions->token();
         $notification = $this->pool->readNotification($notificationKey)->answer();
         if (! $notification instanceof Notification) {
-            return $this->answers->unreadable($notification, 'readNotification', self::BACK_TO);
+            return $this->responses->unreadable($notification, 'readNotification', self::BACK_TO);
         }
         $showPlaces = self::showsPlaces($notification);
         $mayChange = $this->permissions->mayCall('changeNotification');

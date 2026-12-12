@@ -95,13 +95,13 @@
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ShareListView::SHARED }}" value="{{ $view->shared ? '0' : '1' }}">
-                                        <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
+                                        <input type="hidden" name="{{ $from }}" value="{{ $bar->url }}">
                                         <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}">
                                         <x-record-tag :etag="$viewTag($view->id, $view->etag)" />
                                         <x-button variant="link" small>{{ $view->shared ? 'Unshare' : 'Share' }}</x-button>
                                     </form>
-                                    <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3" :target="\App\Support\Admin\Lists\ListBar::PART" :etag="$viewTag($view->id, $view->etag)">
-                                        <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->address }}"><input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}"></x-slot:fields>
+                                    <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->url" :level="3" :target="\App\Support\Admin\Lists\ListBar::PART" :etag="$viewTag($view->id, $view->etag)">
+                                        <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->url }}"><input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $view->id }}"></x-slot:fields>
                                         <p class="mb-0">{{ $view->label }}</p>
                                     </x-confirm-action>
                                 </div>
@@ -117,7 +117,7 @@
                         <form method="post" action="{{ $bar->saveView }}" data-testid="saveView" data-mh-bar-save data-mh-page>
                             @csrf
                             @method('PATCH')
-                            <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
+                            <input type="hidden" name="{{ $from }}" value="{{ $bar->url }}">
                             <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD }}" value="{{ $bar->openView }}">
                             <x-record-tag :etag="$viewTag($bar->openView ?? '', $bar->saveViewEtag)" />
                             <x-dropdown.item>Save</x-dropdown.item>
@@ -128,7 +128,7 @@
             </x-dropdown>
         @endif
         @if ($bar->search !== null || $bar->pills !== [] || $bar->more !== [] || $bar->sort !== null)
-            <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm" data-mh-target="{{ $target }}" data-mh-address="{{ $bar->address }}">
+            <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm" data-mh-target="{{ $target }}" data-mh-address="{{ $bar->url }}">
                 @if ($bar->openView !== null)
                     <input type="hidden" name="{{ \App\Support\Admin\Lists\ListDeclaration::VIEW }}" value="{{ $bar->openView }}">
                 @endif

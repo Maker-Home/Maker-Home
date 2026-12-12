@@ -25,13 +25,13 @@ final class InstructorApplicationRacesTest extends InstructorApplicationsTestCas
         [$person] = $this->member();
         $gate = 'test.gate:instructorApplication-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentApplication::command($person->public_id, $course->public_id, $gate),
             ConcurrentApplication::command($person->public_id, $course->public_id, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['alreadyApplied', 'made'], $answers);
+        sort($responses);
+        $this->assertSame(['alreadyApplied', 'made'], $responses);
         $this->assertSame(1, $this->stored(InstructorApplication::class)->where('person_id', $person->id)->count());
     }
 
@@ -61,7 +61,7 @@ final class InstructorApplicationRacesTest extends InstructorApplicationsTestCas
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -69,9 +69,9 @@ final class InstructorApplicationRacesTest extends InstructorApplicationsTestCas
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

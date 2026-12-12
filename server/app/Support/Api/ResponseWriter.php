@@ -329,7 +329,7 @@ final readonly class ResponseWriter
         $owner = $isPerson ? $resource->personId() : null;
         if ($isPerson) {
             $visible = match (true) {
-                $owner === null => $this->seenOfEveryone($caller),
+                $owner === null => $this->listVisibleToEveryone($caller),
                 // The caller is billed for the record that holds this one: its person is seen as the caller.
                 $asOwn !== null && $caller->personId !== null && $owner->equals($asOwn) => $this->visibleClasses($caller, $caller->personId),
                 // Read for its caller with its page, in one pass for the page.
@@ -340,10 +340,10 @@ final readonly class ResponseWriter
             // money, roles and messages, only where it was given that area (API-18). The members fields are
             // the person's own, which every record of theirs is told by.
             $visible = TokenChoice::isNarrowed($caller)
-                ? array_values(array_filter($visible, static fn (VisibilityClass $seen): bool => $seen->seenWith()->area() === Area::Members || TokenChoice::givesAreaOf($caller, $seen->seenWith())))
+                ? array_values(array_filter($visible, static fn (VisibilityClass $seen): bool => $seen->getVisibilityPermission()->area() === Area::Members || TokenChoice::isGrantedInAreaOf($caller, $seen->getVisibilityPermission())))
                 : $visible;
             if ($this->signedInOrKey($caller)) {
-                if ($resource instanceof ReadAsWhole && ($owner === null || ! $this->reachesWhole($caller, $owner, $visible))) {
+                if ($resource instanceof ReadAsWhole && ($owner === null || ! $this->isAuthorizedWhole($caller, $owner, $visible))) {
                     $hiddenBy = Permission::MembersPersonView;
 
                     return null;
@@ -370,7 +370,7 @@ final readonly class ResponseWriter
             }
             $mayBeLeftOut = $plan->mayBeLeftOut;
             $required = $plan->withholds($isPerson);
-            $beyond = $declared !== null && ! in_array($declared, $visible, true) && $plan->seenBeyondClass
+            $beyond = $declared !== null && ! in_array($declared, $visible, true) && $plan->visibleOutsideClass
                 && $resource instanceof PersonRecordVisibility && in_array($name, $resource->visibleOutsideClass(), true);
             $withheld = $declared !== null && $resource instanceof PersonRecordVisibility && in_array($name, $resource->withheldInClass(), true);
             if ($declared !== null ? (! in_array($declared, $visible, true) && ! $beyond) || $withheld : $mentionsHidden) {
@@ -494,9 +494,9 @@ final readonly class ResponseWriter
      * @param  PublicId  $personId  The person.
      * @param  list<VisibilityClass>  $visible  The classes of theirs the caller sees.
      */
-    private function reachesWhole(Caller $caller, PublicId $personId, array $visible): bool
+    private function isAuthorizedWhole(Caller $caller, PublicId $personId, array $visible): bool
     {
-        return $this->reads?->reachesId($caller, $personId) ?? $visible !== [];
+        return $this->reads?->isAuthorizedForId($caller, $personId) ?? $visible !== [];
     }
 
     /**
@@ -546,7 +546,7 @@ final readonly class ResponseWriter
         }
         $record = $resource instanceof ShownForRecord ? $resource->shownFor() : null;
         foreach ($plan->shownWith as $permission) {
-            if (TokenChoice::isNarrowed($caller) && ! TokenChoice::givesAreaOf($caller, $permission)) {
+            if (TokenChoice::isNarrowed($caller) && ! TokenChoice::isGrantedInAreaOf($caller, $permission)) {
                 continue;
             }
             if (! $resource instanceof ShownForRecord) {
@@ -666,8 +666,8 @@ final readonly class ResponseWriter
      * @param  Caller  $caller  Who is calling.
      * @return list<VisibilityClass>
      */
-    private function seenOfEveryone(Caller $caller): array
+    private function listVisibleToEveryone(Caller $caller): array
     {
-        return array_values(array_filter(VisibilityClass::cases(), fn (VisibilityClass $class): bool => $this->permissions->checkAllRecords($caller, $class->seenWith()) === true));
+        return array_values(array_filter(VisibilityClass::cases(), fn (VisibilityClass $class): bool => $this->permissions->checkAllRecords($caller, $class->getVisibilityPermission()) === true));
     }
 }

@@ -41,7 +41,7 @@ final class ApiCallMaskingTest extends TestCase
         $this->assertNotContains('way', $reauthentication, 'A field the contract does not mark is not.');
         $this->assertNotContains('pairs', ApiCallMasking::maskedIn(ApiCallMasking::requestClasses('recordHandedOverMethods')), 'A part that holds marks is walked, not masked whole.');
         $this->assertSame([], ApiCallMasking::requestClasses('noSuchOperation'));
-        $this->assertSame([], ApiCallMasking::answerClasses('noSuchOperation'));
+        $this->assertSame([], ApiCallMasking::getResourceClasses('noSuchOperation'));
     }
 
     public function test_an_access_cards_number_is_masked_where_its_name_shows(): void
@@ -115,13 +115,13 @@ final class ApiCallMaskingTest extends TestCase
         $purchase = 'thePurchaseSecret'.bin2hex(random_bytes(6));
 
         $signInCode = self::answered('issueSignInCode', 200, ['code' => $code, 'expiresAt' => 'later']);
-        $confirmed = ApiCallMasking::detail('confirmAuthenticatorSetUp', 'POST', '/api/v1/x', [], ['code' => $typed], [], self::answer(200, ['recoveryCodes' => ['oneCode', 'twoCode']]), 1, 1000);
+        $confirmed = ApiCallMasking::detail('confirmAuthenticatorSetUp', 'POST', '/api/v1/x', [], ['code' => $typed], [], self::respond(200, ['recoveryCodes' => ['oneCode', 'twoCode']]), 1, 1000);
         $picture = '<svg><desc>'.$integrationKey.' https://server.example.org</desc></svg>';
         $made = self::answered('makeIntegrationKey', 201, ['key' => $integrationKey, 'etag' => '"r14b1bec13ae8b5937bb4197700babdc9"', 'send' => null, 'qrCode' => $picture, 'serverAddress' => 'https://server.example.org', 'integrationKey' => ['id' => 'IntegrationKeyId01', 'etag' => '"r45733320c754966cb30b8b27e27ae2ba"', 'name' => 'A reader', 'permissions' => ['access.check']]]);
         $started = self::answered('startMembershipPurchase', 201, ['purchase' => ['id' => 'PurchaseId01', 'etag' => '"r02f3f9c4bcbe6b76b613fc9c55b0f7d0"'], 'secret' => $purchase]);
         $setting = self::answered('readSetting', 200, ['key' => 'siteName', 'value' => 'A name', 'secret' => false]);
-        $discount = ApiCallMasking::detail('quotePrice', 'POST', '/api/v1/x', [], ['code' => 'SPRING-DEAL'], [], self::answer(200, []), 1, 1000);
-        $unknown = ApiCallMasking::detail('', 'GET', '/api/v1/x', [], null, [], self::answer(200, ['code' => 'aCode', 'key' => 'aKey']), 1, 1000);
+        $discount = ApiCallMasking::detail('quotePrice', 'POST', '/api/v1/x', [], ['code' => 'SPRING-DEAL'], [], self::respond(200, []), 1, 1000);
+        $unknown = ApiCallMasking::detail('', 'GET', '/api/v1/x', [], null, [], self::respond(200, ['code' => 'aCode', 'key' => 'aKey']), 1, 1000);
 
         $this->assertStringNotContainsString($code, $signInCode);
         $this->assertStringContainsString('"code":"hidden"', $signInCode);
@@ -142,7 +142,7 @@ final class ApiCallMaskingTest extends TestCase
     {
         $refusal = ['error' => ['code' => 'invalidField', 'message' => 'The password is too short.', 'devMessage' => 'Too short.', 'fields' => ['password' => 'Use at least twelve characters.', 'token' => 'Not this one.']]];
 
-        $detail = ApiCallMasking::detail('signInWithPassword', 'POST', '/api/v1/x', [], ['password' => 'p1'], [], self::answer(422, $refusal), 1, 1000);
+        $detail = ApiCallMasking::detail('signInWithPassword', 'POST', '/api/v1/x', [], ['password' => 'p1'], [], self::respond(422, $refusal), 1, 1000);
 
         $this->assertSame((string) json_encode($refusal, JSON_UNESCAPED_SLASHES), $detail->responseBody->text);
         $this->assertStringNotContainsString('p1', (string) $detail->requestBody?->text);
@@ -254,7 +254,7 @@ final class ApiCallMaskingTest extends TestCase
      * @param  int  $status  Its status.
      * @param  array<array-key, mixed>  $body  Its body's fields.
      */
-    private static function answer(int $status, array $body): Response
+    private static function respond(int $status, array $body): Response
     {
         return new Response(new PsrResponse($status, ['Content-Type' => 'application/json'], (string) json_encode($body)));
     }
@@ -268,6 +268,6 @@ final class ApiCallMaskingTest extends TestCase
      */
     private static function answered(string $operation, int $status, array $body): string
     {
-        return (string) ApiCallMasking::detail($operation, 'POST', '/api/v1/x', [], null, [], self::answer($status, $body), 1, 1000)->responseBody->text;
+        return (string) ApiCallMasking::detail($operation, 'POST', '/api/v1/x', [], null, [], self::respond($status, $body), 1, 1000)->responseBody->text;
     }
 }

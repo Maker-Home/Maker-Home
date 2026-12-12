@@ -50,12 +50,12 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($other, $this->carrying([]));
 
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
-        $this->assertTrue($this->answers()->checkAllRecords($this->callerNow($holder), Permission::MembersPersonListView), 'Everywhere is every record.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MoneyPaymentView), 'It gives only what it carries.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($other), Permission::MembersPersonListView), 'A certification that carries nothing gives nothing.');
-        $this->assertFalse($this->app->make(RoleGrantReader::class)->of($other->id)->holdsAnySource());
-        $this->assertTrue($this->app->make(RoleGrantReader::class)->of($holder->id)->holdsAnySource());
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertTrue($this->getAuthorizer()->checkAllRecords($this->callerNow($holder), Permission::MembersPersonListView), 'Everywhere is every record.');
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MoneyPaymentView), 'It gives only what it carries.');
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($other), Permission::MembersPersonListView), 'A certification that carries nothing gives nothing.');
+        $this->assertFalse($this->app->make(RoleGrantReader::class)->of($other->id)->hasAnySource());
+        $this->assertTrue($this->app->make(RoleGrantReader::class)->of($holder->id)->hasAnySource());
     }
 
     public function test_a_certification_within_its_area_reaches_that_area_and_those_inside_it_and_not_a_sibling(): void
@@ -63,7 +63,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         [$areas, $inside, $sibling] = $this->areas();
         [$holder] = $this->signedIn();
         $this->grantTo($holder, $this->carrying([Permission::AccessAreaView, Permission::MembersPersonIdentify, Permission::MembersPersonListView], PermissionsWithin::Area, $areas));
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $caller = $this->callerNow($holder);
 
         $this->assertTrue($answers->checkRecord($caller, Permission::AccessAreaView, $areas), 'Its own area.');
@@ -83,7 +83,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $elsewhere = $this->carrying([], course: $this->courseTaughtBy(null));
         [$holder] = $this->signedIn();
         $this->grantTo($holder, $teachers);
-        $answers = $this->answers();
+        $answers = $this->getAuthorizer();
         $caller = $this->callerNow($holder);
 
         $this->assertTrue($answers->checkRecord($caller, Permission::CertificationsCertificationHoldingCreate, $granted), 'What its course grants.');
@@ -101,11 +101,11 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->grantTo($holder, $certification);
 
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Due for renewal counts.');
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Due for renewal counts.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
-        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Expired, though still renewable, does not count.');
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Expired, though still renewable, does not count.');
         $this->grantTo($holder, $certification);
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'A renewal gives it again at the next call.');
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'A renewal gives it again at the next call.');
     }
 
     public function test_a_lapsed_a_revoked_and_a_deleted_certification_give_nothing(): void
@@ -115,26 +115,26 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         [$revoked] = $this->signedIn();
         [$deleted] = $this->signedIn();
         $this->grantTo($lapses, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS));
-        $holding = $this->grantTo($revoked, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
+        $holderGrants = $this->grantTo($revoked, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $retiring = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->grantTo($deleted, $retiring);
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($revoked), Permission::MembersPersonListView));
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($revoked), Permission::MembersPersonListView));
 
-        $this->revoke($holding);
+        $this->revoke($holderGrants);
         $this->app->make(Certifications::class)->delete($retiring);
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + self::RENEWABLE_DAYS + 1));
 
         foreach (['lapsed' => $lapses, 'revoked' => $revoked, 'deleted' => $deleted] as $what => $person) {
-            $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($person), Permission::MembersPersonListView), "A {$what} certification gives nothing.");
-            $this->assertFalse($this->app->make(RoleGrantReader::class)->of($person->id)->holdsAnySource(), "A {$what} certification is no source.");
+            $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($person), Permission::MembersPersonListView), "A {$what} certification gives nothing.");
+            $this->assertFalse($this->app->make(RoleGrantReader::class)->of($person->id)->hasAnySource(), "A {$what} certification is no source.");
         }
     }
 
     public function test_a_limit_whose_record_is_gone_gives_nothing_and_is_logged(): void
     {
         $fixture = $this->app->make(AreaFixture::class);
-        $areaFacts = $fixture->area();
-        $area = $this->areaOf($areaFacts->id);
+        $areaDetails = $fixture->area();
+        $area = $this->areaOf($areaDetails->id);
         $byArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area);
         $noArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area);
         $byCourse = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
@@ -146,7 +146,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertNotSame([], $this->sources()->listGrants($byArea), 'Its area stands.');
         $this->assertNotSame([], $this->sources()->listGrants($byCourse), 'Its course stands.');
 
-        $fixture->retireStillNamed($areaFacts);
+        $fixture->retireStillNamed($areaDetails);
         $this->app->make(Courses::class)->retire($course);
         $log = new MemoryLogger;
         $sources = $this->sources($log);
@@ -170,13 +170,13 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->grantTo($holder, $certification);
         $log = new MemoryLogger;
 
-        $given = array_map(static fn (PermissionGrant $giving): Permission => $giving->permission, $this->sources($log)->listGrants($certification));
+        $given = array_map(static fn (PermissionGrant $grant): Permission => $grant->permission, $this->sources($log)->listGrants($certification));
         $this->assertSame([Permission::MembersPersonIdentify, Permission::MembersPersonListView], $given, 'It gives what it carries, and neither row.');
         $this->assertCount(2, $log->messages('warning'), 'Both are logged.');
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'What else it carries still gives.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MoneyPaymentView), 'It gives nobody every permission.');
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'What else it carries still gives.');
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MoneyPaymentView), 'It gives nobody every permission.');
         $this->assertNotContains($holder->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
-        $this->assertNotContains($holder->id, array_map(static fn (PermissionHolderGrants $holding): int => $holding->person->id, $this->app->make(RoleGrantReader::class)->holders(Permission::SystemGlobalAdmin)));
+        $this->assertNotContains($holder->id, array_map(static fn (PermissionHolderGrants $holderGrants): int => $holderGrants->person->id, $this->app->make(RoleGrantReader::class)->listHolders(Permission::SystemGlobalAdmin)));
     }
 
     public function test_holders_list_each_holder_with_the_certifications_that_give_it_everywhere_or_under_their_limits(): void
@@ -191,8 +191,8 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->grantTo($limited, $within);
 
         $holders = [];
-        foreach ($this->app->make(RoleGrantReader::class)->holders(Permission::AccessAreaView) as $holding) {
-            $holders[$holding->person->id] = $holding;
+        foreach ($this->app->make(RoleGrantReader::class)->listHolders(Permission::AccessAreaView) as $holderGrants) {
+            $holders[$holderGrants->person->id] = $holderGrants;
         }
 
         $this->assertSame([$everywhere->id], array_map(static fn (CertificationGiven $given): int => $given->certification->id, $holders[$whole->id]->certifications));
@@ -212,21 +212,21 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
     {
         $start = now()->toImmutable();
         [$holder] = $this->signedIn();
-        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
-        $stamp = static fn (): ?string => DB::table('certification_holding_uses')->where('certification_holding_id', $holding->id)->value('last_used_at');
+        $holderGrants = $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
+        $stamp = static fn (): ?string => DB::table('certification_holding_uses')->where('certification_holding_id', $holderGrants->id)->value('last_used_at');
 
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
         $first = $stamp();
         $this->assertNotNull($first, 'The holding that gave it is stamped.');
         $this->travelTo($start->addMinutes(30));
         $this->app->forgetInstance(GrantUses::class);
         $this->app->forgetInstance(PermissionFunction::class);
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
         $this->assertSame($first, $stamp(), 'Within the hour the stamp stands.');
         $this->travelTo($start->addMinutes(61));
         $this->app->forgetInstance(GrantUses::class);
         $this->app->forgetInstance(PermissionFunction::class);
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
         $this->assertNotSame($first, $stamp(), 'After the hour it is stamped again.');
     }
 
@@ -240,13 +240,13 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $held = $this->app->make(RoleGrantReader::class)->of($certified->id);
 
         $this->assertSame([], $held->roles);
-        $this->assertSame([], $held->rolesHeldWhole());
+        $this->assertSame([], $held->listWholeRoles());
         $this->assertSame([], $held->whole);
-        $this->assertSame([], $held->holdingsOf([$role]));
+        $this->assertSame([], $held->listGrantsForRoles([$role]));
         $this->assertNotContains($certified->id, array_map(static fn (Person $person): int => $person->id, $this->app->make(PeopleSets::class)->people(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id))), 'Not in the set of a role\'s holders.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($certified), Permission::SystemTaskMineView), 'Not a worker of a task list given to a role.');
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($byRole), Permission::SystemTaskMineView), 'A role held is.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->checkRecord($this->callerNow($certified), Permission::SystemTaskMineView, new GivenToRoles([$role->id])), 'A record given to a role is not reached.');
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($certified), Permission::SystemTaskMineView), 'Not a worker of a task list given to a role.');
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($byRole), Permission::SystemTaskMineView), 'A role held is.');
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkRecord($this->callerNow($certified), Permission::SystemTaskMineView, new GivenToRoles([$role->id])), 'A record given to a role is not reached.');
         $this->assertNotContains($certified->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
     }
 

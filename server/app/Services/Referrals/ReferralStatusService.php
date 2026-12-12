@@ -64,7 +64,7 @@ final readonly class ReferralStatusService
     /**
      * @param  ConnectionResolverInterface  $connections  The database read. Its default connection is asked at each call.
      * @param  LedgerReader  $ledger  When each line was paid.
-     * @param  MembershipStatuses  $standings  Whether each membership lapsed or ended.
+     * @param  MembershipStatuses  $statuses  Whether each membership lapsed or ended.
      * @param  MembershipDays  $days  Today, the moment now and the day of a moment.
      * @param  SettingsReader  $settings  How long a new member stays before a referral qualifies.
      * @param  TermLineDays  $lineDays  The days an open first term paid for.
@@ -74,7 +74,7 @@ final readonly class ReferralStatusService
     public function __construct(
         private ConnectionResolverInterface $connections,
         private LedgerReader $ledger,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
         private SettingsReader $settings,
         private TermLineDays $lineDays,
@@ -181,17 +181,17 @@ final readonly class ReferralStatusService
         $paidAt = $this->ledger->settledAt($paidKeys);
         $now = $this->days->now();
         $today = $this->days->dayOf($now);
-        $facts = $memberships === [] ? [] : $this->standings->getFactsByMembership(array_values($memberships));
+        $details = $memberships === [] ? [] : $this->statuses->getDetailsByMembership(array_values($memberships));
         $judged = [];
         foreach ($referrals as $referral) {
             $membership = $memberships[$referral->membership_id] ?? null;
             $ofMembership = $membership === null ? [] : ($lines[$membership->public_id] ?? []);
-            $known = $membership === null ? null : ($facts[$membership->id] ?? null)?->asOf($now);
+            $known = $membership === null ? null : ($details[$membership->id] ?? null)?->asOf($now);
             [$qualified, $qualifiesOn, $annual, $gap, $neverCharged] = $this->qualification($ofMembership, $paidAt, $now);
             $detail = null;
             if ($qualified && $annual && $qualifiesOn !== null) {
                 // An annual referral earns nothing where its membership ended or lapsed before its day.
-                $detail = match ($known?->standingOn($qualifiesOn, false)) {
+                $detail = match ($known?->getStatusOn($qualifiesOn, false)) {
                     Standing::Ended => ReferralDetail::Ended,
                     Standing::Lapsed => ReferralDetail::Lapsed,
                     default => null,
@@ -199,12 +199,12 @@ final readonly class ReferralStatusService
                 $qualified = $detail === null;
             }
             if (! $qualified && $detail === null) {
-                $standing = $known?->standingOn($today, false);
+                $status = $known?->getStatusOn($today, false);
                 $detail = match (true) {
                     array_filter($ofMembership, static fn (array $line): bool => $line['refunded']) !== [],
                     $annual && $ofMembership[0]['givenBack'] => ReferralDetail::Refunded,
-                    $standing === Standing::Ended => ReferralDetail::Ended,
-                    $standing === Standing::Lapsed, $gap => ReferralDetail::Lapsed,
+                    $status === Standing::Ended => ReferralDetail::Ended,
+                    $status === Standing::Lapsed, $gap => ReferralDetail::Lapsed,
                     default => null,
                 };
             }

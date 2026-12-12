@@ -35,13 +35,13 @@ final readonly class PreviewNotification
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  A refusal sent back to the page.
+     * @param  IntegrationScreenResponses  $responses  A refusal sent back to the page.
      * @param  FormOutcome  $outcome  Keeps the preview for the page, and draws the form again.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
@@ -57,23 +57,23 @@ final readonly class PreviewNotification
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey, ...OpenedFrom::kept($request)]);
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'previewVersion') ?? '');
         if ($version === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the version to preview.'), $page);
+            return $this->responses->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the version to preview.'), $page);
         }
         $wording = ChangeNotification::wordingSent($request->request->all());
         $typed = $wording[NotificationVersions::field($version)] ?? null;
-        $answer = $this->api->previewNotification($notificationKey, new PreviewNotificationRequest(
+        $response = $this->api->previewNotification($notificationKey, new PreviewNotificationRequest(
             $version,
             $version === WordingVersion::Long && $typed !== null ? new NotificationLongVersionInput((string) $typed['subject'], $typed['body']) : Omitted::Field,
             $version === WordingVersion::Short && $typed !== null ? new NotificationShortVersionInput($typed['body']) : Omitted::Field,
         ));
         $kept = ChangeNotification::typed($wording);
-        if (! $answer instanceof NotificationPreview) {
-            return $this->answers->refused($answer, 'previewNotification', $page, null, $kept, ChangeNotification::FORM);
+        if (! $response instanceof NotificationPreview) {
+            return $this->responses->refused($response, 'previewNotification', $page, null, $kept, ChangeNotification::FORM);
         }
         $this->outcome->keep(ShowNotification::PREVIEW, [
-            'version' => NotificationVersions::name($answer->version),
-            'subject' => $answer->subject,
-            'body' => $answer->body,
+            'version' => NotificationVersions::name($response->version),
+            'subject' => $response->subject,
+            'body' => $response->body,
         ]);
 
         return $this->outcome->shownAgain($request, ChangeNotification::FORM, $page.'#notificationPreviewSection', $kept);

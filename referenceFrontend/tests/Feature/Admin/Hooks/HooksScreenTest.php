@@ -33,7 +33,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_the_subscriptions_are_listed_with_a_new_one_offered_and_paged_on(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionCreate, PermissionKey::SystemWebhookSubscriptionDelete, PermissionKey::SystemWebhookSubscriptionEdit, PermissionKey::SystemWebhookDeliveryView, PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [self::subscription()], 'previousCursor' => null, 'nextCursor' => 'nextSubscriptions']);
+        $this->api->respond('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [self::subscription()], 'previousCursor' => null, 'nextCursor' => 'nextSubscriptions']);
 
         $response = $this->get('/admin/webhooks');
 
@@ -53,7 +53,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_person_without_the_permissions_is_drawn_the_other_screens_and_adding_disabled(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionView);
-        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/webhooks');
 
@@ -69,26 +69,26 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_the_pages_of_the_webhooks_drawn_with_their_view_permission_alone_leave_out_no_control(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin/webhooks', [PermissionKey::SystemWebhookSubscriptionView], function (): void {
-            $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [self::subscription()], 'previousCursor' => null, 'nextCursor' => null]);
+            $this->api->respond('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [self::subscription()], 'previousCursor' => null, 'nextCursor' => null]);
         });
         $this->assertControlsDisabledNotLeftOut('/admin/webhooks/'.self::SUBSCRIPTION_ID, [PermissionKey::SystemWebhookSubscriptionView], function (): void {
-            $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+            $this->api->respond('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
         }, ['discard', 'discardItem']);
         $this->assertControlsDisabledNotLeftOut('/admin/webhookDeliveries', [PermissionKey::SystemWebhookDeliveryView], function (): void {
-            $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'previousCursor' => null, 'nextCursor' => null]);
+            $this->api->respond('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'previousCursor' => null, 'nextCursor' => null]);
         });
         $this->assertControlsDisabledNotLeftOut('/admin/webhookDeliveries/'.self::DELIVERY_ID, [PermissionKey::SystemWebhookDeliveryView], function (): void {
-            $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
+            $this->api->respond('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
         });
         $this->assertControlsDisabledNotLeftOut('/admin/incomingWebhooks/'.self::INCOMING_ID, [PermissionKey::SystemIncomingWebhookView], function (): void {
-            $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
+            $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
         });
     }
 
     public function test_the_api_refusing_the_list_is_shown_in_its_words(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 403, self::refusal('permissionMissing', 'You may not see the subscriptions.'));
+        $this->api->respond('GET', '/api/v1/webhookSubscriptions', 403, self::refusal('permissionMissing', 'You may not see the subscriptions.'));
 
         $response = $this->get('/admin/webhooks');
 
@@ -99,7 +99,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_subscription_the_api_does_not_find_is_its_refusal(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionView);
-        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
+        $this->api->respond('GET', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
 
         $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertNotFound()->assertSee('There is no such subscription.');
     }
@@ -149,7 +149,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_the_delivery_log_sends_its_filters_and_pages_on(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'previousCursor' => null, 'nextCursor' => 'nextDeliveries']);
+        $this->api->respond('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'previousCursor' => null, 'nextCursor' => 'nextDeliveries']);
 
         $response = $this->get('/admin/webhookDeliveries?state=failed&hookName=person.created');
 
@@ -193,7 +193,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_refusal_of_the_delivery_log_is_shown_above_the_deliveries_under_the_bar(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 400, self::refusal('invalidArgument', 'There is no such subscription.', ['webhookSubscriptionId' => 'There is no such subscription.']));
+        $this->api->respond('GET', '/api/v1/webhookDeliveries', 400, self::refusal('invalidArgument', 'There is no such subscription.', ['webhookSubscriptionId' => 'There is no such subscription.']));
 
         $html = (string) $this->get('/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID)->assertStatus(400)->getContent();
 
@@ -205,7 +205,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_the_delivery_log_asks_for_a_recent_reauthentication_and_comes_back_to_the_page(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 403, self::reauthenticationNeeded());
+        $this->api->respond('GET', '/api/v1/webhookDeliveries', 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
 
         $this->get('/admin/webhookDeliveries?state=failed')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('action="/confirm"', false);
@@ -215,7 +215,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $state = $this->askedState();
 
         $this->confirmThePage()->assertRedirect('/admin/webhookDeliveries?state=failed');
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/webhookDeliveries', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->assertSee('No results.')->assertDontSee('data-testid="confirmDialog"', false);
         $this->post('/confirm', [Reauthentications::STATE_FIELD => $state])->assertStatus(409);
     }
@@ -223,7 +223,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_one_delivery_shows_what_was_sent_and_replays(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView, PermissionKey::SystemWebhookDeliveryReplay);
-        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery(['body' => [
+        $this->api->respond('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery(['body' => [
             'id' => 'HookId0000000000000001', 'name' => 'person.created', 'version' => 1, 'happenedAt' => self::at('-40 minutes'),
             'ids' => ['personId' => 'PersonId00000000000001'], 'changedFields' => ['name'],
         ]]));
@@ -235,7 +235,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertSee('HookId0000000000000001')->assertSee('Person: <code>PersonId00000000000001</code>', false);
         $response->assertSee('<dt class="col-5">Last response</dt>', false);
         $response->assertSee('data-testid="replayForm"', false);
-        $this->api->answer('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay', 202, self::delivery(['state' => 'waiting']));
+        $this->api->respond('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay', 202, self::delivery(['state' => 'waiting']));
 
         $this->post('/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays')
             ->assertRedirect('http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID)
@@ -245,7 +245,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_delivery_is_drawn_resend_disabled_without_the_permission(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
-        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
+        $this->api->respond('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
 
         $html = (string) $this->get('/admin/webhookDeliveries/'.self::DELIVERY_ID)->assertOk()->getContent();
 
@@ -257,12 +257,12 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView, PermissionKey::SystemWebhookDeliveryReplay);
         $page = 'http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID;
-        $this->api->answer('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay', 202, self::delivery(['state' => 'waiting']));
+        $this->api->respond('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay', 202, self::delivery(['state' => 'waiting']));
 
         $this->call('POST', '/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays', [], [], [], InPlace::pressed(ShowWebhookDelivery::PARTS, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replay'));
-        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery(['state' => 'waiting', 'attempts' => 0]));
+        $this->api->respond('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery(['state' => 'waiting', 'attempts' => 0]));
         $html = (string) $this->get($page, InPlace::read(ShowWebhookDelivery::PARTS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowWebhookDelivery::PARTS);
@@ -275,7 +275,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_resend_is_drawn_disabled_inside_the_head_without_the_permission(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
-        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
+        $this->api->respond('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
 
         $head = InPlace::part((string) $this->get('/admin/webhookDeliveries/'.self::DELIVERY_ID)->assertOk()->getContent(), 'deliveryHead');
 
@@ -285,7 +285,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_the_incoming_webhooks_are_listed_with_their_filters(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
+        $this->api->respond('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
 
         $response = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000001&state=refused');
 
@@ -299,7 +299,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_the_incoming_log_draws_status_and_plugin_from_the_start_its_built_in_views_and_the_plugins_read_once(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
+        $this->api->respond('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
         $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::receivingPlugin(), self::receivingPlugin('PluginId00000000000002', 'Sample mailer', false)], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/incomingWebhooks?state=refused')->assertOk()->getContent();
@@ -327,7 +327,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_person_who_may_not_see_plugins_is_offered_any_alone(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
+        $this->api->respond('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
 
         $html = (string) $this->get('/admin/incomingWebhooks')->assertOk()->getContent();
 
@@ -341,7 +341,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_refusal_of_the_incoming_log_is_shown_above_the_messages_under_the_bar(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 400, self::refusal('invalidArgument', 'Check the filters.', ['pluginId' => 'There is no such plugin.']));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks', 400, self::refusal('invalidArgument', 'Check the filters.', ['pluginId' => 'There is no such plugin.']));
 
         $response = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000009');
 
@@ -356,7 +356,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_the_calls_waiting_for_a_sender_that_could_not_be_asked_are_counted_with_since_when(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 4, 'waitingForSenderSince' => self::at('-3 hours')]);
+        $this->api->respond('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'previousCursor' => null, 'nextCursor' => null, 'waitingForSender' => 4, 'waitingForSenderSince' => self::at('-3 hours')]);
 
         $response = $this->get('/admin/incomingWebhooks');
 
@@ -368,14 +368,14 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_one_incoming_webhook_shows_its_message_as_plain_text_and_replays(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay, PermissionKey::SystemIncomingWebhookReplay);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'processed', 'proven' => true, 'body' => '{"note":"<script>alert(1)</script>"}']));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'processed', 'proven' => true, 'body' => '{"note":"<script>alert(1)</script>"}']));
 
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID);
 
         $response->assertOk();
         self::assertAnAdminPage($response);
         $response->assertSee('{&quot;note&quot;:&quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;}', false)->assertSee('The message as it arrived')->assertSee('data-testid="replayForm"', false);
-        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replay', 202, self::incoming(['state' => 'waiting']));
+        $this->api->respond('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replay', 202, self::incoming(['state' => 'waiting']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')
             ->assertSessionHas('admin.done', 'Retry ordered');
@@ -384,7 +384,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_failed_call_can_be_given_up_behind_a_confirm_that_says_what_it_throws_away(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay, PermissionKey::SystemIncomingWebhookReplay);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'lastError' => 'The member it names is not on record.', 'body' => '{}', 'proven' => true, 'mayBeGivenUp' => true]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'lastError' => 'The member it names is not on record.', 'body' => '{}', 'proven' => true, 'mayBeGivenUp' => true]));
 
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
 
@@ -395,7 +395,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertSee('The message is marked rejected and nothing is done with it.')->assertSee('Later messages about the same record are waiting behind this one.');
         $response->assertDontSee('data-bs-toggle="modal"', false);
         $response->assertDontSee('data-testid="refuseClears"', false);
-        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
+        $this->api->respond('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals')
             ->assertRedirect('http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID)
@@ -407,11 +407,11 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay, PermissionKey::SystemIncomingWebhookReplay);
         $page = 'http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID;
-        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
+        $this->api->respond('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
 
         $this->call('POST', '/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals', [], [], [], InPlace::pressed(ShowIncomingWebhook::PARTS, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.', 'bodyClearedAt' => self::at('-1 minute')]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.', 'bodyClearedAt' => self::at('-1 minute')]));
         $html = (string) $this->get($page, InPlace::read(ShowIncomingWebhook::PARTS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowIncomingWebhook::PARTS);
@@ -425,7 +425,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_call_waiting_for_a_sender_that_could_not_be_asked_can_be_given_up_behind_a_confirm_that_says_it_cannot_be_processed_again(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay, PermissionKey::SystemIncomingWebhookReplay);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r54f40a1dbf1a6bd2c18c74e5edf7c4d6"', 'state' => 'waiting', 'attempts' => 5, 'lastError' => 'Not yet proven: the sender could not be reached.', 'body' => '{}', 'mayBeGivenUp' => true]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r54f40a1dbf1a6bd2c18c74e5edf7c4d6"', 'state' => 'waiting', 'attempts' => 5, 'lastError' => 'Not yet proven: the sender could not be reached.', 'body' => '{}', 'mayBeGivenUp' => true]));
 
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
 
@@ -443,7 +443,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'once it was resolved, so it cannot be retried.' => self::incoming(['state' => 'processed', 'proven' => true, 'bodyClearedAt' => $cleared]),
             'The kept message cannot be read with the keys the server holds now.' => self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'proven' => true, 'keptUnreadable' => true, 'mayBeGivenUp' => true]),
         ] as $words => $call) {
-            $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, $call);
+            $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, $call);
 
             $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
 
@@ -455,11 +455,11 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_giving_up_is_offered_only_where_the_api_says_the_call_can_be_given_up_and_a_refusal_is_shown_in_its_words(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay, PermissionKey::SystemIncomingWebhookReplay);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'lastError' => null, 'body' => '{}', 'proven' => true]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'lastError' => null, 'body' => '{}', 'proven' => true]));
         $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'processed', 'lastError' => null, 'body' => '{}']));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'processed', 'lastError' => null, 'body' => '{}']));
         $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false);
-        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 409, self::refusal('notFailed', 'Only a call that failed can be given up.'));
+        $this->api->respond('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refuse', 409, self::refusal('notFailed', 'Only a call that failed can be given up.'));
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals')
             ->assertRedirect('http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID)
@@ -469,7 +469,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_retrying_and_giving_up_are_drawn_disabled_for_a_person_who_may_not_replay(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
 
         $html = (string) $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->getContent();
 
@@ -481,7 +481,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_reading_an_incoming_webhook_asks_for_a_recent_reauthentication_for_that_call(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 403, self::reauthenticationNeeded());
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
 
         $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertStatus(403)->assertSee('data-testid="confirmDialog"', false);
@@ -493,8 +493,8 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_reauthentication_the_api_will_not_ask_for_is_shown_as_its_refusal(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 403, self::reauthenticationNeeded());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 422, self::refusal('noReauthenticationAsked', 'This action does not ask you to prove it is you.'));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks', 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 422, self::refusal('noReauthenticationAsked', 'This action does not ask you to prove it is you.'));
 
         $this->get('/admin/incomingWebhooks')->assertStatus(422)->assertSee('This action does not ask you to prove it is you.')->assertDontSee('data-testid="confirmDialog"', false);
     }

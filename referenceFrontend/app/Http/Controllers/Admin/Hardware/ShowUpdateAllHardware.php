@@ -28,14 +28,14 @@ final readonly class ShowUpdateAllHardware
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  HardwareReads  $reads  The releases and the pieces.
-     * @param  AdminResponses  $answers  The page when a read is refused.
+     * @param  AdminResponses  $responses  The page when a read is refused.
      * @param  ClockInterface  $clock  Now, for when each piece was last seen.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private HardwareReads $reads,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private ClockInterface $clock,
         private Factory $views,
     ) {}
@@ -50,12 +50,12 @@ final readonly class ShowUpdateAllHardware
         $askedHardware = $this->reads->askHardware();
         $releases = $this->reads->releases(null, $askedReleases);
         if ($releases instanceof Refusal) {
-            return $this->answers->refusedPage($releases, 'listHardwareReleases', 'Update all readers');
+            return $this->responses->refusedPage($releases, 'listHardwareReleases', 'Update all readers');
         }
 
         $read = $this->reads->hardware($askedHardware);
         if ($read instanceof Refusal) {
-            return $this->answers->refusedPage($read, 'listHardware', 'Update all readers');
+            return $this->responses->refusedPage($read, 'listHardware', 'Update all readers');
         }
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
 

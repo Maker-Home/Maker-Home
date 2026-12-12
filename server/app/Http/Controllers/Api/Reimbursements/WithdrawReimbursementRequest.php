@@ -26,12 +26,12 @@ final readonly class WithdrawReimbursementRequest
     /**
      * @param  ReimbursementRequests  $requests  Withdraws it.
      * @param  PersonRepository  $people  Who withdraws it.
-     * @param  ReimbursementRequestResources  $answers  The answer.
+     * @param  ReimbursementRequestResources  $resources  The answer.
      */
     public function __construct(
         private ReimbursementRequests $requests,
         private PersonRepository $people,
-        private ReimbursementRequestResources $answers,
+        private ReimbursementRequestResources $resources,
     ) {}
 
     /**
@@ -53,6 +53,6 @@ final readonly class WithdrawReimbursementRequest
         }
         $withdrawn = $this->requests->withdraw($reimbursementRequestId, $by);
 
-        return $withdrawn instanceof Refusal ? $withdrawn : $this->answers->one($withdrawn);
+        return $withdrawn instanceof Refusal ? $withdrawn : $this->resources->one($withdrawn);
     }
 }

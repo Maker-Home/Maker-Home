@@ -29,12 +29,12 @@ final readonly class UnlockHardware
 {
     /**
      * @param  HardwareService  $hardware  Unlocks it.
-     * @param  HardwareResources  $answers  The piece's answer.
+     * @param  HardwareResources  $resources  The piece's answer.
      * @param  ActedByCaller  $actors  Who unlocks it: the caller's person, or an integration key.
      */
     public function __construct(
         private HardwareService $hardware,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -55,6 +55,6 @@ final readonly class UnlockHardware
         }
         $changed = $this->hardware->unlock($hardwareId, $request->seconds(), $by);
 
-        return $changed instanceof Refusal ? $changed : $this->answers->one($changed, $caller);
+        return $changed instanceof Refusal ? $changed : $this->resources->one($changed, $caller);
     }
 }

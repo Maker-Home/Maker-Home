@@ -61,7 +61,7 @@ final readonly class StartCheckout
      * @param  PaymentPluginOffers  $offers  The plugins offered for what it pays.
      * @param  LedgerReader  $ledger  The invoices and their payer.
      * @param  Authorizer  $permissions  Whether the caller may pay each invoice.
-     * @param  RecordAuthorization  $reach  How the caller reaches them.
+     * @param  RecordAuthorization  $authorization  How the caller reaches them.
      * @param  PaymentMethods  $methods  Whether the payer has a saved method.
      * @param  KeyColumns  $keyColumns  Whether the checkout and its charge keep the key yet.
      */
@@ -71,7 +71,7 @@ final readonly class StartCheckout
         private PaymentPluginOffers $offers,
         private LedgerReader $ledger,
         private Authorizer $permissions,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private PaymentMethods $methods,
         private KeyColumns $keyColumns,
     ) {}
@@ -125,7 +125,7 @@ final readonly class StartCheckout
                 return StandardRefusals::invalidArgument(['invoiceIds' => 'The invoices of one checkout are all of one payer.']);
             }
         }
-        $reached = $this->reach->listGrantingRelationships($caller, Permission::MoneyCheckoutMineCreate, $invoices[0]);
+        $reached = $this->authorization->listGrantingRelationships($caller, Permission::MoneyCheckoutMineCreate, $invoices[0]);
         $own = in_array(Relationship::Own, $reached, true);
         $lines = [];
         foreach ($invoices as $invoice) {

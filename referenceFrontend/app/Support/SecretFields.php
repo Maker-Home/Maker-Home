@@ -87,7 +87,7 @@ final class SecretFields
      *
      * @param  Request  $request  The request.
      */
-    public static function inAddress(Request $request): bool
+    public static function inUrl(Request $request): bool
     {
         return $request->query->has('secret') || Str::is(self::LINK_LANDINGS, strtolower($request->decodedPath()));
     }
@@ -101,7 +101,7 @@ final class SecretFields
      */
     public static function inRequest(Request $request): bool
     {
-        if (self::inAddress($request) || Str::is(self::SECRET_PAGES, strtolower($request->decodedPath()))) {
+        if (self::inUrl($request) || Str::is(self::SECRET_PAGES, strtolower($request->decodedPath()))) {
             return true;
         }
         foreach (self::KEPT_OUT as $name) {
@@ -121,7 +121,7 @@ final class SecretFields
      */
     public static function neverKept(Request $request): bool
     {
-        if (self::inAddress($request)) {
+        if (self::inUrl($request)) {
             return true;
         }
         // NAMES alone, on purpose: an access card's number may wait for the dialog, kept encrypted in

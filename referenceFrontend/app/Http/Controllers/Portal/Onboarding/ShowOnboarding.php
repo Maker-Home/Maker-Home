@@ -137,7 +137,7 @@ final readonly class ShowOnboarding
      */
     public function __invoke(Request $request): Response
     {
-        $permitted = OnboardingPermissions::anyHeld($this->caller);
+        $permitted = OnboardingPermissions::canCallAny($this->caller);
         $words = TypedWords::sent($request);
         $name = $words->askable() ? $words->text : '';
         $rowsAlone = $request->isMethod('POST');

@@ -96,9 +96,9 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
             $kept = $this->asSystem(static fn (): Person => $people->create(new NewPerson($from->legal_name, $from->date_of_birth === null ? null : new \DateTimeImmutable($from->date_of_birth))));
 
             // The person kept is new, with the merged one's legal name and date of birth, so no part refuses the two.
-            $answer = $this->asSystem(static fn (): Person|Refusal => $merger->merge($kept, $from, $signIns->findForPerson($from) === null ? null : $from));
+            $result = $this->asSystem(static fn (): Person|Refusal => $merger->merge($kept, $from, $signIns->findForPerson($from) === null ? null : $from));
 
-            $this->assertInstanceOf(Person::class, $answer, 'Person '.$id.' is merged: '.($answer instanceof Refusal ? $answer->code->value.' '.$answer->devMessage : ''));
+            $this->assertInstanceOf(Person::class, $result, 'Person '.$id.' is merged: '.($result instanceof Refusal ? $result->code->value.' '.$result->devMessage : ''));
             foreach ($moved as $column) {
                 if ($this->rowsNaming($column, $from) > 0) {
                     $left[] = $column.' still names person '.$id;

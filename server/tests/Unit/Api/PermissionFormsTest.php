@@ -60,7 +60,7 @@ final class PermissionFormsTest extends TestCase
 
         foreach ([[$read, Permission::AccessToolView], [$create, Permission::MembersPersonCreate], [$replay, Permission::SystemWebhookDeliveryReplay]] as [$route, $permission]) {
             $this->assertPermissionMissing($permission->value, $this->call($route), 'A caller who does not hold it is refused for it.');
-            $this->permissions->hold($this->person, $permission);
+            $this->permissions->grant($this->person, $permission);
             $this->assertSame(200, $this->call($route)->getStatusCode(), 'A caller who holds it passes.');
         }
         $this->assertCount(3, $this->refusals->counted, 'Each refusal is counted.');
@@ -68,7 +68,7 @@ final class PermissionFormsTest extends TestCase
 
     public function test_by_path_on_a_change_and_a_removal_asks_the_methods_action(): void
     {
-        $this->permissions->hold($this->person, Permission::AccessToolView);
+        $this->permissions->grant($this->person, Permission::AccessToolView);
         $change = FormSamples::add($this->router, 'PATCH', '/tools/{toolId}', 'Tools\\ChangeTool', [CheckPermission::byPath()]);
         $remove = FormSamples::add($this->router, 'DELETE', '/tools/{toolId}', 'Tools\\RetireTool', [CheckPermission::byPath()]);
 
@@ -84,8 +84,8 @@ final class PermissionFormsTest extends TestCase
 
         $this->assertPermissionMissing('events.eventText.edit', $this->call($text));
         $this->assertPermissionMissing('system.webhookDelivery.replay', $this->call($replay));
-        $this->permissions->hold($this->person, Permission::EventsEventTextEdit);
-        $this->permissions->hold($this->person, Permission::SystemWebhookDeliveryReplay);
+        $this->permissions->grant($this->person, Permission::EventsEventTextEdit);
+        $this->permissions->grant($this->person, Permission::SystemWebhookDeliveryReplay);
         $this->assertSame(200, $this->call($text)->getStatusCode());
         $this->assertSame(200, $this->call($replay)->getStatusCode());
     }
@@ -97,7 +97,7 @@ final class PermissionFormsTest extends TestCase
         $clear = FormSamples::add($this->router, 'DELETE', '/tools/{toolId}/hours', 'Tools\\ClearToolHours', [CheckPermission::partOf('tool')]);
 
         $this->assertPermissionMissing('access.tool.view', $this->call($read));
-        $this->permissions->hold($this->person, Permission::AccessToolView);
+        $this->permissions->grant($this->person, Permission::AccessToolView);
         $this->assertSame(200, $this->call($read)->getStatusCode());
         $this->assertPermissionMissing('access.tool.edit', $this->call($set));
         $this->assertPermissionMissing('access.tool.edit', $this->call($clear));
@@ -109,7 +109,7 @@ final class PermissionFormsTest extends TestCase
         $preview = FormSamples::add($this->router, 'GET', '/people/creationPreview', 'People\\PreviewPersonCreation', [CheckPermission::preview('createPerson')]);
 
         $this->assertPermissionMissing('members.person.create', $this->call($preview));
-        $this->permissions->hold($this->person, Permission::MembersPersonCreate);
+        $this->permissions->grant($this->person, Permission::MembersPersonCreate);
         $this->assertSame(200, $this->call($preview)->getStatusCode());
     }
 
@@ -118,13 +118,13 @@ final class PermissionFormsTest extends TestCase
         $route = FormSamples::add($this->router, 'POST', '/people/{personId}/roles', 'People\\GiveRole', [CheckPermission::allPermissions()]);
 
         $this->assertPermissionMissing('system.globalAdmin', $this->call($route));
-        $this->permissions->hold($this->person, Permission::SystemGlobalAdmin);
+        $this->permissions->grant($this->person, Permission::SystemGlobalAdmin);
         $this->assertSame(200, $this->call($route)->getStatusCode());
     }
 
     public function test_built_in_alone_asks_the_mine_key_and_built_in_as_well_the_every_record_key(): void
     {
-        $this->permissions->hold($this->person, Permission::MembersPersonView);
+        $this->permissions->grant($this->person, Permission::MembersPersonView);
         $alone = FormSamples::add($this->router, 'GET', '/people/{personId}', 'People\\ReadPerson', [CheckPermission::byPath(onlyFor: [Relationship::Own])]);
         $aloneForEach = FormSamples::add($this->router, 'GET', '/events/{eventId}/people/{personId}', 'People\\ReadEventPerson', [CheckPermission::byPath(onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own])]);
         $also = FormSamples::add($this->router, 'GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own, BuiltInHolder::GoodStanding], alsoForEach: ['personId' => Relationship::Guardian], inGoodStanding: true)]);
@@ -141,7 +141,7 @@ final class PermissionFormsTest extends TestCase
 
     public function test_today_s_marks_beside_a_form_change_nothing_at_the_call(): void
     {
-        $this->permissions->hold($this->person, Permission::AccessToolView);
+        $this->permissions->grant($this->person, Permission::AccessToolView);
         $route = FormSamples::add($this->router, 'GET', '/tools', 'Tools\\ListTools', [CheckPermission::byPath(ownRecords: true, eachRecord: true, addressesPerson: [VisibilityClass::Admin])]);
 
         $this->assertSame(200, $this->call($route)->getStatusCode());
@@ -154,9 +154,9 @@ final class PermissionFormsTest extends TestCase
 
         foreach ([CheckPermission::byPath(), CheckPermission::partOf('tool'), CheckPermission::allPermissions()] as $form) {
             $route = FormSamples::add(FormSamples::router(), 'GET', '/tools/{toolId}/hours', 'Tools\\ReadToolHours', [$form]);
-            $answer = $this->call($route, Caller::nobody());
-            $this->assertInstanceOf(RefusalResponse::class, $answer);
-            $this->assertSame('noCredential', $answer->refusal->code->value, 'A call with no credential is refused for it before any key is asked.');
+            $response = $this->call($route, Caller::nobody());
+            $this->assertInstanceOf(RefusalResponse::class, $response);
+            $this->assertSame('noCredential', $response->refusal->code->value, 'A call with no credential is refused for it before any key is asked.');
         }
         $this->assertSame([], $this->refusals->counted, 'A missing credential is not a refused permission.');
     }
@@ -190,14 +190,14 @@ final class PermissionFormsTest extends TestCase
      *
      * @param  Route  $route  The route.
      * @param  ?Caller  $caller  The caller; the sample person's token when none.
-     * @param  ?Authorizer  $answers  The permission function; the scripted one when none.
+     * @param  ?Authorizer  $authorizer  The permission function; the scripted one when none.
      */
-    private function call(Route $route, ?Caller $caller = null, ?Authorizer $answers = null): Response
+    private function call(Route $route, ?Caller $caller = null, ?Authorizer $authorizer = null): Response
     {
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);
         ($caller ?? new Caller(CredentialType::Token, $this->person, PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
-        $middleware = new CheckPermission($answers ?? $this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router));
+        $middleware = new CheckPermission($authorizer ?? $this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router));
         $declaration = '';
         foreach ($route->middleware() as $entry) {
             if (str_starts_with($entry, CheckPermission::class.':')) {
@@ -212,13 +212,13 @@ final class PermissionFormsTest extends TestCase
      * Assert an answer refuses the caller for a missing permission, named by its key.
      *
      * @param  string  $key  The key it names.
-     * @param  Response  $answer  The answer.
+     * @param  Response  $response  The answer.
      * @param  string  $message  What it shows.
      */
-    private function assertPermissionMissing(string $key, Response $answer, string $message = ''): void
+    private function assertPermissionMissing(string $key, Response $response, string $message = ''): void
     {
-        $this->assertInstanceOf(RefusalResponse::class, $answer, $message);
-        $this->assertSame('permissionMissing', $answer->refusal->code->value, $message);
-        $this->assertSame($key, json_decode((string) $answer->getContent(), true)['error']['permission'] ?? null, $message);
+        $this->assertInstanceOf(RefusalResponse::class, $response, $message);
+        $this->assertSame('permissionMissing', $response->refusal->code->value, $message);
+        $this->assertSame($key, json_decode((string) $response->getContent(), true)['error']['permission'] ?? null, $message);
     }
 }

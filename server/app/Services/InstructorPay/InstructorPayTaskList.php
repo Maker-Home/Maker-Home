@@ -50,10 +50,10 @@ final readonly class InstructorPayTaskList implements TaskListReader
         if (! $this->tables->earningsAreThere()) {
             return [];
         }
-        $facts = $this->getDetails(array_values($this->ofPay()->get()->all()));
-        usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => $one->since <=> $other->since);
+        $details = $this->getDetails(array_values($this->ofPay()->get()->all()));
+        usort($details, static fn (TaskDetails $one, TaskDetails $other): int => $one->since <=> $other->since);
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -117,7 +117,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
         foreach (PersonEarningApproval::query()->whereIn('person_earning_id', $keys)->get()->all() as $approval) {
             $approvedAt[$approval->person_earning_id] = $approval->created_at;
         }
-        $facts = [];
+        $details = [];
         foreach ($lines as $line) {
             $person = $people->get($line->person_id);
             if (! $person instanceof Person || $line->event_id === null || ! isset($eventIds[$line->event_id])) {
@@ -127,7 +127,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
             $approved = $approvedAt[$line->id] ?? null;
             $status = $approved === null ? PersonEarningStatus::Waiting : PersonEarningStatus::Approved;
             $since = $approved ?? $line->created_at;
-            $facts[] = new TaskDetails(
+            $details[] = new TaskDetails(
                 TaskRecordType::PersonEarning,
                 $line->publicId(),
                 $person,
@@ -136,6 +136,6 @@ final readonly class InstructorPayTaskList implements TaskListReader
             );
         }
 
-        return $facts;
+        return $details;
     }
 }

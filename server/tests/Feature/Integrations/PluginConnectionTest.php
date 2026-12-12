@@ -70,9 +70,9 @@ final class PluginConnectionTest extends IntegrationsTestCase
     {
         [$plugin, $as, $adminId] = $this->connectable();
         [$otherPlugin] = $this->connectable();
-        $this->permissions->reach($adminId, $otherPlugin);
+        $this->permissions->authorize($adminId, $otherPlugin);
         [$otherId, $other] = $this->person([Permission::SystemPluginConnect, Permission::SystemPluginView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($otherId, $plugin);
+        $this->permissions->authorize($otherId, $plugin);
         $state = $this->startConnecting($plugin, $as);
 
         $this->callOperation('POST', $this->path($plugin, 'finishConnection'), ['state' => $state, 'code' => 'good'], $other)
@@ -114,7 +114,7 @@ final class PluginConnectionTest extends IntegrationsTestCase
     {
         [$plugin] = $this->connectable();
         [$readerId, $reader] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($readerId, $plugin);
+        $this->permissions->authorize($readerId, $plugin);
 
         $this->callOperation('GET', $this->path($plugin, 'settingChoices').'?list=accounts', null, $reader)
             ->assertStatus(403)->assertJsonPath('error.permission', 'system.plugin.connect');
@@ -170,7 +170,7 @@ final class PluginConnectionTest extends IntegrationsTestCase
         ]);
         $plugin = $this->enable($name, settings: ['clientId' => 'app-1']);
         [$adminId, $as] = $this->person([Permission::SystemPluginConnect, Permission::SystemPluginView, Permission::SystemPluginSettingView, Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         return [$plugin->id, $as, $adminId];
     }
@@ -183,10 +183,10 @@ final class PluginConnectionTest extends IntegrationsTestCase
      */
     private function startConnecting(PublicId $plugin, array $as): string
     {
-        $address = (string) $this->callOperation('POST', $this->path($plugin, 'connect'), ['returnAddress' => 'https://frontend.example/plugins/back'], $as)
+        $url = (string) $this->callOperation('POST', $this->path($plugin, 'connect'), ['returnAddress' => 'https://frontend.example/plugins/back'], $as)
             ->assertStatus(200)->json('address');
-        $this->assertStringStartsWith(OAuthTestPlugin::AUTHORIZE.'?', $address);
-        parse_str((string) parse_url($address, PHP_URL_QUERY), $query);
+        $this->assertStringStartsWith(OAuthTestPlugin::AUTHORIZE.'?', $url);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
         $this->assertSame('https://frontend.example/plugins/back', $query['redirect_uri'] ?? null);
 
         return is_string($query['state'] ?? null) ? $query['state'] : '';

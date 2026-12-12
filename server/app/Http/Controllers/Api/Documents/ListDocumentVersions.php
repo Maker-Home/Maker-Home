@@ -20,11 +20,11 @@ use App\Support\Refusal;
 final readonly class ListDocumentVersions
 {
     /**
-     * @param  DocumentRepository  $book  Who reads a document's versions.
+     * @param  DocumentRepository  $repository  Who reads a document's versions.
      * @param  DocumentVersionsInclude  $versions  The pages of the versions, as the document's include reads its first.
      */
     public function __construct(
-        private DocumentRepository $book,
+        private DocumentRepository $repository,
         private DocumentVersionsInclude $versions,
     ) {}
 
@@ -39,7 +39,7 @@ final readonly class ListDocumentVersions
     public function __invoke(PagedListRequest $request, Document|DocumentForAudience $documentId): DocumentVersionList|Refusal
     {
         $document = DocumentForAudience::documentOf($documentId);
-        $refused = $this->book->refusalToReadVersions($request, $document);
+        $refused = $this->repository->refusalToReadVersions($request, $document);
         if ($refused !== null) {
             return $refused;
         }

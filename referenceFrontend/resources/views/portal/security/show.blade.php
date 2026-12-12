@@ -40,7 +40,7 @@
     $choice = $typed ? (string) old($maker::CHOICE, $maker::EVERYTHING) : $maker::EVERYTHING;
     $areasChosen = $typed ? (array) old($maker::AREAS, []) : [];
     $included = $typed ? (array) old($maker::INCLUDE, []) : [];
-    $holdsRole = app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission();
+    $holdsRole = app(\App\Services\Admin\CurrentPerson::class)->hasRolePermission();
 @endphp
 <x-layouts.portal :title="\App\Http\Controllers\Portal\Security\ShowSecurity::TITLE">
     <x-slot:scripts>

@@ -104,7 +104,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $checkIn = self::card().'/registrations/'.A::id('zed').'/checkIn';
         $this->assertStringContainsString('<form method="post" action="'.$checkIn.'" class="mh-roster__form" data-testid="rosterRowCheckIn"', $roster);
         $this->assertSame(1, preg_match('#data-testid="rosterRowCheckIn"[^>]*>.*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $roster, $key));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, [
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, [
             'id' => A::id('zedC'), 'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => $this->now->format(C::MOMENT), 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]);
@@ -147,7 +147,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         }
         preg_match_all('#name="idempotencyKey" value="([0-9a-f]{32})"#', $row, $keys);
         $this->assertCount(2, array_unique($keys[1]), 'Each form carries a key of its own.');
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('rules', 'open', ['secret' => self::SECRET]));
+        $this->api->respond('POST', $this->createPath(), 201, $this->request('rules', 'open', ['secret' => self::SECRET]));
 
         $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => $keys[1][1]])->assertStatus(303)->assertRedirect(self::card());
 
@@ -205,7 +205,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         }
         $this->assertCount(2, array_unique($keys), 'Each Send carries a key of its own.');
         $this->assertStringContainsString('Waiting to sign: Liability agreement and Laser safety rules.', $sheet);
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
+        $this->api->respond('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
 
         $this->post($this->requestsAt(), ['delivery' => 'email', 'email' => '', 'documentId' => A::id('laserRules'), 'idempotencyKey' => $keys[1], 'fromSheet' => '1'])->assertRedirect(self::card());
 
@@ -257,7 +257,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->scriptClass();
         $this->scriptRequests([]);
         $words = 'That document is not one Zed Waiting has left to sign.';
-        $this->api->answer('POST', $this->createPath(), 422, A::refusal('unknownReference', $words, ['documentId' => $words]));
+        $this->api->respond('POST', $this->createPath(), 422, A::refusal('unknownReference', $words, ['documentId' => $words]));
 
         $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303)->assertRedirect(self::card());
 
@@ -277,7 +277,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->assertStringContainsString('Waiting to sign: Liability agreement (a parent or guardian still signs) and Laser safety rules (a parent or guardian still signs)</span>', $row);
         $this->assertStringNotContainsString('Zed Waiting and', $row, 'Only the guardian\'s part is left.');
         $this->assertSame(2, substr_count($row, 'data-testid="rosterRowSigningCode"'));
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('rules', 'open', ['secret' => self::SECRET, 'stillToSign' => ['guardian'], 'signers' => $minor]));
+        $this->api->respond('POST', $this->createPath(), 201, $this->request('rules', 'open', ['secret' => self::SECRET, 'stillToSign' => ['guardian'], 'signers' => $minor]));
 
         $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303);
 
@@ -287,7 +287,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     public function test_without_the_permission_each_code_and_each_send_is_drawn_disabled_in_place_of_being_left_out(): void
     {
         $this->signInTeaching();
-        $this->scriptClass([], ['yours' => [...$this->classAnswer()['yours'], 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]);
+        $this->scriptClass([], ['yours' => [...$this->classResponse()['yours'], 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]);
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
@@ -305,9 +305,9 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     private function signInTeaching(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
@@ -316,7 +316,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    private function classAnswer(array $fields = []): array
+    private function classResponse(array $fields = []): array
     {
         return C::event(self::CLASS_WORD, 'Laser basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member', 'agreementsAsked' => true,
@@ -338,7 +338,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     private function scriptClass(array $registrant = [], array $fields = [], array $others = []): void
     {
         $id = A::id(self::CLASS_WORD);
-        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
+        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classResponse($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
             'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'guestCount' => 0,

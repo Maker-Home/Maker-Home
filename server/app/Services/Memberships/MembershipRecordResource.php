@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\MembershipPlanChanges\ChangeMembershipPlan;
 use App\Http\Controllers\Api\Memberships\CancelMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
-use App\Http\Resources\Memberships\Membership as MembershipAnswer;
+use App\Http\Resources\Memberships\Membership as MembershipResource;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
@@ -70,10 +70,10 @@ final readonly class MembershipRecordResource implements PathRecordResource
      * @throws \RuntimeException When another write holds a ledger lock past the wait.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?MembershipAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?MembershipResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof Membership || ! $this->reads->holdsFor($caller, ReadMembership::class, $named)) {
+        if (! $named instanceof Membership || ! $this->reads->isGrantedFor($caller, ReadMembership::class, $named)) {
             return null;
         }
         $route = $this->request->route();
@@ -84,7 +84,7 @@ final readonly class MembershipRecordResource implements PathRecordResource
         }
         $locked = $toChangePlan ? $this->changes->holdToChange($named) : $this->held($named, $caller);
 
-        return MembershipAnswer::of($this->memberships->views([$locked])[0]);
+        return MembershipResource::of($this->memberships->views([$locked])[0]);
     }
 
     /**

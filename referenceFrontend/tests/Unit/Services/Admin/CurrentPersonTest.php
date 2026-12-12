@@ -69,9 +69,9 @@ final class CurrentPersonTest extends TestCase
         $admin = $this->holding([PermissionKey::MembersReferralCodeMineEdit->value, PermissionKey::SystemTaskListView->value]);
         $nobody = $this->holding([]);
 
-        $this->assertFalse($member->holdsRolePermission(), 'Changing one\'s own referral code is held by standing alone.');
-        $this->assertTrue($admin->holdsRolePermission());
-        $this->assertFalse($nobody->holdsRolePermission());
+        $this->assertFalse($member->hasRolePermission(), 'Changing one\'s own referral code is held by standing alone.');
+        $this->assertTrue($admin->hasRolePermission());
+        $this->assertFalse($nobody->hasRolePermission());
     }
 
     public function test_an_operation_the_client_does_not_have_is_refused_and_told_in_the_log(): void

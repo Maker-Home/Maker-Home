@@ -98,11 +98,11 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
             $row->caused_by_person,
         ], DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)
             ->where('ids->webhookSubscriptionId', $id)->orderBy('id')->get()->all());
-        $facts = static fn (bool $added): array => ['added' => $added, 'removed' => false];
+        $details = static fn (bool $added): array => ['added' => $added, 'removed' => false];
         $this->assertSame([
-            [$facts(true), [], $adminId->value],
-            [$facts(false), ['hooks'], $adminId->value],
-            [$facts(false), ['address'], $adminId->value],
+            [$details(true), [], $adminId->value],
+            [$details(false), ['hooks'], $adminId->value],
+            [$details(false), ['address'], $adminId->value],
         ], $announced, 'A change that changes nothing is not announced.');
     }
 

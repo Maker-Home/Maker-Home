@@ -17,16 +17,16 @@ final class RemoveScheduledJobTest extends JobsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
     }
 
     public function test_a_row_is_removed_audited_and_cannot_be_removed_twice(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobDelete);
         $id = $this->schedule($as);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $response = $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as);
 

@@ -24,12 +24,12 @@ final readonly class ShowMarkListing
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -43,13 +43,13 @@ final readonly class ShowMarkListing
      */
     public function __invoke(string $eventId, string $publisherId): Response
     {
-        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', 'Mark as posted');
+        $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', 'Mark as posted');
         if ($unopened !== null) {
             return $unopened;
         }
         $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', 'Mark as posted');
+            return $this->responses->refusedPage($event, 'readEvent', 'Mark as posted');
         }
         $listing = array_values(array_filter($event->listings ?? [], static fn (EventListing $listing): bool => $listing->publisher->id === $publisherId))[0] ?? null;
         if ($listing === null) {

@@ -59,9 +59,9 @@ final class SlackApiTransportTest extends TestCase
     {
         $listener = $this->listen(self::$trusted, 'body', '{"ok":true,"channel":"D0123ABCDE","ts":"1800000000.000100"}');
 
-        $answer = $this->api($listener)->write('chat.postMessage', ['channel' => 'U0123ABCDE', 'text' => 'Hello', 'mrkdwn' => false], RecordedSlack::TOKEN);
+        $result = $this->api($listener)->write('chat.postMessage', ['channel' => 'U0123ABCDE', 'text' => 'Hello', 'mrkdwn' => false], RecordedSlack::TOKEN);
 
-        $this->assertSame(['ok' => true, 'channel' => 'D0123ABCDE', 'ts' => '1800000000.000100'], $answer);
+        $this->assertSame(['ok' => true, 'channel' => 'D0123ABCDE', 'ts' => '1800000000.000100'], $result);
         $requests = $listener->requests();
         $this->assertCount(1, $requests);
         $this->assertSame('POST /api/chat.postMessage HTTP/1.1', $requests[0]['line']);
@@ -77,9 +77,9 @@ final class SlackApiTransportTest extends TestCase
     {
         $listener = $this->listen(self::$trusted, 'body', '{"ok":false,"error":"users_not_found"}');
 
-        $answer = $this->api($listener)->read('users.lookupByEmail', ['email' => 'member@example.org'], RecordedSlack::TOKEN);
+        $result = $this->api($listener)->read('users.lookupByEmail', ['email' => 'member@example.org'], RecordedSlack::TOKEN);
 
-        $this->assertSame(['ok' => false, 'error' => 'users_not_found'], $answer);
+        $this->assertSame(['ok' => false, 'error' => 'users_not_found'], $result);
         $this->assertSame('email=member%40example.org', $listener->requests()[0]['body']);
     }
 
@@ -90,10 +90,10 @@ final class SlackApiTransportTest extends TestCase
     {
         $listener = $this->listen(self::$trusted, 'redirect');
 
-        $answer = $this->api($listener)->read('auth.test', [], RecordedSlack::TOKEN);
+        $result = $this->api($listener)->read('auth.test', [], RecordedSlack::TOKEN);
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertStringContainsString('status 302', $answer->message);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertStringContainsString('status 302', $result->message);
         $this->assertCount(1, $listener->requests(), 'The redirect is not followed.');
     }
 

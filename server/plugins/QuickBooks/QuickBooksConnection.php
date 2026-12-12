@@ -93,15 +93,15 @@ final readonly class QuickBooksConnection
             // book to the wrong accounts and people, so another company is refused rather than half used.
             return new Refusal(RefusalCode::Unavailable, 'This plugin is set up for the QuickBooks company it was first connected to: its mappings are that company\'s. Pick that company when you connect, or install the plugin again for another.', 'The realm id differs from the one first connected.');
         }
-        $answer = $this->api->tokens((string) $context->settings->text('clientId'), (string) $context->settings->text('clientSecret'), ['grant_type' => 'authorization_code', 'code' => $callback->code, 'redirect_uri' => $callback->redirectUrl]);
-        if ($answer instanceof QuickBooksFault) {
-            return new Refusal(RefusalCode::Unavailable, $answer->message, 'Intuit refused the code.');
+        $response = $this->api->tokens((string) $context->settings->text('clientId'), (string) $context->settings->text('clientSecret'), ['grant_type' => 'authorization_code', 'code' => $callback->code, 'redirect_uri' => $callback->redirectUrl]);
+        if ($response instanceof QuickBooksFault) {
+            return new Refusal(RefusalCode::Unavailable, $response->message, 'Intuit refused the code.');
         }
         $context->store->put(self::REALM, $realm);
         $context->store->put(self::FIRST_REALM, $realm);
         $context->store->put(self::CONNECTED_AT, $clock->now()->getTimestamp());
         $context->store->forget(self::REFUSED);
-        $this->keep($context, $answer, $clock);
+        $this->keep($context, $response, $clock);
         $info = $this->api->call(new QuickBooksCompany($realm, (string) $context->store->getSecret(self::ACCESS), $this->sandbox($context)), 'GET', 'companyinfo/'.rawurlencode($realm));
         if (is_array($info) && is_string($info['CompanyInfo']['CompanyName'] ?? null)) {
             $context->store->put(self::COMPANY_NAME, mb_substr($info['CompanyInfo']['CompanyName'], 0, 150));
@@ -130,17 +130,17 @@ final readonly class QuickBooksConnection
         if (! $renewNow && $access !== null && is_int($ends) && $ends - self::RENEW_BEFORE_SECONDS > $clock->now()->getTimestamp()) {
             return new QuickBooksCompany($realm, $access, $this->sandbox($context));
         }
-        $answer = $this->api->tokens((string) $context->settings->text('clientId'), (string) $context->settings->text('clientSecret'), ['grant_type' => 'refresh_token', 'refresh_token' => $refresh]);
-        if ($answer instanceof QuickBooksFault) {
-            if ($answer->status === 401 || $answer->status === 400) {
-                $context->store->put(self::REFUSED, $answer->message);
+        $response = $this->api->tokens((string) $context->settings->text('clientId'), (string) $context->settings->text('clientSecret'), ['grant_type' => 'refresh_token', 'refresh_token' => $refresh]);
+        if ($response instanceof QuickBooksFault) {
+            if ($response->status === 401 || $response->status === 400) {
+                $context->store->put(self::REFUSED, $response->message);
 
-                return new Refusal(RefusalCode::Unavailable, 'QuickBooks refused to renew the connection. Connect again on the plugin\'s page; what waits is posted once it is.', 'Intuit refused the refresh token: '.$answer->code.'.');
+                return new Refusal(RefusalCode::Unavailable, 'QuickBooks refused to renew the connection. Connect again on the plugin\'s page; what waits is posted once it is.', 'Intuit refused the refresh token: '.$response->code.'.');
             }
 
-            return new Refusal(RefusalCode::Unavailable, 'QuickBooks could not renew the connection now. It is tried again.', 'Intuit answered status '.$answer->status.'.');
+            return new Refusal(RefusalCode::Unavailable, 'QuickBooks could not renew the connection now. It is tried again.', 'Intuit answered status '.$response->status.'.');
         }
-        $this->keep($context, $answer, $clock);
+        $this->keep($context, $response, $clock);
         $context->store->forget(self::REFUSED);
 
         return new QuickBooksCompany($realm, (string) $context->store->getSecret(self::ACCESS), $this->sandbox($context));
@@ -180,14 +180,14 @@ final readonly class QuickBooksConnection
      * Keep the tokens Intuit answered.
      *
      * @param  PluginContext  $context  The store.
-     * @param  array<array-key, mixed>  $answer  The tokens' answer.
+     * @param  array<array-key, mixed>  $response  The tokens' answer.
      * @param  ClockInterface  $clock  The time.
      */
-    private function keep(PluginContext $context, array $answer, ClockInterface $clock): void
+    private function keep(PluginContext $context, array $response, ClockInterface $clock): void
     {
-        $context->store->putSecret(self::REFRESH, (string) $answer['refresh_token']);
-        $context->store->putSecret(self::ACCESS, (string) $answer['access_token']);
-        $seconds = is_numeric($answer['expires_in'] ?? null) ? (int) $answer['expires_in'] : 3600;
+        $context->store->putSecret(self::REFRESH, (string) $response['refresh_token']);
+        $context->store->putSecret(self::ACCESS, (string) $response['access_token']);
+        $seconds = is_numeric($response['expires_in'] ?? null) ? (int) $response['expires_in'] : 3600;
         $context->store->put(self::ACCESS_ENDS, $clock->now()->getTimestamp() + $seconds);
     }
 

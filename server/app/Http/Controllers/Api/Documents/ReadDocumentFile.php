@@ -33,11 +33,11 @@ use Illuminate\Http\Request;
 final readonly class ReadDocumentFile
 {
     /**
-     * @param  DocumentRepository  $book  Whether the caller may read its document.
+     * @param  DocumentRepository  $repository  Whether the caller may read its document.
      * @param  DocumentFiles  $files  Gives the file.
      */
     public function __construct(
-        private DocumentRepository $book,
+        private DocumentRepository $repository,
         private DocumentFiles $files,
     ) {}
 
@@ -56,7 +56,7 @@ final readonly class ReadDocumentFile
     public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentFile|DocumentFileForAudience|MissingDocumentFile $documentFileId): StoredFileDownload|Refusal
     {
         $document = DocumentForAudience::documentOf($documentId);
-        $refused = $this->book->refusalToRead(Caller::of($request), $document, $documentId instanceof DocumentForAudience ? $documentId->current : null);
+        $refused = $this->repository->refusalToRead(Caller::of($request), $document, $documentId instanceof DocumentForAudience ? $documentId->current : null);
         if ($refused !== null) {
             return $refused->code === RefusalCode::PermissionMissing ? RecordPermissions::notPermitted($request, Permission::MessagesDocumentView) : $refused;
         }

@@ -236,7 +236,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
     #[\Override]
     protected function senderHosts(): array
     {
-        return [(string) parse_url(GatewayApi::ADDRESS, PHP_URL_HOST)];
+        return [(string) parse_url(GatewayApi::URL, PHP_URL_HOST)];
     }
 
     /**

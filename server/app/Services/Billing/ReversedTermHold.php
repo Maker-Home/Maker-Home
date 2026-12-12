@@ -34,7 +34,7 @@ final readonly class ReversedTermHold implements RenewalHold
 {
     /**
      * @param  RenewalHoldReason  $holdsFor  Which of its two reasons this one asks: a term refunded, or one voided.
-     * @param  MembershipStatuses  $standings  The membership's last paid day.
+     * @param  MembershipStatuses  $statuses  The membership's last paid day.
      * @param  LedgerReader  $ledger  Whether a line is void, or was given back whole.
      * @param  RefundedTerms  $refunded  When a line was refunded with the day moved back.
      * @param  RenewalResumptions  $resumptions  When the membership was last resumed.
@@ -43,7 +43,7 @@ final readonly class ReversedTermHold implements RenewalHold
      */
     public function __construct(
         private RenewalHoldReason $holdsFor,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private LedgerReader $ledger,
         private RefundedTerms $refunded,
         private RenewalResumptions $resumptions,
@@ -68,11 +68,11 @@ final readonly class ReversedTermHold implements RenewalHold
         foreach ($asked as $one) {
             $memberships[$one['membership']->id] = $one['membership'];
         }
-        $facts = $this->standings->getFactsByMembership(array_values($memberships));
+        $details = $this->statuses->getDetailsByMembership(array_values($memberships));
         /** @var array<string, string> $nextTerms The first day of the term after the last paid day, by the membership's public id. */
         $nextTerms = [];
         foreach ($memberships as $membership) {
-            $paidThrough = $facts[$membership->id]->paidThrough();
+            $paidThrough = $details[$membership->id]->paidThrough();
             if ($paidThrough !== null) {
                 $nextTerms[$membership->public_id] = MembershipDetails::addDays($paidThrough, 1);
             }

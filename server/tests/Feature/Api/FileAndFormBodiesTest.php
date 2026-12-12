@@ -201,7 +201,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->callOperation('GET', $this->picturePath($this->owner), headers: ['Authorization' => 'Bearer key'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame([], $shown->told, 'A file not given shows nothing.');
 
-        $seen->seen = [VisibilityClass::Profile];
+        $seen->visible = [VisibilityClass::Profile];
         $response = $this->callOperation('GET', $this->picturePath($this->owner), headers: ['Authorization' => 'Bearer key'])->assertStatus(200);
 
         $this->assertSame($picture, $response->streamedContent());

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Hardware;
 
 use App\Http\Requests\Hardware\ListHardwareRequest;
-use App\Http\Resources\Hardware\HardwareList as HardwareListAnswer;
+use App\Http\Resources\Hardware\HardwareList as HardwareListResource;
 use App\Services\Hardware\HardwareList;
 use App\Services\Hardware\HardwareResources;
 use App\Support\Api\Caller;
@@ -22,20 +22,20 @@ final readonly class ListHardware
 {
     /**
      * @param  HardwareList  $list  The list as the caller is given it.
-     * @param  HardwareResources  $answers  The answer for each piece.
+     * @param  HardwareResources  $resources  The answer for each piece.
      */
     public function __construct(
         private HardwareList $list,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
     ) {}
 
     /**
      * One page of the hardware.
      *
      * @param  ListHardwareRequest  $request  The filters and the page.
-     * @return HardwareListAnswer|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return HardwareListResource|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function __invoke(ListHardwareRequest $request): HardwareListAnswer|Refusal
+    public function __invoke(ListHardwareRequest $request): HardwareListResource|Refusal
     {
         $caller = Caller::of($request);
         $page = $this->list->page($request->page(), $request->listFilters(), $caller);
@@ -43,6 +43,6 @@ final readonly class ListHardware
             return $page;
         }
 
-        return new HardwareListAnswer($this->answers->of($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new HardwareListResource($this->resources->of($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

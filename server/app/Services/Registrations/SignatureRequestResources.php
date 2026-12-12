@@ -9,7 +9,7 @@ use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\CheckInToSign;
-use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
+use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
 use App\Http\Resources\Registrations\SignatureRequestAgreement;
 use App\Http\Resources\Registrations\SignatureRequestEvent;
 use App\Http\Resources\Registrations\SignatureRequestPlace;
@@ -45,8 +45,8 @@ final readonly class SignatureRequestResources
 {
     /**
      * @param  SignatureRequests  $requests  Where each stands, and the signatures given through them.
-     * @param  EventRepository  $book  An event's title as it stands.
-     * @param  AgreementDocuments  $agreementBook  The current version of a request's own agreement.
+     * @param  EventRepository  $repository  An event's title as it stands.
+     * @param  AgreementDocuments  $agreementRepository  The current version of a request's own agreement.
      * @param  AgreementSignatures  $signatures  Who still signs an agreement for each person.
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  The integration key that made a request.
@@ -59,8 +59,8 @@ final readonly class SignatureRequestResources
      */
     public function __construct(
         private SignatureRequests $requests,
-        private EventRepository $book,
-        private AgreementDocuments $agreementBook,
+        private EventRepository $repository,
+        private AgreementDocuments $agreementRepository,
         private AgreementSignatures $signatures,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
@@ -78,7 +78,7 @@ final readonly class SignatureRequestResources
      * @param  SignatureRequest  $request  The request.
      * @param  ?string  $secret  Its secret, given by the press that made it alone; null for every other answer.
      */
-    public function one(SignatureRequest $request, #[\SensitiveParameter] ?string $secret = null): SignatureRequestAnswer
+    public function one(SignatureRequest $request, #[\SensitiveParameter] ?string $secret = null): SignatureRequestResource
     {
         return $this->of([$request], $secret)[0];
     }
@@ -88,7 +88,7 @@ final readonly class SignatureRequestResources
      *
      * @param  list<SignatureRequest>  $requests  The requests.
      * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null otherwise.
-     * @return list<SignatureRequestAnswer>
+     * @return list<SignatureRequestResource>
      */
     public function of(array $requests, #[\SensitiveParameter] ?string $secret = null): array
     {
@@ -99,9 +99,9 @@ final readonly class SignatureRequestResources
         $signatures = $this->requests->signaturesOf($requests);
         $ofCheckIns = array_values(array_filter($requests, static fn (SignatureRequest $request): bool => ! $request->isForPerson()));
         $forPeople = array_values(array_filter($requests, static fn (SignatureRequest $request): bool => $request->isForPerson()));
-        $answers = $this->ofCheckIns($ofCheckIns, $statuses, $signatures, $secret) + $this->forPeople($forPeople, $statuses, $signatures, $secret);
+        $resources = $this->ofCheckIns($ofCheckIns, $statuses, $signatures, $secret) + $this->forPeople($forPeople, $statuses, $signatures, $secret);
 
-        return array_map(static fn (SignatureRequest $request): SignatureRequestAnswer => $answers[$request->id], $requests);
+        return array_map(static fn (SignatureRequest $request): SignatureRequestResource => $resources[$request->id], $requests);
     }
 
     /**
@@ -111,7 +111,7 @@ final readonly class SignatureRequestResources
      * @param  array<int, SignatureRequestStatus>  $statuses  Where each stands.
      * @param  array<int, AgreementSignature>  $signatures  The signatures given through them.
      * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null otherwise.
-     * @return array<int, SignatureRequestAnswer>
+     * @return array<int, SignatureRequestResource>
      */
     private function forPeople(array $requests, array $statuses, array $signatures, #[\SensitiveParameter] ?string $secret): array
     {
@@ -122,21 +122,21 @@ final readonly class SignatureRequestResources
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         $keys = $this->keys->referencesOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
         $agreements = Document::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->document_id, $requests))))->get()->keyBy('id')->all();
-        $current = $this->agreementBook->currentVersions(array_values($agreements));
+        $current = $this->agreementRepository->currentVersions(array_values($agreements));
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
         $parts = $this->partsOf(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->document_id]], $requests));
         $pdfs = $this->pdfs->of(self::givenAsPdf([...array_values($current), ...array_values($signedVersions)]));
         $files = $this->versionFiles->filesOf([...array_values($current), ...array_values($signedVersions)]);
         $places = $this->placesOf($requests, $people);
 
-        $answers = [];
+        $resources = [];
         foreach ($requests as $index => $request) {
             $person = $people[$request->person_id];
             $agreement = $agreements[$request->document_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? $current[$agreement->id] : ($signedVersions[$signature->document_version_id] ?? $current[$agreement->id]);
             $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);
-            $answers[$request->id] = new SignatureRequestAnswer(
+            $resources[$request->id] = new SignatureRequestResource(
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
@@ -159,7 +159,7 @@ final readonly class SignatureRequestResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -169,7 +169,7 @@ final readonly class SignatureRequestResources
      * @param  array<int, SignatureRequestStatus>  $statuses  Where each stands.
      * @param  array<int, AgreementSignature>  $signatures  The signatures given through them.
      * @param  ?string  $secret  The secret of the one request, given by the press that made it alone; null otherwise.
-     * @return array<int, SignatureRequestAnswer>
+     * @return array<int, SignatureRequestResource>
      */
     private function ofCheckIns(array $requests, array $statuses, array $signatures, #[\SensitiveParameter] ?string $secret): array
     {
@@ -187,7 +187,7 @@ final readonly class SignatureRequestResources
         $titles = [];
         $toSign = [];
         foreach ($events as $event) {
-            $titles[$event->id] = $this->book->rulesOf($event)->title;
+            $titles[$event->id] = $this->repository->rulesOf($event)->title;
             $atEvent = array_filter($registrations, static fn (Registration $registration): bool => $registration->event_id === $event->id);
             $toSign[$event->id] = $this->checks->toSignOfPeople($event, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $atEvent)))));
         }
@@ -208,7 +208,7 @@ final readonly class SignatureRequestResources
         $pdfs = $this->pdfs->of(self::givenAsPdf([...array_values($askedVersions), ...array_values($signedVersions)]));
         $files = $this->versionFiles->filesOf([...array_values($askedVersions), ...array_values($signedVersions)]);
 
-        $answers = [];
+        $resources = [];
         foreach ($requests as $index => $request) {
             $checkIn = $checkIns[(int) $request->event_check_in_id];
             $registration = $registrations[$checkIn->event_registration_id];
@@ -218,7 +218,7 @@ final readonly class SignatureRequestResources
             $version = $signature === null ? ($askedVersions[$request->id] ?? null) : ($signedVersions[$signature->document_version_id] ?? null);
             $agreement = $asked[$index][1];
             $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);
-            $answers[$request->id] = new SignatureRequestAnswer(
+            $resources[$request->id] = new SignatureRequestResource(
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
@@ -241,7 +241,7 @@ final readonly class SignatureRequestResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -274,7 +274,7 @@ final readonly class SignatureRequestResources
                 $documents[$agreement->id] = $agreement;
             }
         }
-        $versions = $this->agreementBook->currentVersions(array_values($documents));
+        $versions = $this->agreementRepository->currentVersions(array_values($documents));
         $askedOfEach = $documents === [] ? [] : $this->askedAgreements->ofEach(array_map(static fn (SignatureRequest $request): Person => $people[$request->person_id], $atHardware), array_values($documents));
         $asked = [];
         $of = [];

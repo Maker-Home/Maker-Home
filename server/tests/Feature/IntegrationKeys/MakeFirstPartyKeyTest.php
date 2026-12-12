@@ -142,7 +142,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
         $signedIn = $this->callers->admin();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($signedIn['person'], $role, null, ActedBy::system()));
 
         $made = $this->makeKey($signedIn['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $this->client()->public_id]);
 
@@ -153,7 +153,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
     {
         $listId = $this->limitedToAList();
         $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
-        $this->giveSystemAdminLimitedTo($admin['person'], $listId);
+        $this->grantSystemAdminLimitedTo($admin['person'], $listId);
         $before = DB::table('integration_keys')->count();
 
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Refused', 'permissions' => ['system.callerAddress.state', 'system.signIn.pass'], 'clientId' => $this->client()->public_id], $admin['headers'])

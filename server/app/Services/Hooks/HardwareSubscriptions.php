@@ -49,12 +49,12 @@ final readonly class HardwareSubscriptions
      * Set where a piece's subscription is delivered.
      *
      * @param  Hardware  $hardware  The piece.
-     * @param  ?string  $address  `http://{address}:{port}/hook`, already checked; null for none.
+     * @param  ?string  $url  `http://{address}:{port}/hook`, already checked; null for none.
      * @return bool Whether the piece holds a subscription.
      */
-    public function placed(Hardware $hardware, ?string $address): bool
+    public function placed(Hardware $hardware, ?string $url): bool
     {
-        return $this->subscriptions->placeHardware($hardware->id, $address);
+        return $this->subscriptions->placeHardware($hardware->id, $url);
     }
 
     /**

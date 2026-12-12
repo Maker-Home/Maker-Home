@@ -33,7 +33,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/access/check', [CheckAccess::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
-    RateLimit::countingMarkedAnswers(RateLimitClass::AccessCheck),
+    RateLimit::countingMarkedResponses(RateLimitClass::AccessCheck),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),

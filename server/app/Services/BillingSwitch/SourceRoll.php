@@ -63,7 +63,7 @@ final readonly class SourceRoll
      * @param  ImportLinks  $links  Which records each person and each membership is linked to.
      * @param  ImportedMembershipRecords  $records  What the source said of each record when a run last brought it.
      * @param  MembershipImportFreshness  $freshness  When a run last brought each membership.
-     * @param  MembershipStatuses  $standings  Each person's standing, and each membership's facts.
+     * @param  MembershipStatuses  $statuses  Each person's standing, and each membership's facts.
      * @param  HouseholdRepository  $households  Who has a place in each household now.
      * @param  MembershipDays  $days  Today, and the moment a day starts.
      */
@@ -72,7 +72,7 @@ final readonly class SourceRoll
         private ImportLinks $links,
         private ImportedMembershipRecords $records,
         private MembershipImportFreshness $freshness,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private HouseholdRepository $households,
         private MembershipDays $days,
     ) {}
@@ -98,8 +98,8 @@ final readonly class SourceRoll
         $keys = array_values(array_unique(array_merge(array_values($writers), ...array_values($covered))));
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey($keys)->whereNull('merged_into_person_id')->get()->keyBy('id')->all();
-        $standings = $this->standings->getPersonStatusesNow(array_values($people));
-        $facts = $this->standings->getFactsByMembership($here);
+        $statuses = $this->statuses->getPersonStatusesNow(array_values($people));
+        $details = $this->statuses->getDetailsByMembership($here);
         $brought = $this->freshness->getLastImportedAtByBiller($here);
         [$references, $linked] = $this->sourceRecords($sources, $here, $keys);
         $today = $this->days->today();
@@ -107,12 +107,12 @@ final readonly class SourceRoll
         foreach ($here as $membership) {
             foreach ($covered[$membership->id] as $personKey) {
                 $person = $people[$personKey] ?? null;
-                $standing = $standings[$personKey] ?? null;
-                if ($person === null || $standing === null || ($standing->membership !== null && $standing->membership->id !== $membership->id)) {
+                $status = $statuses[$personKey] ?? null;
+                if ($person === null || $status === null || ($status->membership !== null && $status->membership->id !== $membership->id)) {
                     continue;
                 }
                 [$records, $judgedBy] = $this->recordsOf($linked[$membership->id] ?? [], $references, $personKey, $writers[$membership->id], $membership->household_id !== null);
-                $entries[] = $this->entryOf($membership, $person, $standing, $records, $judgedBy, isset($references[$personKey]), $facts[$membership->id], $brought[$membership->id] ?? null, $today);
+                $entries[] = $this->entryOf($membership, $person, $status, $records, $judgedBy, isset($references[$personKey]), $details[$membership->id], $brought[$membership->id] ?? null, $today);
             }
         }
 
@@ -213,17 +213,17 @@ final readonly class SourceRoll
      *
      * @param  Membership  $membership  The membership.
      * @param  Person  $person  The person.
-     * @param  PersonStatus  $standing  Where the person stands now.
+     * @param  PersonStatus  $status  Where the person stands now.
      * @param  list<?ImportedMembershipRecord>  $records  The records they are judged by.
      * @param  ?SourceRollJudgedBy  $judgedBy  Whose those records are; null where there are none.
      * @param  bool  $linked  Whether a source links a record of people to them.
-     * @param  MembershipDetails  $facts  The membership's facts.
+     * @param  MembershipDetails  $details  The membership's facts.
      * @param  ?\DateTimeImmutable  $brought  When a run last brought the membership; null for never.
      * @param  string  $today  Today, `Y-m-d`.
      */
-    private function entryOf(Membership $membership, Person $person, PersonStatus $standing, array $records, ?SourceRollJudgedBy $judgedBy, bool $linked, MembershipDetails $facts, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
+    private function entryOf(Membership $membership, Person $person, PersonStatus $status, array $records, ?SourceRollJudgedBy $judgedBy, bool $linked, MembershipDetails $details, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
     {
-        $inForce = $standing->standing === Standing::Good || $standing->standing === Standing::Grace;
+        $inForce = $status->standing === Standing::Good || $status->standing === Standing::Grace;
         $wanted = match (true) {
             ! $inForce => SourceRollWanted::NotInForce,
             $records === [] && ! $linked => SourceRollWanted::Added,
@@ -233,9 +233,9 @@ final readonly class SourceRoll
         $shownInForce = array_filter($kept, static fn (ImportedMembershipRecord $record): bool => $record->in_force) !== [];
         $days = array_values(array_filter(array_map(static fn (ImportedMembershipRecord $record): ?string => $record->paid_through, $kept), static fn (?string $day): bool => $day !== null));
         $sourcePaidThrough = $days === [] || count($days) !== count($records) ? null : min($days);
-        $paidThroughHere = $facts->paidThrough();
+        $paidThroughHere = $details->paidThrough();
         $behind = $sourcePaidThrough !== null && $paidThroughHere !== null
-            && ($sourcePaidThrough < $paidThroughHere || ($standing->standing === Standing::Grace && $sourcePaidThrough === $paidThroughHere));
+            && ($sourcePaidThrough < $paidThroughHere || ($status->standing === Standing::Grace && $sourcePaidThrough === $paidThroughHere));
         $outOfStep = match ($wanted) {
             SourceRollWanted::Added => true,
             SourceRollWanted::NotInForce => $shownInForce,
@@ -247,7 +247,7 @@ final readonly class SourceRoll
             $person,
             new SourceRollDetails($membership->publicId(), $wanted, $sourcePaidThrough, $paidThroughHere, $judgedBy),
             $outOfStep,
-            $this->since($membership, $facts, $brought, $today),
+            $this->since($membership, $details, $brought, $today),
         );
     }
 
@@ -257,19 +257,19 @@ final readonly class SourceRoll
      * records; the start of the day it was switched, for one with neither.
      *
      * @param  Membership  $membership  The membership.
-     * @param  MembershipDetails  $facts  Its facts.
+     * @param  MembershipDetails  $details  Its facts.
      * @param  ?\DateTimeImmutable  $brought  When a run last brought it; null for never.
      * @param  string  $today  Today, `Y-m-d`.
      */
-    private function since(Membership $membership, MembershipDetails $facts, ?\DateTimeImmutable $brought, string $today): \DateTimeImmutable
+    private function since(Membership $membership, MembershipDetails $details, ?\DateTimeImmutable $brought, string $today): \DateTimeImmutable
     {
         $changed = null;
         $before = null;
-        foreach ($facts->boundaryDays() as $day) {
+        foreach ($details->boundaryDays() as $day) {
             if ($day > $today) {
                 break;
             }
-            $stands = $facts->standingOn($day, false);
+            $stands = $details->getStatusOn($day, false);
             if ($stands !== $before) {
                 $changed = $day;
             }

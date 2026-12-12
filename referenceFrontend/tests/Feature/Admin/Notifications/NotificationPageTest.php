@@ -45,9 +45,9 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     public function test_the_catalogue_leads_to_each_notification_with_its_address_and_the_page_steps_through_it_by_key(): void
     {
         $this->holding(...self::ADMIN);
-        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification(['key' => 'events.weeklySummary']), self::notification(), self::notification(['key' => 'security.passwordChanged'])], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [self::notification(['key' => 'events.weeklySummary']), self::notification(), self::notification(['key' => 'security.passwordChanged'])], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('GET', self::PATH.'/neighbors', 200, [
+        $this->api->respond('GET', self::PATH.'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => ['id' => 'events.weeklySummary', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'events.weeklySummary'],
             'next' => ['id' => 'security.passwordChanged', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'security.passwordChanged'],
@@ -110,8 +110,8 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->holding(...self::ADMIN);
         $emailOnly = self::notification(['channels' => ['email']]);
         unset($emailOnly['shortVersion']);
-        $this->api->answer('GET', self::PATH, 200, $emailOnly);
-        $this->api->answerWithAValueAdded('GET', '/api/v1/notifications/security.passwordChanged', 200, self::notification([
+        $this->api->respond('GET', self::PATH, 200, $emailOnly);
+        $this->api->respondWithAValueAdded('GET', '/api/v1/notifications/security.passwordChanged', 200, self::notification([
             'key' => 'security.passwordChanged',
             'channels' => ['email', 'chatDirectMessage', 'pager'],
             'shortVersion' => ['body' => 'Your membership lapsed.', 'channels' => ['chatDirectMessage', 'pager']],
@@ -128,7 +128,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::ADMIN);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('PATCH', self::PATH, 200, self::notification());
+        $this->api->respond('PATCH', self::PATH, 200, self::notification());
 
         $drawn = self::sentAsDrawn((string) $this->get('/admin/notifications/'.self::KEY)->assertOk()->getContent());
         // An address off the admin screens posted as where the page was opened from is never gone to: it is passed on only as a query value.
@@ -146,10 +146,10 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     public function test_a_change_made_since_by_another_admin_is_not_put_back_and_places_not_shown_are_never_sent(): void
     {
         $this->holding(...self::ADMIN);
-        $this->api->answer('GET', self::PATH, 200, self::notification(['longVersion' => ['subject' => 'Changed by another admin', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.', 'channels' => ['email']]]));
-        $this->api->answer('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'placeAddedMeanwhile']]));
-        $this->api->answer('GET', self::PATH, 200, self::notification(['sharedPlaces' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]]));
-        $this->api->answer('PATCH', self::PATH, 200, self::notification());
+        $this->api->respond('GET', self::PATH, 200, self::notification(['longVersion' => ['subject' => 'Changed by another admin', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.', 'channels' => ['email']]]));
+        $this->api->respond('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'placeAddedMeanwhile']]));
+        $this->api->respond('GET', self::PATH, 200, self::notification(['sharedPlaces' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]]));
+        $this->api->respond('PATCH', self::PATH, 200, self::notification());
         $drawn = ['longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'], 'shortVersion' => ['body' => 'Your membership lapsed.']];
 
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, ...$drawn, 'shortVersion' => ['body' => 'Your membership has lapsed: renew it to come back.'], 'drawn' => $drawn]);
@@ -168,7 +168,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->holding(...self::ADMIN);
         $shared = self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]);
         $this->api->always('GET', self::PATH, 200, $shared);
-        $this->api->answer('PATCH', self::PATH, 200, $shared);
+        $this->api->respond('PATCH', self::PATH, 200, $shared);
 
         $page = $this->get('/admin/notifications/'.self::KEY)->assertOk();
         $this->post('/admin/notifications/'.self::KEY, [
@@ -203,15 +203,15 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     public function test_a_refusal_is_marked_on_its_field_or_row_with_what_was_typed(): void
     {
         $this->holding(...[...self::ADMIN, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView]);
-        $this->api->answer('GET', self::PATH, 200, self::notification());
-        $this->api->answer('GET', self::PATH, 200, self::notification());
-        $this->api->answer('GET', self::PATH, 200, self::notification());
-        $this->api->answer('GET', self::PATH, 200, self::notification());
+        $this->api->respond('GET', self::PATH, 200, self::notification());
+        $this->api->respond('GET', self::PATH, 200, self::notification());
+        $this->api->respond('GET', self::PATH, 200, self::notification());
+        $this->api->respond('GET', self::PATH, 200, self::notification());
         $this->api->always('GET', self::PATH, 200, self::posted([]));
         $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::transport()], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
-        $this->api->answer('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
+        $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
+        $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
+        $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
 
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Your membership has lapsed.'], 'shortVersion' => ['body' => 'Hello {unknown}, typed and not saved.']])
             ->assertRedirect(self::PAGE);
@@ -233,9 +233,9 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::ADMIN);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('PATCH', self::PATH, 403, self::reauthenticationNeeded());
-        $this->api->answer('PATCH', self::PATH, 403, self::reauthenticationNeeded());
-        $this->api->answer('PATCH', self::PATH, 200, self::notification());
+        $this->api->respond('PATCH', self::PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('PATCH', self::PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('PATCH', self::PATH, 200, self::notification());
         $this->reauthenticationAddressAnswered();
         $this->reauthenticationAddressAnswered();
         $wording = ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed body.'], 'shortVersion' => ['body' => 'Your membership lapsed.']];
@@ -262,11 +262,11 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->holding(...self::ADMIN);
         $newer = '"r5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b"';
         $since = self::notification(['etag' => $newer, 'shortVersion' => ['body' => 'Changed by another admin.', 'channels' => ['chatDirectMessage']]]);
-        $this->api->answer('GET', self::PATH, 200, self::notification());
-        $this->api->answer('GET', self::PATH, 200, $since);
+        $this->api->respond('GET', self::PATH, 200, self::notification());
+        $this->api->respond('GET', self::PATH, 200, $since);
         $this->api->always('GET', self::PATH, 200, $since);
-        $this->api->answer('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('PATCH', self::PATH, 200, $since);
+        $this->api->respond('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('PATCH', self::PATH, 200, $since);
 
         $drawn = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->call('POST', '/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'My words.'], 'drawn' => ['shortVersion' => ['body' => 'Your membership lapsed.']]], [], [], InPlace::pressed(ShowNotification::DETAILS, self::PAGE))
@@ -290,8 +290,8 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::ADMIN);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('POST', self::PATH.'/preview', 200, ['version' => 'long', 'subject' => 'Unsaved subject', 'body' => 'Hello Sample Person, <b>unsaved</b>.']);
-        $this->api->answer('POST', self::PATH.'/preview', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
+        $this->api->respond('POST', self::PATH.'/preview', 200, ['version' => 'long', 'subject' => 'Unsaved subject', 'body' => 'Hello Sample Person, <b>unsaved</b>.']);
+        $this->api->respond('POST', self::PATH.'/preview', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
 
         $this->neighborsAnswered();
         $empty = (string) $this->get(self::PAGE.'?'.self::FROM)->assertOk()->getContent();
@@ -323,8 +323,8 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::ADMIN);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('POST', self::PATH.'/sendTest', 202);
-        $this->api->answer('POST', self::PATH.'/sendTest', 422, self::refusal('channelUnsupported', 'You have no working chat account to send a test to.'));
+        $this->api->respond('POST', self::PATH.'/sendTest', 202);
+        $this->api->respond('POST', self::PATH.'/sendTest', 422, self::refusal('channelUnsupported', 'You have no working chat account to send a test to.'));
 
         $this->neighborsAnswered();
         $head = InPlace::part((string) $this->get(self::PAGE.'?'.self::FROM)->assertOk()->getContent(), ShowNotification::HEAD);
@@ -389,14 +389,14 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->assertStringContainsString(NoPermission::WORDS, InPlace::part($html, ShowNotification::FORM_PART));
         // Discard applies only once a field changes, so the kit draws none where the person may change nothing.
         $this->assertControlsDisabledNotLeftOut('/admin/notifications/'.self::KEY, [PermissionKey::MessagesNotificationView], function (): void {
-            $this->api->answer('GET', self::PATH, 200, self::notification());
+            $this->api->respond('GET', self::PATH, 200, self::notification());
         }, ['discard', 'discardItem']);
     }
 
     public function test_a_notification_the_api_does_not_find_is_its_refusal(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
-        $this->api->answer('GET', self::PATH, 404, self::refusal('notFound', 'There is no such notification.'));
+        $this->api->respond('GET', self::PATH, 404, self::refusal('notFound', 'There is no such notification.'));
 
         $this->get('/admin/notifications/'.self::KEY)->assertNotFound()->assertSee('There is no such notification.');
         $this->assertSame([], $this->api->callsTo('GET', self::PATH.'/neighbors'));

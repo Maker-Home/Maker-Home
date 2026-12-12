@@ -69,7 +69,7 @@ final class ThemeChoiceTest extends TestCase
 
     public function test_the_kept_choice_wins_over_the_cookie_once_a_sign_in_and_is_written_to_the_cookie(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, $this->tokenWith($this->appData(['theme' => 'light'])));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, $this->tokenWith($this->appData(['theme' => 'light'])));
 
         $choice = $this->choice(signedIn: true, cookie: 'dark');
 
@@ -83,7 +83,7 @@ final class ThemeChoiceTest extends TestCase
 
     public function test_a_kept_word_that_is_not_a_theme_leaves_the_cookies_choice(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, $this->tokenWith($this->appData(['theme' => 7])));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, $this->tokenWith($this->appData(['theme' => 7])));
 
         $this->assertSame(Theme::Auto, $this->choice(signedIn: true, cookie: 'auto')->shown());
         $this->assertSame([], $this->cookies->getQueuedCookies());
@@ -91,8 +91,8 @@ final class ThemeChoiceTest extends TestCase
 
     public function test_a_choice_is_kept_in_the_cookie_and_for_a_person_signed_in_by_a_merge_naming_the_theme_alone(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken(self::PERSON_ID, 'SessionId0000000000001'));
-        $this->api->answer('PATCH', self::APP_DATA, 200, $this->appData(['theme' => 'auto', 'tours' => ['listBar' => 1]]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken(self::PERSON_ID, 'SessionId0000000000001'));
+        $this->api->respond('PATCH', self::APP_DATA, 200, $this->appData(['theme' => 'auto', 'tours' => ['listBar' => 1]]));
         $choice = $this->choice(signedIn: true, cookie: 'light');
 
         $this->assertTrue($choice->choose(Theme::Auto));

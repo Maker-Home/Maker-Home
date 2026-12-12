@@ -54,7 +54,7 @@ final readonly class RegisterPasskey
     public function __invoke(RegisterPasskeyRequest $request, Person $personId): RegisteredPasskey|Refusal
     {
         $session = $this->signIns->current() ?? throw new \LogicException('The first-party step lets a call with a token through only for a browser signed in to its session.');
-        $setUp = $this->setUps->registered($request, $session, $request->name(), $request->answer(), $request->setUpId())->answer;
+        $setUp = $this->setUps->registered($request, $session, $request->name(), $request->answer(), $request->setUpId())->result;
         if ($setUp instanceof Refusal) {
             return $setUp;
         }

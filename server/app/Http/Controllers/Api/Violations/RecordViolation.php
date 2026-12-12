@@ -31,17 +31,17 @@ final readonly class RecordViolation
 {
     /**
      * @param  Violations  $violations  Records it.
-     * @param  ViolationAuthorization  $reach  Whether the place is in a limited caller's reach.
+     * @param  ViolationAuthorization  $authorization  Whether the place is in a limited caller's reach.
      * @param  ActedByCaller  $actors  Who records: the person signed in, or an integration key.
      * @param  ViolationOwnRecord  $own  Whether the record is the caller's own, or a key's maker's.
-     * @param  ViolationResources  $answers  The answer.
+     * @param  ViolationResources  $resources  The answer.
      */
     public function __construct(
         private Violations $violations,
-        private ViolationAuthorization $reach,
+        private ViolationAuthorization $authorization,
         private ActedByCaller $actors,
         private ViolationOwnRecord $own,
-        private ViolationResources $answers,
+        private ViolationResources $resources,
     ) {}
 
     /**
@@ -75,12 +75,12 @@ final readonly class RecordViolation
             return StandardRefusals::invalidArgument(['toolId' => 'Choose an area or a tool, not both.'], 'Both areaId and toolId were sent; a violation names one place at most.');
         }
         $place = $request->place();
-        if ($request->placeUnknown() || ! $this->reach->reachesPlace($caller, Permission::MembersViolationCreate, $place)) {
+        if ($request->placeUnknown() || ! $this->authorization->isAuthorizedForPlace($caller, Permission::MembersViolationCreate, $place)) {
             return self::placeRefused();
         }
         $violation = $this->violations->record($personId, $type, $request->occurredAt(), $request->text(), $place, $recordedBy);
 
-        return $this->answers->one($violation);
+        return $this->resources->one($violation);
     }
 
     /**

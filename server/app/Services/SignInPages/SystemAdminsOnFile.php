@@ -14,15 +14,15 @@ use App\Services\Permissions\RoleGrantReader;
 readonly class SystemAdminsOnFile
 {
     /**
-     * @param  RoleGrantReader  $holdings  The holdings that count now.
+     * @param  RoleGrantReader  $grants  The holdings that count now.
      */
-    public function __construct(private RoleGrantReader $holdings) {}
+    public function __construct(private RoleGrantReader $grants) {}
 
     /**
      * Whether anybody holds the global admin permission through a holding with no end.
      */
     public function anyExists(): bool
     {
-        return $this->holdings->lastingSystemAdmins() !== [];
+        return $this->grants->lastingSystemAdmins() !== [];
     }
 }

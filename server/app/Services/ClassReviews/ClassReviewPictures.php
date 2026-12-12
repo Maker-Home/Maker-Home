@@ -58,13 +58,13 @@ final readonly class ClassReviewPictures
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the pictures.
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  ClassReviewStatus  $standing  When a review closes.
+     * @param  ClassReviewStatus  $status  When a review closes.
      * @param  ClockInterface  $clock  The moment now.
      */
     public function __construct(
         private StoredFiles $files,
         private ConnectionResolverInterface $connections,
-        private ClassReviewStatus $standing,
+        private ClassReviewStatus $status,
         private ClockInterface $clock,
     ) {}
 
@@ -110,7 +110,7 @@ final readonly class ClassReviewPictures
         try {
             return $this->connections->connection()->transaction(function () use ($review, $picture, $measured): array|Refusal {
                 $locked = ClassReview::query()->whereKey($review->id)->lockForUpdate()->firstOrFail();
-                if (CarbonImmutable::instance($this->clock->now()) >= $this->standing->closesAt($locked)) {
+                if (CarbonImmutable::instance($this->clock->now()) >= $this->status->closesAt($locked)) {
                     return new Refusal(RefusalCode::ReviewClosed, 'This review has closed, so pictures can\'t be added to it any more.', 'The class review is closed.');
                 }
                 if (ClassReviewPicture::query()->where('class_review_id', $locked->id)->count() >= self::MOST) {

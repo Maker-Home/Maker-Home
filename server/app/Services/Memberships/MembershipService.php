@@ -96,7 +96,7 @@ final readonly class MembershipService implements MembershipRepository
      * @param  ActorContext  $actors  Who is acting, which tells the import apart.
      * @param  StandingPeople  $people  Checks the people a write names still stand, under a lock.
      * @param  HouseholdRepository  $households  The household a person is in, and who is in one.
-     * @param  MembershipStatusService  $standings  Derives standing.
+     * @param  MembershipStatusService  $statuses  Derives standing.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  MembershipAnnouncements  $announcements  Announces a change once.
      * @param  CursorPager  $pager  Pages and seals cursors.
@@ -127,7 +127,7 @@ final readonly class MembershipService implements MembershipRepository
         private ActorContext $actors,
         private StandingPeople $people,
         private HouseholdRepository $households,
-        private MembershipStatusService $standings,
+        private MembershipStatusService $statuses,
         private MembershipDays $days,
         private MembershipAnnouncements $announcements,
         private CursorPager $pager,
@@ -157,25 +157,25 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * Open a membership with no paid span.
      *
-     * @param  NewMembership  $facts  The facts.
+     * @param  NewMembership  $details  The facts.
      */
     #[\Override]
-    public function create(NewMembership $facts): Membership|Refusal
+    public function create(NewMembership $details): Membership|Refusal
     {
         $fromImport = $this->actors->current()?->origin === ActorOrigin::Import;
-        if ($fromImport !== ($facts->billedBy === MembershipBiller::ImportSource)) {
+        if ($fromImport !== ($details->billedBy === MembershipBiller::ImportSource)) {
             return $this->inChargeElsewhere($fromImport);
         }
-        $payer = $facts->payer ?? ($facts->household === null ? $facts->holder : $this->households->getPayer($facts->household));
+        $payer = $details->payer ?? ($details->household === null ? $details->holder : $this->households->getPayer($details->household));
 
-        return $this->connections->connection()->transaction(function () use ($facts, $payer): Membership|Refusal {
-            $this->people->hold($facts->holder, $payer);
-            $refusal = $this->householdRefusal($this->sharedPlan($facts->plan), $facts->household, $facts->holder);
+        return $this->connections->connection()->transaction(function () use ($details, $payer): Membership|Refusal {
+            $this->people->hold($details->holder, $payer);
+            $refusal = $this->householdRefusal($this->sharedPlan($details->plan), $details->household, $details->holder);
             if ($refusal !== null) {
                 return $refusal;
             }
 
-            return $this->save($facts->holder, $facts->plan, $payer, $facts->household, $facts->billedBy, $facts->endsOn);
+            return $this->save($details->holder, $details->plan, $payer, $details->household, $details->billedBy, $details->endsOn);
         });
     }
 
@@ -274,7 +274,7 @@ final readonly class MembershipService implements MembershipRepository
      */
     private function assigningRefusal(Person $holder, Plan $plan, ?Household $household): ?Refusal
     {
-        if ($this->standings->isCoveredAt($holder, $this->days->now())) {
+        if ($this->statuses->isCoveredAt($holder, $this->days->now())) {
             return new Refusal(
                 RefusalCode::AlreadyMember,
                 'A membership already covers this person, so another cannot be assigned. End it first.',
@@ -409,7 +409,7 @@ final readonly class MembershipService implements MembershipRepository
             $this->hooks->announce(HookName::MembershipCanceled, [
                 'membershipId' => $stored->public_id,
                 'personId' => $holder->public_id,
-                'endsOn' => $this->standings->getFactsByMembership([$stored])[$stored->id]->lastDay(),
+                'endsOn' => $this->statuses->getDetailsByMembership([$stored])[$stored->id]->lastDay(),
             ]);
             $this->jobs->dispatch(new SendMembershipNotice(MembershipNotices::CANCELED, $stored->public_id, $canceledAt));
             $membership->setRawAttributes($stored->getAttributes(), true);
@@ -440,7 +440,7 @@ final readonly class MembershipService implements MembershipRepository
             $this->hooks->announce(HookName::MembershipCanceled, [
                 'membershipId' => $stored->public_id,
                 'personId' => $holder->public_id,
-                'endsOn' => $this->standings->getFactsByMembership([$stored])[$stored->id]->lastDay(),
+                'endsOn' => $this->statuses->getDetailsByMembership([$stored])[$stored->id]->lastDay(),
             ]);
             $this->jobs->dispatch(new SendMembershipNotice(MembershipNotices::CANCELED_BEFORE_START, $stored->public_id, $now->format(MembershipNotices::MOMENT_FORMAT)));
             $membership->setRawAttributes($stored->getAttributes(), true);
@@ -526,7 +526,7 @@ final readonly class MembershipService implements MembershipRepository
         if ($refusal !== null) {
             return $refusal;
         }
-        if ($endedRefuses && $this->standings->getFactsByMembership([$stored])[$stored->id]->standingOn($this->days->today(), false) === Standing::Ended) {
+        if ($endedRefuses && $this->statuses->getDetailsByMembership([$stored])[$stored->id]->getStatusOn($this->days->today(), false) === Standing::Ended) {
             return new Refusal(
                 RefusalCode::MembershipEnded,
                 'This membership has ended, so nobody is added to it now. To come back, join again.',
@@ -567,7 +567,7 @@ final readonly class MembershipService implements MembershipRepository
         if ($refusal !== null) {
             return $refusal;
         }
-        if ($this->standings->getFactsByMembership([$stored])[$stored->id]->standingOn($this->days->today(), false) === Standing::Ended) {
+        if ($this->statuses->getDetailsByMembership([$stored])[$stored->id]->getStatusOn($this->days->today(), false) === Standing::Ended) {
             return new Refusal(
                 RefusalCode::MembershipEnded,
                 $canceling ? 'This membership has ended already, so there is nothing to cancel.' : 'This membership has ended, so it can no longer be kept. To come back, join again.',
@@ -765,11 +765,11 @@ final readonly class MembershipService implements MembershipRepository
         }
         $now = $this->days->now();
         $today = $this->days->today();
-        $facts = $this->standings->getFactsByMembership($memberships);
-        $standings = $this->standings->standingsAt($memberships, $now);
+        $details = $this->statuses->getDetailsByMembership($memberships);
+        $statuses = $this->statuses->getMembershipStatusesAt($memberships, $now);
         $brought = $this->freshness->getLastImportedAt($memberships);
         // A household's membership belongs to the household, and is answered as its payer's now (R207): the one answer standing reads too.
-        $answeredAs = $this->standings->answeredAs($memberships);
+        $answeredAs = $this->statuses->answeredAs($memberships);
         $personIds = array_values($answeredAs);
         foreach ($memberships as $membership) {
             if ($membership->assigned_by_person_id !== null) {
@@ -792,7 +792,7 @@ final readonly class MembershipService implements MembershipRepository
             $payers[$membership->id] = $payer;
         }
         $onPlans = $this->planPeople->read($memberships, $payers, $plans);
-        $extensions = $this->graceExtensions->inForceOn($facts, $today);
+        $extensions = $this->graceExtensions->inForceOn($details, $today);
         $byInvoice = array_flip($this->byInvoice->byInvoiceOf($memberships));
         $freeMonthsLeft = $this->freeMonths->leftOf($memberships);
         $firstTerms = $this->firstTermsWaiting->waitingOf($memberships);
@@ -804,7 +804,7 @@ final readonly class MembershipService implements MembershipRepository
             }
         }
         // The renewal holds are asked once for the memberships that renew, each on today.
-        $renewing = array_values(array_filter($memberships, fn (Membership $membership): bool => $this->renews($membership, $standings[$membership->id])));
+        $renewing = array_values(array_filter($memberships, fn (Membership $membership): bool => $this->renews($membership, $statuses[$membership->id])));
         $held = [];
         foreach ($this->holds->heldAmong(array_map(static fn (Membership $membership): array => ['membership' => $membership, 'onDay' => $today], $renewing)) as $position => $reasons) {
             $held[$renewing[$position]->id] = $reasons;
@@ -826,8 +826,8 @@ final readonly class MembershipService implements MembershipRepository
                 $plan,
                 $household?->publicId(),
                 $assigner?->publicId(),
-                $facts[$membership->id],
-                $standings[$membership->id],
+                $details[$membership->id],
+                $statuses[$membership->id],
                 $brought[$membership->id] ?? null,
                 $held[$membership->id] ?? [],
                 $waitingViews[$membership->id] ?? null,
@@ -940,8 +940,8 @@ final readonly class MembershipService implements MembershipRepository
                 break;
             }
             $after = $batch[count($batch) - 1]->id;
-            foreach ($this->standings->standingsAt($batch, $now) as $key => $standingNow) {
-                if ($standingNow === $standing) {
+            foreach ($this->statuses->getMembershipStatusesAt($batch, $now) as $key => $statusNow) {
+                if ($statusNow === $standing) {
                     $kept[] = $key;
                 }
             }

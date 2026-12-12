@@ -221,7 +221,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::AGREEMENTS);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
-        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED]));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $this->patch(self::page(), array_diff_key(self::sent(['signing' => '1', 'holdsMemberships' => '1']), ['title' => true, 'body' => true, 'audience' => true, 'inMenu' => true]))->assertRedirect(self::page());
@@ -238,7 +238,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::SETS_SIGNING);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
-        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED]));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $this->patch(self::page(), self::sentAgreement(['signing' => '0']))->assertRedirect(self::page());
@@ -256,7 +256,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::DOCUMENTS);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 4]));
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 4]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $this->patch(self::page(), self::sent(['title' => 'Sample shop rules, again']))->assertRedirect(self::page());
@@ -297,18 +297,18 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_each_calls_refusal_stands_at_its_field(): void
     {
         $this->signInHolding(self::BOTH);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
-        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentInUse', "You can't turn off signing while Woodshop requires it. Take it off that area's requirements first."));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('invalidArgument', 'Give the document a title.', ['title' => 'Give it a title.']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That role is not on record.', ['audience.recordId' => 'Choose another role.']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
-        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 400, A::refusal('invalidArgument', 'A signature counts for a year at most.', ['signatureLifetimeDays' => 'Give 366 days or fewer.']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
+        $this->api->respond('DELETE', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentInUse', "You can't turn off signing while Woodshop requires it. Take it off that area's requirements first."));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('invalidArgument', 'Give the document a title.', ['title' => 'Give it a title.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That role is not on record.', ['audience.recordId' => 'Choose another role.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/signing', 400, A::refusal('invalidArgument', 'A signature counts for a year at most.', ['signatureLifetimeDays' => 'Give 366 days or fewer.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
 
         $this->patch(self::page(), self::sentAgreement(['signing' => '0']))->assertRedirect(self::page());
         $clear = (string) $this->get(self::page())->getContent();
@@ -332,13 +332,13 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_the_calls_go_in_their_order_each_with_the_tag_the_one_before_answered(): void
     {
         $this->signInHolding(self::BOTH);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
-        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/signing', 200, self::text(['etag' => self::CLEARED, 'audience' => null, 'inMenu' => false]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::CHANGED, 'audience' => null]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 4]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::CHANGED, 'audience' => null]));
-        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED, 'version' => 4]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
+        $this->api->respond('DELETE', '/api/v1/documents/'.A::id('page').'/signing', 200, self::text(['etag' => self::CLEARED, 'audience' => null, 'inMenu' => false]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::CHANGED, 'audience' => null]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 4]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::CHANGED, 'audience' => null]));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED, 'version' => 4]));
 
         $this->patch(self::page(), self::sentAgreement(['signing' => '0', 'inMenu' => '1']))->assertRedirect(self::page());
         $first = session('admin.done');
@@ -368,9 +368,9 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_the_three_types_are_drawn_in_their_sections_with_the_heads_links(): void
     {
         $this->signInHolding(self::BOTH);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['linkAddress' => 'https://example.org/guide', 'body' => '']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['linkAddress' => 'https://example.org/guide', 'body' => '']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
 
         $text = (string) $this->get(self::page())->assertOk()->getContent();
         $link = (string) $this->get(self::page())->assertOk()->getContent();
@@ -393,8 +393,8 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_the_lists_who_can_read_it_is_chosen_from_are_read_in_a_round_after_the_document_only_where_it_is_drawn_to_choose_from(): void
     {
         $this->signInHolding(self::BOTH);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
 
         $this->get(self::page())->assertOk()->assertSee('Sample steward');
         $chosen = count($this->api->callsTo('GET', '/api/v1/roles'));
@@ -433,9 +433,9 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::DOCUMENTS);
         $file = ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 1500, 'putAt' => A::MOMENT];
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED, 'version' => 4, 'files' => [$file]]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::CHANGED, 'title' => 'Renamed by another']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED, 'version' => 4, 'files' => [$file]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::CHANGED, 'title' => 'Renamed by another']));
 
         $before = (string) $this->get(self::page())->assertOk()->getContent();
         $after = (string) $this->get(self::page(), InPlace::read(ShowDocument::FILES))->assertOk()->getContent();
@@ -449,11 +449,11 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_a_save_with_the_new_tag_goes_through_and_one_with_the_tag_from_before_the_file_is_refused_with_what_was_typed_kept(): void
     {
         $this->signInHolding(self::DOCUMENTS);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED]));
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 5, 'title' => 'Typed']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED]));
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED]));
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 5, 'title' => 'Typed']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED]));
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::FILED]));
 
         $this->patch(self::page(), self::sent(['title' => 'Typed', 'etag' => self::FILED]))->assertRedirect(self::page());
         $saved = session('admin.done');
@@ -471,9 +471,9 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::BOTH);
         $words = 'This document is deleted, so it is changed no more.';
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['audience' => null]));
-        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentRetired', $words));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['audience' => null]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['audience' => null]));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/signing', 409, A::refusal('documentRetired', $words));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['audience' => null]));
 
         $this->patch(self::page(), self::sent(['audience' => 'everyone', 'signing' => '1']))->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->getContent();
@@ -507,8 +507,8 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_a_text_not_open_to_the_person_or_deleted_is_drawn_as_members_read_it(): void
     {
         $this->signInHolding(self::AGREEMENTS);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['retiredAt' => A::MOMENT]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['retiredAt' => A::MOMENT]));
 
         $reader = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowDocument::FORM_PART);
         $deleted = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowDocument::FORM_PART);
@@ -539,7 +539,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::DOCUMENTS);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 4]));
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::text(['etag' => self::PUBLISHED, 'version' => 4]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $key = (string) self::dom($html)->querySelector('#documentForm input[name="idempotencyKey"]')?->getAttribute('value');
@@ -564,8 +564,8 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_a_save_with_nothing_to_send_over_a_tag_the_document_no_longer_has_is_refused_as_changed_with_what_was_typed_kept(): void
     {
         $this->signInHolding(self::DOCUMENTS);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['etag' => self::SIGNED]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['etag' => self::SIGNED]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['etag' => self::SIGNED]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['etag' => self::SIGNED]));
 
         $this->patch(self::page(), self::sent(['title' => 'Typed before it became an agreement', 'audience' => 'everyone']))->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->getContent();

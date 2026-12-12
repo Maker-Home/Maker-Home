@@ -182,7 +182,7 @@ final readonly class ImportedCertifications
             if (is_string($imported)) {
                 continue;
             }
-            $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->outsideId);
+            $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->externalId);
             $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
             foreach (array_keys($imported->groups) as $group) {
                 $members[(string) $group][] = $person?->id;
@@ -191,13 +191,13 @@ final readonly class ImportedCertifications
                 // The person's own record is listed as not placed already.
                 continue;
             }
-            $records[$person->id] ??= $imported->outsideId;
+            $records[$person->id] ??= $imported->externalId;
             $wanted[$person->id] ??= [];
             foreach ($this->startDays($imported, $person, $map, $names, $today, $tally) as $certificationId => [$certification, $day]) {
                 $wanted[$person->id][$certificationId] = true;
                 $made = $this->holdings->grantFromImport($person, $certification, $day);
                 if ($made instanceof Refusal) {
-                    $tally->unplaced(ImportTally::GROUP_TYPE, $imported->outsideId, $made->message, false, $person->id);
+                    $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, $made->message, false, $person->id);
 
                     continue;
                 }
@@ -288,7 +288,7 @@ final readonly class ImportedCertifications
             $day = ImportFields::day(['since' => $since], 'since') ?? $today;
             if ($day === false) {
                 $name = $names[$group] ?? $group;
-                $tally->unplaced(ImportTally::GROUP_TYPE, $imported->outsideId, "Its first day in the group {$name} is not a day, so the certifications that group stands for are not granted from it.", false, $person->id);
+                $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, "Its first day in the group {$name} is not a day, so the certifications that group stands for are not granted from it.", false, $person->id);
 
                 continue;
             }

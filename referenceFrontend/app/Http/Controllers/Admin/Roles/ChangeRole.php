@@ -83,7 +83,7 @@ final readonly class ChangeRole
      * @param  CurrentPerson  $person  Whether the person is known not to be allowed to change roles.
      * @param  PermissionCatalogue  $catalogue  The grid the change is listed by.
      * @param  RoleNeedChoices  $needs  The certifications' names, for what the role would need.
-     * @param  AdminResponses  $answers  The page when a read of the review is refused.
+     * @param  AdminResponses  $responses  The page when a read of the review is refused.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -93,7 +93,7 @@ final readonly class ChangeRole
         private CurrentPerson $person,
         private PermissionCatalogue $catalogue,
         private RoleNeedChoices $needs,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -185,11 +185,11 @@ final readonly class ChangeRole
         $sent = RoleForm::permissions($request);
         $role = $this->api->readRole($roleId);
         if ($role instanceof Refusal) {
-            return $this->answers->refusedPage($role, 'readRole', 'Role');
+            return $this->responses->refusedPage($role, 'readRole', 'Role');
         }
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', $role->name);
+            return $this->responses->refusedPage($grid, 'listPermissions', $role->name);
         }
         try {
             $holders = $this->api->listGivenRoles($roleId);
@@ -197,7 +197,7 @@ final readonly class ChangeRole
             $holders = UnreadableResponse::of($failure);
         }
         if ($holders instanceof Refusal) {
-            return $this->answers->refusedPage($holders, 'listGivenRoles', $role->name);
+            return $this->responses->refusedPage($holders, 'listGivenRoles', $role->name);
         }
 
         $needsSent = RoleNeeds::sent($request);

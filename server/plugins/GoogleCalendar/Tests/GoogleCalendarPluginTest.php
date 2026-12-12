@@ -74,7 +74,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $this->assertSame(Capability::EventPublisherInterface, $manifest->capability);
         $this->assertSame([], $manifest->abilities);
         $this->assertNull($manifest->webhookContractVersion);
-        $this->assertTrue(PluginFolders::reachesOutside($manifest), 'It reaches Google.');
+        $this->assertTrue(PluginFolders::hasExternalServices($manifest), 'It reaches Google.');
         $this->assertFalse($manifest->local);
         $this->assertNull($manifest->devModeSetting, 'Google marks no calendar as a test one.');
         $this->assertNotNull($manifest->devModeCredentials, 'A development site uses it by the credentials of a calendar kept for testing.');
@@ -115,7 +115,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
             'extendedProperties' => ['private' => ['memberSystemListing' => $listingId, 'memberSystemMeeting' => '1']],
         ], $inserts[1]->data(), 'No attendee, reminder, attachment or visibility is sent.');
         foreach ($inserts as $insert) {
-            $this->assertSame(GoogleCalendarApi::ADDRESS.'calendars/'.rawurlencode(RecordedGoogleCalendar::CALENDAR_ID).'/events?sendUpdates=none', $insert->url());
+            $this->assertSame(GoogleCalendarApi::URL.'calendars/'.rawurlencode(RecordedGoogleCalendar::CALENDAR_ID).'/events?sendUpdates=none', $insert->url());
             $this->assertTrue($insert->hasHeader('Authorization', 'Bearer '.RecordedGoogleCalendar::TOKEN));
         }
     }
@@ -397,27 +397,27 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     /**
      * That a call refused with a code and words that hold nothing of an answer's body.
      *
-     * @param  PublishedEventListing|true|Refusal  $answer  What the call answered.
+     * @param  PublishedEventListing|true|Refusal  $result  What the call answered.
      * @param  RefusalCode  $code  The code it refused with.
      * @param  string  $message  Its words.
      */
-    private function assertRefused(PublishedEventListing|true|Refusal $answer, RefusalCode $code, string $message): void
+    private function assertRefused(PublishedEventListing|true|Refusal $result, RefusalCode $code, string $message): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame([$code, $message], [$answer->code, $answer->message]);
-        $this->assertStringNotContainsString(RecordedGoogleCalendar::ERROR_WORDS, $answer->message.$answer->devMessage);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame([$code, $message], [$result->code, $result->message]);
+        $this->assertStringNotContainsString(RecordedGoogleCalendar::ERROR_WORDS, $result->message.$result->devMessage);
     }
 
     /**
      * The words of a refusal, for a person and for a developer.
      *
-     * @param  PublishedEventListing|true|Refusal  $answer  What the call answered.
+     * @param  PublishedEventListing|true|Refusal  $result  What the call answered.
      */
-    private function refusalWords(PublishedEventListing|true|Refusal $answer): string
+    private function refusalWords(PublishedEventListing|true|Refusal $result): string
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->message."\n".$answer->devMessage."\n".implode("\n", $answer->fields);
+        return $result->message."\n".$result->devMessage."\n".implode("\n", $result->fields);
     }
 
     /**

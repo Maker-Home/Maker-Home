@@ -22,8 +22,8 @@ final class HomeTest extends AdminTestCase
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->assertOk()->getContent();
 
@@ -38,7 +38,7 @@ final class HomeTest extends AdminTestCase
     public function test_without_the_permission_to_see_metrics_the_home_makes_three_calls_and_draws_no_numbers(): void
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $response = $this->get('/admin')->assertOk();
 
@@ -50,7 +50,7 @@ final class HomeTest extends AdminTestCase
     public function test_the_metrics_are_not_asked_where_the_person_holds_no_tile_s_permission(): void
     {
         $this->holding(PermissionKey::ReportsMetricView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $this->get('/admin')->assertOk()->assertDontSee('Numbers to watch');
 
@@ -60,7 +60,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_shortcut_works_with_its_permission_and_is_drawn_disabled_without_it(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
 
@@ -79,7 +79,7 @@ final class HomeTest extends AdminTestCase
     public function test_add_a_person_leads_to_its_page_and_add_an_event_opens_its_form_in_a_modal_as_their_lists_do(): void
     {
         $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
 
@@ -98,7 +98,7 @@ final class HomeTest extends AdminTestCase
         // Late in the evening in the organization's zone, when it is already tomorrow in UTC.
         $this->travelTo(CarbonImmutable::parse('today 23:30', self::ZONE));
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
         $today = CarbonImmutable::now(self::ZONE)->format('Y-m-d');
 
         $response = $this->get('/admin')->assertOk();
@@ -111,7 +111,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_task_list_with_nothing_draws_no_card_and_with_no_card_there_is_no_heading(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false]]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false]]));
 
         $response = $this->get('/admin')->assertOk();
 
@@ -123,7 +123,7 @@ final class HomeTest extends AdminTestCase
     public function test_each_task_list_that_holds_something_is_a_card_with_its_count_title_and_when_its_oldest_began(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([
             ['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 1, 'oldestSince' => self::at('-6 days'), 'resolvable' => false],
             ['key' => 'unreachable', 'etag' => '"r507de7d18db9cc0f9be3bf85084c5879"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false],
             ['key' => 'paymentsToRecover', 'etag' => '"r95fe5c7e8f0120170e2d1f84a5b69ee0"', 'count' => 3, 'oldestSince' => self::at('-2 hours'), 'resolvable' => false],
@@ -143,7 +143,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_task_list_key_this_frontend_does_not_know_is_a_card_that_leads_nowhere(): void
     {
         $this->holding();
-        $this->api->answerWithAValueAdded('GET', '/api/v1/taskLists', 200, self::page([
+        $this->api->respondWithAValueAdded('GET', '/api/v1/taskLists', 200, self::page([
             ['key' => 'laterList', 'etag' => '"rdfa24b4ad9f398720381d9f22f522400"', 'count' => 4, 'oldestSince' => null, 'resolvable' => false],
         ]));
 
@@ -157,7 +157,7 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemSettingView);
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['name', 'currency'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $response = $this->get('/admin')->assertOk();
 
@@ -170,7 +170,7 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $this->get('/admin')->assertOk()->assertDontSee('data-testid="need-setUp"', false)->assertSee('Nothing needs attention.');
     }
@@ -179,7 +179,7 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemSettingView);
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $this->get('/admin')->assertOk()->assertSeeInOrder(['href="http://localhost/admin/settings/organizationTimeZone"', 'Organization detail is not set', 'Time zone'], false);
     }
@@ -187,7 +187,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_refusal_of_the_task_lists_is_shown_in_its_band(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/taskLists', 429, self::refusal('overLimit', 'Too many calls just now. Wait a minute.'));
+        $this->api->respond('GET', '/api/v1/taskLists', 429, self::refusal('overLimit', 'Too many calls just now. Wait a minute.'));
 
         $this->get('/admin')->assertStatus(429)->assertSeeInOrder(['Needs Attention', 'Too many calls just now. Wait a minute.'])->assertDontSee('A developer message');
     }
@@ -195,7 +195,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_refusal_of_the_task_lists_for_want_of_a_permission_draws_no_band(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/taskLists', 403, self::refusal('permissionMissing', 'You may not do that.'));
+        $this->api->respond('GET', '/api/v1/taskLists', 403, self::refusal('permissionMissing', 'You may not do that.'));
 
         $this->get('/admin')->assertOk()->assertDontSee('data-testid="needsAttention"', false)->assertDontSee('You may not do that.')->assertSee('Nothing needs attention.');
     }
@@ -203,8 +203,8 @@ final class HomeTest extends AdminTestCase
     public function test_each_number_given_is_a_tile_with_its_second_line_and_what_it_means(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([
             self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 1412),
             self::metric('membersInGrace', 'Members in their grace period', 'People in grace now.', 6),
         ]));
@@ -220,12 +220,12 @@ final class HomeTest extends AdminTestCase
     public function test_a_number_that_stopped_at_its_ceiling_reads_more_than_and_a_tile_whose_metric_is_not_given_is_not_drawn(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([
             self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 10000, true),
         ]));
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([]));
 
         $this->get('/admin')->assertOk()->assertSee('More than 10,000')->assertDontSee('grace period');
         $this->get('/admin')->assertOk()->assertDontSee('data-testid="number-membersInGoodStanding"', false)->assertDontSee('Numbers to watch');
@@ -234,8 +234,8 @@ final class HomeTest extends AdminTestCase
     public function test_the_payments_collected_tile_shows_the_amount_and_this_month(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MoneyChargeView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyRefundOrderView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::collected(1234567)]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([self::collected(1234567)]));
 
         $response = $this->get('/admin')->assertOk();
 
@@ -247,8 +247,8 @@ final class HomeTest extends AdminTestCase
     public function test_without_the_permission_to_list_payments_the_payments_collected_tile_is_not_drawn_nor_its_key_asked(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::collected(500)]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([self::collected(500)]));
 
         $this->get('/admin')->assertOk()->assertDontSee('data-testid="number-paymentsCollected"', false);
 
@@ -258,8 +258,8 @@ final class HomeTest extends AdminTestCase
     public function test_the_seats_filled_tile_shows_its_percent_its_line_its_progress_and_leads_to_the_week_counted(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::seats(1230, 1500)]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([self::seats(1230, 1500)]));
 
         $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
 
@@ -276,8 +276,8 @@ final class HomeTest extends AdminTestCase
     public function test_with_no_seats_offered_the_seats_filled_tile_says_so_and_draws_no_progress(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::seats(0, 0)]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([self::seats(0, 0)]));
 
         $tile = self::part((string) $this->get('/admin')->assertOk()->getContent(), 'number-seatsFilled');
 
@@ -289,8 +289,8 @@ final class HomeTest extends AdminTestCase
     public function test_the_tiles_stand_in_the_order_of_their_positions_and_each_number_is_explained_in_the_api_s_words(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MoneyChargeView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyRefundOrderView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([
             self::seats(3, 4),
             self::collected(900),
             self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 12),
@@ -305,8 +305,8 @@ final class HomeTest extends AdminTestCase
     public function test_a_refusal_of_the_metrics_is_shown_in_its_band(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/metrics', 503, self::refusal('unavailable', 'The member system is busy. Try again soon.'));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/metrics', 503, self::refusal('unavailable', 'The member system is busy. Try again soon.'));
 
         $this->get('/admin')->assertOk()->assertSeeInOrder(['Numbers to watch', 'The member system is busy. Try again soon.']);
     }
@@ -314,8 +314,8 @@ final class HomeTest extends AdminTestCase
     public function test_the_bands_stand_in_their_order(): void
     {
         $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([['key' => 'systemFaults', 'etag' => '"r5b60f1ab8abe354ddeb61a6c3825049f"', 'count' => 2, 'oldestSince' => self::at('-1 day'), 'resolvable' => true]]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, self::page([self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 3)]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([['key' => 'systemFaults', 'etag' => '"r5b60f1ab8abe354ddeb61a6c3825049f"', 'count' => 2, 'oldestSince' => self::at('-1 day'), 'resolvable' => true]]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, self::page([self::metric('membersInGoodStanding', 'Members in good standing', 'People whose standing is good now.', 3)]));
 
         $this->get('/admin')->assertOk()->assertSeeInOrder(['data-testid="shortcuts"', 'data-testid="needsAttention"', 'System faults', 'data-testid="numbers"'], false);
     }
@@ -323,7 +323,7 @@ final class HomeTest extends AdminTestCase
     public function test_the_menu_offers_each_section_to_a_person_the_api_says_may_use_it_and_draws_the_rest_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPlanView);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();
 
@@ -337,7 +337,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_person_the_api_holds_nothing_for_is_drawn_every_entry_disabled_but_those_for_everyone_and_their_own_pages_under_their_name(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();
 
@@ -356,7 +356,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_member_who_holds_only_what_their_standing_gives_is_shown_no_switch(): void
     {
         $this->holding(PermissionKey::MembersReferralCodeMineEdit);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();
 
@@ -370,10 +370,10 @@ final class HomeTest extends AdminTestCase
             PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemClientView, PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView,
             PermissionKey::SystemLogEntryView, PermissionKey::SystemAuditEntryView, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView,
         );
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
         // The home's cards for the plugins and the failed jobs, which two of these permissions draw.
-        $this->api->answer('GET', '/api/v1/plugins', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/jobQueueItems', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/plugins', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/jobQueueItems', 200, self::page([]));
 
         $response = $this->get('/admin')->assertOk();
 
@@ -395,7 +395,7 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->always('GET', '/api/v1/tokens/current', 403, self::refusal('permissionMissing', 'You may not do that.'));
-        $this->api->answer('GET', '/api/v1/taskLists', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->assertOk()->getContent();
 

@@ -26,7 +26,7 @@
     $source = $sourceName ?? 'that system';
     $title = ShowImportRun::title($run);
     $full = $run->type === ImportRunType::Full;
-    $sections = [ShowImportRun::FACTS => 'The run', ...($full ? ['runComparison' => 'Compared with '.($sourceName ?? 'the source')] : []), ShowImportRun::LIST => 'Records that need a look'];
+    $sections = [ShowImportRun::DETAILS => 'The run', ...($full ? ['runComparison' => 'Compared with '.($sourceName ?? 'the source')] : []), ShowImportRun::LIST => 'Records that need a look'];
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>

@@ -210,11 +210,11 @@ final class MembershipWritesTest extends MembershipsTestCase
      * Assert an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  object|true  $answer  The answer.
+     * @param  object|true  $result  The answer.
      */
-    private function assertRefused(RefusalCode $code, object|true $answer): void
+    private function assertRefused(RefusalCode $code, object|true $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code);
     }
 }

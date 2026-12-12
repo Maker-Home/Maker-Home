@@ -196,9 +196,9 @@ final class PayPalLegacyNoticeTest extends TestCase
 
             $answers = [$plugin->verify(PayPalHarness::legacy($body, $this->now)), $plugin->verify(PayPalHarness::legacy($body, $this->now))];
 
-            foreach ($answers as $answer) {
-                $this->assertInstanceOf(Refusal::class, $answer, "{$case}: the other environment would answer INVALID to a genuine message.");
-                $this->assertSame(RefusalCode::Unavailable, $answer->code, "{$case}: so PayPal sends it again.");
+            foreach ($answers as $result) {
+                $this->assertInstanceOf(Refusal::class, $result, "{$case}: the other environment would answer INVALID to a genuine message.");
+                $this->assertSame(RefusalCode::Unavailable, $result->code, "{$case}: so PayPal sends it again.");
             }
             $this->assertSame(['A PayPal legacy notification is of PayPal\'s other environment than the one in the settings'], $harness->log->messages('error'), "{$case}: one error, under a claim.");
             $this->assertSame([], $harness->paypal->requests(), $case);
@@ -243,9 +243,9 @@ final class PayPalLegacyNoticeTest extends TestCase
                 $atTheDoor = $plugin->verify(PayPalHarness::legacy($body, $this->now));
                 $askedBack = $plugin->verifyWithSender($this->stored($body));
 
-                foreach (['at the door' => $atTheDoor, 'asked back' => $askedBack] as $where => $answer) {
-                    $this->assertInstanceOf(Refusal::class, $answer, "{$case}, {$message}, {$where}: a genuine message is never refused for a setting missing.");
-                    $this->assertSame(RefusalCode::Unavailable, $answer->code, 'So PayPal sends it again (R357).');
+                foreach (['at the door' => $atTheDoor, 'asked back' => $askedBack] as $where => $result) {
+                    $this->assertInstanceOf(Refusal::class, $result, "{$case}, {$message}, {$where}: a genuine message is never refused for a setting missing.");
+                    $this->assertSame(RefusalCode::Unavailable, $result->code, 'So PayPal sends it again (R357).');
                 }
             }
         }

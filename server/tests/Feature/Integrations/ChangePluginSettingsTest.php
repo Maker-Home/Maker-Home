@@ -38,7 +38,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $secret = 'signing-secret-'.$this->ids->next()->value;
 
         $response = $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => [
@@ -112,7 +112,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['fromName' => 'Front desk']);
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => null]], $as)
             ->assertStatus(200)->assertJsonPath('sections.0.settings.settings.1', ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []]);
@@ -124,7 +124,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
             ['key' => 'clientId', 'type' => 'text', 'secret' => false, 'description' => 'The id of the application at the outside system.'],
         ]]));
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $outside = 'AeqZhJx9HbMsEUodn4AxPUZMBLe046PMoqOPgoh';
         $response = $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['clientId' => $outside]], $as);
         $response->assertStatus(200)->assertJsonPath('sections.0.settings.settings.0.value', $outside);
@@ -136,7 +136,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['colour' => 'blue']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['settings.colour']]]);
@@ -153,10 +153,10 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
-        foreach (['http://api.example.com/', 'https://127.0.0.1/', 'https://192.0.2.1/', 'https://user:pass@api.example.com/', 'https://printer.local/'] as $address) {
-            $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['endpoint' => $address]], $as)
+        foreach (['http://api.example.com/', 'https://127.0.0.1/', 'https://192.0.2.1/', 'https://user:pass@api.example.com/', 'https://printer.local/'] as $url) {
+            $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['endpoint' => $url]], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
         }
     }
@@ -166,7 +166,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
         [, $other] = $this->person([Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $this->reauthentications->given = false;
 
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $as)

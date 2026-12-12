@@ -26,20 +26,20 @@ final class ReadItemIncludesTest extends ItemWaitlistsTestCase
         [, $admin] = $this->signedIn([Permission::MembersItemUnitView, Permission::MembersItemWaitlistEntryView, Permission::MembersRecurringItemView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
         $plain = $this->read($item, $admin)->assertStatus(200);
-        $answer = $this->read($item, $admin, self::ALL)->assertStatus(200);
+        $response = $this->read($item, $admin, self::ALL)->assertStatus(200);
 
-        $this->assertSame(['units', 'waitlistEntries'], $answer->json('includable'));
-        $this->assertSame([], $answer->json('includeWaiting'));
+        $this->assertSame(['units', 'waitlistEntries'], $response->json('includable'));
+        $this->assertSame([], $response->json('includeWaiting'));
         foreach (['units' => 50, 'waitlistEntries' => 200] as $list => $size) {
             $page = $this->callOperation('GET', '/api/v1/items/'.$item->public_id.'/'.$list.'?returnTotalSize=true&limit='.$size, headers: $admin)->assertStatus(200);
             $this->assertNotSame([], (array) $page->json('items'));
-            $this->assertSame([$page->json('items'), $page->json('nextCursor'), $page->json('totalSize')], [$answer->json('included.'.$list.'.items'), $answer->json('included.'.$list.'.nextCursor'), $answer->json('included.'.$list.'.totalSize')], "{$list} is its list's first page, with its total.");
+            $this->assertSame([$page->json('items'), $page->json('nextCursor'), $page->json('totalSize')], [$response->json('included.'.$list.'.items'), $response->json('included.'.$list.'.nextCursor'), $response->json('included.'.$list.'.totalSize')], "{$list} is its list's first page, with its total.");
         }
         foreach (['included', 'includable', 'includeWaiting'] as $field) {
             $this->assertArrayNotHasKey($field, (array) $plain->json(), "The read without include carries no {$field}.");
         }
-        $this->assertSame((array) $plain->json(), array_diff_key((array) $answer->json(), array_flip(['included', 'includable', 'includeWaiting'])), 'The item is the same with includes.');
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $this->assertSame((array) $plain->json(), array_diff_key((array) $response->json(), array_flip(['included', 'includable', 'includeWaiting'])), 'The item is the same with includes.');
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_each_include_is_given_by_its_own_permission_and_a_member_and_a_visitor_are_offered_none(): void
@@ -52,8 +52,8 @@ final class ReadItemIncludesTest extends ItemWaitlistsTestCase
         $this->assertSame(['units'], $unitsOnly->json('includable'));
         $this->assertSame(['units'], array_keys((array) $unitsOnly->json('included')));
         foreach (['member' => $member, 'visitor' => []] as $who => $headers) {
-            $answer = $this->read($item, $headers, self::ALL)->assertStatus(200);
-            $this->assertSame([[], [], []], [$answer->json('includable'), (array) $answer->json('included'), $answer->json('includeWaiting')], "A {$who} is offered none.");
+            $response = $this->read($item, $headers, self::ALL)->assertStatus(200);
+            $this->assertSame([[], [], []], [$response->json('includable'), (array) $response->json('included'), $response->json('includeWaiting')], "A {$who} is offered none.");
         }
     }
 

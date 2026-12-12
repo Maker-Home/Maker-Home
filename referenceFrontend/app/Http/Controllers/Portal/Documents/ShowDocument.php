@@ -27,13 +27,13 @@ final readonly class ShowDocument
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Factory $views,
     ) {}
 
@@ -47,7 +47,7 @@ final readonly class ShowDocument
         $this->access->token();
         $document = $this->pool->readDocument($documentId)->answer();
         if ($document instanceof Refusal) {
-            return $this->answers->refusedPage($document, 'readDocument', ShowDocuments::TITLE);
+            return $this->responses->refusedPage($document, 'readDocument', ShowDocuments::TITLE);
         }
 
         return new Response($this->views->make('portal.documents.show', [

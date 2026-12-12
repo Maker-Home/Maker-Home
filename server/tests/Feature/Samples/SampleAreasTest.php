@@ -130,13 +130,13 @@ final class SampleAreasTest extends ApiTestCase
     /**
      * An area the areas' service made.
      *
-     * @param  Area|Refusal  $answer  What it answered.
+     * @param  Area|Refusal  $result  What it answered.
      */
-    private static function made(Area|Refusal $answer): Area
+    private static function made(Area|Refusal $result): Area
     {
-        self::assertInstanceOf(Area::class, $answer);
+        self::assertInstanceOf(Area::class, $result);
 
-        return $answer;
+        return $result;
     }
 
     /**

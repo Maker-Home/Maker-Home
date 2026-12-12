@@ -51,13 +51,13 @@ final readonly class ViolationSamples
     /**
      * @param  ViolationTypes  $types  Makes the types.
      * @param  Violations  $violations  Records the violations.
-     * @param  ViolationAuthorization  $reach  The area the shop's violation names.
+     * @param  ViolationAuthorization  $authorization  The area the shop's violation names.
      * @param  SampleClock  $clock  A clock of its own, moved a second on before a withdrawal or a review so its moment is its own, and given back after.
      */
     public function __construct(
         private ViolationTypes $types,
         private Violations $violations,
-        private ViolationAuthorization $reach,
+        private ViolationAuthorization $authorization,
         private SampleClock $clock,
     ) {}
 
@@ -103,7 +103,7 @@ final readonly class ViolationSamples
         // Past the affiliations' holders, so the two sets of samples fall on different people.
         $people = array_slice($people, 3);
         $firstArea = array_values($context->areas)[0] ?? null;
-        $shop = $firstArea === null ? null : $this->reach->area($firstArea->id);
+        $shop = $firstArea === null ? null : $this->authorization->area($firstArea->id);
         $made = 0;
         try {
             $made = $this->recorded($context, $people, $types, $shop, $by);
@@ -165,17 +165,17 @@ final readonly class ViolationSamples
      *
      * @template T
      *
-     * @param  T|Refusal  $answer  The answer.
+     * @param  T|Refusal  $result  The answer.
      * @return T
      *
      * @throws \LogicException For a refusal, which a sample never meets.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

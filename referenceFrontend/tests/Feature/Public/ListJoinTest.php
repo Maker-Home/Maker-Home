@@ -151,7 +151,7 @@ final class ListJoinTest extends TestCase
     {
         $this->api->always('GET', self::LISTS, 200, A::list([self::publicList('news', 'Sample news')]));
         $key = self::keyIn((string) $this->get('/')->getContent());
-        $this->api->answer('POST', self::signUps('news'), 202, ['mailingListId' => A::id('news')]);
+        $this->api->respond('POST', self::signUps('news'), 202, ['mailingListId' => A::id('news')]);
 
         $this->post('/lists/join', ['idempotencyKey' => $key, 'from' => JoinCard::FROM_HOME, 'list' => A::id('news'), 'address' => ' '.self::ADDRESS])
             ->assertStatus(303)->assertRedirect(route('public.home'));
@@ -170,7 +170,7 @@ final class ListJoinTest extends TestCase
     public function test_subscribe_in_place_for_a_chosen_list_redraws_the_card_alone(): void
     {
         $this->twoLists();
-        $this->api->answer('POST', self::signUps('classes'), 202, ['mailingListId' => A::id('classes')]);
+        $this->api->respond('POST', self::signUps('classes'), 202, ['mailingListId' => A::id('classes')]);
 
         $this->call('POST', '/lists/join', ['idempotencyKey' => str_repeat('a', 32), 'from' => JoinCard::FROM_PAGE, 'list' => A::id('classes'), 'address' => self::ADDRESS], [], [], InPlace::pressed(JoinCard::PART, url('/lists/join')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, route('lists.join'));
@@ -200,7 +200,7 @@ final class ListJoinTest extends TestCase
     public function test_a_refusal_is_drawn_under_the_field_in_the_servers_words_with_the_address_kept_in_the_form_alone(int $status, string $code, string $message, array $fields): void
     {
         $this->api->always('GET', self::LISTS, 200, A::list([self::publicList('news', 'Sample news')]));
-        $this->api->answer('POST', self::signUps('news'), $status, A::refusal($code, $message, $fields));
+        $this->api->respond('POST', self::signUps('news'), $status, A::refusal($code, $message, $fields));
 
         $this->post('/lists/join', ['idempotencyKey' => str_repeat('b', 32), 'from' => JoinCard::FROM_HOME, 'list' => A::id('news'), 'address' => self::ADDRESS])->assertRedirect(route('public.home'));
         $html = (string) $this->get('/')->assertOk()->getContent();
@@ -228,8 +228,8 @@ final class ListJoinTest extends TestCase
     {
         $this->api->always('GET', self::LISTS, 200, A::list([self::publicList('news', 'Sample news')]));
         $key = self::keyIn((string) $this->get('/')->getContent());
-        $this->api->answer('POST', self::signUps('news'), 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
-        $this->api->answer('POST', self::signUps('news'), 429, A::refusal('overLimit', 'Too many requests for this address. Try again in an hour.'));
+        $this->api->respond('POST', self::signUps('news'), 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->respond('POST', self::signUps('news'), 429, A::refusal('overLimit', 'Too many requests for this address. Try again in an hour.'));
         $form = ['idempotencyKey' => $key, 'from' => JoinCard::FROM_HOME, 'list' => A::id('news'), 'address' => self::ADDRESS];
 
         $this->post('/lists/join', $form);

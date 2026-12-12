@@ -21,7 +21,7 @@ final class ScriptedAccessCertifications implements AccessCertifications
     public PlaceCertifications $asked;
 
     /** @var array<int, CertificationState> Where each holding stands, by the certification's row key. */
-    public array $standings = [];
+    public array $statuses = [];
 
     /** @var list<string> Each question asked, by its method's name, in order. */
     public array $questions = [];
@@ -74,7 +74,7 @@ final class ScriptedAccessCertifications implements AccessCertifications
     {
         $this->questions[] = 'standingsOf';
 
-        return array_intersect_key($this->standings, array_flip($certificationKeys));
+        return array_intersect_key($this->statuses, array_flip($certificationKeys));
     }
 
     /**
@@ -89,10 +89,10 @@ final class ScriptedAccessCertifications implements AccessCertifications
     public function getStatusesByPerson(array $people, array $certificationKeys, \DateTimeImmutable $at): array
     {
         $this->questions[] = 'standingsOfEach';
-        $standings = array_intersect_key($this->standings, array_flip($certificationKeys));
+        $statuses = array_intersect_key($this->statuses, array_flip($certificationKeys));
         $each = [];
         foreach ($people as $person) {
-            $each[$person->id] = $standings;
+            $each[$person->id] = $statuses;
         }
 
         return $each;

@@ -41,7 +41,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_the_keys_are_listed_with_their_state_and_filtered_as_the_api_filters(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([
+        $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([
             A::integrationKey('front', 'Frontend', quiet: false),
             A::integrationKey('door', 'Door reader', ['system.role.view'], quiet: true),
             A::integrationKey('old', 'Old script', revokedAt: A::MOMENT),
@@ -59,7 +59,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_is_shown_as_it_stands_and_the_list_asks_for_the_keys_that_outlived_their_maker(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([
+        $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([
             ['state' => 'ended', 'quiet' => true] + A::integrationKey('past', 'Past its end', ['members.person.identify', 'members.personList.view']),
         ]));
 
@@ -81,7 +81,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_that_has_outlived_its_maker_shows_what_it_holds_now(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['permissionsHeld' => ['system.role.view'], 'outlivesMaker' => true]
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['permissionsHeld' => ['system.role.view'], 'outlivesMaker' => true]
             + A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.identify', 'members.personList.view']));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
@@ -95,7 +95,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_working_key_reads_what_it_holds_now_before_whether_it_has_gone_quiet(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([
+        $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([
             ['permissionsHeld' => [], 'quiet' => true] + A::integrationKey('none', 'Holds none', ['system.role.view']),
             ['permissionsHeld' => ['system.role.view'], 'quiet' => true] + A::integrationKey('less', 'Holds some', ['system.role.view', 'members.person.identify', 'members.personList.view']),
             A::integrationKey('all', 'Holds all', ['system.role.view', 'members.person.identify', 'members.personList.view']),
@@ -111,7 +111,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_past_its_end_is_offered_no_replacement_and_no_change_and_says_a_new_key_is_made_instead(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('past'), 200, ['state' => 'ended', 'expiresAt' => A::MOMENT, 'permissionsHeld' => []] + A::integrationKey('past', 'Past its end'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('past'), 200, ['state' => 'ended', 'expiresAt' => A::MOMENT, 'permissionsHeld' => []] + A::integrationKey('past', 'Past its end'));
 
         $page = $this->get('/admin/keys/'.A::id('past'));
 
@@ -128,7 +128,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_revoked_key_is_offered_nothing_to_do(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('old'), 200, A::integrationKey('old', 'Old script', revokedAt: A::MOMENT));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('old'), 200, A::integrationKey('old', 'Old script', revokedAt: A::MOMENT));
 
         $page = $this->get('/admin/keys/'.A::id('old'));
 
@@ -144,8 +144,8 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_this_sites_own_key_says_in_the_page_and_both_dialogs_that_replacing_or_revoking_it_stops_the_site(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('front'), 200, ['publicId' => 'testFront'] + A::integrationKey('front', 'Frontend'));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('front'), 200, ['publicId' => 'testFront'] + A::integrationKey('front', 'Frontend'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
 
         $own = $this->get('/admin/keys/'.A::id('front'));
         $other = $this->get('/admin/keys/'.A::id('door'));
@@ -160,11 +160,11 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_lists_its_unusual_uses_as_the_api_answers_them(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['unusualUses' => [
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['unusualUses' => [
             ['type' => 'newAddress', 'address' => '203.0.113.7', 'day' => null, 'at' => '2030-01-14T22:00:00Z'],
             ['type' => 'unusualVolume', 'address' => null, 'day' => '2030-01-12', 'at' => '2030-01-13T00:05:00Z'],
         ]] + A::integrationKey('door', 'Door reader'));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('calm'), 200, A::integrationKey('calm', 'Calm key'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('calm'), 200, A::integrationKey('calm', 'Calm key'));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
 
@@ -176,7 +176,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_not_view_keys_is_not_offered_them_and_is_shown_the_refusal(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 403, A::refusal('permissionMissing', 'You may not see the keys.', permission: 'system.integrationKey.view'));
+        $this->api->respond('GET', '/api/v1/integrationKeys', 403, A::refusal('permissionMissing', 'You may not see the keys.', permission: 'system.integrationKey.view'));
 
         $page = $this->get('/admin/keys');
 
@@ -190,8 +190,8 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.edit']);
         $keyId = A::id('door');
-        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 403, A::refusal('permissionMissing', 'You may not change keys.', permission: 'system.integrationKey.manage'));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('PATCH', '/api/v1/integrationKeys/'.$keyId, 403, A::refusal('permissionMissing', 'You may not change keys.', permission: 'system.integrationKey.manage'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
 
         $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'heartbeatIntervalSeconds' => '', 'etag' => self::SAMPLE_TAG])->assertRedirect('/admin/keys/'.$keyId);
 
@@ -203,7 +203,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_refusal_that_is_not_for_a_missing_permission_names_no_permission(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('other'), 404, A::refusal('notFound', 'There is no such key.'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('other'), 404, A::refusal('notFound', 'There is no such key.'));
 
         $this->get('/admin/keys/'.A::id('other'))->assertSee('There is no such key.')->assertDontSee('data-testid="refusalPermission"', false);
     }
@@ -229,7 +229,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $limited = ['etag' => '"r0d27039aeb268d1435ffcf59fe2d365f"', ...A::personPermission('members.personList.view'), 'limitedTo' => [['type' => 'area', 'recordId' => A::id('woodshop')]]];
         $byStanding = ['etag' => '"r2e3ae464646d2da613d6e8bb0f2c57aa"', ...A::personPermission('members.secondFactor.reset'), 'roles' => [], 'heldInGoodStanding' => true];
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission('system.role.view'), $limited, $byStanding]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission('system.role.view'), $limited, $byStanding]));
 
         $boxes = self::permissionBoxes((string) $this->get('/admin/keys/new')->assertOk()->getContent());
 
@@ -263,7 +263,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_each_refusal_of_what_a_key_is_given_is_drawn_beside_the_field_it_names(string $code, string $message, string $field, string $words, string $id): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', $code === 'invalidArgument' ? 400 : 422, A::refusal($code, $message, [$field => $words]));
+        $this->api->respond('POST', '/api/v1/integrationKeys', $code === 'invalidArgument' ? 400 : 422, A::refusal($code, $message, [$field => $words]));
 
         $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertRedirect('/admin/keys/new');
         $page = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
@@ -275,7 +275,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_replacing_a_key_says_what_a_key_can_do(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
 
         $page = $this->get('/admin/keys/'.A::id('door'))->assertOk();
 
@@ -289,25 +289,25 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $input = ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '300'];
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"'], '/admin/keys/new', 'POST', '/admin/keys/new', $input, 'makeIntegrationKey', []);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"'], '/admin/keys/new', 'POST', '/admin/keys/new', $input, 'makeIntegrationKey', []);
 
-        self::assertAdminPage($answer, 201);
-        $answer->assertSee('value="'.self::SECRET.'"', false)->assertSee('shown this once');
+        self::assertAdminPage($response, 201);
+        $response->assertSee('value="'.self::SECRET.'"', false)->assertSee('shown this once');
         $this->assertSame(['name' => 'Door reader', 'permissions' => ['system.role.view'], 'heartbeatIntervalSeconds' => 300], $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['body']);
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
         $this->assertStringNotContainsString(self::SECRET, serialize($log->entries()));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
         $this->get('/admin/keys/'.A::id('door'))->assertOk()->assertDontSee(self::SECRET);
     }
 
     public function test_a_key_the_api_refuses_comes_back_to_its_form_with_the_field_marked(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'The expiration has gone by.', ['expiresAt' => 'Give a time after now.']));
+        $this->api->respond('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'The expiration has gone by.', ['expiresAt' => 'Give a time after now.']));
 
-        $answer = $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
+        $response = $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
-        $this->assertBackWithRefusal($answer, '/admin/keys/new', 'The expiration has gone by.', 'keyExpiresAt');
+        $this->assertBackWithRefusal($response, '/admin/keys/new', 'The expiration has gone by.', 'keyExpiresAt');
         $this->assertSame(['name' => 'Export', 'permissions' => ['members.person.identify', 'members.personList.view']], $this->api->callsTo('POST', '/api/v1/integrationKeys')[0]['body']);
     }
 
@@ -323,7 +323,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_shows_what_it_holds_and_its_value_never(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace', 'members.person.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.identify', 'members.personList.view']));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.identify', 'members.personList.view']));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
 
@@ -339,8 +339,8 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_only_view_keys_is_drawn_changing_replacing_and_revoking_disabled(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([A::integrationKey('door', 'Door reader')]));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([A::integrationKey('door', 'Door reader')]));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
         $list = $this->get('/admin/keys');
@@ -360,11 +360,11 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_the_pages_of_the_keys_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin/keys', [PermissionKey::SystemIntegrationKeyView], function (): void {
-            $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([]));
+            $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/personalTokens', 200, A::list([]));
         });
         $this->assertControlsDisabledNotLeftOut('/admin/keys/'.A::id('door'), [PermissionKey::SystemIntegrationKeyView], function (): void {
-            $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+            $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
         }, ['discard', 'discardItem']);
         $this->assertControlsDisabledNotLeftOut('/admin/keys/new', [PermissionKey::SystemIntegrationKeyView], function (): void {}, []);
     }
@@ -372,7 +372,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_the_keys_page_is_its_form_with_its_name_and_how_often_it_calls(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['heartbeatIntervalSeconds' => 300] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['heartbeatIntervalSeconds' => 300] + A::integrationKey('door', 'Door reader'));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
 
@@ -385,8 +385,8 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_whose_catalogue_cannot_be_read_says_how_many_permissions_it_was_given(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.view']));
-        $this->api->answer('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not read the permissions.'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.view']));
+        $this->api->respond('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not read the permissions.'));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
 
@@ -397,7 +397,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_whose_maker_the_caller_may_not_read_names_nobody(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['madeBy' => null] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['madeBy' => null] + A::integrationKey('door', 'Door reader'));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
 
@@ -408,7 +408,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_key_the_api_does_not_find_is_not_found(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('other'), 404, A::refusal('notFound', 'There is no such key.'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('other'), 404, A::refusal('notFound', 'There is no such key.'));
 
         self::assertAdminPage($this->get('/admin/keys/'.A::id('other'))->assertSee('There is no such key.'), 404);
     }
@@ -417,7 +417,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyId = A::id('door');
-        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
+        $this->api->respond('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
 
         $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'heartbeatIntervalSeconds' => '', 'etag' => self::SAMPLE_TAG])
             ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Key saved');
@@ -429,9 +429,9 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyId = A::id('door');
 
-        $answer = $this->sendThroughReauthentication('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'), '/admin/keys/'.$keyId, 'DELETE', '/admin/keys/'.$keyId, ['etag' => self::SAMPLE_TAG], 'revokeIntegrationKey', ['integrationKeyId' => $keyId]);
+        $response = $this->sendThroughReauthentication('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'), '/admin/keys/'.$keyId, 'DELETE', '/admin/keys/'.$keyId, ['etag' => self::SAMPLE_TAG], 'revokeIntegrationKey', ['integrationKeyId' => $keyId]);
 
-        $answer->assertRedirect('/admin/keys/'.$keyId)->assertSessionMissing(AdminFeedback::DONE);
+        $response->assertRedirect('/admin/keys/'.$keyId)->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_replacing_a_key_shows_the_new_value_once(): void
@@ -439,11 +439,11 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyId = A::id('door');
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"'], '/admin/keys/'.$keyId, 'POST', '/admin/keys/'.$keyId.'/replacements', [], 'replaceIntegrationKey', ['integrationKeyId' => $keyId]);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"'], '/admin/keys/'.$keyId, 'POST', '/admin/keys/'.$keyId.'/replacements', [], 'replaceIntegrationKey', ['integrationKeyId' => $keyId]);
 
-        self::assertAdminPage($answer, 201);
-        $answer->assertSee('The key was replaced')->assertSee('value="'.self::SECRET.'"', false);
-        $answer->assertSee('It is shown this once and never again. Don&#039;t reload this page: that can replace the key again, and this one would stop working.</div>', false);
+        self::assertAdminPage($response, 201);
+        $response->assertSee('The key was replaced')->assertSee('value="'.self::SECRET.'"', false);
+        $response->assertSee('It is shown this once and never again. Don&#039;t reload this page: that can replace the key again, and this one would stop working.</div>', false);
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
     }
 
@@ -451,8 +451,8 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyId = A::id('door');
-        $this->api->answer('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 422, A::refusal('permissionNotHeld', 'You do not hold every permission this key holds.'));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 422, A::refusal('permissionNotHeld', 'You do not hold every permission this key holds.'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
 
         $this->assertBackWithRefusal($this->from('/admin/keys/'.$keyId)->post('/admin/keys/'.$keyId.'/replacements'), '/admin/keys/'.$keyId, 'You do not hold every permission this key holds.');
     }
@@ -461,7 +461,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $made = ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"'];
-        $this->api->answer('POST', '/api/v1/integrationKeys', 201, $made);
+        $this->api->respond('POST', '/api/v1/integrationKeys', 201, $made);
 
         $form = $this->get('/admin/keys/new')->assertOk();
         $form->assertSeeInOrder(['Allowed networks', 'Building network', 'IP addresses or ranges, one per line', 'Any network']);
@@ -477,7 +477,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_a_range_the_api_refuses_by_its_place_is_drawn_beside_the_box_of_ranges(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['allowedNetworks.ranges.1' => 'This is not an IP address or a range.']));
+        $this->api->respond('POST', '/api/v1/integrationKeys', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['allowedNetworks.ranges.1' => 'This is not an IP address or a range.']));
 
         $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'ranges' => "203.0.113.7\nnowhere"])->assertRedirect('/admin/keys/new');
         $form = $this->get('/admin/keys/new')->assertOk();
@@ -489,7 +489,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_the_networks_of_a_key_are_drawn_disabled_for_a_person_who_may_only_view_keys(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
 
         $form = $this->get('/admin/keys/'.A::id('door'))->assertOk();
 
@@ -502,8 +502,8 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $keyId = A::id('door');
         $tied = ['hardware' => ['id' => A::id('front'), 'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => 'Front door', 'type' => 'reader'], 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('door', 'Door reader', ['access.access.check', 'access.toolSession.end']);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, $tied);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([$tied, A::integrationKey('script', 'Script', ['system.role.view'])]));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, $tied);
+        $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([$tied, A::integrationKey('script', 'Script', ['system.role.view'])]));
 
         $page = $this->get('/admin/keys/'.$keyId)->assertOk();
         $list = $this->get('/admin/keys')->assertOk();
@@ -513,10 +513,10 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('data-mh-record-form="'.ShowIntegrationKey::FORM_ID.'"', false)->assertSee('data-testid="replaceKey"', false)->assertSee('data-testid="revokeKey"', false)->assertDontSee('is not changed here');
         $list->assertSee('<div class="form-hint" data-testid="keyForHardware">Key of <a href="http://localhost/admin/hardware/'.A::id('front').'">Front door</a></div>', false);
         $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="keyForHardware"'), 'A key tied to nothing says nothing of hardware.');
-        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, ['name' => 'Front door key'] + $tied);
+        $this->api->respond('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, ['name' => 'Front door key'] + $tied);
         $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door key', 'heartbeatIntervalSeconds' => '60', 'etag' => self::SAMPLE_TAG, 'drawnBuildingNetwork' => '1', 'drawnRanges' => '198.51.100.0/24', 'buildingNetwork' => '1', 'ranges' => '198.51.100.0/24'])
             ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Key saved');
-        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader', ['access.access.check', 'access.toolSession.end'], revokedAt: A::MOMENT));
+        $this->api->respond('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader', ['access.access.check', 'access.toolSession.end'], revokedAt: A::MOMENT));
         $this->from('/admin/keys/'.$keyId)->delete('/admin/keys/'.$keyId, ['etag' => self::SAMPLE_TAG])
             ->assertRedirect('/admin/keys/'.$keyId)->assertSessionMissing(AdminFeedback::DONE);
         $this->assertSame(['name' => 'Front door key', 'heartbeatIntervalSeconds' => 60], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['body']);

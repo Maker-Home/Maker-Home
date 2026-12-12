@@ -116,7 +116,7 @@ final class PurchaseGroundTest extends PurchasesTestCase
         $purchases = $this->app->make(Purchases::class);
         $open = $this->purchases->made([500]);
         $paying = $this->purchases->made([500]);
-        $this->company->actsWithoutAnswering = ['completeCheckout'];
+        $this->provider->actsWithoutAnswering = ['completeCheckout'];
         $this->pay($paying);
         $ended = $this->purchases->made([500]);
         DB::transaction(fn (): mixed => $purchases->cancel($this->stand($ended)));
@@ -182,7 +182,7 @@ final class PurchaseGroundTest extends PurchasesTestCase
     {
         $left = $this->purchases->made([500]);
         $paying = $this->purchases->made([500]);
-        $this->company->actsWithoutAnswering = ['completeCheckout'];
+        $this->provider->actsWithoutAnswering = ['completeCheckout'];
         $this->pay($paying);
         $store = $this->app->make(PurchaseDetailsStore::class);
 

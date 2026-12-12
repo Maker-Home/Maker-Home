@@ -29,7 +29,7 @@ final readonly class NoShowAppealLinks
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  NoShowLadder  $ladder  Whether the no-show counts.
-     * @param  NoShowAppealStatusService  $standings  When appeals of it close, and the appeal on file.
+     * @param  NoShowAppealStatusService  $statuses  When appeals of it close, and the appeal on file.
      * @param  RegistrationBlockTerms  $terms  The moment now.
      * @param  SettingsReader  $settings  The frontend's address.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
@@ -37,7 +37,7 @@ final readonly class NoShowAppealLinks
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private NoShowLadder $ladder,
-        private NoShowAppealStatusService $standings,
+        private NoShowAppealStatusService $statuses,
         private RegistrationBlockTerms $terms,
         private SettingsReader $settings,
         private NoShowAppealsTable $table,
@@ -93,7 +93,7 @@ final readonly class NoShowAppealLinks
         foreach ($this->ladder->getByPerson([$person])[$person->id] as $noShow) {
             $counts = $counts || ($noShow->registration->id === $registration->id && $noShow->counts);
         }
-        $standing = $this->standings->of([$registration->id => $registration], [$registration->id => $counts])[$registration->id];
+        $standing = $this->statuses->of([$registration->id => $registration], [$registration->id => $counts])[$registration->id];
 
         return $counts && $standing->appeal === null && $standing->closesAt !== null && $standing->closesAt > $this->terms->now();
     }

@@ -89,7 +89,7 @@ final readonly class OpenedSignInLink
             $setsPassword ? $facts->minPasswordLength : null,
             $setsPassword ? $facts->suggestedPasswordLength : null,
             $setsPassword && $facts->stepFirst !== null,
-            $facts->address,
+            $facts->url,
             $facts->messagesMove,
             $openingId,
         );

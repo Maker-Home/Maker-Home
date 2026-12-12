@@ -30,13 +30,13 @@ final class FamilyRegisteringRacesTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
         $gate = 'test.gate:familyRegistering-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRegistration::command($other->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, registrarId: $payer->public_id),
             ConcurrentRegistration::command($other->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, registrarId: $adult->public_id),
         ]);
 
-        sort($answers);
-        $this->assertSame(['alreadyRegistered', 'registered'], $answers);
+        sort($responses);
+        $this->assertSame(['alreadyRegistered', 'registered'], $responses);
         $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $other->id)->count(), 'One registration.');
     }
 }

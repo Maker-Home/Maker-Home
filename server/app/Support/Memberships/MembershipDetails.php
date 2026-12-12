@@ -61,9 +61,9 @@ final readonly class MembershipDetails
      * @param  bool  $suspended  Whether the holder is suspended at the moment asked about.
      * @param  bool  $heldPending  Whether a standing condition holds the person it is asked for at pending.
      */
-    public function standingOn(string $day, bool $suspended, bool $heldPending = false): Standing
+    public function getStatusOn(string $day, bool $suspended, bool $heldPending = false): Standing
     {
-        $standing = $this->unheldStandingOn($day, $suspended);
+        $standing = $this->getUnheldStatusOn($day, $suspended);
 
         return $heldPending && in_array($standing, [Standing::Good, Standing::Grace], true) ? Standing::Pending : $standing;
     }
@@ -79,7 +79,7 @@ final readonly class MembershipDetails
      */
     public function firstTermWaitsOn(string $day, bool $suspended, bool $heldPending = false): bool
     {
-        if ($heldPending || $this->unheldStandingOn($day, $suspended) !== Standing::Pending) {
+        if ($heldPending || $this->getUnheldStatusOn($day, $suspended) !== Standing::Pending) {
             return false;
         }
         foreach ($this->spans as $span) {
@@ -97,7 +97,7 @@ final readonly class MembershipDetails
      * @param  string  $day  The day, `Y-m-d`.
      * @param  bool  $suspended  Whether the holder is suspended at the moment asked about.
      */
-    private function unheldStandingOn(string $day, bool $suspended): Standing
+    private function getUnheldStatusOn(string $day, bool $suspended): Standing
     {
         if ($suspended) {
             return Standing::Suspended;

@@ -45,7 +45,7 @@ final readonly class RespondToPracticeClass
     /**
      * @param  OperationDeclarations  $operations  What the operation declares.
      * @param  PracticeAnswerer  $answerer  Answers the practice class.
-     * @param  PracticeAuthorization  $reach  Whether the caller is given the practice class.
+     * @param  PracticeAuthorization  $authorization  Whether the caller is given the practice class.
      * @param  PracticeWriter  $writer  Writes the answer.
      * @param  RecordPermissions  $records  What an id that names nothing is answered.
      * @param  RefusedPermissions  $refusals  Counts an id that names nothing as a security event.
@@ -54,7 +54,7 @@ final readonly class RespondToPracticeClass
     public function __construct(
         private OperationDeclarations $operations,
         private PracticeAnswerer $answerer,
-        private PracticeAuthorization $reach,
+        private PracticeAuthorization $authorization,
         private PracticeWriter $writer,
         private RecordPermissions $records,
         private RefusedPermissions $refusals,
@@ -100,8 +100,8 @@ final readonly class RespondToPracticeClass
             return $next($request);
         }
         $response = $this->writer->write($answer, $request);
-        if ($response->isSuccessful() && $declared->answerStatus !== null) {
-            $response->setStatusCode($declared->answerStatus);
+        if ($response->isSuccessful() && $declared->responseStatus !== null) {
+            $response->setStatusCode($declared->responseStatus);
         }
 
         return $response;
@@ -132,7 +132,7 @@ final readonly class RespondToPracticeClass
             }
         }
 
-        return $this->reach->reaches($caller) ? new PracticeCall(null) : null;
+        return $this->authorization->isAuthorized($caller) ? new PracticeCall(null) : null;
     }
 
     /**

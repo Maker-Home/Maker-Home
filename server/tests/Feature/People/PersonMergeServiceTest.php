@@ -95,9 +95,9 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $sequence = (int) DB::table('audit_entries')->max('sequence');
         $this->hooks->announced = [];
 
-        $answer = $this->merger->merge($kept, $merged, $merged);
+        $result = $this->merger->merge($kept, $merged, $merged);
 
-        $this->assertSame($kept->id, $answer instanceof Person ? $answer->id : null);
+        $this->assertSame($kept->id, $result instanceof Person ? $result->id : null);
         $this->assertSame([], $this->referencesTo($merged));
         foreach ($before as [$table, $publicId]) {
             $type = lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', $this->singular($table)))));
@@ -507,11 +507,11 @@ final class PersonMergeServiceTest extends PeopleTestCase
      * Assert an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  Person|Refusal  $answer  The answer.
+     * @param  Person|Refusal  $result  The answer.
      */
-    private function assertRefused(RefusalCode $code, Person|Refusal $answer): void
+    private function assertRefused(RefusalCode $code, Person|Refusal $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code);
     }
 }

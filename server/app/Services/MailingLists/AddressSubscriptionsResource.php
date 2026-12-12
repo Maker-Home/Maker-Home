@@ -22,11 +22,11 @@ final readonly class AddressSubscriptionsResource implements PathRecordResource
     public const string NAME = 'addressSubscriptions';
 
     /**
-     * @param  SubscriptionResources  $answers  The read's answer, and the address the caller's token stands for.
+     * @param  SubscriptionResources  $resources  The read's answer, and the address the caller's token stands for.
      * @param  ListSubscriptions  $subscriptions  Holds the address's row.
      */
     public function __construct(
-        private SubscriptionResources $answers,
+        private SubscriptionResources $resources,
         private ListSubscriptions $subscriptions,
     ) {}
 
@@ -40,12 +40,12 @@ final readonly class AddressSubscriptionsResource implements PathRecordResource
     #[\Override]
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?MailingListAddressSubscriptions
     {
-        $address = $this->answers->addressOfToken($caller);
+        $address = $this->resources->addressOfToken($caller);
         if ($address === null) {
             return null;
         }
         $this->subscriptions->lock($address);
 
-        return $this->answers->forAddress($address);
+        return $this->resources->forAddress($address);
     }
 }

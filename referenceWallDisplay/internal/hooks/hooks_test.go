@@ -70,7 +70,7 @@ func TestAWrongSignatureAndATimeTooOldOrTooFarAheadAreRefused(t *testing.T) {
 		"no signature":      {secret, f.Timestamp, "", f.Body, at, RefusedSignature},
 		"too old":           {secret, f.Timestamp, f.Signature, f.Body, at.Add(Tolerance + time.Second), RefusedTime},
 		"too far ahead":     {secret, f.Timestamp, f.Signature, f.Body, at.Add(-Tolerance - time.Second), RefusedTime},
-		"a time not a time": {secret, "soon", Sign(secret, "soon", []byte(f.Body)), f.Body, at, RefusedMalformed},
+		"a time not a time": {secret, "soon", Sign(secret, "soon", []byte(f.Body)), f.Body, at, RefusedInvalidArgument},
 	}
 	for name, c := range cases {
 		err := Check(c.secret, c.timestamp, c.signature, []byte(c.body), c.now)

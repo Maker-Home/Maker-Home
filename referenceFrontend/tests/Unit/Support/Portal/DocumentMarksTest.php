@@ -50,7 +50,7 @@ final class DocumentMarksTest extends TestCase
         $pieces = DocumentMarks::pieces('See *this* at [the site](https://example.org/a) or [mail](mailto:someone@example.org).', []);
 
         $this->assertSame([['text', 'See '], ['emphasis', 'this'], ['text', ' at '], ['link', 'the site'], ['text', ' or '], ['link', 'mail'], ['text', '.']], self::shapes($pieces));
-        $this->assertSame('https://example.org/a', $pieces[3]->address);
+        $this->assertSame('https://example.org/a', $pieces[3]->url);
     }
 
     public function test_a_link_to_any_other_address_is_text_as_typed(): void

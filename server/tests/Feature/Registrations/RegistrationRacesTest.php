@@ -48,16 +48,16 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $second = $this->member();
         $gate = 'test.gate:registration-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['eventFull', 'registered'], $sorted);
-        $winner = $answers[0] === 'registered' ? $first : $second;
-        $loser = $answers[0] === 'registered' ? $second : $first;
+        $winner = $responses[0] === 'registered' ? $first : $second;
+        $loser = $responses[0] === 'registered' ? $second : $first;
         $this->assertSame($winner->id, $this->stored(Registration::class)->where('event_id', $event->id)->sole()->person_id);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $winner->id)->count());
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $loser->id)->count());
@@ -70,12 +70,12 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $member = $this->member();
         $gate = 'test.gate:registrationTwice-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['alreadyRegistered', 'registered'], $sorted);
         $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->count());
@@ -98,12 +98,12 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $second = $this->member();
         $gate = 'test.gate:guests-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, 1),
             ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, 1),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['eventFull', 'registered'], $sorted);
         $this->assertSame([$event->id => 2], $this->app->make(SeatsTaken::class)->of([$event->id]));
@@ -119,12 +119,12 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $gate = 'test.gate:eventCancel-'.bin2hex(random_bytes(4));
         $hookId = $this->unknownId()->value;
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
             ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
         ]);
 
-        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame(['done', 'done'], $responses);
         $order = $this->stored(RefundOrder::class)->where('person_id', $member->id)->sole();
         $this->assertSame([2500, null, null], [$order->amount, $order->ordered_by_person_id, $order->confirmed_by_person_id]);
         $this->work();
@@ -147,12 +147,12 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $hookId = $this->unknownId()->value;
         $audited = DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count();
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
             ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
         ]);
 
-        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame(['done', 'done'], $responses);
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at);
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count() - $audited, 'Canceled once.');
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('person_id', $member->id)->count(), 'No refund is ordered.');
@@ -185,7 +185,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -193,9 +193,9 @@ final class RegistrationRacesTest extends RegistrationsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

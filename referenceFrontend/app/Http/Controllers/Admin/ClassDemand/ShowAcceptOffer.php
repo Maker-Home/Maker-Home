@@ -57,7 +57,7 @@ final readonly class ShowAcceptOffer
      */
     public function __invoke(Request $request, string $teachingOfferId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('acceptTeachingOffer', self::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('acceptTeachingOffer', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

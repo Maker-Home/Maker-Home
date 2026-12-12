@@ -70,7 +70,7 @@ abstract class FlowsTestCase extends SecondFactorPagesTestCase
      * @param  string  $operationId  The operation.
      * @param  array<string, string>  $pathParameters  The operation's path parameters, by name; none by default.
      */
-    protected function askedWithNoAddress(SignInSession $session, string $operationId = 'registerClient', array $pathParameters = []): Reauthentication
+    protected function askedWithNoUrl(SignInSession $session, string $operationId = 'registerClient', array $pathParameters = []): Reauthentication
     {
         $now = CarbonImmutable::now();
         $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $session);

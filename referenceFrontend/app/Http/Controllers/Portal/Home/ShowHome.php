@@ -154,7 +154,7 @@ final readonly class ShowHome
         // Round 2, what needs round 1's answers.
         $record = $this->person->record();
         $person = $record instanceof Person ? $record : null;
-        $admin = $person !== null && $this->access->holdsRolePermission();
+        $admin = $person !== null && $this->access->hasRolePermission();
         $this->calendar->ask($request->query());
         foreach ($this->slots->readers() as $reader) {
             $this->container->make($reader)->ask();

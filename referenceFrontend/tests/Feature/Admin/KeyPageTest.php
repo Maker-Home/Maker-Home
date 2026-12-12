@@ -66,9 +66,9 @@ final class KeyPageTest extends AdminScreenTestCase
     public function test_the_list_leads_to_each_key_with_its_address_and_the_page_steps_through_it_under_its_filters(): void
     {
         $this->signInHolding(self::MANAGES);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([A::integrationKey('door', 'Door reader')]));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door').'/neighbors', 200, self::neighbors());
+        $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([A::integrationKey('door', 'Door reader')]));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door').'/neighbors', 200, self::neighbors());
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/keys?revoked=no&quiet=yes');
 
         $list = (string) $this->get('/admin/keys?revoked=no&quiet=yes')->assertOk()->getContent();
@@ -88,7 +88,7 @@ final class KeyPageTest extends AdminScreenTestCase
     public function test_replace_of_a_key_its_hardware_is_sent_is_drawn_disabled_pointing_to_the_hardwares_page(): void
     {
         $this->signInHolding(self::MANAGES);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['hardware' => ['id' => A::id('side'), 'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => 'Side door', 'type' => 'legacyReader']] + A::integrationKey('door', 'Side door'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['hardware' => ['id' => A::id('side'), 'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => 'Side door', 'type' => 'legacyReader']] + A::integrationKey('door', 'Side door'));
 
         $head = InPlace::part((string) $this->get('/admin/keys/'.A::id('door'))->assertOk()->getContent(), 'keyHead');
 
@@ -98,7 +98,7 @@ final class KeyPageTest extends AdminScreenTestCase
     public function test_the_page_draws_its_fields_its_sections_and_its_acts_and_an_untrusted_way_back_is_not_followed(): void
     {
         $this->signInHolding(self::MANAGES);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['heartbeatIntervalSeconds' => 300, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['heartbeatIntervalSeconds' => 300, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('door', 'Door reader'));
 
         $html = (string) $this->get('/admin/keys/'.A::id('door').'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/keys'))->assertOk()->getContent();
 
@@ -121,15 +121,15 @@ final class KeyPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $keyId = A::id('door');
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['heartbeatIntervalSeconds' => 300] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['heartbeatIntervalSeconds' => 300] + A::integrationKey('door', 'Door reader'));
         $drawn = self::fieldsOf((string) $this->get('/admin/keys/'.$keyId)->assertOk()->getContent());
 
         $this->patch('/admin/keys/'.$keyId, $drawn)->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertCount(0, $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId));
         $this->assertCount(0, $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks'));
 
-        $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER] + A::integrationKey('door', 'Door reader'));
-        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
+        $this->api->respond('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
         $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'heartbeatIntervalSeconds' => '', 'ranges' => '203.0.113.7'] + $drawn)
             ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Key saved');
 
@@ -147,11 +147,11 @@ final class KeyPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $keyId = A::id('door');
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('door', 'Door reader'));
         $drawn = self::fieldsOf((string) $this->get('/admin/keys/'.$keyId)->assertOk()->getContent());
         $this->assertSame(['1', '1', ''], [$drawn['buildingNetwork'] ?? null, $drawn['drawnBuildingNetwork'] ?? null, $drawn['ranges'] ?? null]);
 
-        $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('door', 'Door reader'));
         $this->patch('/admin/keys/'.$keyId, ['ranges' => '198.51.100.0/24'] + $drawn)->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'Key saved');
         $set = $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks');
         $this->assertSame(['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']], $set[0]['body']);
@@ -160,10 +160,10 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId), 'The name and how often it calls, left as drawn, call nothing.');
 
         $otherId = A::id('gate');
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$otherId, 200, ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('gate', 'Gate reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$otherId, 200, ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('gate', 'Gate reader'));
         $withRange = self::fieldsOf((string) $this->get('/admin/keys/'.$otherId)->assertOk()->getContent());
         $this->assertSame(['1', '198.51.100.0/24'], [$withRange['drawnBuildingNetwork'] ?? null, $withRange['drawnRanges'] ?? null]);
-        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$otherId.'/allowedNetworks', 200, A::integrationKey('gate', 'Gate reader'));
+        $this->api->respond('DELETE', '/api/v1/integrationKeys/'.$otherId.'/allowedNetworks', 200, A::integrationKey('gate', 'Gate reader'));
         $cleared = $withRange;
         unset($cleared['buildingNetwork']);
         $this->patch('/admin/keys/'.$otherId, ['ranges' => ''] + $cleared)->assertRedirect('/admin/keys/'.$otherId);
@@ -181,9 +181,9 @@ final class KeyPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $keyId = A::id('door');
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('door', 'Door reader'));
         $drawn = self::fieldsOf((string) $this->get('/admin/keys/'.$keyId)->assertOk()->getContent());
-        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
+        $this->api->respond('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Front door'));
 
         $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'permissions' => ['system.globalAdmin'], 'expiresAt' => '2040-01-01T00:00', 'clientId' => A::id('app'), 'hardwareId' => A::id('front')] + $drawn)->assertRedirect('/admin/keys/'.$keyId);
         $without = $drawn;
@@ -212,13 +212,13 @@ final class KeyPageTest extends AdminScreenTestCase
         $keyId = A::id('door');
         $from = '/admin/keys?revoked=no';
         $page = '/admin/keys/'.$keyId.'?'.ListAddress::FIELD.'='.rawurlencode($from);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
         $this->api->fallback('GET', '/api/v1/integrationKeys/'.$keyId.'/neighbors', 200, self::neighbors());
         $drawn = self::fieldsOf((string) $this->get($page)->assertOk()->getContent());
-        $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER] + A::integrationKey('door', 'Door reader'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from(url($page))->patch($page, ['ranges' => '203.0.113.7'] + $drawn)->assertRedirect(url($page));
         $dialog = app(Reauthentications::class)->dialogFor('/admin/keys/'.$keyId);
@@ -235,11 +235,11 @@ final class KeyPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $keyId = A::id('door');
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.7']]] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.7']]] + A::integrationKey('door', 'Door reader'));
         $drawn = self::fieldsOf((string) $this->get('/admin/keys/'.$keyId)->assertOk()->getContent());
-        $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.7']]] + A::integrationKey('door', 'Door reader'));
-        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 400, A::refusal('invalidArgument', 'The key could not be changed as sent.', ['name' => 'Give the key a name.']));
+        $this->api->respond('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => self::NEWER, 'allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.7']]] + A::integrationKey('door', 'Door reader'));
+        $this->api->respond('PATCH', '/api/v1/integrationKeys/'.$keyId, 400, A::refusal('invalidArgument', 'The key could not be changed as sent.', ['name' => 'Give the key a name.']));
 
         $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'A name far too long?', 'ranges' => '203.0.113.7'] + $drawn)->assertRedirect('/admin/keys/'.$keyId);
         $html = (string) $this->get('/admin/keys/'.$keyId)->assertOk()->getContent();
@@ -256,8 +256,8 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $keyId = A::id('door');
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/keys?revoked=no');
-        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
-        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$keyId, 412, A::refusal('changedSinceRead', 'Someone changed this key since you opened it.'));
+        $this->api->respond('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader', revokedAt: A::MOMENT));
+        $this->api->respond('DELETE', '/api/v1/integrationKeys/'.$keyId, 412, A::refusal('changedSinceRead', 'Someone changed this key since you opened it.'));
 
         $this->delete('/admin/keys/'.$keyId.'?'.$kept, ['etag' => self::SAMPLE_TAG])->assertRedirect(url('/admin/keys/'.$keyId).'?'.$kept)->assertSessionMissing(AdminFeedback::DONE);
         $this->from('/admin/keys/'.$keyId)->delete('/admin/keys/'.$keyId.'?'.$kept, ['etag' => self::SAMPLE_TAG])->assertRedirect(url('/admin/keys/'.$keyId).'?'.$kept);
@@ -274,7 +274,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $keyId = A::id('door');
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/keys');
-        $this->api->answer('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"']);
+        $this->api->respond('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"']);
 
         $made = $this->from('/admin/keys/'.$keyId.'?'.$kept)->post('/admin/keys/'.$keyId.'/replacements?'.$kept);
 
@@ -286,7 +286,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
         $this->assertStringNotContainsString(self::SECRET, serialize($log->entries()));
         $this->get('/admin/keys/'.$keyId.'/replacements')->assertNotFound()->assertDontSee(self::SECRET);
-        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
         $this->get('/admin/keys/'.$keyId)->assertOk()->assertDontSee(self::SECRET);
     }
 
@@ -295,10 +295,10 @@ final class KeyPageTest extends AdminScreenTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->signInHolding(self::MANAGES);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
+        $this->api->respond('POST', '/api/v1/integrationKeys', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
 
         $new = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
         $head = InPlace::part($new, 'keyNewHead');

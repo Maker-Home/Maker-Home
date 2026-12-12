@@ -66,12 +66,12 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $gate = 'test.gate:eventPurchase-'.bin2hex(random_bytes(4));
         $tail = bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentEventPurchase::command($event->public_id, "first-{$tail}@example.org", '192.0.2.10', self::CURRENCY, $gate),
             ConcurrentEventPurchase::command($event->public_id, "second-{$tail}@example.org", '192.0.2.11', self::CURRENCY, $gate),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['eventFull', 'held'], $sorted);
         $held = $this->stored(EventPurchase::class)->where('event_id', $event->id)->sole();
@@ -85,12 +85,12 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $gate = 'test.gate:levelPurchase-'.bin2hex(random_bytes(4));
         $tail = bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentEventPurchase::command($event->public_id, "first-{$tail}@example.org", '192.0.2.10', self::CURRENCY, $gate, levelId: $vip),
             ConcurrentEventPurchase::command($event->public_id, "second-{$tail}@example.org", '192.0.2.11', self::CURRENCY, $gate, levelId: $vip),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['held', 'pricingLevelSoldOut'], $sorted, 'The level\'s number is counted under the event\'s lock, as its seats are.');
         $held = $this->stored(EventPurchase::class)->where('event_id', $event->id)->sole();
@@ -111,12 +111,12 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $this->app->make(Waitlists::class)->runAll();
         $gate = 'test.gate:levelList-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentEventPurchase::command($event->public_id, "first-{$tail}@example.org", '192.0.2.10', self::CURRENCY, $gate, levelId: $vip),
             ConcurrentEventPurchase::command($event->public_id, "second-{$tail}@example.org", '192.0.2.11', self::CURRENCY, $gate, levelId: $vip),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['held', 'pricingLevelSoldOut'], $sorted, 'The seat that freed in the level goes to one of its list.');
     }
@@ -130,12 +130,12 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $id = (string) $started->json('purchase.id');
         $gate = 'test.gate:registerAndComplete-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentFreeCompletion::command($id, self::CURRENCY, $gate),
         ]);
 
-        $this->assertContains($answers, [['registered', 'purchaseExpired'], ['alreadyRegistered', 'completed']]);
+        $this->assertContains($responses, [['registered', 'purchaseExpired'], ['alreadyRegistered', 'completed']]);
         $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->count(), 'One registration.');
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count(), 'Nothing is owed or left as a credit.');
     }
@@ -155,9 +155,9 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         }
         $gate = 'test.gate:twoCheckouts-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(fn (string $checkout): string => ConcurrentCheckoutCompletion::command($checkout, self::CURRENCY, $this->folders->root, $gate), $checkouts));
+        $responses = $this->runTogether($gate, array_map(fn (string $checkout): string => ConcurrentCheckoutCompletion::command($checkout, self::CURRENCY, $this->folders->root, $gate), $checkouts));
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['ordered', 'paymentUnderWay'], $sorted);
         $this->assertSame(1, $this->stored(Charge::class)->whereIn('person_id', [$first->id, $second->id])->count(), 'One charge is ordered.');
@@ -173,12 +173,12 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
         $gate = 'test.gate:twoPresses-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentAddressConfirmation::command($registration->public_id, self::CURRENCY, $gate),
             ConcurrentAddressConfirmation::command($registration->public_id, self::CURRENCY, $gate),
         ]);
 
-        $this->assertSame(['created', 'created'], $answers, 'Both answer the one outcome.');
+        $this->assertSame(['created', 'created'], $responses, 'Both answer the one outcome.');
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $this->assertNotNull($this->app->make(SignInAddressRepository::class)->findForPerson($buyer));
         $this->assertSame(1, $this->stored(SignInAddressChange::class)->where('person_id', $buyer->id)->count(), 'The address is given once.');
@@ -191,14 +191,14 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         [$paying, $other] = $held;
         $gate = 'test.gate:checkoutsForLastUse-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentPurchaseCheckout::command($paying->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentPurchaseCheckout::command($paying->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentPurchaseCheckout::command($other->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        $this->assertContains($answers, [['begun', 'begun', 'priceChanged'], ['priceChanged', 'priceChanged', 'begun']]);
-        $holder = $answers[0] === 'begun' ? $paying : $other;
+        $this->assertContains($responses, [['begun', 'begun', 'priceChanged'], ['priceChanged', 'priceChanged', 'begun']]);
+        $holder = $responses[0] === 'begun' ? $paying : $other;
         $this->assertSame([$holder->public_id], DB::table('discount_redemptions')->where('discount_code_id', $code->id)->whereNull('released_at')->pluck('order_reference')->all(), 'One claim of the last use.');
         $this->assertSame(1, $this->app->make(DiscountRedemptions::class)->uses([$code])[$code->id]);
         foreach ([$paying, $other] as $purchase) {
@@ -214,12 +214,12 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         [$code, $held, $shown] = $this->heldWithCode(2);
         $gate = 'test.gate:twoForLastUse-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(fn (Purchase $purchase): string => ConcurrentPurchaseCheckout::command($purchase->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate), $held));
+        $responses = $this->runTogether($gate, array_map(fn (Purchase $purchase): string => ConcurrentPurchaseCheckout::command($purchase->public_id, $this->plugin->id->value, $shown, self::CURRENCY, $this->folders->root, $gate), $held));
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['begun', 'priceChanged'], $sorted);
-        $refused = $held[$answers[0] === 'begun' ? 1 : 0];
+        $refused = $held[$responses[0] === 'begun' ? 1 : 0];
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $refused->id)->count(), 'The refused start writes no checkout.');
         $this->assertSame(0, DB::table('discount_redemptions')->where('order_reference', $refused->public_id)->count(), 'And no claim.');
         $this->assertSame(1, $this->app->make(DiscountRedemptions::class)->uses([$code])[$code->id]);
@@ -260,20 +260,20 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $this->assertSame(PaymentsChargeState::Failed, $charge->state);
         $this->travelTo($this->purchase($lateId)->expires_at->addSecond());
         // The company took it after all, and says so; the seat it held is free again.
-        $held = $this->company->charges[$charge->public_id];
-        $this->company->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
+        $held = $this->provider->charges[$charge->public_id];
+        $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
         DB::transaction(function () use ($charge): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
         });
         $gate = 'test.gate:latePaymentAndLastSeat-'.bin2hex(random_bytes(4));
         $tail = bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentPaymentsWork::command('settleByHand', [$charge->public_id, 'fake-ch-'.$charge->public_id, now()->format('Y-m-d')], self::CURRENCY, $this->folders->root, $gate),
             ConcurrentEventPurchase::command($event->public_id, "last-seat-{$tail}@example.org", '192.0.2.12', self::CURRENCY, $gate),
         ]);
 
-        $this->assertSame(['succeeded', 'held'], $answers);
+        $this->assertSame(['succeeded', 'held'], $responses);
         $latePurchase = $this->purchase($lateId);
         $this->assertSame(PurchasePlacing::TIME_RAN_OUT, $latePurchase->unfulfilled_reason, 'The late payment places nothing.');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'No seat is given past the limit.');
@@ -315,7 +315,7 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -323,9 +323,9 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

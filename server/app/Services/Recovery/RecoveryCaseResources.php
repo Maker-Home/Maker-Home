@@ -29,7 +29,7 @@ final readonly class RecoveryCaseResources
      * @param  RecoveryReader  $reader  The cases as they stand.
      * @param  RecoveryFollowUps  $followUps  How admins follow them through.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
-     * @param  MembershipStatuses  $standings  The facts of the memberships the cases are for.
+     * @param  MembershipStatuses  $statuses  The facts of the memberships the cases are for.
      * @param  GraceExtensionViews  $extensions  The extensions of their grace in force.
      * @param  MembershipDays  $days  Today.
      */
@@ -37,7 +37,7 @@ final readonly class RecoveryCaseResources
         private RecoveryReader $reader,
         private RecoveryFollowUps $followUps,
         private PersonMentions $mentions,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private GraceExtensionViews $extensions,
         private MembershipDays $days,
     ) {}
@@ -97,14 +97,14 @@ final readonly class RecoveryCaseResources
         /** @var array<string, Membership> $memberships */
         $memberships = Membership::query()->whereIn('public_id', array_values($ids))->get()->keyBy('public_id')->all();
         $list = array_values($memberships);
-        $facts = $this->standings->getFactsByMembership($list);
+        $details = $this->statuses->getDetailsByMembership($list);
         $today = $this->days->today();
-        $extensions = $this->extensions->inForceOn($facts, $today);
+        $extensions = $this->extensions->inForceOn($details, $today);
         $grace = [];
         foreach ($views as $view) {
             $membership = $view->case->type === InvoiceLineType::MembershipTerm ? ($memberships[$view->case->for_record] ?? null) : null;
             if ($membership !== null) {
-                $grace[$view->case->id] = ['graceEndsOn' => $facts[$membership->id]->graceEndsOn($today), 'graceExtension' => $extensions[$membership->id] ?? null];
+                $grace[$view->case->id] = ['graceEndsOn' => $details[$membership->id]->graceEndsOn($today), 'graceExtension' => $extensions[$membership->id] ?? null];
             }
         }
 

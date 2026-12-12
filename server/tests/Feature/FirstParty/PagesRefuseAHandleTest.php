@@ -41,7 +41,7 @@ final class PagesRefuseAHandleTest extends SignInPagesTestCase
         $this->cookie = $frontends->signedInHandle($frontend, $signedIn['session']);
         $verifier = Str::random(64);
 
-        $answer = $this->browse('GET', '/oauth/authorize?'.http_build_query([
+        $response = $this->browse('GET', '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $signedIn['client']->public_id,
             'redirect_uri' => $signedIn['client']->redirect_uris[0],
@@ -51,7 +51,7 @@ final class PagesRefuseAHandleTest extends SignInPagesTestCase
             'scope' => 'everything',
         ]));
 
-        $this->assertSame('/signIn', $this->pathOf($answer), 'The browser is sent to sign in, and is given no code.');
+        $this->assertSame('/signIn', $this->pathOf($response), 'The browser is sent to sign in, and is given no code.');
     }
 
     public function test_a_session_the_pages_gave_is_still_theirs(): void

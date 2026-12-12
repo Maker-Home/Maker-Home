@@ -34,7 +34,7 @@ final class FreeMonthsBillingTest extends CheckoutTestCase
     #[DataProvider('terms')]
     public function test_the_membership_says_how_many_free_months_are_left_and_what_they_do_on_the_plans_term(string $term, string $chargedOn, string $sentence): void
     {
-        $this->signInAsMember([], [['freeMonthsLeft' => 3] + self::membershipAnswer('good')]);
+        $this->signInAsMember([], [['freeMonthsLeft' => 3] + self::membershipResponse('good')]);
         $this->api->fallback('GET', '/api/v1/plans/'.A::id('plan'), 200, ['term' => $term] + I::plan('plan', 'Sample plan'));
         $this->scriptPage(null, [self::thing($chargedOn)]);
 
@@ -43,7 +43,7 @@ final class FreeMonthsBillingTest extends CheckoutTestCase
 
     public function test_the_membership_says_nothing_of_free_months_where_none_are_left(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
         $this->scriptPage(null);
 
         $this->get('/portal/payments')->assertOk()->assertDontSee('data-testid="membershipFreeMonths"', false)->assertDontSee('free month');
@@ -65,7 +65,7 @@ final class FreeMonthsBillingTest extends CheckoutTestCase
     #[DataProvider('coveredLines')]
     public function test_the_next_charge_draws_the_line_a_free_month_covers_with_the_change_that_takes_its_dues_off(string $words, int $dues, string $shown): void
     {
-        $this->signInAsMember([], [['freeMonthsLeft' => 1] + self::membershipAnswer('good')]);
+        $this->signInAsMember([], [['freeMonthsLeft' => 1] + self::membershipResponse('good')]);
         $this->api->fallback('GET', '/api/v1/plans/'.A::id('plan'), 200, I::plan('plan', 'Sample plan'));
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->scriptPage(['dueOn' => '2030-02-15', 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => $words, 'beforeTax' => $money(0),
@@ -100,10 +100,10 @@ final class FreeMonthsBillingTest extends CheckoutTestCase
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $person = '/api/v1/people/'.$this->personId;
-        $this->api->answer('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => $nextCharge,
+        $this->api->respond('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => $nextCharge,
             'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => $things]);
-        $this->api->answer('GET', $person.'/invoices', 200, A::list([]));
-        $this->api->answer('GET', $person.'/payments', 200, A::list([]));
-        $this->api->answer('GET', $person.'/paymentMethods', 200, A::list([]));
+        $this->api->respond('GET', $person.'/invoices', 200, A::list([]));
+        $this->api->respond('GET', $person.'/payments', 200, A::list([]));
+        $this->api->respond('GET', $person.'/paymentMethods', 200, A::list([]));
     }
 }

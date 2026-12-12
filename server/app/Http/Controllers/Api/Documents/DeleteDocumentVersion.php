@@ -22,9 +22,9 @@ use Illuminate\Http\Request;
 final readonly class DeleteDocumentVersion
 {
     /**
-     * @param  DocumentRepository  $book  The documents and their versions.
+     * @param  DocumentRepository  $repository  The documents and their versions.
      */
-    public function __construct(private DocumentRepository $book) {}
+    public function __construct(private DocumentRepository $repository) {}
 
     /**
      * Delete it.
@@ -38,7 +38,7 @@ final readonly class DeleteDocumentVersion
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentVersion $documentVersionNumber): ?Refusal
     {
-        $deleted = $this->book->deleteVersion(DocumentForAudience::documentOf($documentId), $documentVersionNumber, Caller::of($request));
+        $deleted = $this->repository->deleteVersion(DocumentForAudience::documentOf($documentId), $documentVersionNumber, Caller::of($request));
 
         return $deleted instanceof Refusal ? $deleted : null;
     }

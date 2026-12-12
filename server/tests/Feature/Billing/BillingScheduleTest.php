@@ -379,7 +379,7 @@ final class BillingScheduleTest extends BillingTestCase
             $this->plugin,
             new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
         ))));
-        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
         $this->assertGreaterThan($today, $paidThrough, 'The subscription\'s payment paid the term that fell due today.');
         $this->onDay(MembershipTermDays::after($paidThrough, 1));
 
@@ -414,12 +414,12 @@ final class BillingScheduleTest extends BillingTestCase
     /**
      * The code of a refusal, failing where the answer is not one.
      *
-     * @param  BillingRun|Refusal  $answer  The answer.
+     * @param  BillingRun|Refusal  $result  The answer.
      */
-    private function refusalOf(BillingRun|Refusal $answer): RefusalCode
+    private function refusalOf(BillingRun|Refusal $result): RefusalCode
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->code;
+        return $result->code;
     }
 }

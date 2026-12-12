@@ -46,7 +46,7 @@ final readonly class BeginReauthentication
      * @param  SignInAccounts  $accounts  The person who proves, while they may sign in.
      * @param  SecondFactorStep  $secondFactor  Whether the person proves with a second factor.
      * @param  SecondFactorChecks  $checks  The second-factor ways, and a passkey's challenge.
-     * @param  Reauthenticating  $giving  The ways of a person who has no second factor, and whether the reauthentication also asks the password in use.
+     * @param  Reauthenticating  $reauthenticating  The ways of a person who has no second factor, and whether the reauthentication also asks the password in use.
      */
     public function __construct(
         private ReauthenticationRepository $reauthentications,
@@ -54,7 +54,7 @@ final readonly class BeginReauthentication
         private SignInAccounts $accounts,
         private SecondFactorStep $secondFactor,
         private SecondFactorChecks $checks,
-        private Reauthenticating $giving,
+        private Reauthenticating $reauthenticating,
     ) {}
 
     /**
@@ -87,7 +87,7 @@ final readonly class BeginReauthentication
             $options = $offer->passkeyOptions === null ? null : self::byName($offer->passkeyOptions);
             $elsewhere = $offer->elsewhere;
         } else {
-            $ways = array_map(static fn (SignInFactor $way): AuthenticationWay => AuthenticationWay::from($way->value), $this->giving->waysFor($reauthentication));
+            $ways = array_map(static fn (SignInFactor $way): AuthenticationWay => AuthenticationWay::from($way->value), $this->reauthenticating->waysFor($reauthentication));
         }
 
         return new BegunReauthentication(
@@ -95,7 +95,7 @@ final readonly class BeginReauthentication
             $this->words->action($reauthentication),
             $this->words->records($reauthentication),
             $ways,
-            $this->giving->asksPasswordInUse($reauthentication),
+            $this->reauthenticating->asksPasswordInUse($reauthentication),
             $options,
             $elsewhere,
             $reauthentication->expires_at,

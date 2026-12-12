@@ -31,13 +31,13 @@ final class RegistrationMessageRacesTest extends AttendanceTestCase
         $second = $this->registered($event);
         $gate = 'test.gate:message-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
+        $responses = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
             ConcurrentRegistrationMessage::command($first->public_id, 1, $gate),
             ConcurrentRegistrationMessage::command($second->public_id, 1, $gate),
         ]));
 
-        sort($answers);
-        $this->assertSame(['overLimit', 'written'], $answers);
+        sort($responses);
+        $this->assertSame(['overLimit', 'written'], $responses);
         $this->assertSame(1, $this->stored(RegistrationMessage::class)->whereIn('registration_id', [$first->id, $second->id])->count());
     }
 }

@@ -26,11 +26,11 @@ final readonly class ShowDocumentFile
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      */
     public function __construct(
         private ApiClient $api,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
     ) {}
 
     /**
@@ -43,7 +43,7 @@ final readonly class ShowDocumentFile
     {
         $file = $this->api->readDocumentFile($documentId, $fileId);
         if ($file instanceof Refusal) {
-            return $this->answers->refusedPage($file, 'readDocumentFile', ShowDocuments::TITLE);
+            return $this->responses->refusedPage($file, 'readDocumentFile', ShowDocuments::TITLE);
         }
         $type = strtolower(trim(explode(';', $file->mediaType)[0]));
 

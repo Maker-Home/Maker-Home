@@ -25,12 +25,12 @@ final readonly class DisablePlugin
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -46,10 +46,10 @@ final readonly class DisablePlugin
         $page = FormInput::sent($request, 'from') === 'list' ? $this->urls->route('admin.plugins') : $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('disablePlugin', $page, [RecordTags::FIELD => '']);
+            return $this->responses->untagged('disablePlugin', $page, [RecordTags::FIELD => '']);
         }
 
-        return $this->answers->settleShown(
+        return $this->responses->settleShown(
             $this->api->disablePlugin($pluginId, $etag),
             'disablePlugin',
             $page,

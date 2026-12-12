@@ -186,7 +186,7 @@ final readonly class AccessCertificationReader implements AccessCertifications
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? null;
             if ($grant !== null) {
-                $standings[$holding->person_id][$holding->certification_id] = $this->holdings->standingOf($holding, $holding->certification, $grant, $day)->state;
+                $standings[$holding->person_id][$holding->certification_id] = $this->holdings->getStatus($holding, $holding->certification, $grant, $day)->state;
             }
         }
 

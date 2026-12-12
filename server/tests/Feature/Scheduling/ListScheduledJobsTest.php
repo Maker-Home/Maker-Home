@@ -26,9 +26,9 @@ final class ListScheduledJobsTest extends JobsTestCase
     public function test_the_built_in_jobs_and_the_rows_are_listed_with_their_last_runs_and_not_stored(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobView);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobDelete);
         $this->reauthentications->given = true;
         $id = (string) $this->callOperation('POST', '/api/v1/scheduledJobs', [
             'job' => 'testing.recordThing', 'schedule' => 'morning', 'parameters' => ['name' => $this->ownName('listed')],
@@ -66,7 +66,7 @@ final class ListScheduledJobsTest extends JobsTestCase
     public function test_every_built_in_job_the_application_declares_is_listed_with_when_it_runs(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobView);
         $rows = $this->app->make(ScheduledJobEvents::class);
         $declared = [];
         foreach ($this->app->make(Schedule::class)->events() as $event) {
@@ -87,7 +87,7 @@ final class ListScheduledJobsTest extends JobsTestCase
     public function test_a_built_in_job_answers_its_frequency_time_day_and_time_zone_as_declared(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobView);
         $zone = $this->app->make(ScheduledJobEvents::class)->organizationTimeZone();
 
         $byKey = array_column(array_values(array_filter($this->allItems($as), static fn (array $item): bool => $item['builtIn'] === true)), null, 'job');
@@ -106,9 +106,9 @@ final class ListScheduledJobsTest extends JobsTestCase
     public function test_the_list_pages_from_the_built_in_jobs_into_the_rows(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobView);
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobCreate);
-        $this->permissions->hold($adminId, Permission::SystemScheduledJobDelete);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobView);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobCreate);
+        $this->permissions->grant($adminId, Permission::SystemScheduledJobDelete);
         $this->reauthentications->given = true;
         $this->callOperation('POST', '/api/v1/scheduledJobs', ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning'], $as)->assertStatus(201);
 

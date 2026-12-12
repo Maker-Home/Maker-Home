@@ -46,7 +46,7 @@ final readonly class UndoAddressPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        if (! $this->flows->openedFacts($request, LinkType::UndoSignInAddress) instanceof LinkDetails) {
+        if (! $this->flows->getOpenedDetails($request, LinkType::UndoSignInAddress) instanceof LinkDetails) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 

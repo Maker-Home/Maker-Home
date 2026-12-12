@@ -18,7 +18,7 @@ use App\Services\Payments\Charger;
 final class BilledElsewhere
 {
     /** @var array<string, \Closure(string): bool> Whether the thing a line is for is billed elsewhere, by its id, by the line's type. */
-    private array $answers = [];
+    private array $results = [];
 
     /**
      * Register how a type of line answers.
@@ -30,10 +30,10 @@ final class BilledElsewhere
      */
     public function add(InvoiceLineType $type, \Closure $billedElsewhere): void
     {
-        if (isset($this->answers[$type->value])) {
+        if (isset($this->results[$type->value])) {
             throw new \LogicException("Who bills a line of type {$type->value} is registered twice.");
         }
-        $this->answers[$type->value] = $billedElsewhere;
+        $this->results[$type->value] = $billedElsewhere;
     }
 
     /**
@@ -43,7 +43,7 @@ final class BilledElsewhere
      */
     public function bills(InvoiceLine $line): bool
     {
-        $answer = $this->answers[$line->type->value] ?? null;
+        $answer = $this->results[$line->type->value] ?? null;
 
         return $answer !== null && $answer($line->for_record);
     }
@@ -55,6 +55,6 @@ final class BilledElsewhere
      */
     public function types(): array
     {
-        return array_map(static fn (string $type): InvoiceLineType => InvoiceLineType::from($type), array_keys($this->answers));
+        return array_map(static fn (string $type): InvoiceLineType => InvoiceLineType::from($type), array_keys($this->results));
     }
 }

@@ -123,8 +123,8 @@ final class BlockAddressRequest extends ApiRequest
      */
     public function holdsOwnAddress(IpRange $range): bool
     {
-        $facts = AddressDetails::of($this);
-        foreach ([$facts->callerAddress(), $facts->connectionAddress] as $text) {
+        $details = AddressDetails::of($this);
+        foreach ([$details->callerAddress(), $details->connectionAddress] as $text) {
             $address = IpAddress::parse($text);
             if ($address !== null && $range->contains($address)) {
                 return true;

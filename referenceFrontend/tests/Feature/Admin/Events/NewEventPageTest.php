@@ -54,7 +54,7 @@ final class NewEventPageTest extends EventsScreenTestCase
     {
         $this->holding(...self::MAKER);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published'], ['course' => null, 'title' => 'Open night', 'pricingLevels' => []]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published'], ['course' => null, 'title' => 'Open night', 'pricingLevels' => []]));
 
         $html = (string) $this->get('/admin/events/new?from='.self::EVENT)->assertOk()->getContent();
 
@@ -115,7 +115,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->holding(...self::MAKER);
         $this->scriptChoices();
         $words = 'Give it a note of 2000 characters at most.';
-        $this->api->answer('POST', '/api/v1/events', 400, self::refused('invalidArgument', $words, ['note' => $words]));
+        $this->api->respond('POST', '/api/v1/events', 400, self::refused('invalidArgument', $words, ['note' => $words]));
 
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'course' => self::COURSE, 'note' => 'Bring gloves.'])
             ->assertRedirect('http://localhost/admin/events/new?course='.self::COURSE);

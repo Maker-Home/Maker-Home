@@ -209,7 +209,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         ], $start));
         $this->assertInstanceOf(Invoice::class, $invoice);
         $charge = $this->payments->charge($invoice);
-        $this->company->refundsEnd[$charge->public_id] = 'succeeded';
+        $this->provider->refundsEnd[$charge->public_id] = 'succeeded';
         $this->work();
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
@@ -286,7 +286,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->planOf(PlanTerm::Monthly, 2500)));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $start, $last, MembershipWriter::Payment));
-        $providerReference = $this->company->chargedElsewhere(2500, self::CURRENCY, CarbonImmutable::now());
+        $providerReference = $this->provider->chargedElsewhere(2500, self::CURRENCY, CarbonImmutable::now());
         $sourceId = $this->unknownId()->value;
         $payment = $this->actors->actingAs(self::importActor(), fn (): Payment => DB::transaction(function () use ($payer, $membership, $start, $last, $source, $sourceId, $providerReference): Payment {
             $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::ByHand, [
@@ -315,7 +315,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
 
         $order = $this->stored(RefundOrder::class)->whereKey($change->refund_order_id)->sole();
         $this->assertSame([PaymentReportsRefundState::Succeeded, $this->plugin->recordId], [$order->state, $order->plugin_id]);
-        $this->assertSame(2500 - $preview->refundAmount, $this->company->leftOf($this->company->madeElsewhere[$providerReference]), 'The company gave back the refund of the charge made elsewhere.');
+        $this->assertSame(2500 - $preview->refundAmount, $this->provider->leftOf($this->provider->madeElsewhere[$providerReference]), 'The company gave back the refund of the charge made elsewhere.');
         $figures = $this->figuresOf($line);
         $this->assertGreaterThan(0, $figures->credited, 'The credit line names the imported line.');
         $orders = $this->app->make(RefundOrders::class);

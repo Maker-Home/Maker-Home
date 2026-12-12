@@ -57,7 +57,7 @@ use App\Services\Memberships\PlanService;
 use App\Services\Memberships\PresentTerms;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundWorker;
-use App\Services\Tasks\Facts\MembersWithoutAccessYet;
+use App\Services\Tasks\Details\MembersWithoutAccessYet;
 use App\Support\ActedBy;
 use App\Support\Billing\BillingRun;
 use App\Support\Certifications\CertificationDetails;
@@ -119,8 +119,8 @@ final class FirstTermAfterCourseTest extends BillingTestCase
 
         $span = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
         $this->assertSame([$from, null, PeriodSource::Payment], [$span->starts_on, $span->paid_through, $span->recorded_by]);
-        $standing = $this->app->make(MembershipStatuses::class)->getStatusNow($payer);
-        $this->assertSame([Standing::Pending, true, true, null], [$standing->standing, $standing->firstTermWaits, $standing->isEventMember(), $standing->paidThrough], 'Pending until the term starts, a member for events meanwhile.');
+        $status = $this->app->make(MembershipStatuses::class)->getStatusNow($payer);
+        $this->assertSame([Standing::Pending, true, true, null], [$status->standing, $status->firstTermWaits, $status->isEventMember(), $status->paidThrough], 'Pending until the term starts, a member for events meanwhile.');
         $this->assertNull($this->app->make(BillingDays::class)->forMembership($membership), 'No billing day is begun.');
         [, $own] = $this->signedIn(person: $payer);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own)->assertStatus(200)
@@ -149,7 +149,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $correction = $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->sole();
         $this->assertSame([$paidThrough, PeriodSource::CourseCompleted], [$correction->paid_through, $correction->recorded_by]);
         $this->assertSame([$grantedOn], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all(), 'One billing day, from the start.');
-        $this->assertSame($paidThrough, $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough());
+        $this->assertSame($paidThrough, $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$membership])[$membership->id]->paidThrough());
         $started = $this->announced(HookName::MembershipFirstTermStarted, $membership->public_id);
         $this->assertCount(1, $started, 'Announced once.');
         $this->assertCount(1, $this->announced(HookName::MembershipStarted, $membership->public_id), 'The membership starts with its term, once.');
@@ -301,7 +301,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
 
         $this->assertTrue($this->startOnly($membership, $thirtyFirst));
 
-        $this->assertSame(CarbonImmutable::parse($thirtyFirst)->addYearNoOverflow()->subDay()->format('Y-m-d'), $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough());
+        $this->assertSame(CarbonImmutable::parse($thirtyFirst)->addYearNoOverflow()->subDay()->format('Y-m-d'), $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$membership])[$membership->id]->paidThrough());
         $this->assertSame($thirtyFirst, $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom);
     }
 
@@ -446,8 +446,8 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->runJob();
 
         $this->assertSame([$today], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all(), 'Never earlier than the day the job found it due, so no term starts in the past.');
-        $facts = $this->app->make(MembershipStatuses::class)->getFactsByMembership([$this->stored(Membership::class)->whereKey($membership->id)->sole()])[$membership->id];
-        $this->assertSame([Standing::Pending, Standing::Pending, Standing::Good], [$facts->standingOn(MembershipDetails::addDays($from, 1), false), $facts->standingOn(MembershipDetails::addDays($today, -1), false), $facts->standingOn($today, false)], 'The days it waited read pending afterwards too.');
+        $facts = $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$this->stored(Membership::class)->whereKey($membership->id)->sole()])[$membership->id];
+        $this->assertSame([Standing::Pending, Standing::Pending, Standing::Good], [$facts->getStatusOn(MembershipDetails::addDays($from, 1), false), $facts->getStatusOn(MembershipDetails::addDays($today, -1), false), $facts->getStatusOn($today, false)], 'The days it waited read pending afterwards too.');
         $this->assertSame($today, $facts->startedOn());
         $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->standing);
     }

@@ -46,8 +46,8 @@ final readonly class ReportHardwareHealth
      */
     public function __invoke(ReportHardwareHealthRequest $request): ?Refusal
     {
-        $facts = AddressDetails::of($request);
-        $straight = $facts->throughConnector || $facts->vouchedBy === AddressVoucher::FrontendKey ? null : $facts->callerAddress();
+        $details = AddressDetails::of($request);
+        $straight = $details->throughConnector || $details->vouchedBy === AddressVoucher::FrontendKey ? null : $details->callerAddress();
 
         return $this->health->report(Caller::of($request), $request->faults(), $request->hookPort(), $straight, $request->showing());
     }

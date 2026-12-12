@@ -65,7 +65,7 @@ final readonly class RoleService
     /**
      * @param  ConnectionResolverInterface  $connections  The database, whose default connection every change's transaction runs on, asked at each call.
      * @param  NamedLock  $locks  Takes the lock.
-     * @param  RoleGrantReader  $holdings  Who holds what now.
+     * @param  RoleGrantReader  $grants  Who holds what now.
      * @param  GrantsMemo  $memo  Forgets what callers' roles gave, after a change.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The time a role is retired at.
@@ -76,7 +76,7 @@ final readonly class RoleService
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private GrantsMemo $memo,
         private CursorPager $pager,
         private ClockInterface $clock,
@@ -161,18 +161,18 @@ final readonly class RoleService
             if ($refused !== null) {
                 return $refused;
             }
-            $stored = $this->holdings->inUse()->whereKey($role->id)->first();
+            $stored = $this->grants->inUse()->whereKey($role->id)->first();
             if ($stored === null) {
                 return StandardRefusals::notFound();
             }
-            $carried = $this->holdings->heldOf([$stored])[$stored->id] ?? [];
+            $carried = $this->grants->listPermissionsByRole([$stored])[$stored->id] ?? [];
             if (! $by->isSystem() && $permissions !== null && in_array(Permission::SystemGlobalAdmin, $permissions, true)
                 && array_filter($permissions, static fn (Permission $permission): bool => ! in_array($permission, [Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], true)) !== []) {
                 return new Refusal(RefusalCode::RoleHasAllPermissions, 'This role has all permissions, so it can\'t be given others one by one.', 'A role that holds system.globalAdmin, which gives every permission, lists beside it only the two marks of a frontend\'s key (D295).');
             }
             $responsible = $this->responsible->of($by);
             if ($responsible !== null && PermissionSetRules::raises($carried, $permissions)
-                && $this->holdings->inDate()->where('person_id', $responsible->id)->where('role_id', $stored->id)->exists()) {
+                && $this->grants->inDate()->where('person_id', $responsible->id)->where('role_id', $stored->id)->exists()) {
                 return new Refusal(RefusalCode::OwnRoles, 'Nobody can raise the permissions of a role they have. Another system admin can.', 'The change adds a permission to a role the caller holds.');
             }
             if ($permissions !== null && in_array(Permission::SystemGlobalAdmin, $carried, true)
@@ -234,14 +234,14 @@ final readonly class RoleService
             if ($refused !== null) {
                 return $refused;
             }
-            $stored = $this->holdings->inUse()->whereKey($role->id)->first();
+            $stored = $this->grants->inUse()->whereKey($role->id)->first();
             if ($stored === null) {
                 return StandardRefusals::notFound();
             }
             if ($stored->starting_key !== null && in_array($stored->starting_key, array_map(StartingRoles::keyOf(...), StartingRoles::TOLD), true)) {
                 return new Refusal(RefusalCode::NoticesGoToRole, 'The system sends notifications to this role, so it cannot be deleted. Its holdings can be ended.', 'A starting role that notices are sent to is never retired (R211).');
             }
-            if ($this->holdings->inDate()->where('role_id', $stored->id)->exists()) {
+            if ($this->grants->inDate()->where('role_id', $stored->id)->exists()) {
                 return new Refusal(RefusalCode::RoleStillHeld, 'Someone still has this role. End each holding first.', 'The role is still given to someone; end every holding of it before it is retired.');
             }
             $stored->retired_at = CarbonImmutable::instance($this->clock->now())->utc();
@@ -295,7 +295,7 @@ final readonly class RoleService
             return null;
         }
 
-        return $this->holdings->inUse()->where('public_id', $publicId)->first();
+        return $this->grants->inUse()->where('public_id', $publicId)->first();
     }
 
     /**
@@ -305,7 +305,7 @@ final readonly class RoleService
      */
     public function firstCarrying(Permission $permission): ?Role
     {
-        return $this->holdings->inUse()
+        return $this->grants->inUse()
             ->whereIn('id', RolePermission::query()->where('permission', $permission->value)->select('role_id'))
             ->orderBy('id')->first();
     }
@@ -372,8 +372,8 @@ final readonly class RoleService
      */
     public function wouldLeaveNoSystemAdmin(?int $exceptGrantKey, ?int $exceptRoleKey): bool
     {
-        return $this->holdings->lastingSystemAdmins() !== []
-            && $this->holdings->lastingSystemAdmins($exceptGrantKey, $exceptRoleKey) === [];
+        return $this->grants->lastingSystemAdmins() !== []
+            && $this->grants->lastingSystemAdmins($exceptGrantKey, $exceptRoleKey) === [];
     }
 
     /**
@@ -387,8 +387,8 @@ final readonly class RoleService
     public function refusalOfActing(ActedBy $by): ?Refusal
     {
         $holds = match (true) {
-            $by->person !== null => $this->holdings->of($by->person->id)->givesByRole(Permission::SystemGlobalAdmin),
-            $by->key !== null => in_array(Permission::SystemGlobalAdmin, $this->keys->heldBy($by->key->publicId()), true),
+            $by->person !== null => $this->grants->of($by->person->id)->isGrantedByRole(Permission::SystemGlobalAdmin),
+            $by->key !== null => in_array(Permission::SystemGlobalAdmin, $this->keys->listGrantedPermissions($by->key->publicId()), true),
             default => true,
         };
         if ($holds) {
@@ -414,6 +414,6 @@ final readonly class RoleService
      */
     private function listQuery(): Builder
     {
-        return $this->holdings->inUse()->orderBy('id');
+        return $this->grants->inUse()->orderBy('id');
     }
 }

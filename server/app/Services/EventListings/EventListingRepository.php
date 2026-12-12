@@ -444,12 +444,12 @@ final readonly class EventListingRepository
      *
      * @param  EventListing  $listing  The row.
      * @param  ActedBy  $by  Who marked it: a person or an integration key.
-     * @param  ?string  $address  The listing's address at the place; null to keep the one known.
+     * @param  ?string  $url  The listing's address at the place; null to keep the one known.
      * @return EventListingView|Refusal A refusal with code `unavailable` while its job is sending it to the place past the wait.
      *
      * @throws \LogicException When no transaction is open.
      */
-    public function markPosted(EventListing $listing, ActedBy $by, ?string $address): EventListingView|Refusal
+    public function markPosted(EventListing $listing, ActedBy $by, ?string $url): EventListingView|Refusal
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A listing is marked posted inside a transaction.');
@@ -469,8 +469,8 @@ final readonly class EventListingRepository
             ...$this->keyColumns->columns($by, 'event_listings', 'posted'),
             'failure' => null,
         ]);
-        if ($address !== null) {
-            $locked->address = $address;
+        if ($url !== null) {
+            $locked->address = $url;
         }
         if ($view->due === EventListingDue::Cancel) {
             $locked->canceled_at = $now;

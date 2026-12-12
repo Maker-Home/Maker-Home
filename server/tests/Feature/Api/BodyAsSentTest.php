@@ -52,7 +52,7 @@ final class BodyAsSentTest extends ApiTestCase
 
     private SampleRecord $sample;
 
-    private SampleRepository $book;
+    private SampleRepository $repository;
 
     /** @var array<string, string> */
     private array $asMember;
@@ -68,15 +68,15 @@ final class BodyAsSentTest extends ApiTestCase
         $this->settings = new StaticSettings($values);
         $this->swap(SettingsReader::class, $this->settings);
         $ids = $this->app->make(PublicIdGenerator::class);
-        $this->book = SampleOperations::register($this->app);
-        $this->sample = $this->book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
+        $this->repository = SampleOperations::register($this->app);
+        $this->sample = $this->repository->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
         $memberId = $ids->next();
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $memberId, $ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $callers);
         $permissions = new ScriptedAuthorizer;
-        $permissions->hold($memberId, Permission::SystemGlobalAdmin);
-        $permissions->reach($memberId, $this->sample->id);
+        $permissions->grant($memberId, Permission::SystemGlobalAdmin);
+        $permissions->authorize($memberId, $this->sample->id);
         $this->swap(Authorizer::class, $permissions);
         $this->asMember = ['Authorization' => 'Bearer member'];
 
@@ -96,7 +96,7 @@ final class BodyAsSentTest extends ApiTestCase
         $this->send('POST', '/api/v1/sampleForms?secret=s3cret', ['List-Unsubscribe' => 'One-Click'], '', 'multipart/form-data; boundary=sample')
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
-        $this->assertSame(0, $this->book->runs);
+        $this->assertSame(0, $this->repository->runs);
     }
 
     public function test_a_file_sent_beside_any_body_is_refused(): void
@@ -104,7 +104,7 @@ final class BodyAsSentTest extends ApiTestCase
         $this->send('POST', $this->aims(), [], '{"code":"Code1","address":"a@example.org"}', 'application/json', ['picture' => UploadedFile::fake()->create('picture.png', 1)])
             ->assertStatus(400)->assertJsonPath('error.devMessage', 'A body is never multipart: a file is sent as its bytes, and a form as application/x-www-form-urlencoded.');
 
-        $this->assertSame(0, $this->book->runs);
+        $this->assertSame(0, $this->repository->runs);
     }
 
     public function test_form_fields_with_no_content_on_an_operation_that_takes_json_are_refused(): void
@@ -112,7 +112,7 @@ final class BodyAsSentTest extends ApiTestCase
         $this->send('POST', $this->aims(), ['code' => 'Code1', 'address' => 'a@example.org'], '', 'application/x-www-form-urlencoded')
             ->assertStatus(400)->assertJsonPath('error.devMessage', 'A body is a JSON object, sent as application/json.');
 
-        $this->assertSame(0, $this->book->runs);
+        $this->assertSame(0, $this->repository->runs);
     }
 
     public function test_a_target_is_counted_from_the_fields_of_a_body_that_is_not_json(): void
@@ -147,7 +147,7 @@ final class BodyAsSentTest extends ApiTestCase
 
             $this->assertSame(['code', 'type'], array_keys((array) $refused->json('error.fields')), $method);
         }
-        $this->assertSame(0, $this->book->runs);
+        $this->assertSame(0, $this->repository->runs);
 
         $this->send('GET', $this->aims().'?code=Query1&address=q%40example.org', [], '', 'application/json')->assertStatus(204);
     }
@@ -175,7 +175,7 @@ final class BodyAsSentTest extends ApiTestCase
     {
         $server = [...$this->transformHeadersToServerVars($this->asMember), 'CONTENT_TYPE' => $contentType];
         $response = $this->call($method, $uri, $fields, [], $files, $server, $content);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->app->forgetInstance(AimSampleRequest::class);
 
         return $response;

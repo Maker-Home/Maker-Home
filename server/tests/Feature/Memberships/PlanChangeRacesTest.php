@@ -35,13 +35,13 @@ final class PlanChangeRacesTest extends MembershipsTestCase
         $gate = 'test.gate:planChange-'.bin2hex(random_bytes(4));
         $day = $this->fixture->day(21);
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentPlanChange::command(ConcurrentPlanChange::CHANGE, $membership->public_id, $payer->public_id, $this->cheaperPlan()->public_id, $day, $gate),
             ConcurrentPlanChange::command(ConcurrentPlanChange::CHANGE, $membership->public_id, $payer->public_id, $this->cheaperPlan()->public_id, $day, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['changed', 'planChangeWaiting'], $answers);
+        sort($responses);
+        $this->assertSame(['changed', 'planChangeWaiting'], $responses);
         $this->assertSame(1, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->where('state', PlanChangeState::Scheduled->value)->count());
     }
 
@@ -109,7 +109,7 @@ final class PlanChangeRacesTest extends MembershipsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -117,9 +117,9 @@ final class PlanChangeRacesTest extends MembershipsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

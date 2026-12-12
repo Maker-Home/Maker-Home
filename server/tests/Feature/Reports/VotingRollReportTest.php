@@ -129,7 +129,7 @@ final class VotingRollReportTest extends ReportsTestCase
     private function rowsOf(TestResponse $response): array
     {
         $response->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $rows = [];
         foreach ((array) $response->json('result.rows') as $row) {
             $rows[(string) $row['personId']] = array_column($row['cells'], 'value', 'column');

@@ -55,7 +55,7 @@ final readonly class ShowApplyToTeach
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when a read is refused.
+     * @param  PortalResponses  $responses  The page when a read is refused.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $session  What the last sending of the form left.
@@ -66,7 +66,7 @@ final readonly class ShowApplyToTeach
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Session $session,
@@ -92,7 +92,7 @@ final readonly class ShowApplyToTeach
         do {
             $page = $this->pool->listCourses(cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
-                return $this->answers->refusedPage($page, 'listCourses', self::TITLE);
+                return $this->responses->refusedPage($page, 'listCourses', self::TITLE);
             }
             array_push($courses, ...$page->items);
             $cursor = $page->nextCursor;
@@ -100,13 +100,13 @@ final readonly class ShowApplyToTeach
         } while ($cursor !== null && $pages < self::MOST_PAGES);
         $classes = $askedClasses->answer();
         if ($classes instanceof Refusal) {
-            return $this->answers->refusedPage($classes, 'listEvents', self::TITLE);
+            return $this->responses->refusedPage($classes, 'listEvents', self::TITLE);
         }
         $offers = [];
         if ($token instanceof CurrentToken && array_filter($courses, static fn (Course $course): bool => $course->yours?->instructor !== null) !== []) {
             $listed = $this->pool->listPersonTeachingOffers($token->person->id, status: TeachingOfferStatus::Open, limit: self::MOST_OFFERS)->answer();
             if ($listed instanceof Refusal) {
-                return $this->answers->refusedPage($listed, 'listPersonTeachingOffers', self::TITLE);
+                return $this->responses->refusedPage($listed, 'listPersonTeachingOffers', self::TITLE);
             }
             $offers = array_values(array_filter($listed->items, static fn (TeachingOffer $offer): bool => $offer->status === TeachingOfferStatus::Open));
         }

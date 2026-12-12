@@ -51,7 +51,7 @@ final class SecurityFormsTest extends TestCase
 
     public function test_the_reauthentication_is_begun_for_the_operation_and_the_person(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => self::REAUTHENTICATION_ID, 'etag' => '"r6c9585590a79e5d96b1b59fed8982388"', 'action' => 'Change your password.', 'records' => [], 'ways' => ['recoveryCode'], 'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => self::REAUTHENTICATION_ID, 'etag' => '"r6c9585590a79e5d96b1b59fed8982388"', 'action' => 'Change your password.', 'records' => [], 'ways' => ['recoveryCode'], 'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
 
         $reauthentication = $this->forms()->begin('changeOwnPassword', self::PERSON_ID);
 
@@ -71,7 +71,7 @@ final class SecurityFormsTest extends TestCase
 
     public function test_a_reauthentication_given_replaces_the_session_id_destroying_the_entry_under_the_old_one_and_tells_the_next_page(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION_ID.'/answers', 204);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION_ID.'/answers', 204);
         $this->session->put('signIn.grant', ['kept' => true]);
         $this->session->save();
         $this->session->start();
@@ -91,7 +91,7 @@ final class SecurityFormsTest extends TestCase
 
     public function test_a_refused_answer_is_named_by_the_pages_field_and_its_developers_message_logged(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION_ID.'/answers', 400, A::refusal('invalidArgument', 'That did not work.', ['answer' => 'Wrong code.']));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION_ID.'/answers', 400, A::refusal('invalidArgument', 'That did not work.', ['answer' => 'Wrong code.']));
 
         $before = $this->session->getId();
 

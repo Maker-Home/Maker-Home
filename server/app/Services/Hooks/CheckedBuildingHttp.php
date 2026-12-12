@@ -60,34 +60,34 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /**
      * The address of a piece's listener: the address its call came from, and the port it reported.
      *
-     * @param  string  $address  An IP address, as text.
+     * @param  string  $url  An IP address, as text.
      * @param  int  $port  The port.
      */
-    public static function addressOf(string $address, int $port): string
+    public static function urlOf(string $url, int $port): string
     {
-        return 'http://'.(str_contains($address, ':') ? '['.$address.']' : $address).':'.$port.self::PATH;
+        return 'http://'.(str_contains($url, ':') ? '['.$url.']' : $url).':'.$port.self::PATH;
     }
 
     /**
      * The address a piece whose key is sent takes it at: its IP address, the fixed port and the fixed path.
      *
-     * @param  string  $address  An IP address, as text.
+     * @param  string  $url  An IP address, as text.
      */
-    public static function setUpAddressOf(string $address): string
+    public static function setUpUrlOf(string $url): string
     {
-        return 'http://'.(str_contains($address, ':') ? '['.$address.']' : $address).':'.self::SET_UP_PORT.self::SET_UP_PATH;
+        return 'http://'.(str_contains($url, ':') ? '['.$url.']' : $url).':'.self::SET_UP_PORT.self::SET_UP_PATH;
     }
 
     /**
      * Whether an address may be called now.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return true|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function check(string $address): true|Refusal
+    public function check(string $url): true|Refusal
     {
-        $target = $this->target($address);
+        $target = $this->target($url);
 
         return $target instanceof Refusal ? $target : true;
     }
@@ -95,43 +95,43 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /**
      * Send a body by POST to an address that passes the checks.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $body  The body, which may carry a key.
      * @param  array<string, string>  $headers  The headers.
      * @param  int  $seconds  How long the whole call may take.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = self::TIMEOUT_SECONDS): OutboundResponse|Refusal
+    public function post(string $url, #[\SensitiveParameter] string $body, array $headers, int $seconds = self::TIMEOUT_SECONDS): OutboundResponse|Refusal
     {
-        return $this->call('POST', $address, $body, $headers, $seconds);
+        return $this->call('POST', $url, $body, $headers, $seconds);
     }
 
     /**
      * Ask an address that passes the checks by GET, with no body.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  int  $seconds  How long the whole call may take.
      * @return OutboundResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function get(string $address, int $seconds): OutboundResponse|Refusal
+    public function get(string $url, int $seconds): OutboundResponse|Refusal
     {
-        return $this->call('GET', $address, '', [], $seconds);
+        return $this->call('GET', $url, '', [], $seconds);
     }
 
     /**
      * Make one call to an address that passes the checks, held to the size limit both ways.
      *
      * @param  'GET'|'POST'  $method  The method.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $body  The body, empty for a GET.
      * @param  array<string, string>  $headers  The headers.
      * @param  int  $seconds  How long the whole call may take.
      */
-    private function call(string $method, string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds): OutboundResponse|Refusal
+    private function call(string $method, string $url, #[\SensitiveParameter] string $body, array $headers, int $seconds): OutboundResponse|Refusal
     {
-        $target = $this->target($address);
+        $target = $this->target($url);
         if ($target instanceof Refusal) {
             return $target;
         }
@@ -160,7 +160,7 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
                     $guard($downloadTotal, $downloaded);
                 },
             ])->withHeaders($headers);
-            $response = $method === 'GET' ? $request->get($address) : $request->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address);
+            $response = $method === 'GET' ? $request->get($url) : $request->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($url);
         } catch (HttpClientException|GuzzleException) {
             return new OutboundResponse(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
         }
@@ -171,11 +171,11 @@ final readonly class CheckedBuildingHttp implements BuildingHttp
     /**
      * The IP address an address calls, or why it may not be called.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    private function target(string $address): string|Refusal
+    private function target(string $url): string|Refusal
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if ($parts === false || ($parts['scheme'] ?? '') !== 'http' || ($parts['host'] ?? '') === '') {
             return self::refused('The address is not a plain http address.');
         }

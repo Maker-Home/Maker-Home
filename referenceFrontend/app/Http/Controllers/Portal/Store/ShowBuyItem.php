@@ -60,7 +60,7 @@ final readonly class ShowBuyItem
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is buying it.
-     * @param  PortalResponses  $answers  The page when the API refuses the item or who is calling.
+     * @param  PortalResponses  $responses  The page when the API refuses the item or who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last form left.
@@ -71,7 +71,7 @@ final readonly class ShowBuyItem
         private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -93,11 +93,11 @@ final readonly class ShowBuyItem
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $item = $this->pool->readItem($itemId)->answer();
         if ($item instanceof Refusal) {
-            return $this->answers->refusedPage($item, 'readItem', self::TITLE);
+            return $this->responses->refusedPage($item, 'readItem', self::TITLE);
         }
         $price = self::offeredPrice($item->prices, $itemPriceId);
         $chosen = $price?->price === null ? self::chosenAmount(FormInput::query($request, self::AMOUNT)) : null;

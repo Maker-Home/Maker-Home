@@ -218,10 +218,10 @@ final class RegisterForEventTest extends RegistrationsTestCase
     /**
      * The code of a refusal, or `registered` for an answer that is not one.
      *
-     * @param  object  $answer  What registering answered.
+     * @param  object  $result  What registering answered.
      */
-    private function refusalCode(object $answer): string
+    private function refusalCode(object $result): string
     {
-        return $answer instanceof Refusal ? $answer->code->value : 'registered';
+        return $result instanceof Refusal ? $result->code->value : 'registered';
     }
 }

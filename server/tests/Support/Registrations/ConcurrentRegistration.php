@@ -92,7 +92,7 @@ final class ConcurrentRegistration
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $registrations->register(new RegistrationAsk($event, $person, [], $registrar, guestCount: $guestCount, walkInCode: $code, discountCode: $discountCode));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'registered');
+        $result = $registrations->register(new RegistrationAsk($event, $person, [], $registrar, guestCount: $guestCount, walkInCode: $code, discountCode: $discountCode));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'registered');
     }
 }

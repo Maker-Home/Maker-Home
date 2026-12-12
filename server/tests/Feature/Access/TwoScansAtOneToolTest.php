@@ -28,9 +28,9 @@ final class TwoScansAtOneToolTest extends ToolSessionsTestCase
         $this->storeAgreement();
         $codes = [$this->codeOf($this->states->inGoodStanding()), $this->codeOf($this->states->inGoodStanding())];
 
-        $answers = $this->together(array_map(fn (string $code): array => ['code' => $code, 'key' => $reader['key'], 'address' => $this->address], $codes));
+        $responses = $this->together(array_map(fn (string $code): array => ['code' => $code, 'key' => $reader['key'], 'address' => $this->address], $codes));
 
-        $reasons = array_map(static fn (array $answer): string => (string) $answer['reason'], $answers);
+        $reasons = array_map(static fn (array $answer): string => (string) $answer['reason'], $responses);
         sort($reasons);
         $this->assertSame(['', 'inUse'], $reasons);
         $this->assertSame(1, $this->stored(ToolSession::class)->where('tool_id', $this->toolOf($tool)->id)->count());
@@ -89,7 +89,7 @@ final class TwoScansAtOneToolTest extends ToolSessionsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A sender did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($senders as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -101,9 +101,9 @@ final class TwoScansAtOneToolTest extends ToolSessionsTestCase
             $this->assertContains($status, ['200', '204'], $answer);
             $decoded = $body === '' ? [] : json_decode($body, true, 512, JSON_THROW_ON_ERROR);
             $this->assertIsArray($decoded);
-            $answers[] = $decoded;
+            $responses[] = $decoded;
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -59,7 +59,7 @@ final readonly class PaymentResources
      */
     public function read(Payment $payment): LedgerPayment
     {
-        return $this->answers([$payment], true)[0];
+        return $this->getResources([$payment], true)[0];
     }
 
     /**
@@ -80,7 +80,7 @@ final readonly class PaymentResources
      */
     public function rows(array $payments): array
     {
-        return $this->answers($payments, false);
+        return $this->getResources($payments, false);
     }
 
     /**
@@ -92,7 +92,7 @@ final readonly class PaymentResources
      * @param  bool  $whole  Whether to read what is given by the read alone.
      * @return list<LedgerPayment>
      */
-    private function answers(array $payments, bool $whole): array
+    private function getResources(array $payments, bool $whole): array
     {
         if ($payments === []) {
             return [];
@@ -109,11 +109,11 @@ final readonly class PaymentResources
         // Null before the migration that keeps the key has run, as for every payment a key did not record.
         $keys = $this->keys->referencesOf(array_map(static fn (Payment $payment): ?int => $payment->recorded_by_integration_key_id, $payments));
 
-        $answers = [];
+        $resources = [];
         foreach ($payments as $payment) {
             $charge = $charges[$payment->id] ?? null;
             $dispute = $charge === null ? null : ($disputes[$charge->id] ?? null);
-            $answers[] = LedgerPayment::of(
+            $resources[] = LedgerPayment::of(
                 $views[$payment->id],
                 $payment->recorded_by_person_id === null ? null : ($recordedBy[$payment->recorded_by_person_id] ?? null),
                 $purchases[$payment->id] ?? null,
@@ -126,7 +126,7 @@ final readonly class PaymentResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Purchases;
 
 use App\Http\Requests\Purchases\SignPurchaseAgreementRequest;
-use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
+use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Purchases\Purchase;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\Purchases;
@@ -36,12 +36,12 @@ final readonly class SignPurchaseAgreement
      *
      * @param  SignPurchaseAgreementRequest  $request  The secret, the agreement and version, the name and for whom.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
-     *                                a purchase no longer open; `versionNotCurrent` for a version that is
-     *                                not the current one; `invalidArgument` for an agreement the purchase does not
-     *                                ask for that person, or one a buyer on record signs on their own record.
+     * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret; `purchaseExpired` for
+     *                                  a purchase no longer open; `versionNotCurrent` for a version that is
+     *                                  not the current one; `invalidArgument` for an agreement the purchase does not
+     *                                  ask for that person, or one a buyer on record signs on their own record.
      */
-    public function __invoke(SignPurchaseAgreementRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
+    public function __invoke(SignPurchaseAgreementRequest $request, Purchase $purchaseId): PurchaseResource|Refusal
     {
         $proven = $this->callers->proven($request, $purchaseId, $request->secret());
         if ($proven instanceof Refusal) {
@@ -49,6 +49,6 @@ final readonly class SignPurchaseAgreement
         }
         $signed = $this->purchases->sign($purchaseId, $request->documentId(), $request->versionNumber(), $request->nameAsSigned(), $request->attendee());
 
-        return $signed instanceof Refusal ? $signed : PurchaseAnswer::of($signed);
+        return $signed instanceof Refusal ? $signed : PurchaseResource::of($signed);
     }
 }

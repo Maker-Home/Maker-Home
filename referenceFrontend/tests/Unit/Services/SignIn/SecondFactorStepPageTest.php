@@ -18,14 +18,14 @@ final class SecondFactorStepPageTest extends TestCase
 {
     public function test_a_signed_in_browser_goes_on_to_finish_and_a_links_step_to_the_new_password(): void
     {
-        $this->assertSame('/signIn/finish', SecondFactorStepPage::nextAddress(FrontendSignInState::SignedIn));
-        $this->assertSame('/signIn/newPassword', SecondFactorStepPage::nextAddress(FrontendSignInState::NewPasswordNeeded));
+        $this->assertSame('/signIn/finish', SecondFactorStepPage::nextUrl(FrontendSignInState::SignedIn));
+        $this->assertSame('/signIn/newPassword', SecondFactorStepPage::nextUrl(FrontendSignInState::NewPasswordNeeded));
     }
 
     public function test_a_step_that_waits_or_a_state_not_known_sends_nobody_on(): void
     {
-        $this->assertNull(SecondFactorStepPage::nextAddress(FrontendSignInState::SecondFactorNeeded));
-        $this->assertNull(SecondFactorStepPage::nextAddress('aStateOfANewerServer'));
+        $this->assertNull(SecondFactorStepPage::nextUrl(FrontendSignInState::SecondFactorNeeded));
+        $this->assertNull(SecondFactorStepPage::nextUrl('aStateOfANewerServer'));
     }
 
     public function test_a_redirect_is_one_a_reload_does_not_send_again_and_is_not_stored(): void

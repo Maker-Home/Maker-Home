@@ -21,12 +21,12 @@ use Illuminate\Http\Request;
 final readonly class ReadDocumentVersion
 {
     /**
-     * @param  DocumentRepository  $book  Whether the caller may read the version.
-     * @param  DocumentResources  $answers  The answer.
+     * @param  DocumentRepository  $repository  Whether the caller may read the version.
+     * @param  DocumentResources  $resources  The answer.
      */
     public function __construct(
-        private DocumentRepository $book,
-        private DocumentResources $answers,
+        private DocumentRepository $repository,
+        private DocumentResources $resources,
     ) {}
 
     /**
@@ -42,6 +42,6 @@ final readonly class ReadDocumentVersion
     {
         $document = DocumentForAudience::documentOf($documentId);
 
-        return $this->book->refusalToReadVersion($request, $document, $documentVersionNumber) ?? $this->answers->versions($document, [$documentVersionNumber])[0];
+        return $this->repository->refusalToReadVersion($request, $document, $documentVersionNumber) ?? $this->resources->versions($document, [$documentVersionNumber])[0];
     }
 }

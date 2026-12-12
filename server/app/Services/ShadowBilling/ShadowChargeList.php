@@ -6,7 +6,7 @@ namespace App\Services\ShadowBilling;
 
 use App\Contracts\Permissions\BatchVisibility;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Http\Resources\Reference;
 use App\Http\Resources\ShadowBilling\ShadowCharge;
 use App\Http\Resources\ShadowBilling\ShadowChargeCharged;
@@ -67,7 +67,7 @@ final readonly class ShadowChargeList
             return $sliced;
         }
 
-        return $sliced->withItems(array_map(static fn (ComparedCharge $charge): ShadowCharge => self::answerOf($charge, $shown[$charge->payerKey]), $sliced->items));
+        return $sliced->withItems(array_map(static fn (ComparedCharge $charge): ShadowCharge => self::getResource($charge, $shown[$charge->payerKey]), $sliced->items));
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class ShadowChargeList
      * @param  ComparedCharge  $charge  The row.
      * @param  Person  $payer  Its payer.
      */
-    private static function answerOf(ComparedCharge $charge, Person $payer): ShadowCharge
+    private static function getResource(ComparedCharge $charge, Person $payer): ShadowCharge
     {
         $expected = $charge->expected;
         $charged = $charge->charged;
@@ -86,14 +86,14 @@ final readonly class ShadowChargeList
             $charge->onDay,
             Reference::of($payer),
             $expected === null ? null : self::idOf($expected->membershipId),
-            $expected === null ? null : new ShadowChargeExpected(MoneyAnswer::of($expected->beforeTax), MoneyAnswer::of($expected->tax), MoneyAnswer::of($expected->total)),
+            $expected === null ? null : new ShadowChargeExpected(MoneyResource::of($expected->beforeTax), MoneyResource::of($expected->tax), MoneyResource::of($expected->total)),
             $charged === null ? null : new ShadowChargeCharged(
                 self::idOf($charged->invoiceId),
                 $charged->raisedOn,
-                MoneyAnswer::of($charged->beforeTax),
-                MoneyAnswer::of($charged->tax),
-                MoneyAnswer::of($charged->total),
-                MoneyAnswer::of($charged->paid),
+                MoneyResource::of($charged->beforeTax),
+                MoneyResource::of($charged->tax),
+                MoneyResource::of($charged->total),
+                MoneyResource::of($charged->paid),
             ),
             $charge->differences,
         );

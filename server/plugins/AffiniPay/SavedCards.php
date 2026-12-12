@@ -62,10 +62,10 @@ final readonly class SavedCards
         }
         $page = $request->cursor === null ? 1 : (int) $request->cursor;
         $size = min($request->limit, self::PAGE_SIZE_MAX);
-        $answer = $this->api->get('/v1/cards', ['page' => $page, 'page_size' => $size], (string) $settings->secretKey);
-        $results = $answer->body['results'] ?? null;
-        if (! $answer->succeeded() || ! is_array($results) || ! array_is_list($results)) {
-            return new Refusal(RefusalCode::Unavailable, 'The payment gateway could not list its saved cards now.', "The gateway answered with {$answer->describe()}.");
+        $response = $this->api->get('/v1/cards', ['page' => $page, 'page_size' => $size], (string) $settings->secretKey);
+        $results = $response->body['results'] ?? null;
+        if (! $response->succeeded() || ! is_array($results) || ! array_is_list($results)) {
+            return new Refusal(RefusalCode::Unavailable, 'The payment gateway could not list its saved cards now.', "The gateway answered with {$response->describe()}.");
         }
         $methods = [];
         foreach ($results as $card) {
@@ -76,7 +76,7 @@ final readonly class SavedCards
             $method = GatewayRecords::savedMethod($card);
             $methods[] = new ListedPaymentMethod($method, GatewayRecords::text($card, 'reference') ?? self::customerOf($method->token), GatewayRecords::text($card, 'email'), GatewayRecords::text($card, 'name'));
         }
-        $total = $answer->body['total_entries'] ?? null;
+        $total = $response->body['total_entries'] ?? null;
         $more = count($results) === $size && (! is_int($total) || $page * $size < $total);
 
         return new PaymentMethodPage($methods, $more ? (string) ($page + 1) : null);

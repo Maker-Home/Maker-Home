@@ -91,7 +91,7 @@ final readonly class TaughtEventReader
      * @param  list<Event>  $events  The classes.
      * @return list<TaughtEvent>
      */
-    public function answers(Person $person, array $events): array
+    public function getResources(Person $person, array $events): array
     {
         if ($events === []) {
             return [];

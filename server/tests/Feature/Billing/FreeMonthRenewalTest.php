@@ -126,7 +126,7 @@ final class FreeMonthRenewalTest extends BillingTestCase
         $membership = $this->paidMembership($payer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         $this->giveFreeMonths($membership, 1, self::REASON);
         $due = $billingDay->monthsAfter($today, 1);
-        $asked = count($this->company->charges);
+        $asked = count($this->provider->charges);
         $payments = $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count();
 
         $this->onDay($due);
@@ -140,10 +140,10 @@ final class FreeMonthRenewalTest extends BillingTestCase
         $this->assertSame(0, $this->reader()->view($renewals[0])->owed(), 'Nothing is owed.');
         $this->assertSame(BillingRunOutcome::PaidInFull->value, DB::table('billing_run_rows')->where('payer_person_id', $payer->id)->where('on_day', $due)->value('outcome'));
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'No charge is ordered.');
-        $this->assertSame($asked, count($this->company->charges), 'The payment company is asked nothing.');
+        $this->assertSame($asked, count($this->provider->charges), 'The payment company is asked nothing.');
         $this->assertSame($payments, $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count(), 'No payment row is made.');
         $this->assertSame(0, $this->stored(Credit::class)->where('payer_person_id', $payer->id)->count(), 'No credit is made.');
-        $this->assertSame(MembershipTermDays::lastOf($billingDay, $due), $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough(), 'The span is recorded.');
+        $this->assertSame(MembershipTermDays::lastOf($billingDay, $due), $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$membership])[$membership->id]->paidThrough(), 'The span is recorded.');
         $this->assertSame(1, $this->hooksAbout('membership.renewed', 'membershipId', $membership->public_id), 'The membership renews.');
         $this->assertSame(0, $this->left($membership));
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$renewals[0]->public_id.'%')->where('payload', 'like', '%SendLedgerNotice%')->count(), 'An invoice of nothing sends no mail.');

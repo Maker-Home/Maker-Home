@@ -75,10 +75,10 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->savedFake($holder, $plugin);
         $plan = $this->fixture->plan();
 
-        $answer = $this->assign($holder, $plan, $as)->assertStatus(201)
+        $response = $this->assign($holder, $plan, $as)->assertStatus(201)
             ->assertJsonPath('standing', 'pending')->assertJsonPath('startedOn', null)->assertJsonPath('paidThrough', null)
             ->assertJsonPath('assignedWithoutCharge', false)->assertJsonPath('assignment', null)->assertJsonPath('endsOn', null);
-        $membership = $this->membership((string) $answer->json('id'));
+        $membership = $this->membership((string) $response->json('id'));
 
         $invoice = $this->firstInvoice($membership);
         $this->assertSame([LedgerInvoiceType::Joining, $holder->id, $this->ledgerRows->day(0)], [$invoice->type, $invoice->payer_person_id, $invoice->due_on]);
@@ -89,7 +89,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $holder->id)->count(), 'One invoice.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->count(), 'Nothing is charged, though a card is saved.');
         $this->work();
-        $this->assertSame([], $this->company->taken);
+        $this->assertSame([], $this->provider->taken);
         $this->assertSame([LedgerNotices::INVOICE_RAISED], $this->noticesQueued($invoice->public_id), 'The payer is told once.');
         $this->assertSame(Standing::Pending, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
         $this->assertFalse($membership->isSponsored());
@@ -275,12 +275,12 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->assign($pending, $plan, $as)->assertStatus(201);
         $lapsed = $this->fixture->lapsed();
 
-        foreach (['good' => $this->holderOf($good), 'in grace' => $this->holderOf($grace), 'pending' => $pending] as $standing => $person) {
+        foreach (['good' => $this->holderOf($good), 'in grace' => $this->holderOf($grace), 'pending' => $pending] as $status => $person) {
             $before = [$this->stored(Membership::class)->count(), $this->stored(Invoice::class)->count()];
             foreach ([false, true] as $free) {
                 $this->assign($person, $plan, $as, $free)->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember');
             }
-            $this->assertSame($before, [$this->stored(Membership::class)->count(), $this->stored(Invoice::class)->count()], $standing);
+            $this->assertSame($before, [$this->stored(Membership::class)->count(), $this->stored(Invoice::class)->count()], $status);
         }
         $this->assign($this->holderOf($lapsed), $plan, $as)->assertStatus(201);
     }

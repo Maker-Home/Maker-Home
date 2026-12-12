@@ -189,17 +189,17 @@ final readonly class MembershipFixture
      *
      * @template TAnswer of object
      *
-     * @param  TAnswer|Refusal  $answer  What a service answered.
+     * @param  TAnswer|Refusal  $result  What a service answered.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private function accepted(object $answer): object
+    private function accepted(object $result): object
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

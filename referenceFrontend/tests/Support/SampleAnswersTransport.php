@@ -61,7 +61,7 @@ final class SampleAnswersTransport implements ApiTransport
     public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
     {
         $operation = ContractAnswers::operation(strtolower($method), $path) ?? throw new \LogicException("The contract has no operation at {$method} {$path}.");
-        $answer = $this->answerOf($operation, $path);
+        $answer = $this->getResponse($operation, $path);
         $this->calls[] = ['method' => $method, 'path' => $path, 'query' => $query, 'answer' => (string) $answer->getBody()];
 
         return new Response($answer);
@@ -73,7 +73,7 @@ final class SampleAnswersTransport implements ApiTransport
      * @param  array<array-key, mixed>  $operation  The operation, as the contract has it.
      * @param  string  $path  The path called.
      */
-    private function answerOf(array $operation, string $path): ResponseInterface
+    private function getResponse(array $operation, string $path): ResponseInterface
     {
         $responses = is_array($operation['responses'] ?? null) ? $operation['responses'] : [];
         foreach ($responses as $status => $response) {

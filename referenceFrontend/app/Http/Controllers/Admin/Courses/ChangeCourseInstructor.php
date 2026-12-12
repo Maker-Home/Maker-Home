@@ -33,13 +33,13 @@ final readonly class ChangeCourseInstructor
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page.
-     * @param  AdminResponses  $answers  Where the browser goes next.
+     * @param  AdminResponses  $responses  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the card.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
     ) {}
 
@@ -59,7 +59,7 @@ final readonly class ChangeCourseInstructor
         };
         $backTo = CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId]));
         if ($active === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose whether the instructor is teaching or paused.', [self::ACTIVE => 'Choose one.']), $request, $backTo);
+            return $this->responses->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose whether the instructor is teaching or paused.', [self::ACTIVE => 'Choose one.']), $request, $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -70,6 +70,6 @@ final readonly class ChangeCourseInstructor
             return $this->outcome->refused($request, $changed, 'changeCourseInstructor', CourseInstructorCard::FORM, $backTo, ['courseId' => $courseId, 'personId' => $personId]);
         }
 
-        return $this->answers->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
+        return $this->responses->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
     }
 }

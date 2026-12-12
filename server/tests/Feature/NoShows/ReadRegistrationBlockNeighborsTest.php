@@ -119,7 +119,7 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
         [$block] = $this->blocks(1);
         [$reader] = $this->signedIn(self::LIST);
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], self::LIST);
+        $this->grantPermissionsTo($lapsed['person'], self::LIST);
         $callers = [
             'no credential' => [],
             'the blocked person themselves' => $this->signedIn(person: $this->personOf($block))[1],

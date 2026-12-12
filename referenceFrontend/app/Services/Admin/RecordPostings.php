@@ -44,7 +44,7 @@ final readonly class RecordPostings
      *
      * @param  ?PendingCall<AccountingPostingList>  $asked  What {@see ask()} gave.
      */
-    public static function answer(?PendingCall $asked): ?AccountingPosting
+    public static function getResult(?PendingCall $asked): ?AccountingPosting
     {
         $answer = $asked?->answer();
 

@@ -359,12 +359,12 @@ final class WildApricotEventsTest extends TestCase
      * The one record read with an id.
      *
      * @param  list<ImportedRecord>  $records  The records.
-     * @param  string  $outsideId  The id.
+     * @param  string  $externalId  The id.
      */
-    private function recordOf(array $records, string $outsideId): ImportedRecord
+    private function recordOf(array $records, string $externalId): ImportedRecord
     {
-        $found = array_values(array_filter($records, static fn (ImportedRecord $record): bool => $record->externalId === $outsideId));
-        $this->assertCount(1, $found, "Event {$outsideId} is read once.");
+        $found = array_values(array_filter($records, static fn (ImportedRecord $record): bool => $record->externalId === $externalId));
+        $this->assertCount(1, $found, "Event {$externalId} is read once.");
 
         return $found[0];
     }
@@ -384,7 +384,7 @@ final class WildApricotEventsTest extends TestCase
      */
     private function callsMade(): int
     {
-        return count(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_ADDRESS));
+        return count(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_URL));
     }
 
     /**

@@ -29,7 +29,7 @@ final readonly class GraceExtensionWriter
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each write. Its default connection is asked at each call.
-     * @param  MembershipStatuses  $standings  Whether the membership has ended.
+     * @param  MembershipStatuses  $statuses  Whether the membership has ended.
      * @param  GraceExtensionService  $extensions  The newest row.
      * @param  MembershipDays  $days  Today.
      * @param  MembershipCoverage  $coverage  Whom a membership covers today.
@@ -39,7 +39,7 @@ final readonly class GraceExtensionWriter
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private GraceExtensionService $extensions,
         private MembershipDays $days,
         private MembershipCoverage $coverage,
@@ -115,12 +115,12 @@ final readonly class GraceExtensionWriter
         if ($answerable !== null && $this->coverage->covers($stored, $answerable->id)) {
             return new Refusal(RefusalCode::OwnRecord, "You can't change the grace of your own membership. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, and nobody extends their own grace (PAY-26).');
         }
-        $standing = $this->standings->getFactsByMembership([$stored])[$stored->id]->standingOn($this->days->today(), false);
-        if ($standing === Standing::Ended) {
+        $status = $this->statuses->getDetailsByMembership([$stored])[$stored->id]->getStatusOn($this->days->today(), false);
+        if ($status === Standing::Ended) {
             return new Refusal(RefusalCode::MembershipEnded, "This membership has ended, so its grace can't be extended.", 'A membership whose last day has passed has no grace (MEM-9).');
         }
-        if ($extending && $standing !== Standing::Grace) {
-            return new Refusal(RefusalCode::NotInGrace, 'You can extend grace only while a membership is in grace.', "The membership's own standing today is {$standing->value}; an extension is given only while it is in grace (PAY-26).");
+        if ($extending && $status !== Standing::Grace) {
+            return new Refusal(RefusalCode::NotInGrace, 'You can extend grace only while a membership is in grace.', "The membership's own standing today is {$status->value}; an extension is given only while it is in grace (PAY-26).");
         }
 
         return $stored;

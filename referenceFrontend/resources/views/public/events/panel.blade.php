@@ -89,9 +89,9 @@
         @endif
         <x-picture class="mh-event-picture mh-event-page__picture" :picture="$event->picture" :public="! $signedIn" testid="eventPicture" />
         <div id="{{ \App\Http\Controllers\Public\Events\ShowEvent::ABOUT }}" data-mh-part>
-            @if ($panel->facts !== [])
+            @if ($panel->details !== [])
                 <x-facts testid="eventFacts">
-                    @foreach ($panel->facts as $fact)
+                    @foreach ($panel->details as $fact)
                         @if (isset($fact['instructors']))
                             @include('public.events.instructorsFact', ['label' => $fact['label'], 'instructors' => $fact['instructors']])
                         @else

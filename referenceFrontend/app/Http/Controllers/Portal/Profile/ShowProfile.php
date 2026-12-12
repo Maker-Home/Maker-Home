@@ -126,7 +126,7 @@ final readonly class ShowProfile
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose profile it is.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  The day a signature was given, a certification revoked or an ID check made, in the organization's time, and whether it looks pictures up from Gravatar.
@@ -137,7 +137,7 @@ final readonly class ShowProfile
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private Factory $views,
         private OrganizationTime $time,
@@ -158,7 +158,7 @@ final readonly class ShowProfile
         $this->person->draws(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::CertificationHoldings, PersonInclude::Affiliations);
         $record = $this->person->record();
         if (! $record instanceof Person) {
-            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', 'Profile');
+            return $this->responses->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', 'Profile');
         }
 
         $agreements = $this->person->agreements();

@@ -9,8 +9,8 @@ use App\Contracts\PathRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Http\Controllers\Api\MembershipInvitations\ReadMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
-use App\Http\Resources\Memberships\Membership as MembershipAnswer;
-use App\Http\Resources\Memberships\MembershipInvitation as InvitationAnswer;
+use App\Http\Resources\Memberships\Membership as MembershipResource;
+use App\Http\Resources\Memberships\MembershipInvitation as InvitationResource;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\Person;
@@ -27,7 +27,7 @@ use App\Support\Audit\RecordGone;
  * invitations is made.
  *
  * Two reads give it: its own link reads it alone ({@see ReadMembershipInvitation}), and the plan's payer, or an
- * admin acting for them, is given it among the membership's invitations ({@see MembershipAnswer::$invitations})
+ * admin acting for them, is given it among the membership's invitations ({@see MembershipResource::$invitations})
  * while it is listed there. Both give the same fields to the tag, since what differs, the person's own
  * membership the link names, is worked out at each read. Nothing to a caller given it by neither, who so drew
  * no version, as for one canceled, which neither gives any more.
@@ -61,13 +61,13 @@ final readonly class MembershipInvitationRecordResource implements PathRecordRes
      * @throws \RuntimeException When another write holds a ledger lock for longer than the wait.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?InvitationAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?InvitationResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof MembershipInvitation) {
             return null;
         }
-        $byLink = $this->reads->holdsFor($caller, ReadMembershipInvitation::class, $named);
+        $byLink = $this->reads->isGrantedFor($caller, ReadMembershipInvitation::class, $named);
         $membership = Membership::query()->whereKey($named->membership_id)->first();
         if (! $byLink && ($membership === null || ! $this->givenWithMembership($caller, $membership))) {
             return null;
@@ -75,9 +75,9 @@ final readonly class MembershipInvitationRecordResource implements PathRecordRes
         $own = $caller->personId === null ? null : Person::query()->where('public_id', $caller->personId->value)->first();
         $this->invitations->holdToChange($named, $own);
         if ($byLink) {
-            return InvitationAnswer::of($this->invitations->view(MembershipInvitation::query()->whereKey($named->id)->firstOrFail(), true));
+            return InvitationResource::of($this->invitations->view(MembershipInvitation::query()->whereKey($named->id)->firstOrFail(), true));
         }
-        foreach (MembershipAnswer::of($this->memberships->views([$membership])[0])->invitations ?? [] as $listed) {
+        foreach (MembershipResource::of($this->memberships->views([$membership])[0])->invitations ?? [] as $listed) {
             if ($listed->id->value === $named->public_id) {
                 return $listed;
             }
@@ -96,7 +96,7 @@ final readonly class MembershipInvitationRecordResource implements PathRecordRes
     private function givenWithMembership(Caller $caller, Membership $membership): bool
     {
         return ! $caller->isNobody()
-            && $this->reads->holdsFor($caller, ReadMembership::class, $membership)
+            && $this->reads->isGrantedFor($caller, ReadMembership::class, $membership)
             && $this->permissions->checkRecord($caller, [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $membership) === true;
     }
 }

@@ -49,25 +49,25 @@ trait AnswersEachKey
     public function checkRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
         $keys = is_array($permission) ? $permission : [$permission];
-        $answer = $this->firstYes($caller, $keys, $record);
-        if ($answer === true || $answer->code === RefusalCode::SecondFactorNeeded) {
-            return $answer;
+        $result = $this->firstYes($caller, $keys, $record);
+        if ($result === true || $result->code === RefusalCode::SecondFactorNeeded) {
+            return $result;
         }
 
         // As the permission function refuses a record: the first key not held for every record names it.
-        return RecordPermissions::refusedAtRecords($keys, [], self::heldForEveryRecord($this, $caller)) ?? $answer;
+        return RecordPermissions::refusedAtRecords($keys, [], self::checkerForEveryRecord($this, $caller)) ?? $result;
     }
 
     /**
      * Whether a caller holds a key for every record, as a permission function answers it.
      *
-     * @param  Authorizer  $answers  The test's function.
+     * @param  Authorizer  $authorizer  The test's function.
      * @param  Caller  $caller  Who is calling.
      * @return \Closure(Permission): (true|Refusal)
      */
-    private static function heldForEveryRecord(Authorizer $answers, Caller $caller): \Closure
+    private static function checkerForEveryRecord(Authorizer $authorizer, Caller $caller): \Closure
     {
-        return static fn (Permission $key): true|Refusal => $answers->checkAllRecords($caller, $key);
+        return static fn (Permission $key): true|Refusal => $authorizer->checkAllRecords($caller, $key);
     }
 
     /**
@@ -135,7 +135,7 @@ trait AnswersEachKey
     {
         $refused = null;
         foreach ($permissions as $permission) {
-            $given = $record === null ? $this->operationAnswer($caller, $permission) : $this->recordAnswer($caller, $permission, $record);
+            $given = $record === null ? $this->checkOperationKey($caller, $permission) : $this->checkRecordKey($caller, $permission, $record);
             if ($given === true) {
                 return true;
             }

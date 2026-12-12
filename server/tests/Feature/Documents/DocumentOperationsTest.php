@@ -167,10 +167,10 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, []));
         $another = $this->app->make(RoleService::class)->create(new RoleDefinition('Others '.$this->ids->next()->value, []));
         [$holder, $asHolder] = $this->signedIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));
         [$outsider, $other] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         // The outsider holds a role too, another one: holding a role is not holding this one.
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($outsider, $another, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($outsider, $another, null, ActedBy::system()));
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
 
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $asHolder)->assertStatus(200)->assertJsonPath('audience.record.id', $role->public_id)->assertJsonPath('audience.record.name', $role->name);

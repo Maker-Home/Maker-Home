@@ -49,14 +49,14 @@ final readonly class Grant implements ProvenAction
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenResponses  $answers  Sends the browser on, through a reauthentication when one is needed.
+     * @param  SystemScreenResponses  $responses  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The person's page and the confirm's.
      */
     public function __construct(
         private ApiPool $pool,
         private ApiClient $api,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -75,7 +75,7 @@ final readonly class Grant implements ProvenAction
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $from = OnboardingFrom::query($request);
 
-        return $this->answers->carryOut(
+        return $this->responses->carryOut(
             $this,
             $request,
             'grantCertification',

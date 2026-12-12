@@ -62,9 +62,9 @@ final class JobQueueTest extends TestCase
         $actors->actingAs(FakeActorContext::person($personId, $requestId), fn (): mixed => DB::transaction(fn (): mixed => $this->push(new WriteThingJob($name), $queue)));
         $payload = json_decode((string) DB::table('jobs')->where('queue', $queue)->value('payload'), true);
         $this->assertIsArray($payload);
-        $facts = QueuedJobDetails::fromPayload($payload);
-        $this->assertNotNull($facts);
-        $this->assertSame([$requestId, $personId, 'writeThingJob'], [$facts->requestId, $facts->forPersonId, $facts->type]);
+        $details = QueuedJobDetails::fromPayload($payload);
+        $this->assertNotNull($details);
+        $this->assertSame([$requestId, $personId, 'writeThingJob'], [$details->requestId, $details->forPersonId, $details->type]);
         $this->assertSame([QueuePayloads::TRIES, '10,60,300,1800'], [$payload['maxTries'], $payload['backoff']]);
 
         $this->app->make(Repository::class)->forget(LogContextKey::RequestId->value);
@@ -103,8 +103,8 @@ final class JobQueueTest extends TestCase
         $this->assertSame(0, DB::table('jobs')->where('queue', $queue)->count());
         $failed = DB::table('failed_jobs')->where('queue', $queue)->first();
         $this->assertNotNull($failed);
-        $facts = QueuedJobDetails::fromPayload((array) json_decode((string) $failed->payload, true));
-        $this->assertSame([$id, QueuePayloads::TRIES], [$facts?->id, $facts?->attempts]);
+        $details = QueuedJobDetails::fromPayload((array) json_decode((string) $failed->payload, true));
+        $this->assertSame([$id, QueuePayloads::TRIES], [$details?->id, $details?->attempts]);
         $this->assertStringContainsString('The job was told to fail.', (string) $failed->exception);
     }
 

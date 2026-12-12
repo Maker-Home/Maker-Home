@@ -252,7 +252,7 @@ final class HardwareUnlockTest extends AreasTestCase
 
         $named = $this->callOperation('GET', $list, headers: $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView])['headers'])->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($named);
+        $this->assertRespondsAsDeclared($named);
         $this->assertSame([$entry->public_id], array_column($named->json('items'), 'id'));
         $this->assertSame([$admin['personId'], null, null, null], [$named->json('items.0.unlockedBy.id'), $named->json('items.0.unlockedByIntegrationKey'), $named->json('items.0.event'), $named->json('items.0.person')]);
         $this->assertMoment(CarbonImmutable::now()->addMinutes(10), $named->json('items.0.unlockedUntil'));
@@ -273,7 +273,7 @@ final class HardwareUnlockTest extends AreasTestCase
 
         $named = $this->callOperation('GET', $list, headers: $this->admin([...self::everyPermissionOf([Area::System, Area::Access]), Permission::MembersPersonView])['headers'])->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($named);
+        $this->assertRespondsAsDeclared($named);
         $this->assertSame([['id' => $key['id'], 'name' => $name], null], [self::withoutTags($named->json('items.0.unlockedByIntegrationKey')), $named->json('items.0.unlockedBy')]);
         $other = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
         $this->assertCount(1, $other->json('items'));

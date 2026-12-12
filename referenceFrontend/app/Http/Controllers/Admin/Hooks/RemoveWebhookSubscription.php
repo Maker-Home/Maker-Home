@@ -23,12 +23,12 @@ final readonly class RemoveWebhookSubscription
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -43,13 +43,13 @@ final readonly class RemoveWebhookSubscription
         $backTo = $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::kept($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('removeWebhookSubscription', $backTo, [RecordTags::FIELD => '']);
+            return $this->responses->untagged('removeWebhookSubscription', $backTo, [RecordTags::FIELD => '']);
         }
         $answer = $this->api->removeWebhookSubscription($webhookSubscriptionId, $etag);
         $page = $answer === true
             ? $this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(WebhookSubscriptionList::ROUTE, [], false)))
             : $backTo;
 
-        return $this->answers->settle($answer, 'removeWebhookSubscription', $page, 'Webhook deleted', null, [RecordTags::FIELD => $etag]);
+        return $this->responses->settle($answer, 'removeWebhookSubscription', $page, 'Webhook deleted', null, [RecordTags::FIELD => $etag]);
     }
 }

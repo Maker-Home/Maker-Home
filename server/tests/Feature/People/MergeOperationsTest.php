@@ -100,7 +100,7 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
         $manager = $this->staff(self::everyPermissionOf([Area::Members]));
         $as = $this->signedIn($manager);
         $other = $this->person();
-        $this->give($other, $this->role([Permission::EventsCheckInTabletView]));
+        $this->grantRoleTo($other, $this->role([Permission::EventsCheckInTabletView]));
         $ownTag = $this->withTagOf('/api/v1/people/'.$manager->public_id, $as);
         $otherTag = $this->withTagOf('/api/v1/people/'.$other->public_id, $as);
         $entries = $this->auditCount();
@@ -119,21 +119,21 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
     {
         $manager = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $holder = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $this->give($holder, $this->role(self::everyPermissionOf([Area::Events])));
+        $this->grantRoleTo($holder, $this->role(self::everyPermissionOf([Area::Events])));
         $plain = $this->person();
         $signsIn = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
 
         $this->callOperation('POST', '/api/v1/people/'.$plain->public_id.'/mergeWithSignIn', ['mergedPersonId' => $holder->public_id, 'keepSignInOfPersonId' => $holder->public_id], $this->withTagOf('/api/v1/people/'.$plain->public_id, $manager))
             ->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
         $roleOnly = $this->person();
-        $this->give($roleOnly, $this->role(self::everyPermissionOf([Area::Events])));
+        $this->grantRoleTo($roleOnly, $this->role(self::everyPermissionOf([Area::Events])));
         $this->callOperation('POST', '/api/v1/people/'.$plain->public_id.'/merge', ['mergedPersonId' => $roleOnly->public_id], $this->withTagOf('/api/v1/people/'.$plain->public_id, $manager))
             ->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
         $this->assertNull($this->fresh($holder)->merged_into_person_id);
         $this->assertNull($this->fresh($roleOnly)->merged_into_person_id);
 
         $admin = $this->admin();
-        $this->give($admin, $this->role(self::everyPermissionOf([Area::Members])));
+        $this->grantRoleTo($admin, $this->role(self::everyPermissionOf([Area::Members])));
         $this->callOperation('POST', '/api/v1/people/'.$signsIn->public_id.'/mergeWithSignIn', ['mergedPersonId' => $holder->public_id, 'keepSignInOfPersonId' => $holder->public_id], $this->withTagOf('/api/v1/people/'.$signsIn->public_id, $this->signedIn($admin)))
             ->assertStatus(200);
         $this->assertSame($signsIn->id, $this->fresh($holder)->merged_into_person_id);

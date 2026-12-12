@@ -47,7 +47,7 @@ final readonly class EventPublisherRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?EventPublisher
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof InstalledPlugin || $named->recordId === null || ! $this->reads->holds($caller, ListEventPublishers::class)) {
+        if (! $named instanceof InstalledPlugin || $named->recordId === null || ! $this->reads->isGranted($caller, ListEventPublishers::class)) {
             return null;
         }
         PluginRecord::query()->whereKey($named->recordId)->lockForUpdate()->first();

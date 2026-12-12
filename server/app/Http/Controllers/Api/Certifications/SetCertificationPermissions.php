@@ -26,12 +26,12 @@ final readonly class SetCertificationPermissions
 {
     /**
      * @param  CertificationPermissions  $permissions  What certifications carry.
-     * @param  CertificationResources  $answers  The answer.
+     * @param  CertificationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who sets it: the caller's person, or an integration key.
      */
     public function __construct(
         private CertificationPermissions $permissions,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -55,6 +55,6 @@ final readonly class SetCertificationPermissions
         }
         $set = $this->permissions->set($certificationId, $request->set(), $by);
 
-        return $set instanceof Refusal ? $set : $this->answers->certification($set, $caller);
+        return $set instanceof Refusal ? $set : $this->resources->certification($set, $caller);
     }
 }

@@ -61,9 +61,9 @@ final class EventListingPictureTest extends EventListingsTestCase
     public function test_a_class_is_listed_with_its_courses_picture_at_the_classs_address(): void
     {
         $publisher = $this->publisher();
-        $facts = $this->ground->membersCourse($this->money(0), 10);
-        $class = $this->event('Sewing class', ['courseId' => $facts->id, 'audience' => EventAudience::Everyone, 'registration' => EventRegistration::None, 'prices.member' => null, 'prices.nonmember' => null, 'description' => null]);
-        $course = $this->stored(Course::class)->where('public_id', $facts->id)->sole();
+        $details = $this->ground->membersCourse($this->money(0), 10);
+        $class = $this->event('Sewing class', ['courseId' => $details->id, 'audience' => EventAudience::Everyone, 'registration' => EventRegistration::None, 'prices.member' => null, 'prices.nonmember' => null, 'description' => null]);
+        $course = $this->stored(Course::class)->where('public_id', $details->id)->sole();
         $picture = $this->picture(null, 24, 12, $course);
 
         $this->announce(HookName::EventPublished, $class);

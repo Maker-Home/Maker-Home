@@ -35,14 +35,14 @@ use App\Support\Refusal;
 final readonly class MarkEventListingPosted
 {
     /**
-     * @param  EventListingRepository  $book  The listings.
-     * @param  EventReadResources  $answers  The event as reading it gives it to the caller.
+     * @param  EventListingRepository  $repository  The listings.
+     * @param  EventReadResources  $resources  The event as reading it gives it to the caller.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the listing keeps the key.
      */
     public function __construct(
-        private EventListingRepository $book,
-        private EventReadResources $answers,
+        private EventListingRepository $repository,
+        private EventReadResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -61,7 +61,7 @@ final readonly class MarkEventListingPosted
     public function __invoke(MarkEventListingPostedRequest $request, Event $eventId, InstalledPlugin $publisherId): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
-        if ($this->answers->readable($eventId, $caller) === null) {
+        if ($this->resources->readable($eventId, $caller) === null) {
             return RecordPermissions::notPermitted($request, Permission::EventsEventView);
         }
         $by = $this->actors->of($caller);
@@ -72,16 +72,16 @@ final readonly class MarkEventListingPosted
         if ($pending !== null) {
             return $pending;
         }
-        $listing = $this->book->atPlace($eventId, $publisherId->id->value);
+        $listing = $this->repository->atPlace($eventId, $publisherId->id->value);
         if ($listing === null) {
             return StandardRefusals::notFound();
         }
 
-        $marked = $this->book->markPosted($listing, $by, $request->address());
+        $marked = $this->repository->markPosted($listing, $by, $request->address());
         if ($marked instanceof Refusal) {
             return $marked;
         }
 
-        return $this->answers->readable($eventId->refresh(), $caller) ?? RecordPermissions::notPermitted($request, Permission::EventsEventView);
+        return $this->resources->readable($eventId->refresh(), $caller) ?? RecordPermissions::notPermitted($request, Permission::EventsEventView);
     }
 }

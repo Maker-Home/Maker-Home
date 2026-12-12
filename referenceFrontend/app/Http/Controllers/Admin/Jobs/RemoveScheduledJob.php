@@ -29,13 +29,13 @@ final readonly class RemoveScheduledJob
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenResponses  $answers  Sends the browser on.
+     * @param  SystemScreenResponses  $responses  Sends the browser on.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The schedule's page.
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -54,10 +54,10 @@ final readonly class RemoveScheduledJob
         $etag = RecordTags::sent($request);
         $input = [ListScheduledJobs::JOB => $scheduledJobId, RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
-            return $this->answers->settle($this->refusals->untagged('removeScheduledJob'), $request, 'removeScheduledJob', ['scheduledJobId' => $scheduledJobId], $input, $page, $page);
+            return $this->responses->settle($this->refusals->untagged('removeScheduledJob'), $request, 'removeScheduledJob', ['scheduledJobId' => $scheduledJobId], $input, $page, $page);
         }
         $removed = $this->api->removeScheduledJob($scheduledJobId, $etag);
 
-        return $this->answers->settle($removed instanceof Refusal ? $this->refusals->forPerson($removed, 'removeScheduledJob') : 'Job deleted', $request, 'removeScheduledJob', ['scheduledJobId' => $scheduledJobId], $input, $page, $page);
+        return $this->responses->settle($removed instanceof Refusal ? $this->refusals->forPerson($removed, 'removeScheduledJob') : 'Job deleted', $request, 'removeScheduledJob', ['scheduledJobId' => $scheduledJobId], $input, $page, $page);
     }
 }

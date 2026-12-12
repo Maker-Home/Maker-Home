@@ -41,7 +41,7 @@ final class VoidDuringRefundTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->count());
         $this->assertSame(0, $this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->count());
 
-        $this->company->settleRefund($order->public_id, new \DateTimeImmutable);
+        $this->provider->settleRefund($order->public_id, new \DateTimeImmutable);
         $this->settleRefunds();
         $this->work();
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);

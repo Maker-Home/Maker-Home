@@ -101,9 +101,9 @@ final readonly class Task
      * @param  TaskListKey  $taskListKey  Its task list.
      * @param  TaskState  $state  The task.
      * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person it is assigned to, who wrote a note or who resolved it.
-     * @param  TaskDetailsShown  $factsShown  Which facts that lead to where it is worked the caller may see.
+     * @param  TaskDetailsShown  $detailsShown  Which facts that lead to where it is worked the caller may see.
      */
-    public static function of(TaskListKey $taskListKey, TaskState $state, \Closure $mentionGiven, TaskDetailsShown $factsShown): self
+    public static function of(TaskListKey $taskListKey, TaskState $state, \Closure $mentionGiven, TaskDetailsShown $detailsShown): self
     {
         $fact = $state->fact;
         $person = $fact->person === null ? null : Reference::of($fact->person);
@@ -119,9 +119,9 @@ final readonly class Task
             $assignee,
             $state->assignedAt,
             array_map(static fn (TaskNoteView $note): TaskNote => TaskNote::of($note, $mentionGiven), $state->notes),
-            $fact->securityEvent === null ? null : TaskSecurityEvent::of($fact->securityEvent, $factsShown->subjects),
-            $factsShown->plugins ? $fact->pluginId : null,
-            $fact->type === TaskRecordType::LogEntry && $factsShown->backups ? $fact->staleBackup : null,
+            $fact->securityEvent === null ? null : TaskSecurityEvent::of($fact->securityEvent, $detailsShown->subjects),
+            $detailsShown->plugins ? $fact->pluginId : null,
+            $fact->type === TaskRecordType::LogEntry && $detailsShown->backups ? $fact->staleBackup : null,
             $taskListKey === TaskListKey::TeachingOffers && $fact->teachingOffer !== null ? TaskTeachingOffer::of($fact->teachingOffer) : null,
             $taskListKey === TaskListKey::InstructorApplications && $fact->instructorApplication !== null ? TaskInstructorApplication::of($fact->instructorApplication) : null,
             $taskListKey === TaskListKey::PaymentsWithNoMember && $fact->refundNotMade !== null ? TaskRefundNotMade::of($fact->refundNotMade) : null,

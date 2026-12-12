@@ -40,7 +40,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
         $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/noShowAppeals/'.$this->registrationId)->assertHeader('Referrer-Policy', 'no-referrer');
 
@@ -52,8 +52,8 @@ final class NoShowAppealLinkTest extends PortalTestCase
 
     public function test_a_server_that_is_down_at_the_landing_is_drawn_in_its_words_and_one_that_ends_the_link_says_it_cannot_be_used(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
-        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work. It may have expired or already been used.'));
+        $this->api->respond('POST', '/api/v1/linkSessions', 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
+        $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work. It may have expired or already been used.'));
 
         $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
         $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertRedirect('/noShowAppeals/notWorking');
@@ -62,7 +62,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     public function test_a_server_that_is_down_on_the_page_is_drawn_in_its_words_and_the_token_is_kept(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
 
         $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
 
@@ -71,7 +71,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
 
     public function test_a_link_of_another_type_leads_to_the_page_that_says_it_cannot_be_used(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
 
         $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertRedirect('/noShowAppeals/notWorking');
         $this->get('/noShowAppeals/open')->assertRedirect('/noShowAppeals/notWorking');
@@ -93,7 +93,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     public function test_send_appeal_sends_the_reason_with_its_key_and_the_page_then_says_it_was_sent(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', $this->appeals(), 201, self::appeal());
+        $this->api->respond('POST', $this->appeals(), 201, self::appeal());
 
         $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
 
@@ -107,7 +107,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     public function test_a_refusal_is_shown_on_the_page_in_its_words_with_the_reason_kept(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', $this->appeals(), 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
+        $this->api->respond('POST', $this->appeals(), 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
 
         $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
 
@@ -120,7 +120,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     public function test_a_link_that_no_longer_stands_leads_to_the_page_that_says_so_with_a_way_to_sign_in(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 401, A::refusal('noCredential', 'Sign in first.'));
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 401, A::refusal('noCredential', 'Sign in first.'));
 
         $this->get('/noShowAppeals/'.$this->registrationId)->assertRedirect('/noShowAppeals/notWorking');
         $this->get('/noShowAppeals/notWorking')->assertOk()->assertSeeText(self::NOT_WORKING)->assertSee('href="http://localhost/signIn?returnTo=%2Fportal%2Fregistrations"', false);
@@ -133,7 +133,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     public function test_a_send_answered_401_after_an_earlier_send_spent_the_link_is_drawn_as_the_page_that_says_so(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', $this->appeals(), 401, A::refusal('noCredential', 'Sign in first.'));
+        $this->api->respond('POST', $this->appeals(), 401, A::refusal('noCredential', 'Sign in first.'));
 
         $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/noShowAppeals/notWorking');
 
@@ -144,7 +144,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     public function test_a_send_refused_at_the_records_is_drawn_as_the_page_that_says_the_link_cannot_be_used(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', $this->appeals(), 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.noShowAppeal.create'));
+        $this->api->respond('POST', $this->appeals(), 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.noShowAppeal.create'));
 
         $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/noShowAppeals/notWorking');
 
@@ -166,7 +166,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
      */
     private function scriptPage(array $noShow = []): void
     {
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [
             'id' => $this->registrationId,
             'etag' => '"r5e0c667e0efc4c2a33df76be87374593"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"rcde5bc0f7b1e2882c06348cb7a29b579"', 'name' => 'Sample laser class'],
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
@@ -175,7 +175,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
             'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => (new \DateTimeImmutable('+4 days', new \DateTimeZone('UTC')))->setTime(0, 0)->format('Y-m-d\TH:i:s\Z'), 'appeal' => null, ...$noShow],
             'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
         ]);
-        $this->api->answer('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'Sample laser class', self::ended())));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'Sample laser class', self::ended())));
     }
 
     /**

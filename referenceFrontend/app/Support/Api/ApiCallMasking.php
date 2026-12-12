@@ -114,7 +114,7 @@ final class ApiCallMasking
      * @param  array<string, string>  $query  The query's fields.
      * @param  array<string, mixed>|string|null  $body  A JSON body as its fields, an opaque body, or null for none.
      * @param  array<string, string>  $headers  The operation's own headers and markers, as the client gave them.
-     * @param  Response  $answer  The answer.
+     * @param  Response  $response  The answer.
      * @param  int  $milliseconds  How long the call took.
      * @param  int  $mostBytes  The bound on a body that is kept, in bytes.
      */
@@ -125,11 +125,11 @@ final class ApiCallMasking
         array $query,
         #[\SensitiveParameter] array|string|null $body,
         #[\SensitiveParameter] array $headers,
-        Response $answer,
+        Response $response,
         int $milliseconds,
         int $mostBytes,
     ): ApiCallDetail {
-        $sent = $answer->transferStats?->getRequest();
+        $sent = $response->transferStats?->getRequest();
         unset($headers[ApiTransport::FIRST_PARTY], $headers[ApiTransport::KEY_ONLY]);
         $requestType = is_array($body) ? self::JSON_TYPE : ($headers['Content-Type'] ?? self::OPAQUE_TYPE);
 
@@ -139,10 +139,10 @@ final class ApiCallMasking
             $path.($query === [] ? '' : '?'.self::query($query, self::queryMarks($operation))),
             self::headers($sent !== null ? $sent->getHeaders() : $headers),
             $body === null ? null : self::body($body, $requestType, self::requestClasses($operation), $mostBytes),
-            $answer->status(),
+            $response->status(),
             $milliseconds,
-            self::headers($answer->headers()),
-            self::body($answer->body(), $answer->header('Content-Type'), $answer->successful() ? self::answerClasses($operation) : [], $mostBytes, ! $answer->successful()),
+            self::headers($response->headers()),
+            self::body($response->body(), $response->header('Content-Type'), $response->successful() ? self::getResourceClasses($operation) : [], $mostBytes, ! $response->successful()),
         );
     }
 
@@ -287,7 +287,7 @@ final class ApiCallMasking
      * @param  string  $operation  The operation's id.
      * @return list<class-string> Empty where the client has no such method.
      */
-    public static function answerClasses(string $operation): array
+    public static function getResourceClasses(string $operation): array
     {
         $method = self::method($operation);
 

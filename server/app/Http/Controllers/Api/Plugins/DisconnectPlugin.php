@@ -22,11 +22,11 @@ final readonly class DisconnectPlugin
 {
     /**
      * @param  PluginConnections  $connections  Disconnects it.
-     * @param  PluginResources  $answers  Makes the answer.
+     * @param  PluginResources  $resources  Makes the answer.
      */
     public function __construct(
         private PluginConnections $connections,
-        private PluginResources $answers,
+        private PluginResources $resources,
     ) {}
 
     /**
@@ -43,6 +43,6 @@ final readonly class DisconnectPlugin
             return $done;
         }
 
-        return $this->answers->one($pluginId, Caller::of($request)) ?? $this->answers->changed($pluginId);
+        return $this->resources->one($pluginId, Caller::of($request)) ?? $this->resources->changed($pluginId);
     }
 }

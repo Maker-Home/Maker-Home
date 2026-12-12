@@ -28,7 +28,7 @@ final readonly class FieldPlan
      * @param  bool  $includeDependent  Whether only a read that sent `include` carries it ({@see IncludeDependent}).
      * @param  bool  $mayBeLeftOut  Whether it is left out where it is null ({@see MayBeLeftOut}).
      * @param  bool  $derived  Whether the record's tag leaves it out ({@see Derived}).
-     * @param  bool  $seenBeyondClass  Whether a record read with its page may give it beyond its class ({@see SeenBeyondClass}).
+     * @param  bool  $visibleOutsideClass  Whether a record read with its page may give it beyond its class ({@see SeenBeyondClass}).
      * @param  ?VisibilityClass  $visibility  The visibility class of a person's private field ({@see Visibility}); null for none.
      * @param  ?list<Permission>  $shownWith  The permissions that show it, any one enough ({@see ShownWith}); null where it carries no such mark.
      * @param  bool  $countsAsUse  Whether deciding it for every record stamps a role as used ({@see ShownWith::$countsAsUse}).
@@ -44,7 +44,7 @@ final readonly class FieldPlan
         public bool $includeDependent,
         public bool $mayBeLeftOut,
         public bool $derived,
-        public bool $seenBeyondClass,
+        public bool $visibleOutsideClass,
         public ?VisibilityClass $visibility,
         public ?array $shownWith,
         public bool $countsAsUse,
@@ -78,7 +78,7 @@ final readonly class FieldPlan
             'includeDependent' => $this->includeDependent,
             'mayBeLeftOut' => $this->mayBeLeftOut,
             'derived' => $this->derived,
-            'seenBeyondClass' => $this->seenBeyondClass,
+            'seenBeyondClass' => $this->visibleOutsideClass,
             'visibility' => $this->visibility?->value,
             'shownWith' => $this->shownWith === null ? null : array_map(static fn (Permission $permission): string => $permission->value, $this->shownWith),
             'countsAsUse' => $this->countsAsUse,

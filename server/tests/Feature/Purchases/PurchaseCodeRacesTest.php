@@ -51,10 +51,10 @@ final class PurchaseCodeRacesTest extends PurchasesTestCase
         }
 
         $gate = 'test.gate:purchaseClaim-'.bin2hex(random_bytes(4));
-        $answers = $this->runTogether($gate, array_map(static fn (StartedPurchase $started): string => ConcurrentPurchaseClaim::command($started->view->purchase->public_id, $gate), $purchases));
+        $responses = $this->runTogether($gate, array_map(static fn (StartedPurchase $started): string => ConcurrentPurchaseClaim::command($started->view->purchase->public_id, $gate), $purchases));
 
-        sort($answers);
-        $this->assertSame(['claimed', 'codeRefused'], $answers);
+        sort($responses);
+        $this->assertSame(['claimed', 'codeRefused'], $responses);
         $this->assertSame(1, DB::table('discount_redemptions')->where('discount_code_id', $code->id)->whereNull('released_at')->count());
     }
 }

@@ -25,15 +25,15 @@ interface BuildingHttp
     /**
      * Whether an address may be called now, as a call would check it.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return true|Refusal A refusal with code `addressRefused`, saying why.
      */
-    public function check(string $address): true|Refusal;
+    public function check(string $url): true|Refusal;
 
     /**
      * Send a body by POST.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $body  The body, exactly as it is to be sent.
      * @param  array<string, string>  $headers  The headers, by name.
      * @param  int  $seconds  How long the whole call may take: three for a hook, more for a piece that checks
@@ -41,15 +41,15 @@ interface BuildingHttp
      * @return OutboundResponse|Refusal How the address answered, or that it gave no answer in time; a refusal
      *                                  with code `addressRefused` for an address it may not call.
      */
-    public function post(string $address, #[\SensitiveParameter] string $body, array $headers, int $seconds = 3): OutboundResponse|Refusal;
+    public function post(string $url, #[\SensitiveParameter] string $body, array $headers, int $seconds = 3): OutboundResponse|Refusal;
 
     /**
      * Ask an address by GET, with no body.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  int  $seconds  How long the whole call may take.
      * @return OutboundResponse|Refusal How the address answered, or that it gave no answer in time; a refusal
      *                                  with code `addressRefused` for an address it may not call.
      */
-    public function get(string $address, int $seconds): OutboundResponse|Refusal;
+    public function get(string $url, int $seconds): OutboundResponse|Refusal;
 }

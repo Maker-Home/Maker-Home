@@ -6,7 +6,7 @@ namespace App\Services\Documents;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Documents\AddDocumentFile;
-use App\Http\Resources\Documents\Document as DocumentAnswer;
+use App\Http\Resources\Documents\Document as DocumentResource;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
 use App\Support\Api\Caller;
@@ -36,10 +36,10 @@ final readonly class DocumentFileNameResource implements PathRecordResource
      *
      * @param  ResolvedPath  $path  The path's records, the document and the name among them.
      * @param  Caller  $caller  Who is calling.
-     * @return ?DocumentAnswer Null where the name is new on the document, or the caller may not read it.
+     * @return ?DocumentResource Null where the name is new on the document, or the caller may not read it.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?DocumentAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?DocumentResource
     {
         $name = $path->records[self::PARAMETER] ?? null;
         $named = $path->records[DocumentRecordResource::PARAMETER] ?? null;

@@ -199,7 +199,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->app->forgetInstance(ReauthenticationVerifier::class);
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->give($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
+        $this->grantPermissionsTo($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person(name: 'Sample Payer');
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
         $first = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($made['person']));

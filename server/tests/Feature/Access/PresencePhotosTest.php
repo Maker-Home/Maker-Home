@@ -74,9 +74,9 @@ final class PresencePhotosTest extends AreasTestCase
         foreach ([$child, $unknown, $plain] as $person) {
             $this->assertNull($items[AccessWords::shortName($person->display_name)]);
         }
-        $answer = $this->callOperation('GET', (string) parse_url($photoUrl, PHP_URL_PATH), headers: $headers)->assertStatus(200);
-        $this->assertSame($bytes, $answer->streamedContent());
-        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $response = $this->callOperation('GET', (string) parse_url($photoUrl, PHP_URL_PATH), headers: $headers)->assertStatus(200);
+        $this->assertSame($bytes, $response->streamedContent());
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
     }
 
     public function test_a_file_that_is_not_a_shown_photo_on_the_roster_now_is_not_found(): void

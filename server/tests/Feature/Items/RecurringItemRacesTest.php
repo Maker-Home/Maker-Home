@@ -45,17 +45,17 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
         $second = $this->member();
         $gate = 'test.gate:itemTake-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentItemTake::command($first->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentItemTake::command($second->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        $sorted = $answers;
+        $sorted = $responses;
         sort($sorted);
         $this->assertSame(['noUnitFree', 'taken'], $sorted);
         $holding = $this->stored(RecurringItem::class)->where('item_unit_id', $unit->id)->sole();
-        $winner = $answers[0] === 'taken' ? $first : $second;
-        $loser = $answers[0] === 'taken' ? $second : $first;
+        $winner = $responses[0] === 'taken' ? $first : $second;
+        $loser = $responses[0] === 'taken' ? $second : $first;
         $this->assertSame($winner->id, $holding->holder_person_id);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $winner->id)->count());
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $loser->id)->count());
@@ -69,13 +69,13 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
         $term = $this->yearly($this->items->item(numbered: false));
         $gate = 'test.gate:itemTakeTwice-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentItemTake::command($member->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentItemTake::command($member->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['paymentUnderWay', 'taken'], $answers);
+        sort($responses);
+        $this->assertSame(['paymentUnderWay', 'taken'], $responses);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $holding = $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->sole();
         DB::table('jobs')->where('payload', 'like', '%'.$holding->public_id.'%')->delete();
@@ -114,13 +114,13 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
         $term = $this->yearly($item);
         $gate = 'test.gate:itemTakeIncluded-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentItemTake::command($household['payer']->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentItemTake::command($household['adult']->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['priceChanged', 'taken'], $answers, 'Each was shown it free; the second, priced under the lock, is charged and so refused.');
+        sort($responses);
+        $this->assertSame(['priceChanged', 'taken'], $responses, 'Each was shown it free; the second, priced under the lock, is charged and so refused.');
         $holdings = $this->stored(RecurringItem::class)->where('item_id', $item->id)->pluck('id')->all();
         $this->assertCount(1, $holdings);
         $this->assertSame(1, $this->stored(RecurringItemPeriod::class)->whereIn('recurring_item_id', $holdings)->whereNotNull('item_included_unit_id')->count(), 'One is included.');
@@ -156,7 +156,7 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -164,9 +164,9 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

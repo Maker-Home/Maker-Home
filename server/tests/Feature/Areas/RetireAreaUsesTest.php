@@ -110,7 +110,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
 
         $retired = $this->retire($admin['headers'], $shop, $target)->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($retired);
+        $this->assertRespondsAsDeclared($retired);
         $this->assertSame($target, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), 'With the tool, in one act.');
         $lastOfSeries = $this->stored(EventMeeting::class)->where('event_id', $series->id)->orderByDesc('starts_at')->firstOrFail();
         $this->assertSame([$this->key($target), $this->key($target)], [$this->stored(EventMeetingArea::class)->where('event_meeting_id', $lastOfSeries->id)->value('area_id'), $this->firstAreaKey($draft)], 'A series under way, its meeting to come, and a draft are held there.');
@@ -118,7 +118,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $this->assertSame([$this->key($shop), $this->key($shop)], [$this->firstAreaKey($past), $this->firstAreaKey($canceled)], 'A past and a canceled event keep where they were.');
         $this->assertSame(2, $this->stored(EventMeeting::class)->where('event_id', $series->id)->count(), 'Its meetings are kept.');
         $this->assertSame('Held in '.$this->nameOf($target).' now: '.$this->nameOf($shop).' was retired.', $this->fresh($series)->move_reason);
-        $this->assertSame([['eventId' => $series->public_id]], array_map(static fn (array $facts): array => ['eventId' => $facts['eventId'] ?? null], $this->announced(HookName::EventChanged)), 'The published event alone is announced.');
+        $this->assertSame([['eventId' => $series->public_id]], array_map(static fn (array $details): array => ['eventId' => $details['eventId'] ?? null], $this->announced(HookName::EventChanged)), 'The published event alone is announced.');
         $this->assertEqualsCanonicalizing([$this->key($target) => 300, $this->key($elsewhere) => null], $this->eventUnlocks($opening), 'Once, the taker keeping its own time and the retired area\'s turned off.');
         $this->assertEqualsCanonicalizing([$this->key($target) => null, $this->key($elsewhere) => 600], $this->eventUnlocks($openingShopOnly), 'An access with no unlock at the retired area keeps the rest as it was.');
         $this->assertSame([$this->key($target) => null], $this->eventUnlocks($unlocking), 'The door kept unlocked is turned off on the move.');
@@ -181,7 +181,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $rowsBefore = $this->stored(AreaAgeLine::class)->where('area_id', $this->key($target))->orderBy('id')->get(['id', 'line', 'updated_at'])->toArray();
 
         $clash = $this->retire($admin['headers'], $shop, $target)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
-        $this->assertAnswersAsDeclared($clash);
+        $this->assertRespondsAsDeclared($clash);
         $this->assertSame($shop, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), 'Nothing moves.');
         $this->assertSame($this->key($shop), $this->firstAreaKey($moved));
         $this->assertNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
@@ -209,7 +209,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
             $use($area);
             $key = $this->keyWith($admin['headers'], [...$given, 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
             $refused = $this->retire($key, $area, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', explode(',', $missing)[0]);
-            $this->assertAnswersAsDeclared($refused);
+            $this->assertRespondsAsDeclared($refused);
             $this->assertSame($area, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), $missing);
             $this->assertNull($this->callOperation('GET', '/api/v1/areas/'.$area, headers: $admin['headers'])->json('retiredAt'), $missing);
         }
@@ -266,7 +266,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $this->setLines($admin['headers'], $shop, [18 => 'notAtAll']);
 
         $preview = $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $admin['headers'])->assertStatus(200);
-        $this->assertAnswersAsDeclared($preview);
+        $this->assertRespondsAsDeclared($preview);
         $this->assertTrue($preview->json('moveToNeeded'));
         $this->assertSame([1, [$room]], [$preview->json('areas.total'), array_column((array) $preview->json('areas.items'), 'id')]);
         $this->assertSame([[$tool], [$reader['id']]], [array_column((array) $preview->json('tools.items'), 'id'), array_column((array) $preview->json('hardware.items'), 'id')]);
@@ -344,11 +344,11 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $tool = $this->tool($admin['headers'], $shop);
         $certification = $this->certification($admin['headers'], ['areaId' => $shop]);
         $this->callOperationFromRead('PUT', '/api/v1/certifications/'.$certification.'/permissions', ['permissions' => [Permission::AccessAreaView->value, Permission::AccessToolView->value], 'within' => 'area'], $admin['headers'])->assertStatus(200);
-        $steward = $this->admin(self::everyPermissionARoleCanBeGiven());
+        $steward = $this->admin(self::everyPermissionARoleCanBeGranted());
 
         $refused = $this->retire($steward['headers'], $shop, $target)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.globalAdmin');
 
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertSame([$this->key($shop), $shop], [$this->certificationArea($certification), $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id')], 'Nothing moves.');
         $this->assertNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
     }
@@ -441,9 +441,9 @@ final class RetireAreaUsesTest extends CertificationsTestCase
     private function event(string $areaId, CarbonImmutable $start, int $meetings = 1, bool $publish = true, EventRegistration $registration = EventRegistration::None): Event
     {
         $events = $this->app->make(EventFixture::class);
-        $facts = $registration === EventRegistration::Here ? ['registration' => $registration, 'prices.member' => $events->money(0), 'prices.nonmember' => $events->money(0)] : ['registration' => $registration];
+        $details = $registration === EventRegistration::Here ? ['registration' => $registration, 'prices.member' => $events->money(0), 'prices.nonmember' => $events->money(0)] : ['registration' => $registration];
 
-        return $events->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($areaId), $start->toDateTimeImmutable(), $facts, minutes: 120, meetings: $meetings, publish: $publish);
+        return $events->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($areaId), $start->toDateTimeImmutable(), $details, minutes: 120, meetings: $meetings, publish: $publish);
     }
 
     /**

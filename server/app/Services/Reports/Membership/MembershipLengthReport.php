@@ -50,12 +50,12 @@ final readonly class MembershipLengthReport implements WholeReport
 
     /**
      * @param  MemberCounts  $counts  Who is a member at the run's moment.
-     * @param  ContinuousStatus  $standing  Since when each has been a member without a break.
+     * @param  ContinuousStatus  $status  Since when each has been a member without a break.
      * @param  MembershipPlans  $plans  The plan each membership is on, on the day.
      */
     public function __construct(
         private MemberCounts $counts,
-        private ContinuousStatus $standing,
+        private ContinuousStatus $status,
         private MembershipPlans $plans,
     ) {}
 
@@ -220,14 +220,14 @@ final readonly class MembershipLengthReport implements WholeReport
         $counts = [];
         $planKeysOf = [];
         $this->counts->at([$query->at], function (array $members) use ($day, $query, $cutoffs, &$counts, &$planKeysOf): void {
-            $atDay = array_filter($members[0], static fn (PersonStatus $standing): bool => $standing->membership !== null);
+            $atDay = array_filter($members[0], static fn (PersonStatus $status): bool => $status->membership !== null);
             if ($atDay === []) {
                 return;
             }
-            $since = $this->standing->memberSince(array_keys($atDay), $day);
-            $planKeys = $this->plans->keysAt(array_values(array_map(static fn (PersonStatus $standing): Membership => $standing->membership ?? throw new \LogicException('A member\'s standing comes from a membership.'), $atDay)), $query->at);
-            foreach ($atDay as $personKey => $standing) {
-                $planKey = $standing->membership === null ? null : ($planKeys[$standing->membership->id] ?? null);
+            $since = $this->status->memberSince(array_keys($atDay), $day);
+            $planKeys = $this->plans->keysAt(array_values(array_map(static fn (PersonStatus $status): Membership => $status->membership ?? throw new \LogicException('A member\'s standing comes from a membership.'), $atDay)), $query->at);
+            foreach ($atDay as $personKey => $status) {
+                $planKey = $status->membership === null ? null : ($planKeys[$status->membership->id] ?? null);
                 if ($planKey === null) {
                     continue;
                 }

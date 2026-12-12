@@ -57,7 +57,7 @@ abstract class IncludedSourcesTestCase extends IncludedUnitsTestCase
      */
     protected function holds(Person $person, Role $role, ?CarbonImmutable $endsAt = null, ?GrantLimit $limit = null): void
     {
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, $endsAt, ActedBy::system(), $limit));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, $endsAt, ActedBy::system(), $limit));
     }
 
     /**

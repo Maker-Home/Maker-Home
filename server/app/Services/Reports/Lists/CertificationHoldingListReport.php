@@ -251,7 +251,7 @@ final readonly class CertificationHoldingListReport implements ListReport, Whole
             $last = $this->holdings->lastGrants($batch);
             foreach ($batch as $holding) {
                 $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
-                $standing = $this->holdings->standingOf($holding, $holding->certification, $grant, $query->to);
+                $standing = $this->holdings->getStatus($holding, $holding->certification, $grant, $query->to);
                 $rows[] = new ReportRowValues($holding->person->publicId(), [
                     'person' => $holding->person->display_name,
                     'certification' => $holding->certification->name,

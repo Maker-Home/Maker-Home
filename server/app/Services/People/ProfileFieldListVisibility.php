@@ -29,7 +29,7 @@ final readonly class ProfileFieldListVisibility
      */
     public function withAdminFields(Caller $caller): bool
     {
-        return $this->permissions->checkAllRecords($caller, VisibilityClass::Admin->seenWith()) === true
+        return $this->permissions->checkAllRecords($caller, VisibilityClass::Admin->getVisibilityPermission()) === true
             || $this->permissions->checkOperation($caller, Permission::MembersProfileFieldEdit) === true;
     }
 }

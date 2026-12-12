@@ -62,7 +62,7 @@ final class RecordedTurnstile
     public function __construct(public int $now = 1_800_000_000)
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): mixed => $this->answer($request));
+        $this->http->fake(fn (Request $request): mixed => $this->respond($request));
     }
 
     /**
@@ -100,7 +100,7 @@ final class RecordedTurnstile
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): mixed
+    private function respond(Request $request): mixed
     {
         if ($this->unreachable) {
             return Factory::failedConnection('Could not resolve host: challenges.cloudflare.com')($request);
@@ -108,7 +108,7 @@ final class RecordedTurnstile
         if ($this->failing !== null) {
             return Factory::response('<html>Bad gateway</html>', $this->failing, ['Content-Type' => 'text/html']);
         }
-        if ($request->method() !== 'POST' || $request->url() !== TurnstileApi::VERIFY_ADDRESS || ! $request->isForm()) {
+        if ($request->method() !== 'POST' || $request->url() !== TurnstileApi::VERIFY_URL || ! $request->isForm()) {
             return Factory::response('Not found', 404);
         }
         $data = $request->data();

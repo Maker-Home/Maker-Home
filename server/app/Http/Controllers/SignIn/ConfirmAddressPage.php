@@ -23,7 +23,7 @@ use Illuminate\Routing\Redirector;
  * old address once it is made. It signs nobody in. It says that messages will go to the new address too
  * only where the change will move them, which is read from the person's record alone, so it reads the
  * same whether or not another person has the address. What it says and what the press does are the
- * flow's ({@see SignInFlows::openedFacts()}, {@see SignInFlows::confirmSignInAddress()}), which a
+ * flow's ({@see SignInFlows::getOpenedDetails()}, {@see SignInFlows::confirmSignInAddress()}), which a
  * first-party frontend's operations run too.
  */
 final readonly class ConfirmAddressPage extends SignInPageController
@@ -48,14 +48,14 @@ final readonly class ConfirmAddressPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $facts = $this->flows->openedFacts($request, LinkType::SignInAddress);
-        if (! $facts instanceof LinkDetails) {
+        $details = $this->flows->getOpenedDetails($request, LinkType::SignInAddress);
+        if (! $details instanceof LinkDetails) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 
         return $this->page('signIn.confirmAddress', [
-            'address' => (string) $facts->address,
-            'messagesMove' => $facts->messagesMove,
+            'address' => (string) $details->url,
+            'messagesMove' => $details->messagesMove,
         ]);
     }
 

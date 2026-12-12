@@ -6,7 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\EventWaitlistEntries\ReadEventWaitlistEntry;
-use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryAnswer;
+use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryResource;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Support\Api\Caller;
@@ -26,11 +26,11 @@ final readonly class WaitlistEntryRecordResource implements PathRecordResource
     public const string PARAMETER = 'eventWaitlistEntryId';
 
     /**
-     * @param  WaitlistResources  $answers  The read's answer.
+     * @param  WaitlistResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares for the place.
      */
     public function __construct(
-        private WaitlistResources $answers,
+        private WaitlistResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -42,15 +42,15 @@ final readonly class WaitlistEntryRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?WaitlistEntryAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?WaitlistEntryResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof EventWaitlistEntry || ! $this->reads->holdsFor($caller, ReadEventWaitlistEntry::class, $named)) {
+        if (! $named instanceof EventWaitlistEntry || ! $this->reads->isGrantedFor($caller, ReadEventWaitlistEntry::class, $named)) {
             return null;
         }
         Event::query()->whereKey($named->event_id)->lockForUpdate()->first();
         $locked = EventWaitlistEntry::query()->whereKey($named->id)->lockForUpdate()->first();
 
-        return $locked === null ? null : $this->answers->read($locked, $caller);
+        return $locked === null ? null : $this->resources->read($locked, $caller);
     }
 }

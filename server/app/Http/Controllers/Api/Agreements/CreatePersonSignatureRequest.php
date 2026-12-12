@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Http\Requests\Agreements\CreatePersonSignatureRequestRequest;
-use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
+use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -46,20 +46,20 @@ final readonly class CreatePersonSignatureRequest
     /**
      * @param  SignatureRequests  $requests  Makes a code.
      * @param  SignatureRequestEmails  $emails  Sends the link.
-     * @param  SignatureRequestResources  $answers  The answer.
+     * @param  SignatureRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who presses: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a request keeps the key that made it yet.
-     * @param  AgreementDocuments  $book  The agreement to sign.
+     * @param  AgreementDocuments  $repository  The agreement to sign.
      * @param  TargetLimit  $targets  Counts the address typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
      */
     public function __construct(
         private SignatureRequests $requests,
         private SignatureRequestEmails $emails,
-        private SignatureRequestResources $answers,
+        private SignatureRequestResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
     ) {}
@@ -69,23 +69,23 @@ final readonly class CreatePersonSignatureRequest
      *
      * @param  CreatePersonSignatureRequestRequest  $request  The agreement, how it reaches the person, and an address typed for the link.
      * @param  Person  $personId  The person the path names.
-     * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is
-     *                                                        neither a person signed in nor a key;
-     *                                                        `permissionMissing` for a maker who no longer
-     *                                                        may, as the permission step answers one;
-     *                                                        `unavailable` for a key while the update that
-     *                                                        keeps it has not run; `invalidArgument` for an address
-     *                                                        sent with a code; `unknownReference` naming
-     *                                                        `documentId`; `alreadySigned` for a person
-     *                                                        current in it; `ageNeeded` for a person with
-     *                                                        no age on record; `emailNeeded` where the link has no
-     *                                                        address to go to; `overLimit` past the count of
-     *                                                        the address typed, the person's number of links
-     *                                                        for the agreement in a day, or the maker's in an
-     *                                                        hour; `unavailable` for the email way while it
-     *                                                        is not offered.
+     * @return SignatureRequestResource|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is
+     *                                                          neither a person signed in nor a key;
+     *                                                          `permissionMissing` for a maker who no longer
+     *                                                          may, as the permission step answers one;
+     *                                                          `unavailable` for a key while the update that
+     *                                                          keeps it has not run; `invalidArgument` for an address
+     *                                                          sent with a code; `unknownReference` naming
+     *                                                          `documentId`; `alreadySigned` for a person
+     *                                                          current in it; `ageNeeded` for a person with
+     *                                                          no age on record; `emailNeeded` where the link has no
+     *                                                          address to go to; `overLimit` past the count of
+     *                                                          the address typed, the person's number of links
+     *                                                          for the agreement in a day, or the maker's in an
+     *                                                          hour; `unavailable` for the email way while it
+     *                                                          is not offered.
      */
-    public function __invoke(CreatePersonSignatureRequestRequest $request, Person $personId): SignatureRequestAnswer|Refusal|RefusalResponse
+    public function __invoke(CreatePersonSignatureRequestRequest $request, Person $personId): SignatureRequestResource|Refusal|RefusalResponse
     {
         $caller = Caller::of($request);
         $by = $this->actors->signedIn($caller);
@@ -101,7 +101,7 @@ final readonly class CreatePersonSignatureRequest
         if ($delivery === SignatureRequestDelivery::Code && $email !== null) {
             return StandardRefusals::invalidArgument(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
         }
-        $agreement = $this->book->named(InputRecords::of($request), 'documentId');
+        $agreement = $this->repository->named(InputRecords::of($request), 'documentId');
         if ($agreement === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }
@@ -112,7 +112,7 @@ final readonly class CreatePersonSignatureRequest
                 return RecordPermissions::notPermitted($request, Permission::MembersSignatureRequestCreate);
             }
 
-            return $made instanceof Refusal ? $made : $this->answers->one($made->request, $made->secret);
+            return $made instanceof Refusal ? $made : $this->resources->one($made->request, $made->secret);
         }
         $notOffered = $this->emails->notOffered();
         if ($notOffered !== null) {
@@ -131,6 +131,6 @@ final readonly class CreatePersonSignatureRequest
             return RecordPermissions::notPermitted($request, Permission::MembersSignatureRequestCreate);
         }
 
-        return $sent instanceof Refusal || $sent instanceof RefusalResponse ? $sent : $this->answers->one($sent);
+        return $sent instanceof Refusal || $sent instanceof RefusalResponse ? $sent : $this->resources->one($sent);
     }
 }

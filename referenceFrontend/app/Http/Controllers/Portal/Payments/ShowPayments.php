@@ -153,7 +153,7 @@ final readonly class ShowPayments
      * @param  PortalRecurring  $recurring  The person's recurring items, which the card Recurring draws.
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose payments these are.
-     * @param  PortalResponses  $answers  The page when the API refuses who is calling.
+     * @param  PortalResponses  $responses  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key each form sends once.
      * @param  Session  $session  What the last form left.
@@ -167,7 +167,7 @@ final readonly class ShowPayments
         private ApiPool $pool,
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -186,7 +186,7 @@ final readonly class ShowPayments
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $personId = $token->person->id;
         // The person's record with their recurring items, and the account with its invoices, payments and

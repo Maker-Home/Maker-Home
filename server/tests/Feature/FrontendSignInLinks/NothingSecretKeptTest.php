@@ -45,10 +45,10 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
         $refused->assertStatus(400);
         $set->assertStatus(200);
         $setAgain->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
-        $pages = array_map(static fn (TestResponse $answer): string => (string) $answer->getContent().json_encode($answer->headers->all()), $answers);
-        foreach ($answers as $answer) {
+        $pages = array_map(static fn (TestResponse $response): string => (string) $response->getContent().json_encode($response->headers->all()), $answers);
+        foreach ($answers as $response) {
             // A refused call on a new browser keeps no session and is answered no handle: there is none to read.
-            $handle = $answer->headers->get(FirstPartyCall::HANDLE_HEADER);
+            $handle = $response->headers->get(FirstPartyCall::HANDLE_HEADER);
             if (is_string($handle)) {
                 $pages[] = (string) json_encode($this->handleValues($handle));
             }
@@ -76,9 +76,9 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
         $confirmed->assertStatus(204);
         $undone->assertStatus(204);
         $messagesConfirmed->assertStatus(204);
-        $pages = array_map(static fn (TestResponse $answer): string => (string) $answer->getContent().json_encode($answer->headers->all()), $answers);
-        foreach ($answers as $answer) {
-            $handle = $answer->headers->get(FirstPartyCall::HANDLE_HEADER);
+        $pages = array_map(static fn (TestResponse $response): string => (string) $response->getContent().json_encode($response->headers->all()), $answers);
+        foreach ($answers as $response) {
+            $handle = $response->headers->get(FirstPartyCall::HANDLE_HEADER);
             if (is_string($handle)) {
                 $pages[] = (string) json_encode($this->handleValues($handle));
             }
@@ -92,7 +92,7 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
         $password = 'a password typed before a failure '.bin2hex(random_bytes(6));
         $this->app->make('config')->set('app.debug', true);
         $this->swap(SecondFactorStep::class, new BrokenSecondFactorStep);

@@ -123,7 +123,7 @@ final class ToolHoursReportTest extends ToolSessionsTestCase
     {
         $response = $this->callOperation('POST', '/api/v1/reports/toolHours/runs', $body, $as)->assertStatus(202);
         $this->app->forgetInstance(RunReportRequest::class);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

@@ -383,8 +383,8 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
             $this->callOperation('GET', '/api/v1/announcements', headers: $as)->assertStatus(200),
             $this->callOperation('GET', '/api/v1/auditEntries?recordType='.$entries[0]->record_type.'&recordId='.$holding->public_id, headers: $auditor)->assertStatus(200),
         ];
-        foreach ($answers as $answer) {
-            $this->assertStringNotContainsString($before, (string) $answer->getContent());
+        foreach ($answers as $response) {
+            $this->assertStringNotContainsString($before, (string) $response->getContent());
         }
     }
 

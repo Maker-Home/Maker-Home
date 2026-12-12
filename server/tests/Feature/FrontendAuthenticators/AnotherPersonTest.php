@@ -46,8 +46,8 @@ final class AnotherPersonTest extends FrontendAuthenticatorsTestCase
                 'makeRecoveryCodes' => $this->as('POST', $this->of($subject, 'recoveryCodeSets'), $caller),
             ];
 
-            foreach ($answers as $operation => $answer) {
-                $this->assertRefused($answer, "{$operation}, by {$relationship}");
+            foreach ($answers as $operation => $response) {
+                $this->assertRefused($response, "{$operation}, by {$relationship}");
             }
             $this->assertSame($apps, $this->appIdsOf($subject), $relationship);
             $this->assertSame($codes, $this->factors->unusedRecoveryCodes($subject), $relationship);
@@ -101,24 +101,24 @@ final class AnotherPersonTest extends FrontendAuthenticatorsTestCase
     /**
      * Assert an answer is refused as not permitted, in the one envelope.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  string  $case  Which call it was.
      */
-    private function assertRefused(TestResponse $answer, string $case): void
+    private function assertRefused(TestResponse $response, string $case): void
     {
-        $this->assertSame(403, $answer->getStatusCode(), $case);
-        $this->assertSame('permissionMissing', $answer->json('error.code'), $case);
+        $this->assertSame(403, $response->getStatusCode(), $case);
+        $this->assertSame('permissionMissing', $response->json('error.code'), $case);
     }
 
     /**
      * Assert an answer is not found, in the one envelope.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  string  $case  Which call it was.
      */
-    private function assertNotFound(TestResponse $answer, string $case): void
+    private function assertNotFound(TestResponse $response, string $case): void
     {
-        $this->assertSame(404, $answer->getStatusCode(), $case);
-        $this->assertSame('notFound', $answer->json('error.code'), $case);
+        $this->assertSame(404, $response->getStatusCode(), $case);
+        $this->assertSame('notFound', $response->json('error.code'), $case);
     }
 }

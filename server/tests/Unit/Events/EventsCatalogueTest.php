@@ -39,8 +39,8 @@ final class EventsCatalogueTest extends TestCase
     {
         $this->assertSame([Relationship::Audience], Permission::EventsEventMineView->builtInRelationships());
         $this->assertSame([Relationship::Audience], Permission::EventsCourseMineView->builtInRelationships(), 'A person reads the courses they can come to.');
-        $this->assertFalse(Permission::EventsEventMineView->roleMayHold());
-        $this->assertNotContains(Permission::EventsEventMineView, GivenPermissions::givenByAnyRole());
+        $this->assertFalse(Permission::EventsEventMineView->isGrantable());
+        $this->assertNotContains(Permission::EventsEventMineView, GivenPermissions::listGrantableToRoles());
     }
 
     public function test_each_events_refusal_code_has_the_status_of_its_type_and_a_meaning(): void

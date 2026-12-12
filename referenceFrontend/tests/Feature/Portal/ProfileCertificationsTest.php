@@ -22,7 +22,7 @@ final class ProfileCertificationsTest extends PortalTestCase
     public function test_the_certifications_that_count_stand_first_with_when_they_end_and_those_stopped_below_muted(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
             self::holding('laser', 'Laser engraver', 'expired', self::day('-10 days')),
             self::holding('lathe', 'Wood lathe', 'current', self::day('+200 days')),
             self::holding('orient', 'Orientation', 'current', null),
@@ -50,7 +50,7 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $refresher = ['course' => ['id' => A::id('laserRefresh'), 'etag' => '"r3b3efd842f981b71a5f0c4a465eaa6b8"', 'name' => 'Laser refresher'], 'nextClass' => null];
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
             self::holding('laser', 'Laser engraver', 'dueForRenewal', self::day('+20 days'), refresher: $refresher),
             self::holding('lathe', 'Wood lathe', 'current', self::day('+200 days'), refresher: $refresher),
             self::holding('mill', 'Milling machine', 'lapsed', self::day('-200 days'), refresher: $refresher),
@@ -76,11 +76,11 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
-        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personResponse($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([['neededBy' => [['roleId' => A::id('steward'), 'name' => 'Shop steward']]] + self::holding('orient', 'Orientation', 'current', null)]));
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([['neededBy' => [['roleId' => A::id('steward'), 'name' => 'Shop steward']]] + self::holding('orient', 'Orientation', 'current', null)]));
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/certificationHoldings', 404, A::refusal('notFound', 'There is no such person.'));
 
         $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::CERTIFICATIONS);
         $refused = $this->get('/portal/profile/children/'.$child)->assertOk();
@@ -94,7 +94,7 @@ final class ProfileCertificationsTest extends PortalTestCase
     public function test_under_one_that_counts_and_carries_permissions_the_card_says_what_else_stops_when_it_runs_out(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
             ['carries' => ['members.person.identify', 'members.personList.view', 'system.role.view'], 'carriedPermissions' => [self::carried('members.personList.view', 'List people'), self::carried('system.role.view', 'See the roles')], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
             ['carries' => ['members.person.identify', 'members.personList.view'], 'carriedPermissions' => [self::carried('members.personList.view', 'List people')], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
             ['carries' => [], 'carriedPermissions' => [], 'lastUsedAt' => null] + self::holding('laser', 'Laser engraver', 'current', null),
@@ -112,10 +112,10 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
-        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personResponse($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([
             ['carries' => ['members.person.identify', 'members.personList.view'], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
         ]));
 
@@ -128,7 +128,7 @@ final class ProfileCertificationsTest extends PortalTestCase
     public function test_under_one_that_a_role_of_theirs_needs_the_card_says_the_role_stops_working_when_it_runs_out(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
             ['neededBy' => [['roleId' => A::id('steward'), 'name' => 'Shop steward'], ['roleId' => A::id('keyholder'), 'name' => 'Keyholder']]] + self::holding('laser', 'Laser engraver', 'current', self::day('+30 days')),
             array_diff_key(self::holding('wood', 'Wood shop', 'current', null), ['neededBy' => true]),
         ]));
@@ -143,7 +143,7 @@ final class ProfileCertificationsTest extends PortalTestCase
     public function test_under_each_certification_its_documents_are_links_to_their_pages_and_nothing_where_it_has_none(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
             ['documents' => [self::document('sawProcedure', 'Track saw procedure', false), self::document('sawRules', 'Shop rules', true)]] + self::holding('saw', 'Track saw', 'current', self::day('+30 days')),
             self::holding('laser', 'Laser engraver', 'current', null),
         ]));
@@ -161,10 +161,10 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
-        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personResponse($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([
             ['documents' => [self::document('sawProcedure', 'Track saw procedure', false)]] + self::holding('saw', 'Track saw', 'current', null),
         ]));
 

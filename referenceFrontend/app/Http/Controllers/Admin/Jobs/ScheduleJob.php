@@ -35,7 +35,7 @@ final readonly class ScheduleJob implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenResponses  $answers  Sends the browser on, through a reauthentication when one is needed.
+     * @param  SystemScreenResponses  $responses  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  OrganizationTime  $time  The zone a time to run is typed in.
      * @param  ClockInterface  $clock  Now, for running it now.
@@ -43,7 +43,7 @@ final readonly class ScheduleJob implements ProvenAction
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private ClockInterface $clock,
@@ -80,10 +80,10 @@ final readonly class ScheduleJob implements ProvenAction
         }
         $page = $this->urls->route('admin.jobs.schedule', ['job' => $job]);
         if ($runAt instanceof ShownRefusal) {
-            return $this->answers->refused($runAt, $request, $input, $page);
+            return $this->responses->refused($runAt, $request, $input, $page);
         }
 
-        return $this->answers->carryOut(
+        return $this->responses->carryOut(
             $this,
             $request,
             'scheduleJob',

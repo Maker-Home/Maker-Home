@@ -20,11 +20,11 @@ final readonly class ChangeHardware
 {
     /**
      * @param  HardwareService  $hardware  Changes the piece.
-     * @param  HardwareResources  $answers  The piece's answer.
+     * @param  HardwareResources  $resources  The piece's answer.
      */
     public function __construct(
         private HardwareService $hardware,
-        private HardwareResources $answers,
+        private HardwareResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class ChangeHardware
             return $changed;
         }
 
-        return $this->answers->one($changed, Caller::of($request));
+        return $this->resources->one($changed, Caller::of($request));
     }
 }

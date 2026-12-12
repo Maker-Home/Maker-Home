@@ -54,7 +54,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$exporter, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
-        $this->assertAnswersAsDeclared($made);
+        $this->assertRespondsAsDeclared($made);
         $schedule = $this->stored(ReportSchedule::class)->where('public_id', (string) $made->json('id'))->firstOrFail();
         $announced = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::ReportScheduleCreated && ($hook[1]['reportScheduleId'] ?? null) === $schedule->public_id));
         $this->assertCount(1, $announced);
@@ -63,7 +63,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $first = $this->people->withSignIn();
         $second = $this->people->withSignIn();
         foreach ([$first, $second] as $holder) {
-            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
+            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system())));
         }
         $this->travel(1)->days();
 
@@ -99,7 +99,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $first = $this->people->withSignIn();
         $second = $this->people->withSignIn();
         foreach ([$first, $second] as $holder) {
-            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system())));
+            $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system())));
         }
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);
@@ -149,7 +149,7 @@ final class ReportSchedulesTest extends ReportsTestCase
 
         $manager = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView])[1];
         $listed = $this->callOperation('GET', '/api/v1/reportSchedules', null, $manager)->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $this->assertContains($schedule->public_id, array_column((array) $listed->json('items'), 'id'));
         $this->callOperationFromRead('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $manager)->assertStatus(204);
         $this->callOperationFromRead('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $manager)->assertStatus(404);

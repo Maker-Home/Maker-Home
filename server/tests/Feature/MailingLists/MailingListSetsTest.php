@@ -77,7 +77,7 @@ final class MailingListSetsTest extends MailingListsTestCase
         $few = $this->statementsOfMembers($list, $as, 2);
         foreach (range(1, 4) as $more) {
             $holder = $this->holder();
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));
         }
 
         $this->assertSame($few, $this->statementsOfMembers($list, $as, 6), 'Six members cost what two do.');
@@ -92,7 +92,7 @@ final class MailingListSetsTest extends MailingListsTestCase
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Sample role '.$this->ids->next()->value, []));
         foreach ($holders as $holder) {
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));
         }
 
         return $role;

@@ -116,8 +116,8 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $sunday = $tomorrow->modify('next sunday')->setTime(12, 0);
         foreach ([$tomorrow->setTime(3, 0), $tomorrow->setTime(12, 0), $tomorrow->setTime(22, 0), $sunday] as $at) {
             foreach ([$this->areaOf($shop), $this->areaOf($building), $this->toolOf($saw), null] as $place) {
-                $answer = $this->ask($good, $place, $at);
-                $this->assertSame([true, null], [$answer->allowed, $answer->notice], $at->format('D H:i'));
+                $response = $this->ask($good, $place, $at);
+                $this->assertSame([true, null], [$response->allowed, $response->notice], $at->format('D H:i'));
                 $graceAnswer = $this->ask($grace, $place, $at);
                 $this->assertSame([true, AccessNotice::PaymentOverdue], [$graceAnswer->allowed, $graceAnswer->notice], $at->format('D H:i'));
             }
@@ -192,8 +192,8 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $this->hours($plan, [self::weekdayOf($opens), 0, WeeklyPeriod::MINUTES_A_DAY]);
         $member = $this->member($plan);
 
-        $answer = $this->ask($member, $this->areaOf($shop));
-        $this->assertEquals([[AccessReason::OutsideHours], $opens], [$answer->reasons, $answer->opensAt]);
+        $response = $this->ask($member, $this->areaOf($shop));
+        $this->assertEquals([[AccessReason::OutsideHours], $opens], [$response->reasons, $response->opensAt]);
         $this->assertTrue($this->ask($member, $this->areaOf($shop), $opens)->allowed, 'From the minute it opens.');
         $this->assertSame([AccessReason::OutsideHours], $this->ask($member, $this->areaOf($shop), $opens->modify('+1 day'))->reasons, 'Up to the minute it closes.');
         $this->assertSame(['outsideHours', 'Outside hours', 'From '.$opens->format('D').' 12:00 am'], $this->lines($this->scan($member, $this->readerAt('area', $shop))));
@@ -210,8 +210,8 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $tomorrow = $now->setTime(0, 0)->modify('+1 day');
         $this->areaHours($building, [self::weekdayOf($tomorrow), 9 * 60, 17 * 60]);
 
-        $answer = $this->ask($member, $this->toolOf($saw));
-        $this->assertEquals([[AccessReason::OutsideHours], $tomorrow->setTime(9, 0)], [$answer->reasons, $answer->opensAt], 'A tool two levels inside the building.');
+        $response = $this->ask($member, $this->toolOf($saw));
+        $this->assertEquals([[AccessReason::OutsideHours], $tomorrow->setTime(9, 0)], [$response->reasons, $response->opensAt], 'A tool two levels inside the building.');
         $this->assertTrue($this->ask($member, $this->toolOf($saw), $tomorrow->setTime(9, 0))->allowed);
 
         $plan = $this->memberships->plan();
@@ -380,14 +380,14 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
      *
      * @template TAnswer of object
      *
-     * @param  TAnswer|Refusal  $answer  The answer.
+     * @param  TAnswer|Refusal  $response  The answer.
      * @return TAnswer
      */
-    private function accepted(object $answer): object
+    private function accepted(object $response): object
     {
-        $this->assertNotInstanceOf(Refusal::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $this->assertNotInstanceOf(Refusal::class, $response, $response instanceof Refusal ? $response->devMessage : '');
 
-        return $answer;
+        return $response;
     }
 
     /**
@@ -509,13 +509,13 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
     private function scan(Person $person, string $key): TestResponse
     {
         $this->badges ??= $this->app->make(BadgeCodes::class);
-        $answer = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $this->badges->codeOf($person), 'action' => 'start'], $this->withKey($key))->assertStatus(200);
+        $response = $this->callOperation('POST', '/api/v1/access/check', ['credential' => $this->badges->codeOf($person), 'action' => 'start'], $this->withKey($key))->assertStatus(200);
         // A check allowed at a tool opens a session, which its reader ends at once, so each scan is decided afresh.
-        if ($answer->json('sessionId') !== '') {
-            $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$answer->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
+        if ($response->json('sessionId') !== '') {
+            $this->callOperationFromRead('POST', '/api/v1/toolSessions/'.$response->json('sessionId').'/end', [], $this->withKey($key))->assertStatus(204);
         }
 
-        return $answer;
+        return $response;
     }
 
     /**
@@ -533,13 +533,13 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
     /**
      * Some fields of a reader's answer.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  string  ...$fields  The fields; the reason and the two lines where none are named.
      * @return list<mixed>
      */
-    private function lines(TestResponse $answer, string ...$fields): array
+    private function lines(TestResponse $response, string ...$fields): array
     {
-        return array_map(static fn (string $field): mixed => $answer->json($field), $fields === [] ? ['reason', 'line1', 'line2'] : array_values($fields));
+        return array_map(static fn (string $field): mixed => $response->json($field), $fields === [] ? ['reason', 'line1', 'line2'] : array_values($fields));
     }
 
     /**

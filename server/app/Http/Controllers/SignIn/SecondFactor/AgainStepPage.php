@@ -107,7 +107,7 @@ final readonly class AgainStepPage extends StepPageController
      */
     public function password(ReauthenticationPasswordRequest $form): RedirectResponse
     {
-        return $this->answer($this->flows->byPassword($form, $form->password()));
+        return $this->respond($this->flows->byPassword($form, $form->password()));
     }
 
     /**
@@ -121,7 +121,7 @@ final readonly class AgainStepPage extends StepPageController
     #[\Override]
     protected function answered(PageRequest $form, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
-        return $this->answer($this->flows->give($form, $way, $answer, $ceremony));
+        return $this->respond($this->flows->give($form, $way, $answer, $ceremony));
     }
 
     /**
@@ -139,7 +139,7 @@ final readonly class AgainStepPage extends StepPageController
      *
      * @param  AgainOutcome  $outcome  The flow's outcome.
      */
-    private function answer(AgainOutcome $outcome): RedirectResponse
+    private function respond(AgainOutcome $outcome): RedirectResponse
     {
         $next = $outcome->next ?? SignInPagesAddresses::LINK_NOT_WORKING;
 

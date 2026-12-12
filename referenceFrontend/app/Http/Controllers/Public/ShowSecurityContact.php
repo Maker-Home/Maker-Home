@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
 final readonly class ShowSecurityContact
 {
     /** Where the file is served. */
-    public const string ADDRESS = '/.well-known/security.txt';
+    public const string URL = '/.well-known/security.txt';
 
     /** The type the file is served as. */
     public const string CONTENT_TYPE = 'text/plain; charset=UTF-8';

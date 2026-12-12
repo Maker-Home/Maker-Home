@@ -35,7 +35,7 @@ final readonly class ImportedPaymentDetails
      * @param  string  $providerReference  The payment company's id.
      * @param  string  $except  The reference of the payment asked about, which is not counted.
      */
-    public function otherWithCompanyReference(string $referencePrefix, string $providerReference, string $except): ?string
+    public function findOtherWithProviderReference(string $referencePrefix, string $providerReference, string $except): ?string
     {
         $reference = Payment::query()
             ->whereIn('id', ImportedPaymentDetail::query()->where('company_reference', $providerReference)->select('payment_id'))

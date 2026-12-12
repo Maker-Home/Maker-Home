@@ -53,10 +53,10 @@ final class RefundedRenewalCaseTest extends RecoveryTestCase
         $this->runJob();
         $this->runJob();
         $this->runSteps();
-        $dayAfter = $this->standingOf($membership);
+        $dayAfter = $this->getStatus($membership);
         $this->travel(30)->days();
         $this->runJob();
-        $monthAfter = $this->standingOf($membership);
+        $monthAfter = $this->getStatus($membership);
 
         $this->assertSame([], $onTheDueDay, 'Nothing opens on the due day.');
         $this->openedOnce($membership, $payer);
@@ -86,7 +86,7 @@ final class RefundedRenewalCaseTest extends RecoveryTestCase
         $this->assertNotNull($taskList);
         $this->assertNotNull($taskList->reader()->find($payment->publicId()), 'It waits in the treasurer\'s list.');
 
-        $this->company->refundsEnd[$charge->public_id] = 'succeeded';
+        $this->provider->refundsEnd[$charge->public_id] = 'succeeded';
         $treasurer = ActedBy::person($this->people->person());
         $orders = $this->app->make(RefundOrders::class);
         $order = $orders->order($payment, $this->ledgerRows->money(2500), null, 'The term could not be completed.', $treasurer);
@@ -113,7 +113,7 @@ final class RefundedRenewalCaseTest extends RecoveryTestCase
         $membership = $this->fixture->inGoodStanding();
         $payer = $this->stored(Person::class)->whereKey($membership->person_id)->firstOrFail();
         $method = $this->savedFake($payer, $this->plugin, 'succeeded');
-        $this->company->methodRefundsEnd[$this->app->make(PaymentMethods::class)->tokenOf($method)] = $refunds;
+        $this->provider->methodRefundsEnd[$this->app->make(PaymentMethods::class)->tokenOf($method)] = $refunds;
         $this->travel(20)->days();
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Renewal, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'A term', $this->ledgerRows->money(2500), new LineTerm($this->ledgerRows->day(1), $this->ledgerRows->day(30)))),
@@ -156,9 +156,9 @@ final class RefundedRenewalCaseTest extends RecoveryTestCase
      *
      * @param  Membership  $membership  The membership.
      */
-    private function standingOf(Membership $membership): Standing
+    private function getStatus(Membership $membership): Standing
     {
-        return $this->app->make(MembershipStatusService::class)->standingsAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
+        return $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
     }
 
     /**

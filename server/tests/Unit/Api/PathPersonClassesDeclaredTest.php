@@ -82,13 +82,13 @@ final class PathPersonClassesDeclaredTest extends TestCase
             $checked++;
             $named = $declared->namesPathPerson ? $declared->pathPersonClasses : [];
             // A path that names a person asks the one person check of them, readPerson's keys (PersonReads).
-            $asked = [...$declared->permissions(), ...($declared->namesPathPerson ? PersonReads::KEYS : []), ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $named)];
+            $asked = [...$declared->permissions(), ...($declared->namesPathPerson ? PersonReads::KEYS : []), ...array_map(static fn (VisibilityClass $class): Permission => $class->getVisibilityPermission(), $named)];
             $source = (string) file_get_contents((string) (new \ReflectionClass($controller))->getFileName());
             if ((preg_match('/visibleClasses\(|notPermitted\(\$\w+, \$/', $source) === 1) !== isset(self::READ_OTHERWISE[$controller])) {
                 $wrong[] = $declared->operationId.' asks its path\'s person\'s classes in a way this test does not read, and is '.(isset(self::READ_OTHERWISE[$controller]) ? 'named but no longer does' : 'not named').': '.$controller;
             }
             foreach (self::classesAsked($source) as $class) {
-                if (! in_array($class->seenWith(), $asked, true)) {
+                if (! in_array($class->getVisibilityPermission(), $asked, true)) {
                     $wrong[] = $declared->operationId.' asks '.$class->value.' of its path\'s person and its route declares '.json_encode(array_map(static fn (VisibilityClass $one): string => $one->value, $named));
                 }
             }

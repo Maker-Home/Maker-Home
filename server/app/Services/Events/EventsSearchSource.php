@@ -73,8 +73,8 @@ final readonly class EventsSearchSource implements SearchSource
     /**
      * @param  Authorizer  $permissions  Who may see every event.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
-     * @param  EventResources  $answers  The calendar's and the admins' answers.
-     * @param  EventRepository  $book  The meetings, and whether an event is over.
+     * @param  EventResources  $resources  The calendar's and the admins' answers.
+     * @param  EventRepository  $repository  The meetings, and whether an event is over.
      * @param  EventRules  $rules  What each event is, a class's from its course.
      * @param  EventDays  $days  Now, and a moment on the organization's clock.
      * @param  CourseRepository  $courses  The courses' names.
@@ -85,8 +85,8 @@ final readonly class EventsSearchSource implements SearchSource
     public function __construct(
         private Authorizer $permissions,
         private EventAudiences $audiences,
-        private EventResources $answers,
-        private EventRepository $book,
+        private EventResources $resources,
+        private EventRepository $repository,
         private EventRules $rules,
         private EventDays $days,
         private CourseRepository $courses,
@@ -249,8 +249,8 @@ final readonly class EventsSearchSource implements SearchSource
             return [];
         }
         $rules = $this->rules->of($events);
-        $meetings = $this->book->meetingsOf($events);
-        $meetingAreas = $this->book->meetingAreasOf($events);
+        $meetings = $this->repository->meetingsOf($events);
+        $meetingAreas = $this->repository->meetingAreasOf($events);
         $areaKeys = [];
         $courseKeys = [];
         $categoryKeys = [];
@@ -361,10 +361,10 @@ final readonly class EventsSearchSource implements SearchSource
             return [];
         }
         $viewer = $this->audiences->viewerOf($caller);
-        $answers = $all ? $this->forAdmins($events, $viewer, $this->audiences->readsEveryEvent($caller)) : $this->onCalendar($events, $viewer);
+        $resources = $all ? $this->forAdmins($events, $viewer, $this->audiences->readsEveryEvent($caller)) : $this->onCalendar($events, $viewer);
         $lines = [];
         foreach ($hits as $hit) {
-            $answer = $answers[$hit->id] ?? null;
+            $answer = $resources[$hit->id] ?? null;
             if ($answer === null) {
                 continue;
             }
@@ -411,12 +411,12 @@ final readonly class EventsSearchSource implements SearchSource
      */
     private function forAdmins(array $events, CalendarViewer $viewer, bool $everyEvent): array
     {
-        $answers = [];
-        foreach ($events === [] ? [] : $this->answers->calendar($events, $viewer, everyEvent: $everyEvent) as $answer) {
-            $answers[$answer->id->value] = $answer;
+        $resources = [];
+        foreach ($events === [] ? [] : $this->resources->calendar($events, $viewer, everyEvent: $everyEvent) as $answer) {
+            $resources[$answer->id->value] = $answer;
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -429,15 +429,15 @@ final readonly class EventsSearchSource implements SearchSource
      */
     private function onCalendar(array $events, CalendarViewer $viewer): array
     {
-        $meetings = $this->book->meetingsOf($events);
+        $meetings = $this->repository->meetingsOf($events);
         $listed = array_values(array_filter($events, fn (Event $event): bool => $event->published_at !== null && ! $event->private
-            && ($meetings[$event->id] ?? []) !== [] && ! $this->book->isOver($meetings[$event->id])));
-        $answers = [];
-        foreach ($listed === [] ? [] : $this->answers->calendar($listed, $viewer) as $answer) {
-            $answers[$answer->id->value] = $answer;
+            && ($meetings[$event->id] ?? []) !== [] && ! $this->repository->isOver($meetings[$event->id])));
+        $resources = [];
+        foreach ($listed === [] ? [] : $this->resources->calendar($listed, $viewer) as $answer) {
+            $resources[$answer->id->value] = $answer;
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

@@ -35,7 +35,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
     public function test_the_tab_lists_the_storage_the_store_bills_and_the_tabs_switch_in_place(): void
     {
         $this->signInHolding(self::SWITCHER);
-        $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')], 'nextRows'));
+        $this->api->respond('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')], 'nextRows'));
 
         $page = $this->get(self::PAGE);
 
@@ -52,8 +52,8 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::SWITCHER);
         $put = '/api/v1/recurringItems/'.A::id('tote').'/switchBiller';
-        $this->api->answer('POST', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']));
-        $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('shelf', 'Other Holder')]));
+        $this->api->respond('POST', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']));
+        $this->api->respond('GET', self::LIST, 200, A::list([self::atTheStore('shelf', 'Other Holder')]));
         $key = str_repeat('a', 32);
 
         $this->call('PUT', '/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2030-02-28', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => $key], [], [], InPlace::pressed(ListStorageAtTheStore::ROWS, self::PAGE))
@@ -74,8 +74,8 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::SWITCHER);
         $message = 'The store bills a term at a time, so the day it is paid through can\'t be more than a term from today. Check the day and try again.';
-        $this->api->answer('POST', '/api/v1/recurringItems/'.A::id('tote').'/switchBiller', 400, A::refusal('invalidArgument', $message, ['paidThrough' => $message]));
-        $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
+        $this->api->respond('POST', '/api/v1/recurringItems/'.A::id('tote').'/switchBiller', 400, A::refusal('invalidArgument', $message, ['paidThrough' => $message]));
+        $this->api->respond('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
 
         $this->from(self::PAGE)->put('/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2032-06-30', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect(self::PAGE);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -89,9 +89,9 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::SWITCHER);
         $drawn = '"l00000000000000000000000000000001"';
-        $this->api->answer('GET', self::LIST, 200, A::list([['etag' => $drawn] + self::atTheStore('tote', 'Sample Holder')]));
-        $this->api->answer('POST', '/api/v1/recurringItems/'.A::id('tote').'/switchBiller', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
-        $this->api->answer('GET', self::LIST, 200, A::list([['etag' => '"l0000000000000000000000000000beef"'] + self::atTheStore('tote', 'Sample Holder')]));
+        $this->api->respond('GET', self::LIST, 200, A::list([['etag' => $drawn] + self::atTheStore('tote', 'Sample Holder')]));
+        $this->api->respond('POST', '/api/v1/recurringItems/'.A::id('tote').'/switchBiller', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('GET', self::LIST, 200, A::list([['etag' => '"l0000000000000000000000000000beef"'] + self::atTheStore('tote', 'Sample Holder')]));
         $tagOf = static fn (string $html): string => preg_match('#id="storageSwitch-'.A::id('tote').'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
 
         $first = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -123,7 +123,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
     public function test_switch_is_drawn_disabled_with_its_words_for_a_person_who_may_not_switch_billing(): void
     {
         $this->signInHolding(['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
+        $this->api->respond('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
 
         $rows = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ListStorageAtTheStore::ROWS);
 
@@ -131,7 +131,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('<form', $rows);
         // Every filter of the list is shown with the permission to view memberships, so without it the bar has no form.
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersItemWaitlistEntryView, PermissionKey::MembersRecurringItemView], function (): void {
-            $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
+            $this->api->respond('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
         }, ['listForm', 'apply']);
     }
 

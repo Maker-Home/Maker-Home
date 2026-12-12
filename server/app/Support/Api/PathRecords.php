@@ -32,7 +32,7 @@ final class PathRecords
     private array $made = [];
 
     /** @var array<string, Closure(): PathRecordResource> */
-    private array $answerFactories = [];
+    private array $resourceFactories = [];
 
     /**
      * Register the resolver of one path parameter.
@@ -88,10 +88,10 @@ final class PathRecords
      */
     public function registerResource(string $name, Closure $factory): void
     {
-        if (isset($this->answerFactories[$name])) {
+        if (isset($this->resourceFactories[$name])) {
             throw new \LogicException("The record {$name} is answered twice.");
         }
-        $this->answerFactories[$name] = $factory;
+        $this->resourceFactories[$name] = $factory;
     }
 
     /**
@@ -101,7 +101,7 @@ final class PathRecords
      */
     public function hasResource(string $name): bool
     {
-        return isset($this->answerFactories[$name]);
+        return isset($this->resourceFactories[$name]);
     }
 
     /**
@@ -113,10 +113,10 @@ final class PathRecords
      */
     public function getResource(string $name): PathRecordResource
     {
-        if (! isset($this->answerFactories[$name])) {
+        if (! isset($this->resourceFactories[$name])) {
             throw new \LogicException("Nothing answers the record {$name}.");
         }
 
-        return ($this->answerFactories[$name])();
+        return ($this->resourceFactories[$name])();
     }
 }

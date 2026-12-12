@@ -121,8 +121,8 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     private function askForToken(string $grantType, #[\SensitiveParameter] array $fields): TokenGrant|SignInRefusal
     {
         $headers = [HttpApiTransport::KEY_HEADER => $this->wiring->frontendKey()];
-        $facts = $this->addresses->of($this->request);
-        $stated = $facts instanceof AddressDetails ? $facts->addressToState() : null;
+        $details = $this->addresses->of($this->request);
+        $stated = $details instanceof AddressDetails ? $details->addressToState() : null;
         if ($stated !== null) {
             $headers[HttpApiTransport::ADDRESS_HEADER] = $stated;
         }

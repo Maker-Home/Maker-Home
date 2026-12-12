@@ -123,7 +123,7 @@ final readonly class DeletedBetweenReads implements CertificationGrantSources
      * @param  list<int>  $certificationKeys  The certifications' row keys.
      */
     #[\Override]
-    public function getNeededStandings(array $personKeys, array $certificationKeys): array
+    public function getNeededStatuses(array $personKeys, array $certificationKeys): array
     {
         $deleted = $this->deleted;
         DB::transaction(static function () use ($deleted): void {
@@ -131,7 +131,7 @@ final readonly class DeletedBetweenReads implements CertificationGrantSources
             $deleted->save();
         });
 
-        return $this->real->getNeededStandings($personKeys, $certificationKeys);
+        return $this->real->getNeededStatuses($personKeys, $certificationKeys);
     }
 
     /**

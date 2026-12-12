@@ -42,8 +42,8 @@ final class JoinReferralTest extends JoinTestCase
     public function test_a_members_link_fills_the_field_through_the_choice_of_a_plan(): void
     {
         $this->referrals(true);
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
         $plans = (string) $this->get('/join?referral='.self::CODE)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#href="/join/plans/'.$this->planId.'\?referral='.self::CODE.'"[^>]* data-testid="planChoose"#', $plans);
@@ -57,7 +57,7 @@ final class JoinReferralTest extends JoinTestCase
     public function test_a_code_typed_by_hand_is_sent_once_with_the_forms_key(): void
     {
         $this->referrals(true);
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $this->post('/join/plans/'.$this->planId.'/purchases', self::typed(['referralCode' => ' typed2code ']))->assertStatus(303);
 
@@ -70,7 +70,7 @@ final class JoinReferralTest extends JoinTestCase
     public function test_a_field_left_empty_sends_no_code(): void
     {
         $this->referrals(true);
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $this->post('/join/plans/'.$this->planId.'/purchases', self::typed(['referralCode' => '  ']))->assertStatus(303);
 
@@ -80,11 +80,11 @@ final class JoinReferralTest extends JoinTestCase
     public function test_a_person_signed_in_is_offered_the_field_and_sends_the_code(): void
     {
         // Answered first, before the one the sign-in scripts, so that the page's read and the press's are these.
-        $this->api->answer('GET', '/api/v1/organization', 200, ['referralsOn' => true] + A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/organization', 200, ['referralsOn' => true] + A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/organization', 200, ['referralsOn' => true] + A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/organization', 200, ['referralsOn' => true] + A::organization('UTC'));
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $this->assertInOrder((string) $this->get('/join/plans/'.$this->planId.'?referral='.self::CODE)->assertOk()->getContent(), ['You join as yourself', 'name="referralCode"', 'value="'.self::CODE.'"', '>Continue</button>']);
         $this->post('/join/plans/'.$this->planId.'/purchases', ['idempotencyKey' => str_repeat('cd', 16), 'referralCode' => self::CODE])->assertStatus(303);
@@ -95,9 +95,9 @@ final class JoinReferralTest extends JoinTestCase
     public function test_while_the_organization_offers_no_referrals_the_field_is_not_drawn_and_a_code_is_dropped(): void
     {
         $this->referrals(false);
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
-        $this->api->answer('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([$this->plan()]));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('POST', '/api/v1/plans/'.$this->planId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
 
         $plans = (string) $this->get('/join?referral='.self::CODE)->assertOk()->getContent();
         $plan = (string) $this->get('/join/plans/'.$this->planId.'?referral='.self::CODE)->assertOk()->getContent();

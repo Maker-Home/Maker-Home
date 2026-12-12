@@ -43,9 +43,9 @@ abstract class RoleNeedsTestCase extends CertificationSourcesTestCase
      * @param  Person  $person  The person.
      * @param  Role  $role  The role.
      */
-    protected function giveRole(Person $person, Role $role): RoleGrant
+    protected function grantRoleTo(Person $person, Role $role): RoleGrant
     {
-        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
+        $grant = $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;

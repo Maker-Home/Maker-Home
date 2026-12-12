@@ -95,10 +95,10 @@ final class LedgerCreditSpendTest extends LedgerTestCase
             $merged->save();
         });
 
-        $answer = DB::transaction(fn (): int|Refusal => $this->ledger()->creditToApply($payer, 400));
+        $result = DB::transaction(fn (): int|Refusal => $this->ledger()->creditToApply($payer, 400));
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('notFound', $answer->code->value);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame('notFound', $result->code->value);
     }
 
     /**

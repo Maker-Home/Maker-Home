@@ -35,7 +35,7 @@ use App\Services\Notifications\SuppressionListService;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Services\System\StoredLog;
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\ActedBy;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\JobQueue\QueuedJobDetails;
@@ -111,7 +111,7 @@ final class TaskListDetailsTest extends TasksTestCase
         $this->callers->proveSecondFactor($manager['session']);
         $listed = $this->callOperation('GET', '/api/v1/logEntries?id='.$logged, headers: $manager['headers']);
         $listed->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $this->assertSame([$logged], array_column((array) $listed->json('items'), 'id'), 'The item leads to its line: listLogEntries gives the line that id, and finds it by it.');
         $this->assertSame($message, $listed->json('items.0.message'));
     }
@@ -248,7 +248,7 @@ final class TaskListDetailsTest extends TasksTestCase
         $this->travel(366)->days();
         $reader = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::GuardianMissing)?->reader();
         $this->assertNotNull($reader);
-        $this->assertNotContains($minor->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $reader->list()), 'Signed-in tokens end within the year, so the reader is asked directly.');
+        $this->assertNotContains($minor->public_id, array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $reader->list()), 'Signed-in tokens end within the year, so the reader is asked directly.');
     }
 
     public function test_an_assignment_made_before_the_items_fact_began_does_not_count_so_an_item_that_left_and_came_back_is_unassigned(): void
@@ -316,7 +316,7 @@ final class TaskListDetailsTest extends TasksTestCase
         $this->assertTrue($this->app->make(GuardianshipRepository::class)->remove($family['payer'], $family['minor']));
 
         $this->travel(3)->days();
-        $listed = array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $reader->list());
+        $listed = array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $reader->list());
 
         $this->assertContains($member->public_id, $listed);
         $this->assertContains($family['minor']->public_id, $listed, 'A child on a household\'s membership is a member.');
@@ -337,9 +337,9 @@ final class TaskListDetailsTest extends TasksTestCase
 
         $this->assertTrue($this->app->make(HouseholdRepository::class)->add($family['household'], $child));
 
-        $fact = $reader->find($child->publicId());
-        $this->assertNotNull($fact, 'A child on a household\'s membership is a member.');
-        $this->assertGreaterThanOrEqual($placed->getTimestamp(), $fact->since->getTimestamp(), 'Covered since the place began, not since the household\'s membership was made.');
+        $detail = $reader->find($child->publicId());
+        $this->assertNotNull($detail, 'A child on a household\'s membership is a member.');
+        $this->assertGreaterThanOrEqual($placed->getTimestamp(), $detail->since->getTimestamp(), 'Covered since the place began, not since the household\'s membership was made.');
     }
 
     #[Group('slow')]
@@ -358,7 +358,7 @@ final class TaskListDetailsTest extends TasksTestCase
         $this->assertNotSame('', $line, 'The staleness is reported in the stored log.');
         $reader = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
-        $ids = static fn (): array => array_map(static fn (TaskDetails $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->list());
+        $ids = static fn (): array => array_map(static fn (TaskDetails $detail): string => $detail->type->value.':'.$detail->recordId->value, $reader->list());
 
         $this->travel(TaskSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
         $stillStale = $ids();
@@ -393,7 +393,7 @@ final class TaskListDetailsTest extends TasksTestCase
         $this->travel(TaskSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
         $stuck = self::about($reader->list(), $id);
         $report = (string) DB::table('log_entries')->where('context', 'like', '%'.$id.'%')->where('level', 'error')->value('public_id');
-        $items = array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $reader->list());
+        $items = array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $reader->list());
         $held->delete();
         $after = self::about($reader->list(), $id);
 
@@ -456,9 +456,9 @@ final class TaskListDetailsTest extends TasksTestCase
      */
     private static function about(array $items, string $recordId): ?TaskDetails
     {
-        foreach ($items as $fact) {
-            if ($fact->recordId->value === $recordId) {
-                return $fact;
+        foreach ($items as $detail) {
+            if ($detail->recordId->value === $recordId) {
+                return $detail;
             }
         }
 

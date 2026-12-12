@@ -94,7 +94,7 @@ final readonly class AdminScreensFixture
     {
         $signIn = $this->signIns->withPassword($password);
         $role = $this->roles->create(new RoleDefinition('Admin screens '.$signIn['person']->public_id, [Permission::SystemGlobalAdmin]));
-        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
+        if ($this->grants->grantRole($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }
         $this->giveTaskList(TaskListKey::GuardianMissing, $role);

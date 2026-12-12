@@ -119,7 +119,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => "<b>typed</b>\n\nA line  \nbroken.\n"]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => "<b>typed</b>\n\nA line  \nbroken.\n"]));
 
         $new = (string) $this->get('/admin/documents/new')->assertOk()->getContent();
         $edit = (string) $this->get(self::page())->assertOk()->getContent();
@@ -141,8 +141,8 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     public function test_the_text_area_sent_alone_as_with_script_off_saves_its_line_breaks_and_the_editors_switch_is_not_read(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4, 'etag' => self::PUBLISHED]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4, 'etag' => self::PUBLISHED]));
 
         $this->patch(self::page(), self::sent(['body' => "First line  \r\nsecond line with <b>markup</b>.", 'mode-toggle-1' => 'on']))->assertRedirect(self::page());
 
@@ -157,9 +157,9 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
         $marks = "**Bold** and *this*\nin one paragraph\n- a list\n";
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks, 'bodyFormat' => 'marks']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks, 'bodyFormat' => 'plain']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks, 'bodyFormat' => 'marks']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks, 'bodyFormat' => 'plain']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks]));
 
         $inMarks = (string) $this->get(self::page())->assertOk()->getContent();
         $plain = (string) $this->get(self::page())->assertOk()->getContent();
@@ -174,9 +174,9 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     public function test_who_can_read_it_and_the_menu_are_saved_after_the_text_in_one_change_each_call_with_the_tag_the_one_before_answered(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4, 'etag' => self::PUBLISHED]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 4, 'etag' => self::CHANGED, 'inMenu' => false]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4, 'etag' => self::PUBLISHED]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 4, 'etag' => self::CHANGED, 'inMenu' => false]));
 
         $this->patch(self::page(), self::sent(['body' => 'A new text.', 'audience' => 'roleHolders', 'roleId' => A::id('steward'), 'inMenu' => '0']))->assertRedirect(self::page());
 
@@ -193,8 +193,8 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'audience' => null]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'audience' => null]));
 
         $this->patch(self::page(), self::sent(['inMenu' => '0']))->assertRedirect(self::page());
         $this->patch(self::page(), self::sent(['audience' => 'everyone']))->assertRedirect(self::page());
@@ -211,10 +211,10 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That role is not on record.', ['audience.recordId' => 'Choose another role.']));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That role is not on record.', ['audience.recordId' => 'Choose another role.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
 
         $this->patch(self::page(), self::sent(['body' => 'A new text.', 'audience' => 'roleHolders', 'roleId' => A::id('goneRole')]))->assertRedirect(self::page());
         $form = $this->get(self::page());
@@ -232,9 +232,9 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED]));
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('invalidArgument', 'A text holds no control character.', ['body' => 'Remove the control character.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED]));
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 400, A::refusal('invalidArgument', 'A text holds no control character.', ['body' => 'Remove the control character.']));
 
         $this->patch(self::page(), self::sent(['body' => 'Typed with no plan.', 'audience' => 'onPlan', 'planId' => '']))->assertRedirect(self::page());
         $early = (string) $this->get(self::page())->assertSee('Choose the plan whose members can read the document.')->getContent();
@@ -256,8 +256,8 @@ final class DocumentEditPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $marks = "**Bold** and *this*\nin one paragraph\n- a list\n";
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => $marks, 'bodyFormat' => 'marks']));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'body' => $marks, 'bodyFormat' => 'marks', 'inMenu' => false]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'body' => $marks, 'bodyFormat' => 'marks', 'audience' => null]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'body' => $marks, 'bodyFormat' => 'marks', 'inMenu' => false]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'body' => $marks, 'bodyFormat' => 'marks', 'audience' => null]));
 
         $this->patch(self::page(), self::sent(['body' => str_replace("\n", "\r\n", $marks), 'inMenu' => '0']))->assertRedirect(self::page());
         $menuAlone = session('admin.done');
@@ -274,10 +274,10 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::MANAGER, 'messages.documentSigning.delete', 'messages.documentSigning.edit']);
         $agreement = self::document(['audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 365, 'holding' => false]]);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, $agreement);
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::PUBLISHED]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, $agreement);
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::PUBLISHED]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
 
         $this->patch(self::page(), self::sent(['audience' => 'roleHolders', 'roleId' => A::id('steward'), 'inMenu' => '0']))->assertRedirect(self::page());
         $missing = self::sent(['inMenu' => '0']);
@@ -305,11 +305,11 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
-        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 5, 'etag' => self::CHANGED, 'body' => 'Another text.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4, 'etag' => self::PUBLISHED, 'body' => 'A new text.']));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 5, 'etag' => self::CHANGED, 'body' => 'Another text.']));
 
         $this->patch(self::page(), self::sent(['body' => 'A new text.', 'inMenu' => '0', 'idempotencyKey' => self::KEY]))->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->assertOk()->getContent();

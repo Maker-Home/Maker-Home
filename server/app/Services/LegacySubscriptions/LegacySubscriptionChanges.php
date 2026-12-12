@@ -41,7 +41,7 @@ final readonly class LegacySubscriptionChanges
 
     /**
      * @param  MembershipRepository  $memberships  Finds a membership by its id.
-     * @param  MembershipStatuses  $standings  Whether a membership is in force.
+     * @param  MembershipStatuses  $statuses  Whether a membership is in force.
      * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      * @param  PluginRegistry  $registry  The payment plugins in use.
      * @param  LegacySubscriptionEnds  $ends  Acts on an end, as a report of one is acted on.
@@ -51,7 +51,7 @@ final readonly class LegacySubscriptionChanges
      */
     public function __construct(
         private MembershipRepository $memberships,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private PersonReads $reads,
         private PluginRegistry $registry,
         private LegacySubscriptionEnds $ends,
@@ -192,10 +192,10 @@ final readonly class LegacySubscriptionChanges
     {
         $membership = $this->memberships->find($membershipId);
         $person = $membership === null ? null : Person::query()->whereKey($membership->person_id)->first();
-        if ($membership === null || $person === null || ! $this->reads->reaches($caller, $person)) {
+        if ($membership === null || $person === null || ! $this->reads->isAuthorized($caller, $person)) {
             return new Refusal(RefusalCode::UnknownReference, 'That names no membership on record.', 'membershipId names no membership the caller may be given.', ['membershipId' => 'No membership has this id.']);
         }
-        if ($this->standings->getMembershipStatusAt($membership, $this->days->now()) === Standing::Ended) {
+        if ($this->statuses->getMembershipStatusAt($membership, $this->days->now()) === Standing::Ended) {
             return new Refusal(RefusalCode::MembershipEnded, 'This membership has ended, so no subscription pays for it now.', 'The membership has ended.', ['membershipId' => 'Ended.']);
         }
 

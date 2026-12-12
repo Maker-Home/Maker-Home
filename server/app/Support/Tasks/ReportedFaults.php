@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Tasks;
 
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 
 /**
  * What a fault that Laravel's handler is about to report is shown as in the system faults task list

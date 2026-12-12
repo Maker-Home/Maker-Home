@@ -25,13 +25,13 @@ final readonly class DeclineInstructorApplication
 {
     /**
      * @param  InstructorApplications  $applications  Declines it.
-     * @param  InstructorApplicationResources  $answers  The answer.
+     * @param  InstructorApplicationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the application keeps the key yet.
      */
     public function __construct(
         private InstructorApplications $applications,
-        private InstructorApplicationResources $answers,
+        private InstructorApplicationResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -57,6 +57,6 @@ final readonly class DeclineInstructorApplication
         }
         $declined = $this->applications->decline($instructorApplicationId, $by, $request->reason());
 
-        return $declined instanceof Refusal ? $declined : $this->answers->of([$declined])[0];
+        return $declined instanceof Refusal ? $declined : $this->resources->of([$declined])[0];
     }
 }

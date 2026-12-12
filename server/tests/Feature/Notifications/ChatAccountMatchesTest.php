@@ -278,7 +278,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $chat = $this->finder();
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->knownPerson();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
         $account = $this->accountFor($person);
         $this->signInAddressChanged($person);
         $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;

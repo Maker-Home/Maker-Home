@@ -86,17 +86,17 @@ final readonly class AgreementFixture
      *
      * @template TAnswer of object
      *
-     * @param  TAnswer|Refusal  $answer  The answer.
+     * @param  TAnswer|Refusal  $result  The answer.
      * @return TAnswer
      *
      * @throws \LogicException When it is a refusal.
      */
-    private static function accepted(object $answer): object
+    private static function accepted(object $result): object
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("The sample agreement was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("The sample agreement was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

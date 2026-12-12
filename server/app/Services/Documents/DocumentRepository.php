@@ -204,7 +204,7 @@ final readonly class DocumentRepository
      */
     public function publish(Document $document, DocumentWriting $writing, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
     {
-        return $this->published($document, $signAgainBy, $caller, $writing->linkAddress === null ? 'body' : 'linkAddress', function (Document $locked, DocumentVersion $current) use ($writing, $by, $signAgainBy): DocumentVersion {
+        return $this->published($document, $signAgainBy, $caller, $writing->linkUrl === null ? 'body' : 'linkAddress', function (Document $locked, DocumentVersion $current) use ($writing, $by, $signAgainBy): DocumentVersion {
             if ($current->body_format !== DocumentBodyFormat::Pdf && $writing->sameAs(DocumentVersions::writingOf($current))) {
                 return $current;
             }
@@ -317,7 +317,7 @@ final readonly class DocumentRepository
      */
     private static function formatOf(DocumentWriting $writing): DocumentBodyFormat
     {
-        return $writing->linkAddress === null ? DocumentBodyFormat::Markdown : DocumentBodyFormat::Link;
+        return $writing->linkUrl === null ? DocumentBodyFormat::Markdown : DocumentBodyFormat::Link;
     }
 
     /**
@@ -835,13 +835,13 @@ final readonly class DocumentRepository
         if (! TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false)) {
             return StandardRefusals::scopeExcludes();
         }
-        $answer = $this->permissions->checkRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current, $audience));
+        $result = $this->permissions->checkRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current, $audience));
         // Nobody writes what they may not read: a steward who writes it reads it, whoever it is for (CNT-2, CNT-7).
-        if ($answer === true || $this->mayChange($caller, $document)) {
+        if ($result === true || $this->mayChange($caller, $document)) {
             return null;
         }
 
-        return $answer->code === RefusalCode::AudienceExcludes ? $answer : $this->outside($audience);
+        return $result->code === RefusalCode::AudienceExcludes ? $result : $this->outside($audience);
     }
 
     /**

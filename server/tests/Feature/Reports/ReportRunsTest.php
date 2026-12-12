@@ -41,11 +41,11 @@ final class ReportRunsTest extends ReportsTestCase
         $this->callOperation('GET', '/api/v1/reports/peopleList', null, $reports)->assertStatus(403)->assertJsonPath('error.permission', 'members.personList.view');
 
         $response = $this->callOperation('GET', '/api/v1/reports', null, $admin)->assertStatus(200);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $keys = array_column((array) $response->json('items'), 'key');
         $this->assertContains('peopleList', $keys);
         $this->assertNotSame([], $response->json('items.'.array_search('peopleList', $keys, true).'.numbers'));
-        $this->assertAnswersAsDeclared($this->callOperation('GET', '/api/v1/reports/peopleList', null, $admin)->assertStatus(200));
+        $this->assertRespondsAsDeclared($this->callOperation('GET', '/api/v1/reports/peopleList', null, $admin)->assertStatus(200));
         $this->callOperation('GET', '/api/v1/reports/noSuchReport', null, $admin)->assertStatus(404);
     }
 
@@ -60,7 +60,7 @@ final class ReportRunsTest extends ReportsTestCase
         $yesterday = now()->subDay()->format('Y-m-d');
 
         $response = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $admin)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
         $people = array_column((array) $response->json('result.rows'), 'personId');
         $this->assertContains($before->public_id, $people);
@@ -97,7 +97,7 @@ final class ReportRunsTest extends ReportsTestCase
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $admin)->assertStatus(202)->json('id');
 
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $admin)->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/reportRuns/'.$this->unknownId()->value, null, $admin)->assertStatus(404);
     }
@@ -113,7 +113,7 @@ final class ReportRunsTest extends ReportsTestCase
         ], Permission::MoneyAccountView);
 
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
 
         $this->assertSame([$member->public_id, null], array_column((array) $response->json('result.rows'), 'personId'));
         $this->assertSame([['column' => 'count', 'value' => 3, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.totals')));
@@ -147,7 +147,7 @@ final class ReportRunsTest extends ReportsTestCase
         $to = now()->subDay()->format('Y-m-d');
 
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', ['from' => $from, 'to' => $to, 'comparePrevious' => true, 'groupBy' => 'group'], $caller)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
 
         $this->assertSame([['column' => 'count', 'value' => 7, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.totals')));
         $this->assertSame([['column' => 'count', 'value' => 10, 'currency' => null]], ApiTestCase::withoutTags($response->json('result.previousTotals')));
@@ -166,7 +166,7 @@ final class ReportRunsTest extends ReportsTestCase
         ], Permission::MoneyAccountView, heavy: true);
 
         $started = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
-        $this->assertAnswersAsDeclared($started);
+        $this->assertRespondsAsDeclared($started);
         $this->assertSame(['waiting', null], [$started->json('state'), $started->json('result')]);
         $this->assertSame([], $sample->asked, 'A heavy report is not worked in the call.');
         $runId = (string) $started->json('id');

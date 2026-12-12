@@ -86,9 +86,9 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $outside = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system());
         $spent = $this->ledger()->spendCredit($invoice);
 
-        foreach ([$outside, $spent] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::InChargeElsewhere, $answer->code);
+        foreach ([$outside, $spent] as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::InChargeElsewhere, $result->code);
         }
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame(0, $payments());

@@ -162,7 +162,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
     public function test_anyone_reads_every_version_of_an_agreement_for_everyone_and_the_versions_of_a_document_for_a_set_are_read_as_it_is(): void
     {
         $agreement = $this->agreement();
-        $this->book->publish($agreement, 'The second text.');
+        $this->repository->publish($agreement, 'The second text.');
         $other = $this->app->make(DocumentFixture::class)->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         [, $member] = $this->signedIn();
         [, $viewAll] = $this->signedIn([Permission::MessagesDocumentView]);
@@ -227,7 +227,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
 
         $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200);
 
-        $this->assertNull($this->book->find($plain->public_id), 'A retired agreement is offered to nobody to sign.');
+        $this->assertNull($this->repository->find($plain->public_id), 'A retired agreement is offered to nobody to sign.');
         [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
         $signed = collect((array) $this->callOperation('GET', "/api/v1/people/{$signer->public_id}/agreements?limit=200", headers: $viewer)->assertStatus(200)->json('items'))->firstWhere('documentId', $plain->public_id);
         $this->assertIsArray($signed, 'What a person signed stays on their record.');

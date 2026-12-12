@@ -135,12 +135,12 @@ final class PermissionCatalogueTest extends TestCase
             ['GET', '/people/{personId}/z', 'People\\ReadPersonZ', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Payer, Relationship::Own])]],
         ])];
 
-        $this->assertContains('readTool: does not say good standing gives access.tool.view, which listTools does', $this->problems(self::facts(), $standing), 'Good standing given by one operation of a key and not another fails.');
-        $this->assertContains('readTool: builds access.tool.view in alone, which listTools lets a role be given', $this->problems(self::facts(), $alone), 'A key a role can be given, built in alone for good standing elsewhere, fails.');
-        $this->assertContains('listPersonTokens: names other people for members.token.mine.view than listOwnTokens does', $this->problems(self::facts(), $signedIn), 'Any signed-in person is a holder as a relationship is.');
-        $this->assertSame([], $this->problems(self::facts(), $sameInAnotherOrder), 'The same holders named in another order are one set.');
+        $this->assertContains('readTool: does not say good standing gives access.tool.view, which listTools does', $this->problems(self::getDetails(), $standing), 'Good standing given by one operation of a key and not another fails.');
+        $this->assertContains('readTool: builds access.tool.view in alone, which listTools lets a role be given', $this->problems(self::getDetails(), $alone), 'A key a role can be given, built in alone for good standing elsewhere, fails.');
+        $this->assertContains('listPersonTokens: names other people for members.token.mine.view than listOwnTokens does', $this->problems(self::getDetails(), $signedIn), 'Any signed-in person is a holder as a relationship is.');
+        $this->assertSame([], $this->problems(self::getDetails(), $sameInAnotherOrder), 'The same holders named in another order are one set.');
         $nobody = [...self::operations(), ...self::read([['GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', onlyFor: [])]]])];
-        $this->assertContains('readPersonX: builds members.person.mine.view in for nobody', $this->problems(self::facts(), $nobody));
+        $this->assertContains('readPersonX: builds members.person.mine.view in for nobody', $this->problems(self::getDetails(), $nobody));
     }
 
     public function test_an_operation_built_in_for_fewer_of_its_mine_keys_people_names_only_those_and_leaves_the_keys_holders(): void
@@ -153,65 +153,65 @@ final class PermissionCatalogueTest extends TestCase
 
         foreach ([true, false] as $first) {
             $operations = $fewer($first, Relationship::Own);
-            $this->assertSame([], $this->problems(self::facts(), $operations), 'Fewer of the key\'s people, each one its others name, is no disagreement.');
-            $this->assertSame(['own', 'payer'], (new PermissionCatalogue(self::frame(), self::facts()))->catalogues($operations)['permissions']['members.person.mine.view']['builtInFor'], 'The key\'s holders are its other operations\', whichever comes first.');
+            $this->assertSame([], $this->problems(self::getDetails(), $operations), 'Fewer of the key\'s people, each one its others name, is no disagreement.');
+            $this->assertSame(['own', 'payer'], (new PermissionCatalogue(self::frame(), self::getDetails()))->catalogues($operations)['permissions']['members.person.mine.view']['builtInFor'], 'The key\'s holders are its other operations\', whichever comes first.');
         }
-        $this->assertContains('readPersonPrivatePhoto: names people for members.person.mine.view that no other operation of it names', $this->problems(self::facts(), $fewer(false, Relationship::Own, Relationship::Guardian)));
+        $this->assertContains('readPersonPrivatePhoto: names people for members.person.mine.view that no other operation of it names', $this->problems(self::getDetails(), $fewer(false, Relationship::Own, Relationship::Guardian)));
         $unlisted = self::read([['GET', '/people/{personId}/fewer', 'People\\ReadPersonFewer', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own], fewerFor: true)]]]);
-        $this->assertContains('readPersonFewer: is built in for fewer of its key\'s people, which only an operation PermissionCatalogue::FEWER_FOR lists is', $this->problems(self::facts(), [...self::operations(), ...$unlisted]), 'Only the operations listed in one place may name fewer.');
+        $this->assertContains('readPersonFewer: is built in for fewer of its key\'s people, which only an operation PermissionCatalogue::FEWER_FOR lists is', $this->problems(self::getDetails(), [...self::operations(), ...$unlisted]), 'Only the operations listed in one place may name fewer.');
         $unmarked = self::read([['GET', '/people/{personId}/privatePhoto', 'People\\ReadPersonPrivatePhoto', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own, Relationship::Payer])]]]);
-        $this->assertContains('readPersonPrivatePhoto: is listed in PermissionCatalogue::FEWER_FOR and is not declared fewerFor', $this->problems(self::facts(), [...self::operations(), ...$unmarked]));
+        $this->assertContains('readPersonPrivatePhoto: is listed in PermissionCatalogue::FEWER_FOR and is not declared fewerFor', $this->problems(self::getDetails(), [...self::operations(), ...$unmarked]));
     }
 
     public function test_each_rule_the_facts_and_the_declarations_break_fails_the_generation_by_name(): void
     {
-        $facts = self::facts();
+        $details = self::getDetails();
         $cases = [
-            'the facts\' meanings name members.person.list, which no operation declares' => new PermissionDetails(...[...self::factArguments(), 'meanings' => ['members.person.list' => 'List.']]),
-            'the tick Publish names permissions of two rows: events, people' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish', 'members.person.create'], 'sentence' => '']]]),
-            'the tick Mine names members.person.mine.view, which is built in' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Mine', 'permissions' => ['members.person.mine.view'], 'sentence' => '']]]),
-            'the second row of people names events.event.mine.view, which is built in' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor'], 'permissions' => ['members.secondFactor.reset', 'events.event.mine.view']]]]),
-            'events.event.publish is a verb a role can be given, on no tick of its row' => new PermissionDetails(...[...self::factArguments(), 'ticks' => array_values(array_filter($facts->ticks, static fn (array $tick): bool => $tick['label'] !== 'Publish'))]),
-            'members.person.create is in no cell and on no tick: its column approve is none of view, create, edit, delete' => new PermissionDetails(...[...self::factArguments(), 'columns' => ['members.person.create' => 'approve']]),
-            'members.person.merge is on two ticks, merge and mergeAgain' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge again', 'permissions' => ['members.person.merge'], 'sentence' => '']]]),
-            'the second row of people names the resource events.event, which is of the group events' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'events.event'], 'permissions' => ['members.secondFactor.reset']]]]),
-            'the tick Nothing has nothing under it' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Nothing', 'permissions' => [], 'sentence' => '']]]),
-            'the second row profileFields of events has nothing under it' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'events' => ['title' => 'Profile fields', 'resources' => [], 'permissions' => []]]]),
-            'the cell people.delete has a sentence and is not drawn' => new PermissionDetails(...[...self::factArguments(), 'cellSentences' => ['people.delete' => 'Delete people.']]),
-            'the resource members.dateOfBirth of members.dateOfBirth.edit has no group: no route names it by its path, and the facts give it none' => new PermissionDetails(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'events']]),
-            'two ticks of the row people are named merge' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
-            'members.person.create is drawn in two places: on the tick create and in a cell' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'people', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']], 'columns' => ['members.person.create' => 'create']]),
-            'the facts give the resource members.person a group, which its routes place in people' => new PermissionDetails(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.person' => 'people']]),
-            'the facts\' groups name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::factArguments(), 'groups' => [...$facts->groups, 'members.plan' => 'memberships']]),
-            'the facts\' groups name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::factArguments(), 'groups' => ['events.timeEntry' => 'plans', 'members.dateOfBirth' => 'people']]),
-            'the facts\' nouns name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::factArguments(), 'nouns' => ['members.plan' => 'plans']]),
-            'the facts\' second rows\' resources name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'members.plan'], 'permissions' => ['members.secondFactor.reset']]]]),
-            'the facts\' second rows name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::factArguments(), 'secondRows' => [...$facts->secondRows, 'plans' => ['title' => 'Prices', 'resources' => [], 'permissions' => []]]]),
-            'the facts\' ticks name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'plans', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
-            'the tick Create is of the tag events, and names members.person.create, which is of the group people' => new PermissionDetails(...[...self::factArguments(), 'ticks' => [...$facts->ticks, ['tag' => 'events', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
+            'the facts\' meanings name members.person.list, which no operation declares' => new PermissionDetails(...[...self::detailArguments(), 'meanings' => ['members.person.list' => 'List.']]),
+            'the tick Publish names permissions of two rows: events, people' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => [...$details->ticks, ['tag' => 'events', 'label' => 'Publish', 'permissions' => ['events.event.publish', 'members.person.create'], 'sentence' => '']]]),
+            'the tick Mine names members.person.mine.view, which is built in' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => [...$details->ticks, ['tag' => 'people', 'label' => 'Mine', 'permissions' => ['members.person.mine.view'], 'sentence' => '']]]),
+            'the second row of people names events.event.mine.view, which is built in' => new PermissionDetails(...[...self::detailArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor'], 'permissions' => ['members.secondFactor.reset', 'events.event.mine.view']]]]),
+            'events.event.publish is a verb a role can be given, on no tick of its row' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => array_values(array_filter($details->ticks, static fn (array $tick): bool => $tick['label'] !== 'Publish'))]),
+            'members.person.create is in no cell and on no tick: its column approve is none of view, create, edit, delete' => new PermissionDetails(...[...self::detailArguments(), 'columns' => ['members.person.create' => 'approve']]),
+            'members.person.merge is on two ticks, merge and mergeAgain' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => [...$details->ticks, ['tag' => 'people', 'label' => 'Merge again', 'permissions' => ['members.person.merge'], 'sentence' => '']]]),
+            'the second row of people names the resource events.event, which is of the group events' => new PermissionDetails(...[...self::detailArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'events.event'], 'permissions' => ['members.secondFactor.reset']]]]),
+            'the tick Nothing has nothing under it' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => [...$details->ticks, ['tag' => 'people', 'label' => 'Nothing', 'permissions' => [], 'sentence' => '']]]),
+            'the second row profileFields of events has nothing under it' => new PermissionDetails(...[...self::detailArguments(), 'secondRows' => [...$details->secondRows, 'events' => ['title' => 'Profile fields', 'resources' => [], 'permissions' => []]]]),
+            'the cell people.delete has a sentence and is not drawn' => new PermissionDetails(...[...self::detailArguments(), 'cellSentences' => ['people.delete' => 'Delete people.']]),
+            'the resource members.dateOfBirth of members.dateOfBirth.edit has no group: no route names it by its path, and the facts give it none' => new PermissionDetails(...[...self::detailArguments(), 'groups' => ['events.timeEntry' => 'events']]),
+            'two ticks of the row people are named merge' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => [...$details->ticks, ['tag' => 'people', 'label' => 'Merge', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
+            'members.person.create is drawn in two places: on the tick create and in a cell' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => [...$details->ticks, ['tag' => 'people', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']], 'columns' => ['members.person.create' => 'create']]),
+            'the facts give the resource members.person a group, which its routes place in people' => new PermissionDetails(...[...self::detailArguments(), 'groups' => [...$details->groups, 'members.person' => 'people']]),
+            'the facts\' groups name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::detailArguments(), 'groups' => [...$details->groups, 'members.plan' => 'memberships']]),
+            'the facts\' groups name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::detailArguments(), 'groups' => ['events.timeEntry' => 'plans', 'members.dateOfBirth' => 'people']]),
+            'the facts\' nouns name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::detailArguments(), 'nouns' => ['members.plan' => 'plans']]),
+            'the facts\' second rows\' resources name the resource members.plan, which no operation declares a key of' => new PermissionDetails(...[...self::detailArguments(), 'secondRows' => ['people' => ['title' => 'Sign-in', 'resources' => ['members.secondFactor', 'members.plan'], 'permissions' => ['members.secondFactor.reset']]]]),
+            'the facts\' second rows name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::detailArguments(), 'secondRows' => [...$details->secondRows, 'plans' => ['title' => 'Prices', 'resources' => [], 'permissions' => []]]]),
+            'the facts\' ticks name the tag plans, which is no tag of the API' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => [...$details->ticks, ['tag' => 'plans', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
+            'the tick Create is of the tag events, and names members.person.create, which is of the group people' => new PermissionDetails(...[...self::detailArguments(), 'ticks' => [...$details->ticks, ['tag' => 'events', 'label' => 'Create', 'permissions' => ['members.person.create'], 'sentence' => '']]]),
         ];
         foreach ($cases as $problem => $broken) {
             $this->assertContains($problem, $this->problems($broken, self::operations()));
         }
         $differing = [...self::operations(), ...self::read([['GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Guardian])]]])];
-        $this->assertContains('readPersonX: names other people for members.person.mine.view than readPerson does', $this->problems(self::facts(), $differing));
+        $this->assertContains('readPersonX: names other people for members.person.mine.view than readPerson does', $this->problems(self::getDetails(), $differing));
         $twoTags = [...self::operations(), ...self::read([['GET', '/people/{personId}', 'Memberships\\ReadMembershipPerson', [CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer])]]])];
-        $this->assertContains('the resource members.person is named at its collection or record by routes of several tags, people, memberships, and only a resource whose every key is built in, and whose Advanced block the facts place under one of those tags, may be: members.person.view, members.person.create, members.person.merge, members.person.suspend, members.person.reinstate, members.person.sendSetUpLink is not built in', $this->problems(self::facts(), $twoTags));
+        $this->assertContains('the resource members.person is named at its collection or record by routes of several tags, people, memberships, and only a resource whose every key is built in, and whose Advanced block the facts place under one of those tags, may be: members.person.view, members.person.create, members.person.merge, members.person.suspend, members.person.reinstate, members.person.sendSetUpLink is not built in', $this->problems(self::getDetails(), $twoTags));
         $unknownAction = [...self::operations(), ...self::read([['GET', '/people', 'People\\ListPeopleAgain', [CheckPermission::byPath(), AlsoAsks::using('members.person.archive')]]])];
-        $this->assertContains('members.person.archive is declared, and its action archive is neither a standard one nor a verb of the catalogue', $this->problems(self::facts(), $unknownAction), 'A key also asked whose action is no action is named, never thrown.');
+        $this->assertContains('members.person.archive is declared, and its action archive is neither a standard one nor a verb of the catalogue', $this->problems(self::getDetails(), $unknownAction), 'A key also asked whose action is no action is named, never thrown.');
     }
 
     /**
      * The problems a generation fails with.
      *
-     * @param  PermissionDetails  $facts  The facts.
+     * @param  PermissionDetails  $details  The facts.
      * @param  list<OperationDeclaration>  $operations  The operations.
      * @return list<string>
      */
-    private function problems(PermissionDetails $facts, array $operations): array
+    private function problems(PermissionDetails $details, array $operations): array
     {
         try {
-            (new PermissionCatalogue(self::frame(), $facts))->catalogues($operations);
+            (new PermissionCatalogue(self::frame(), $details))->catalogues($operations);
         } catch (ContractError $failure) {
             return $failure->problems;
         }
@@ -224,7 +224,7 @@ final class PermissionCatalogueTest extends TestCase
      */
     private function catalogue(): PermissionCatalogue
     {
-        return new PermissionCatalogue(self::frame(), self::facts());
+        return new PermissionCatalogue(self::frame(), self::getDetails());
     }
 
     /**
@@ -282,9 +282,9 @@ final class PermissionCatalogueTest extends TestCase
     /**
      * The samples' facts.
      */
-    private static function facts(): PermissionDetails
+    private static function getDetails(): PermissionDetails
     {
-        return new PermissionDetails(...self::factArguments());
+        return new PermissionDetails(...self::detailArguments());
     }
 
     /**
@@ -292,7 +292,7 @@ final class PermissionCatalogueTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private static function factArguments(): array
+    private static function detailArguments(): array
     {
         return [
             'marks' => ['members.person.view' => ['mayBeLimitedTo' => ['area']]],

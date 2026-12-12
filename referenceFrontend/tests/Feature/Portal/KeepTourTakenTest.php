@@ -25,7 +25,7 @@ final class KeepTourTakenTest extends PortalTestCase
 
     public function test_a_tour_taken_is_sent_as_a_merge_naming_that_tour_alone(): void
     {
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer());
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse());
 
         $response = $this->postJson('/tours/taken', ['name' => 'listBar', 'version' => 1]);
 
@@ -54,14 +54,14 @@ final class KeepTourTakenTest extends PortalTestCase
 
     public function test_a_send_the_member_system_refuses_says_it_was_not_kept(): void
     {
-        $this->api->answer('PATCH', $this->appData(), 503, ['error' => ['code' => 'unavailable', 'message' => 'The member system is not answering. Try again in a minute.', 'devMessage' => 'Away.', 'fields' => (object) []]]);
+        $this->api->respond('PATCH', $this->appData(), 503, ['error' => ['code' => 'unavailable', 'message' => 'The member system is not answering. Try again in a minute.', 'devMessage' => 'Away.', 'fields' => (object) []]]);
 
         $this->postJson('/tours/taken', ['name' => 'teachingCard', 'version' => 1])->assertStatus(502);
     }
 
     public function test_the_practice_class_done_is_sent_as_a_merge_naming_that_key_alone(): void
     {
-        $this->api->answer('PATCH', $this->appData(), 200, $this->appDataAnswer());
+        $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse());
 
         $this->post('/tours/practiceDone')->assertNoContent();
 
@@ -83,7 +83,7 @@ final class KeepTourTakenTest extends PortalTestCase
      *
      * @return array<string, mixed>
      */
-    private function appDataAnswer(): array
+    private function appDataResponse(): array
     {
         $clientId = $this->app->make(FrontendWiring::class)->clientId();
 

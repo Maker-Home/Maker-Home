@@ -24,7 +24,7 @@ final readonly class ImportedPayment
     public const int CARD_DIGITS = 4;
 
     /**
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      * @param  string  $personReference  The source's id for the person who paid.
      * @param  int  $amount  How much, in minor units, above nothing.
      * @param  string  $currency  Its currency.
@@ -47,7 +47,7 @@ final readonly class ImportedPayment
      *                                              and are listed; the payment is brought all the same.
      */
     public function __construct(
-        public string $outsideId,
+        public string $externalId,
         public string $personReference,
         public int $amount,
         public string $currency,

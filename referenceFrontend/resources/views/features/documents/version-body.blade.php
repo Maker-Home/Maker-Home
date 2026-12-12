@@ -41,7 +41,7 @@
             }
             $html .= match ($piece->type) {
                 DocumentPieceType::Emphasis => '<em>'.e($piece->text).'</em>',
-                DocumentPieceType::Link => '<a href="'.e((string) $piece->address).'" rel="noopener noreferrer">'.e($piece->text).'</a>',
+                DocumentPieceType::Link => '<a href="'.e((string) $piece->url).'" rel="noopener noreferrer">'.e($piece->text).'</a>',
                 DocumentPieceType::File => '<a href="'.e($fetched((string) $piece->fileId)).'" download>'.e($piece->text !== '' ? $piece->text : $files[$piece->fileId]->name).'</a>',
                 DocumentPieceType::Picture => '<img class="img-fluid rounded" src="'.e($fetched((string) $piece->fileId)).'" alt="'.e($piece->text).'">',
                 DocumentPieceType::Text => e($piece->text),
@@ -55,7 +55,7 @@
     <div class="mb-0" data-testid="versionPdf">
         <p class="fw-bold mb-1">{{ $body->pdf->title }}</p>
         <p class="text-secondary">PDF, {{ \App\Http\Controllers\Admin\Documents\DocumentWords::size($body->pdf->sizeBytes) }}</p>
-        <x-button variant="primary" :href="$body->pdf->address" testid="openVersionPdf">{{ $body->pdf->agreement ? 'Open the agreement (PDF)' : 'Open the PDF' }}</x-button>
+        <x-button variant="primary" :href="$body->pdf->url" testid="openVersionPdf">{{ $body->pdf->agreement ? 'Open the agreement (PDF)' : 'Open the PDF' }}</x-button>
     </div>
 @elseif ($body->isEmpty())
     @if ($empty !== null)

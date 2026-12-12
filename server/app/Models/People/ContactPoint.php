@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\People\ContactPointType;
 use App\Enums\People\NotWorkingReason;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\People\PersonRecordService;
@@ -95,7 +95,7 @@ final class ContactPoint extends Model implements AuditedRecord
     public static function auditPersonFields(): PersonFields
     {
         return new PersonFields(
-            ['value' => [new PersonField(PersonAnswer::class, 'contactPoints'), new PersonField(PersonAnswer::class, 'signInAddress', onlyWhere: 'for_sign_in')]],
+            ['value' => [new PersonField(PersonResource::class, 'contactPoints'), new PersonField(PersonResource::class, 'signInAddress', onlyWhere: 'for_sign_in')]],
             'person_id',
         );
     }

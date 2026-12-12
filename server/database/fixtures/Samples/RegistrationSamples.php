@@ -95,7 +95,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      * @param  SampleEventsFound  $found  The events there already.
      * @param  PersonRepository  $people  Makes the registrants.
      * @param  PersonListing  $listing  Finds the registrants made before.
-     * @param  AgreementDocuments  $agreementBook  The waiver.
+     * @param  AgreementDocuments  $agreementRepository  The waiver.
      * @param  AgreementRepository  $agreements  Records each registrant's signature.
      * @param  Ledger  $ledger  Pays each seat, and gives back a cancel's.
      * @param  LedgerReader  $reader  What an invoice owes, and its lines.
@@ -110,7 +110,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         private SampleEventsFound $found,
         private PersonRepository $people,
         private PersonListing $listing,
-        private AgreementDocuments $agreementBook,
+        private AgreementDocuments $agreementRepository,
         private AgreementRepository $agreements,
         private Ledger $ledger,
         private LedgerReader $reader,
@@ -169,7 +169,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
                     email: $email,
                 ));
                 if ($placeAgreement !== null) {
-                    $version = $this->agreementBook->currentVersions([$placeAgreement])[$placeAgreement->id];
+                    $version = $this->agreementRepository->currentVersions([$placeAgreement])[$placeAgreement->id];
                     self::accepted($this->agreements->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Portal)));
                 }
                 $made++;
@@ -194,8 +194,8 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         $late = false;
         $index = 0;
         foreach ($context->planned as $row => $events) {
-            $facts = SampleSetWords::EVENTS[$row];
-            if (($facts['registration'] ?? 'none') !== EventRegistration::Here->value || ! is_string($facts['course'] ?? null)) {
+            $details = SampleSetWords::EVENTS[$row];
+            if (($details['registration'] ?? 'none') !== EventRegistration::Here->value || ! is_string($details['course'] ?? null)) {
                 continue;
             }
             foreach ($events as $event) {
@@ -402,18 +402,18 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
             if (in_array($person->id, $holding, true) || count($live) + count($made) + 1 + count($children) > $wanted) {
                 continue;
             }
-            $answer = $asThemselves && $this->methods->savedFor($person) !== null
+            $result = $asThemselves && $this->methods->savedFor($person) !== null
                 ? $this->registrations->register(new RegistrationAsk($event, $person, $children, $person, pricingLevelIds: $levels))
                 : $this->registrations->register(new RegistrationAsk($event, $person, $children, $context->admin(), adminReason: SampleSetWords::REASONS['registered'], pricingLevelIds: $levels));
-            if ($answer instanceof Refusal) {
+            if ($result instanceof Refusal) {
                 continue;
             }
-            foreach ($answer->registrations as $registration) {
+            foreach ($result->registrations as $registration) {
                 $made[] = $registration;
                 $holding[] = $registration->person_id;
             }
-            $invoiceKey = $answer->registrations[0]->invoice_id;
-            if ($invoiceKey !== null && $answer->charge === null) {
+            $invoiceKey = $result->registrations[0]->invoice_id;
+            if ($invoiceKey !== null && $result->charge === null) {
                 $this->pay($context, $invoiceKey);
             }
         }
@@ -565,8 +565,8 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      */
     private static function rowOf(string $title): ?string
     {
-        foreach (SampleSetWords::EVENTS as $row => $facts) {
-            if ($facts['title'] === $title) {
+        foreach (SampleSetWords::EVENTS as $row => $details) {
+            if ($details['title'] === $title) {
                 return $row;
             }
         }
@@ -579,17 +579,17 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      *
      * @template T of object
      *
-     * @param  T|Refusal  $answer  The answer.
+     * @param  T|Refusal  $result  The answer.
      * @return T
      *
      * @throws \LogicException When it is a refusal.
      */
-    private static function accepted(object $answer): object
+    private static function accepted(object $result): object
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("The sample registrations were refused: {$answer->code->value}, {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("The sample registrations were refused: {$result->code->value}, {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

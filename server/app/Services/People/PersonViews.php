@@ -114,7 +114,7 @@ final readonly class PersonViews
      * @param  ContactDetailsOwnership  $charge  Whether the import source is in charge, and when it last brought the person.
      * @param  Authorizer  $permissions  Which classes of a person's fields the caller sees.
      * @param  SuppressionList  $doNotSend  Whether the email address may be sent to.
-     * @param  MembershipStatuses  $standings  Where the person stands now.
+     * @param  MembershipStatuses  $statuses  Where the person stands now.
      * @param  TextConsents  $consents  Whether the person may be texted now.
      * @param  PersonWholeFields  $wholeFields  What a person's own read says beyond a row.
      * @param  BatchVisibility  $many  Which classes of each person's fields the caller sees, of a page at once.
@@ -128,7 +128,7 @@ final readonly class PersonViews
      * @param  PersonPhotoFiles  $photos  Who has given a photo.
      * @param  StudentAuthorization  $students  Whose instructor the caller is, who is given what a roster shows of them.
      * @param  CourseFieldDecider  $courseFields  Which fields a course the caller teaches the person in lets them set, and so read.
-     * @param  RecordAuthorization  $reach  Whether the caller may set the private photo, asked without counting as a use.
+     * @param  RecordAuthorization  $authorization  Whether the caller may set the private photo, asked without counting as a use.
      * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
      * @param  PersonReads  $reads  Whether the caller may address a person, or read one whole.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given: the guardians and children a row names.
@@ -146,7 +146,7 @@ final readonly class PersonViews
         private ContactDetailsOwnership $charge,
         private Authorizer $permissions,
         private SuppressionList $doNotSend,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private TextConsents $consents,
         private PersonWholeFields $wholeFields,
         private BatchVisibility $many,
@@ -160,7 +160,7 @@ final readonly class PersonViews
         private PersonPhotoFiles $photos,
         private StudentAuthorization $students,
         private CourseFieldDecider $courseFields,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private PersonReferrals $referrals,
         private PersonReads $reads,
         private PersonMentions $mentions,
@@ -177,11 +177,11 @@ final readonly class PersonViews
      */
     public function of(Person $person, Caller $caller): PersonView
     {
-        $standing = $this->standings->getStatusNow($person);
+        $status = $this->statuses->getStatusNow($person);
 
         $under18 = $this->under18($this->minors->getAgeOnRecord($person));
-        $facts = $this->facts([$person], $under18 === true ? [$person] : [], $caller)[$person->id];
-        $phone = $facts->phone;
+        $details = $this->getDetails([$person], $under18 === true ? [$person] : [], $caller)[$person->id];
+        $phone = $details->phone;
 
         $visible = $this->permissions->visibleClasses($caller, $person->publicId());
         // Whether the person is the caller's student is asked only where it could give a field the caller does not see anyway.
@@ -194,16 +194,16 @@ final readonly class PersonViews
         }
         // Whoever may set the private photo is told whether one is on record, so nobody is offered to set one over a photo they cannot see; asked only where it is not given anyway, and without stamping a role as used or noting a course, since working out what to show is no use.
         if (! in_array(VisibilityClass::Private, $visible, true) && ! in_array('privatePhoto', $beyond, true)
-            && $this->reach->checkRecordUnstamped($caller, Permission::MembersPrivatePhotoEdit, $person) === true) {
+            && $this->authorization->checkRecordUnstamped($caller, Permission::MembersPrivatePhotoEdit, $person) === true) {
             $beyond[] = 'privatePhoto';
         }
         // A field a course the caller teaches the person in lists is given alone, and nothing else of its class (EVT-1).
         $unseen = array_filter([VisibilityClass::Private, VisibilityClass::Profile, VisibilityClass::Admin], static fn (VisibilityClass $class): bool => ! in_array($class, $visible, true));
         $listed = $unseen !== [] ? $this->courseFields->getCourseFieldAccess($caller, $person) : CourseFieldAccess::none();
-        if ($listed->gives(InstructorEditableField::DateOfBirth) && ! in_array(VisibilityClass::Private, $visible, true)) {
+        if ($listed->isGranted(InstructorEditableField::DateOfBirth) && ! in_array(VisibilityClass::Private, $visible, true)) {
             $beyond[] = 'dateOfBirth';
         }
-        if ($listed->gives(InstructorEditableField::EmergencyContact) && ! in_array(VisibilityClass::Profile, $visible, true)) {
+        if ($listed->isGranted(InstructorEditableField::EmergencyContact) && ! in_array(VisibilityClass::Profile, $visible, true)) {
             $beyond[] = 'emergencyContact';
         }
         $whole = $this->wholeFields->of($person, $caller, $listed->profileFieldKeys());
@@ -217,7 +217,7 @@ final readonly class PersonViews
         // The photo's address is given exactly where readPersonPhoto gives the picture.
         $withheld = $this->pictures->picturesGiven($caller, [$person], [$person->public_id => $visible]) === [] ? ['photoUrl'] : [];
 
-        return $this->built($person, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $facts, $this->consents->canBeTextedByPerson([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $under18, $this->photos->getGivenPhotos([$person->id])[$person->id] ?? null, null, $beyond, $this->referrals->getSummariesByPerson([$person->id])[$person->id] ?? null, $withheld);
+        return $this->built($person, $status, $status->membership === null ? null : $this->plans->now($status->membership), $details, $this->consents->canBeTextedByPerson([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $under18, $this->photos->getGivenPhotos([$person->id])[$person->id] ?? null, null, $beyond, $this->referrals->getSummariesByPerson([$person->id])[$person->id] ?? null, $withheld);
     }
 
     /**
@@ -232,11 +232,11 @@ final readonly class PersonViews
      */
     public function many(array $people, Caller $caller, ?\DateTimeImmutable $at = null): array
     {
-        $standings = $at === null ? $this->standings->getPersonStatusesNow($people) : $this->standings->getPersonStatusesAt($people, $at);
+        $statuses = $at === null ? $this->statuses->getPersonStatusesNow($people) : $this->statuses->getPersonStatusesAt($people, $at);
         $memberships = [];
-        foreach ($standings as $standing) {
-            if ($standing->membership !== null) {
-                $memberships[$standing->membership->id] = $standing->membership;
+        foreach ($statuses as $status) {
+            if ($status->membership !== null) {
+                $memberships[$status->membership->id] = $status->membership;
             }
         }
         $plans = $this->plans->plansNow(array_values($memberships));
@@ -248,10 +248,10 @@ final readonly class PersonViews
         // What a row says beyond the name is read for the page at once, of the people it is read of.
         $ages = $this->minors->getAgesOnRecordByPerson($people);
         $read = array_values(array_filter($people, static fn (Person $person): bool => ! $nameOnly($person)));
-        $facts = $this->facts($read, array_values(array_filter($read, fn (Person $person): bool => $this->under18($ages[$person->id]) === true)), $caller);
+        $details = $this->getDetails($read, array_values(array_filter($read, fn (Person $person): bool => $this->under18($ages[$person->id]) === true)), $caller);
         $phones = [];
         foreach ($people as $person) {
-            $phones[$person->id] = ($facts[$person->id] ?? null)?->phone;
+            $phones[$person->id] = ($details[$person->id] ?? null)?->phone;
         }
         $textable = $this->consents->canBeTextedByPerson($people, $phones);
         $blocked = $this->blockedUntil($people);
@@ -263,16 +263,16 @@ final readonly class PersonViews
         $referrals = $this->referrals->getSummariesByPerson($keys);
         $pictured = $this->pictures->picturesGiven($caller, $people, $seen);
 
-        return array_map(function (Person $person) use ($standings, $plans, $facts, $textable, $blocked, $locked, $photos, $given, $ages, $seen, $students, $nameOnly, $referrals, $pictured): PersonView {
-            $standing = $standings[$person->id] ?? new PersonStatus(null, null);
-            $membershipKey = $standing->membership?->id;
+        return array_map(function (Person $person) use ($statuses, $plans, $details, $textable, $blocked, $locked, $photos, $given, $ages, $seen, $students, $nameOnly, $referrals, $pictured): PersonView {
+            $status = $statuses[$person->id] ?? new PersonStatus(null, null);
+            $membershipKey = $status->membership?->id;
             $beyond = isset($students[$person->id]) ? ['photoUrl'] : [];
             $withheld = isset($pictured[$person->id]) ? [] : ['photoUrl'];
             if ($nameOnly($person)) {
-                return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $standing->standing, $this->under18($ages[$person->id]), photoUrl: $this->photoUrl($person, $given[$person->id] ?? null), classesSeen: $seen[$person->public_id] ?? [], seenBeyondClass: $beyond, withheldInClass: $withheld);
+                return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $status->standing, $this->under18($ages[$person->id]), photoUrl: $this->photoUrl($person, $given[$person->id] ?? null), visibleClasses: $seen[$person->public_id] ?? [], visibleOutsideClass: $beyond, withheldInClass: $withheld);
             }
 
-            return $this->built($person, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $facts[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]), $given[$person->id] ?? null, $seen[$person->public_id] ?? [], $beyond, $referrals[$person->id] ?? null, $withheld);
+            return $this->built($person, $status, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $details[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]), $given[$person->id] ?? null, $seen[$person->public_id] ?? [], $beyond, $referrals[$person->id] ?? null, $withheld);
         }, $people);
     }
 
@@ -317,7 +317,7 @@ final readonly class PersonViews
      * @param  Caller  $caller  Who is asking.
      * @return array<int, PersonRowDetails> By the people's row keys.
      */
-    private function facts(array $people, array $minors, Caller $caller): array
+    private function getDetails(array $people, array $minors, Caller $caller): array
     {
         if ($people === []) {
             return [];
@@ -348,12 +348,12 @@ final readonly class PersonViews
         $suspenders = $suspenderKeys === [] ? [] : Person::query()->whereKey($suspenderKeys)->get()->keyBy('id')->all();
         $keys = $this->keys->referencesOf(array_values(array_map(static fn (Suspension $suspension): ?int => $suspension->suspended_by_integration_key_id, $suspensions)));
 
-        $facts = [];
+        $details = [];
         foreach ($people as $person) {
             $email = $sentTo[$person->id] ?? null;
             $points = $email === null ? [] : [new ReachablePoint(Channel::Email, null, null, $email->value, $reasons[mb_strtolower($email->value)] ?? $email->not_working_reason, null)];
             $suspension = $suspensions[$person->id] ?? null;
-            $facts[$person->id] = new PersonRowDetails(
+            $details[$person->id] = new PersonRowDetails(
                 $messageEmails[$person->id] ?? null,
                 $email,
                 $phones[$person->id] ?? null,
@@ -372,16 +372,16 @@ final readonly class PersonViews
             );
         }
 
-        return $facts;
+        return $details;
     }
 
     /**
      * Everything about one person, for a caller, with their standing as derived.
      *
      * @param  Person  $person  The person.
-     * @param  PersonStatus  $standing  Where they stand now, with the membership it comes from.
+     * @param  PersonStatus  $status  Where they stand now, with the membership it comes from.
      * @param  ?Plan  $plan  That membership's plan; null where none covers them.
-     * @param  PersonRowDetails  $facts  What the answer says of them beyond their standing, read with the page.
+     * @param  PersonRowDetails  $details  What the answer says of them beyond their standing, read with the page.
      * @param  bool  $mayBeTexted  Whether they may be texted now.
      * @param  ?PersonWhole  $whole  What their own read says beyond a row; null for a row.
      * @param  ?\DateTimeImmutable  $blockedUntil  When the block from registering that holds now ends; null where none holds.
@@ -389,44 +389,44 @@ final readonly class PersonViews
      * @param  ?PrivatePhotoView  $privatePhoto  Their private photo on record; null where there is none.
      * @param  ?bool  $under18  Whether they are under 18 now; null where nothing says how old they are.
      * @param  ?GivenPhoto  $photo  The picture they are shown by, the photo they gave or their Gravatar; null where they have none.
-     * @param  ?list<VisibilityClass>  $classesSeen  The classes the caller sees of them, read with a page; null where the answer writer asks.
-     * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class.
+     * @param  ?list<VisibilityClass>  $visibleClasses  The classes the caller sees of them, read with a page; null where the answer writer asks.
+     * @param  list<string>  $visibleOutsideClass  The fields the caller is given beyond their class.
      * @param  ?PersonReferralDetails  $referrals  What their record says of their referrals; null where it was not read.
      * @param  list<string>  $withheldInClass  The fields of a class the caller sees that are left out for them all the same.
      */
-    private function built(Person $person, PersonStatus $standing, ?Plan $plan, PersonRowDetails $facts, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralDetails $referrals, array $withheldInClass = []): PersonView
+    private function built(Person $person, PersonStatus $status, ?Plan $plan, PersonRowDetails $details, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $visibleClasses, array $visibleOutsideClass, ?PersonReferralDetails $referrals, array $withheldInClass = []): PersonView
     {
-        $email = $facts->messageEmail;
+        $email = $details->messageEmail;
 
         return new PersonView(
             $person,
             $email?->value,
-            $facts->phone?->value,
-            $facts->chatAccounts,
-            $facts->guardians,
-            $facts->children,
-            $facts->inChargeElsewhere,
-            $facts->lastBroughtAt,
-            $facts->signIn?->value,
-            $facts->secondFactorSetUp,
-            $facts->household?->publicId(),
-            $facts->suspension,
-            $facts->suspendedBy,
-            $standing->standing,
+            $details->phone?->value,
+            $details->chatAccounts,
+            $details->guardians,
+            $details->children,
+            $details->inChargeElsewhere,
+            $details->lastBroughtAt,
+            $details->signIn?->value,
+            $details->secondFactorSetUp,
+            $details->household?->publicId(),
+            $details->suspension,
+            $details->suspendedBy,
+            $status->standing,
             $under18,
             $email !== null && ($email->for_sign_in || $email->confirmed_at !== null),
-            $facts->untiedChatAccounts,
+            $details->untiedChatAccounts,
             $plan,
-            $standing->membership === null ? null : $standing->paidThrough,
+            $status->membership === null ? null : $status->paidThrough,
             $mayBeTexted,
             $whole,
             $blockedUntil,
             $legalNameLocked,
             $privatePhoto?->withUrl($this->addresses->ofPrivatePhoto($person->publicId(), $privatePhoto->takenAt)),
-            $facts->suspendedByKey,
+            $details->suspendedByKey,
             $this->photoUrl($person, $photo),
-            $classesSeen,
-            $seenBeyondClass,
+            $visibleClasses,
+            $visibleOutsideClass,
             $referrals,
             $withheldInClass,
         );
@@ -453,7 +453,7 @@ final readonly class PersonViews
      */
     public function reachable(array $people, Caller $caller): array
     {
-        return array_values(array_filter($people, fn (Person $person): bool => $this->reads->reaches($caller, $person)));
+        return array_values(array_filter($people, fn (Person $person): bool => $this->reads->isAuthorized($caller, $person)));
     }
 
     /**
@@ -464,6 +464,6 @@ final readonly class PersonViews
      */
     public function mayAddress(Person $person, Caller $caller): bool
     {
-        return $this->reads->reaches($caller, $person);
+        return $this->reads->isAuthorized($caller, $person);
     }
 }

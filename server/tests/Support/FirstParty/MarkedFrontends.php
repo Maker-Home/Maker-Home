@@ -51,11 +51,11 @@ final readonly class MarkedFrontends
     {
         $tail = strtolower(Str::random(10));
         $origin = 'https://frontend-'.$tail.'.example.org';
-        $addresses = [$origin.'/signIn/return'];
+        $urls = [$origin.'/signIn/return'];
         for ($more = 1; $more < $origins; $more++) {
-            $addresses[] = 'https://frontend-'.$tail.'-'.$more.'.example.org/signIn/return';
+            $urls[] = 'https://frontend-'.$tail.'-'.$more.'.example.org/signIn/return';
         }
-        $client = $this->app->make(ClientService::class)->register('Frontend '.$tail, $addresses)->client;
+        $client = $this->app->make(ClientService::class)->register('Frontend '.$tail, $urls)->client;
         $maker = $this->app->make(PersonFixture::class)->person(40);
         $this->app->make(SystemAdmins::class)->grant($maker);
         $made = $this->app->make(IntegrationKeyService::class)->make(
@@ -123,7 +123,7 @@ final readonly class MarkedFrontends
         }
         (new AddressDetails('127.0.0.1'))->keepOn($request);
         $this->app->instance('request', $request);
-        $answer = $this->app->make(BrowserSessions::class)->run($request, $frontend->key->publicId(), function (Request $request) use ($session): Response {
+        $response = $this->app->make(BrowserSessions::class)->run($request, $frontend->key->publicId(), function (Request $request) use ($session): Response {
             if ($session !== null) {
                 $this->app->make(SignIns::class)->signIn($request, $session);
             } else {
@@ -133,9 +133,9 @@ final readonly class MarkedFrontends
             return new Response('', 204);
         });
         $this->forgetBrowser();
-        $given = $answer->headers->get(FirstPartyCall::HANDLE_HEADER);
+        $given = $response->headers->get(FirstPartyCall::HANDLE_HEADER);
         if (! is_string($given)) {
-            throw new \LogicException('The session start answers the handle it opened: '.$answer->getContent());
+            throw new \LogicException('The session start answers the handle it opened: '.$response->getContent());
         }
 
         return $given;

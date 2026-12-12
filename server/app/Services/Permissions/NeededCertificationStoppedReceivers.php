@@ -71,7 +71,7 @@ final readonly class NeededCertificationStoppedReceivers implements Notification
             self::PERSON => $holder->display_name,
             self::CERTIFICATION => $certification->name,
             self::ROLE => $role->name,
-            self::STANDING => $this->standingWords($holder, $certification),
+            self::STANDING => $this->statusWords($holder, $certification),
         ];
         $targets = [];
         foreach ([...$this->roles->holdersOf($entry), ...$this->roles->systemAdmins()] as $person) {
@@ -89,9 +89,9 @@ final readonly class NeededCertificationStoppedReceivers implements Notification
      * @param  Person  $holder  The holder.
      * @param  Certification  $certification  The certification.
      */
-    private function standingWords(Person $holder, Certification $certification): string
+    private function statusWords(Person $holder, Certification $certification): string
     {
-        $standing = $this->certifications->getNeededStandings([$holder->id], [$certification->id])[$holder->id][$certification->id] ?? null;
+        $standing = $this->certifications->getNeededStatuses([$holder->id], [$certification->id])[$holder->id][$certification->id] ?? null;
 
         return match (true) {
             $standing === null => 'they do not hold',

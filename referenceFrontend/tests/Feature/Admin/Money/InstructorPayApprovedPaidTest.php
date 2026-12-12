@@ -125,7 +125,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_the_approved_tab_draws_a_card_for_each_instructor_with_the_servers_total(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
-        $this->api->answer('GET', self::DUE, 200, ['items' => [
+        $this->api->respond('GET', self::DUE, 200, ['items' => [
             self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'name' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]),
         ]]);
 
@@ -145,7 +145,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_a_card_whose_total_is_not_above_nothing_offers_no_record_payment(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::DUE, 200, ['items' => [
+        $this->api->respond('GET', self::DUE, 200, ['items' => [
             self::due('instructor', 'Sample Instructor', -500, [self::line('fix', ['type' => 'correction', 'corrects' => A::id('old'), 'reason' => 'A seat was refunded.', 'amount' => ['amount' => -500, 'currency' => 'USD'], 'facts' => null])]),
         ]]);
 
@@ -159,8 +159,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $owed = self::due('instructor', 'Sample Instructor', 10000, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'name' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']]), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'name' => 'Lathe safety'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]);
-        $this->api->answer('GET', self::DUE, 200, ['items' => [$owed]]);
-        $this->api->answer('GET', self::DUE, 200, ['items' => []]);
+        $this->api->respond('GET', self::DUE, 200, ['items' => [$owed]]);
+        $this->api->respond('GET', self::DUE, 200, ['items' => []]);
         $form = self::form(['pay', 'lathe']);
 
         $shown = $this->get($form);
@@ -184,7 +184,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, [self::line('pay')])]]);
-        $this->api->answer('POST', self::PAYMENTS, 503, A::refusal('unavailable', 'The member system is not answering. It may have been saved: look before you send it again.'));
+        $this->api->respond('POST', self::PAYMENTS, 503, A::refusal('unavailable', 'The member system is not answering. It may have been saved: look before you send it again.'));
         $form = self::form(['pay']);
         $key = str_repeat('c', 32);
         $this->travelTo(new \DateTimeImmutable('2030-01-20T15:00:00Z'));
@@ -223,8 +223,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $line = static fn (string $word): array => self::line($word, ['event' => ['id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Class '.$word], 'amount' => ['amount' => 2500, 'currency' => 'USD']]);
-        $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, array_map($line, $owedAfter))]]);
-        $this->api->answer('POST', self::PAYMENTS, $status, $refusal);
+        $this->api->respond('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, array_map($line, $owedAfter))]]);
+        $this->api->respond('POST', self::PAYMENTS, $status, $refusal);
         $form = self::form(['pay', 'weld', 'lathe']);
 
         $this->from($form)->post('/admin/instructorPay/instructors/'.A::id('instructor').'/payments', ['earningIds' => [A::id('pay'), A::id('weld'), A::id('lathe')], 'method' => 'check', 'paidOn' => '2030-01-15', 'idempotencyKey' => str_repeat('d', 32)])
@@ -249,8 +249,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_a_fault_of_a_line_still_owed_is_drawn_beside_that_line(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'name' => 'Lathe safety']])])]]);
-        $this->api->answer('POST', self::PAYMENTS, 409, A::refusal('earningNotPayable', 'Some of these lines cannot be paid.', ['earningIds.2' => 'This line is for another person.']));
+        $this->api->respond('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'name' => 'Lathe safety']])])]]);
+        $this->api->respond('POST', self::PAYMENTS, 409, A::refusal('earningNotPayable', 'Some of these lines cannot be paid.', ['earningIds.2' => 'This line is for another person.']));
         $form = self::form(['pay', 'weld', 'lathe']);
 
         $this->from($form)->post('/admin/instructorPay/instructors/'.A::id('instructor').'/payments', ['earningIds' => [A::id('pay'), A::id('weld'), A::id('lathe')], 'method' => 'check', 'paidOn' => '2030-01-15', 'idempotencyKey' => str_repeat('d', 32)]);
@@ -264,8 +264,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_after_an_unknown_outcome_that_recorded_the_payment_the_form_says_the_lines_are_no_longer_owed(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::DUE, 200, ['items' => []]);
-        $this->api->answer('POST', self::PAYMENTS, 503, A::refusal('unavailable', 'The member system is not answering. It may have been saved: look before you send it again.'));
+        $this->api->respond('GET', self::DUE, 200, ['items' => []]);
+        $this->api->respond('POST', self::PAYMENTS, 503, A::refusal('unavailable', 'The member system is not answering. It may have been saved: look before you send it again.'));
         $form = self::form(['pay']);
 
         $this->from($form)->post('/admin/instructorPay/instructors/'.A::id('instructor').'/payments', ['earningIds' => [A::id('pay')], 'method' => 'cash', 'paidOn' => '2030-01-15', 'idempotencyKey' => str_repeat('a', 32)])
@@ -288,11 +288,11 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_the_paid_tab_lists_the_payments_and_a_row_opens_its_payment(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::PAYMENTS, 200, A::list([
+        $this->api->respond('GET', self::PAYMENTS, 200, A::list([
             self::payment('paid'),
             self::payment('cash', ['person' => ['id' => A::id('second'), 'etag' => '"re4690f72c6f7bdf87ed75f585d1195e0"', 'name' => 'Second Instructor'], 'method' => 'cash', 'reference' => null, 'paidOn' => '2030-01-10', 'amount' => ['amount' => 4000, 'currency' => 'USD']]),
         ], 'nextPayments'));
-        $this->api->answer('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid'));
+        $this->api->respond('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid'));
 
         $page = $this->get('/admin/instructorPay/paid');
 
@@ -310,8 +310,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_the_paid_tabs_bar_draws_instructor_and_paid_and_an_instructors_link_sets_instructor(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
-        $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')], 'more'));
+        $this->api->respond('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
+        $this->api->respond('GET', self::PAYMENTS, 200, A::list([self::payment('paid')], 'more'));
 
         $bare = $this->get('/admin/instructorPay/paid')->assertSee('href="http://localhost/admin/instructorPay/paid?personId='.A::id('instructor').'" data-mh-target="listBar listResults"', false);
         $page = $this->get('/admin/instructorPay/paid?personId='.A::id('instructor').'&paidFrom=2030-01-01&paidUntil=2030-01-31');
@@ -328,9 +328,9 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $voided = self::payment('paid', ['void' => ['reason' => 'Recorded twice.', 'voidedAt' => A::MOMENT, 'voidedBy' => A::personSummary('treasurer', 'Sample Treasurer'), 'voidedByIntegrationKey' => null]]);
-        $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
-        $this->api->answer('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid'));
-        $this->api->answer('GET', self::PAYMENTS, 200, A::list([$voided]));
+        $this->api->respond('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
+        $this->api->respond('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid'));
+        $this->api->respond('GET', self::PAYMENTS, 200, A::list([$voided]));
         $form = '/admin/instructorPay/payments/'.A::id('paid').'/void?personId='.A::id('instructor');
 
         $this->get('/admin/instructorPay/paid?personId='.A::id('instructor'))->assertSee('href="http://localhost'.str_replace('&', '&amp;', $form).'" data-mh-modal="" data-mh-target="paidList"', false);
@@ -356,8 +356,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $voided = self::payment('paid', ['void' => ['reason' => 'Recorded twice.', 'voidedAt' => A::MOMENT, 'voidedBy' => A::personSummary('second', 'Second Treasurer'), 'voidedByIntegrationKey' => null]]);
-        $this->api->answer('POST', self::PAYMENTS.'/'.A::id('paid').'/void', 409, A::refusal('paymentVoided', 'This payment is voided already.'));
-        $this->api->answer('GET', self::PAYMENTS.'/'.A::id('paid'), 200, $voided);
+        $this->api->respond('POST', self::PAYMENTS.'/'.A::id('paid').'/void', 409, A::refusal('paymentVoided', 'This payment is voided already.'));
+        $this->api->respond('GET', self::PAYMENTS.'/'.A::id('paid'), 200, $voided);
         $form = '/admin/instructorPay/payments/'.A::id('paid').'/void';
 
         $this->from($form)->post($form, ['reason' => 'Wrong instructor.', 'idempotencyKey' => str_repeat('f', 32)])->assertRedirect($form);
@@ -370,7 +370,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_the_void_form_opened_for_a_payment_voided_already_draws_it_voided_and_no_form(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid', ['void' => ['reason' => 'Recorded twice.', 'voidedAt' => A::MOMENT, 'voidedBy' => null, 'voidedByIntegrationKey' => null]]));
+        $this->api->respond('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid', ['void' => ['reason' => 'Recorded twice.', 'voidedAt' => A::MOMENT, 'voidedBy' => null, 'voidedByIntegrationKey' => null]]));
 
         $page = $this->get('/admin/instructorPay/payments/'.A::id('paid').'/void');
 
@@ -381,7 +381,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $voided = self::payment('paid', ['void' => ['reason' => 'Recorded twice.', 'voidedAt' => A::MOMENT, 'voidedBy' => null, 'voidedByIntegrationKey' => null]]);
-        $this->api->answer('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid'));
+        $this->api->respond('GET', self::PAYMENTS.'/'.A::id('paid'), 200, self::payment('paid'));
         $this->api->fallback('POST', self::PAYMENTS.'/'.A::id('paid').'/void', 201, $voided);
         $form = '/admin/instructorPay/payments/'.A::id('paid').'/void';
 
@@ -399,8 +399,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_record_payment_and_void_are_drawn_disabled_with_their_words_without_the_permission(): void
     {
         $this->signInHolding(['money.personEarning.view', 'money.personPayment.view']);
-        $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, [self::line('pay')])]]);
-        $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
+        $this->api->respond('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, [self::line('pay')])]]);
+        $this->api->respond('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
 
         $approved = (string) $this->get('/admin/instructorPay/approved')->getContent();
         $paid = (string) $this->get('/admin/instructorPay/paid')->getContent();
@@ -411,18 +411,18 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary btn-sm" disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="void">#', $paid);
         $this->assertStringNotContainsString('/void"', $paid);
         $this->assertControlsDisabledNotLeftOut('/admin/instructorPay/approved', [PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView], function (): void {
-            $this->api->answer('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, [self::line('pay')])]]);
+            $this->api->respond('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, [self::line('pay')])]]);
         });
         $this->assertControlsDisabledNotLeftOut('/admin/instructorPay/paid', [PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView], function (): void {
-            $this->api->answer('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
+            $this->api->respond('GET', self::PAYMENTS, 200, A::list([self::payment('paid')]));
         });
     }
 
     public function test_the_empty_tabs_say_so(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::DUE, 200, ['items' => []]);
-        $this->api->answer('GET', self::PAYMENTS, 200, A::list([]));
+        $this->api->respond('GET', self::DUE, 200, ['items' => []]);
+        $this->api->respond('GET', self::PAYMENTS, 200, A::list([]));
 
         $this->get('/admin/instructorPay/approved')->assertSee('Nobody is owed anything.');
         $this->get('/admin/instructorPay/paid')->assertSee('No payments recorded.');
@@ -439,7 +439,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'personEarning' => ['event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
             'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
-        $this->api->answer('GET', '/api/v1/taskLists/instructorPay/tasks', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));
+        $this->api->respond('GET', '/api/v1/taskLists/instructorPay/tasks', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));
 
         $page = $this->get('/admin/taskLists/instructorPay');
 

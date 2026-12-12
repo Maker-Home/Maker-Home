@@ -64,8 +64,8 @@ final readonly class PurchaseCheckouts
      * @param  InstalledPlugin  $plugin  The plugin on offer.
      * @param  PaymentPluginUse  $use  The column of the payment settings that offered it, which the checkout records.
      * @param  bool  $saveMethod  Whether the caller asks to save the card entered.
-     * @param  ?string  $returnAddress  A redirect's return address.
-     * @param  ?string  $cancelAddress  A redirect's cancel address.
+     * @param  ?string  $returnUrl  A redirect's return address.
+     * @param  ?string  $cancelUrl  A redirect's cancel address.
      * @param  ?string  $state  A redirect's state.
      * @param  CheckoutAttempt  $attempt  Who starts it, as the checkout guard counts it.
      * @param  ?string  $challengeAnswer  The answer to the guard's challenge; null for none.
@@ -80,11 +80,11 @@ final readonly class PurchaseCheckouts
      *                                 `notFound` for a buyer merged into another person, and each refusal of
      *                                 beginning a checkout.
      */
-    public function begin(Purchase $purchase, InstalledPlugin $plugin, PaymentPluginUse $use, bool $saveMethod, ?string $returnAddress, ?string $cancelAddress, ?string $state, CheckoutAttempt $attempt, ?string $challengeAnswer, ?Person $startedBy, Money $shown): StartedCheckout|Refusal
+    public function begin(Purchase $purchase, InstalledPlugin $plugin, PaymentPluginUse $use, bool $saveMethod, ?string $returnUrl, ?string $cancelUrl, ?string $state, CheckoutAttempt $attempt, ?string $challengeAnswer, ?Person $startedBy, Money $shown): StartedCheckout|Refusal
     {
         $type = $this->types->of($purchase->type);
         if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
-            $type->lockForPlacing($this->purchases->facts($purchase));
+            $type->lockForPlacing($this->purchases->getDetails($purchase));
         }
         $locked = $this->purchases->locked($purchase);
         // The buyer's ledger lock is taken before a discount code's, as raising an invoice and claiming a code take them.
@@ -99,8 +99,8 @@ final readonly class PurchaseCheckouts
         if ($refused !== null) {
             return $refused;
         }
-        $facts = $this->purchases->facts($locked);
-        $saving = $this->savingOf($locked, $facts->buyer, $saveMethod);
+        $details = $this->purchases->getDetails($locked);
+        $saving = $this->savingOf($locked, $details->buyer, $saveMethod);
         if ($saving instanceof Refusal) {
             return $saving;
         }
@@ -112,15 +112,15 @@ final readonly class PurchaseCheckouts
         $this->credits->hold($locked, $this->credit($locked));
 
         return $this->checkouts->begin(new CheckoutBeginning(
-            $facts->buyer,
+            $details->buyer,
             [],
             $plugin,
             $use,
             CheckoutPurpose::Purchase,
             $saving,
-            $type->description($facts),
-            $returnAddress,
-            $cancelAddress,
+            $type->description($details),
+            $returnUrl,
+            $cancelUrl,
             $state,
             $attempt,
             $challengeAnswer,

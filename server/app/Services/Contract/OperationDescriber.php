@@ -61,7 +61,7 @@ use Illuminate\Routing\Route;
  * - Target. A limit also counted by what the call is aimed at is `x-rateLimitTarget`: what it is counted
  *   by, and the field or the path's parameter that names it ({@see CountedTarget::contract()}).
  * - Marked answers. A limit that also counts as a failure an ordinary answer the operation's code marks
- *   as one is `x-countsMarkedAnswers` ({@see OperationDeclaration::$countsMarkedAnswers}).
+ *   as one is `x-countsMarkedAnswers` ({@see OperationDeclaration::$countsMarkedResponses}).
  * - Bodies. A file body is `application/octet-stream`, its bytes as they are; a form body is
  *   `application/x-www-form-urlencoded`, the form's fields; any other is JSON. A stored file answered is
  *   any type, its bytes as an attachment, with the headers that say so. A text document answered is text
@@ -89,10 +89,10 @@ final readonly class OperationDescriber
     private const string IF_MATCH = 'The record\'s `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.';
 
     /** What the range of a file answers, beside the whole file. */
-    private const string FILE_RANGE_ANSWER = 'The file from the byte `Range: bytes=N-` asked for to its end, where that byte is inside it, with the same headers as the whole file and its Content-Range. Any other range is answered with the whole file.';
+    private const string FILE_RANGE_RESPONSE = 'The file from the byte `Range: bytes=N-` asked for to its end, where that byte is inside it, with the same headers as the whole file and its Content-Range. Any other range is answered with the whole file.';
 
     /** What a stored file's answer says. */
-    private const string FILE_ANSWER = 'The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.';
+    private const string FILE_RESPONSE = 'The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.';
 
     /** The headers of a stored file's answer beside those of every answer: each says how a browser takes it. */
     private const array FILE_HEADERS = [
@@ -189,11 +189,11 @@ final readonly class OperationDescriber
             $problems = [...$problems, ...$error->problems];
         }
         try {
-            $answer = $this->types->answerOf($invoke, $registry);
+            $answer = $this->types->getResponseSchema($invoke, $registry);
         } catch (ContractError $error) {
             $problems = [...$problems, ...$error->problems];
         }
-        if ($declared->answerStatus === 204 && ($answer['schema'] !== null || ($answer['file'] ?? false) || isset($answer['text']))) {
+        if ($declared->responseStatus === 204 && ($answer['schema'] !== null || ($answer['file'] ?? false) || isset($answer['text']))) {
             $problems[] = 'it declares the answer status 204, which has no body, and answers a body';
         }
         $queryFields = array_column($input['query'], 'name');
@@ -250,7 +250,7 @@ final readonly class OperationDescriber
             // Its limit is also counted by what the call is aimed at (SEC-7, R47).
             ...($declared->rateLimitTarget !== null ? ['x-rateLimitTarget' => $declared->rateLimitTarget->contract()] : []),
             // Its limit also counts as a failure an ordinary answer its code marks as one (SEC-7).
-            ...($declared->countsMarkedAnswers ? ['x-countsMarkedAnswers' => true] : []),
+            ...($declared->countsMarkedResponses ? ['x-countsMarkedAnswers' => true] : []),
             // Whether it takes its record's version tag, and of which record, or why not (API-26).
             ...($declared->ifMatchOf !== null ? ['x-ifMatch' => [RequireIfMatch::OF => $declared->ifMatchOf, ...$this->shapesOf($declared->ifMatchOf)]] : []),
             ...($declared->noIfMatch !== null ? ['x-ifMatch' => [RequireIfMatch::NONE => $declared->noIfMatch->value]] : []),
@@ -526,7 +526,7 @@ final readonly class OperationDescriber
             throw new ContractError(['it is marked as answering a range of a file, and its answer at 200 is no stored file']);
         }
         $range = $responses[200];
-        $range['description'] = self::FILE_RANGE_ANSWER;
+        $range['description'] = self::FILE_RANGE_RESPONSE;
         $range['headers'] = [...$responses[200]['headers'], 'Content-Range' => ['description' => 'The bytes given, from the one asked for to the last, and the file\'s whole size: `bytes N-L/S`.', 'schema' => ['type' => 'string', 'pattern' => '^bytes [0-9]+-[0-9]+/[0-9]+$']]];
         $responses[206] = $range;
         ksort($responses);
@@ -547,7 +547,7 @@ final readonly class OperationDescriber
     private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false, bool $file = false, ?string $text = null): array
     {
         $public = $declared->isPublic() && ! $declared->firstParty;
-        $status = $declared->answerStatus ?? ($body === null && $text === null ? 204 : 200);
+        $status = $declared->responseStatus ?? ($body === null && $text === null ? 204 : 200);
         $headers = $declared->firstParty ? ['MH-Browser-Session' => ['$ref' => '#/components/headers/'.ContractFrame::BROWSER_SESSION]] : [];
         if (! $public) {
             $headers['Cache-Control'] = ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE];
@@ -558,9 +558,9 @@ final readonly class OperationDescriber
             $success['content'] = ['application/json' => ['schema' => $body]];
         }
         if ($file) {
-            $status = $declared->answerStatus ?? 200;
+            $status = $declared->responseStatus ?? 200;
             $success = [
-                'description' => self::FILE_ANSWER,
+                'description' => self::FILE_RESPONSE,
                 'headers' => [...$headers, 'Cache-Control' => ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE], ...self::FILE_HEADERS],
                 'content' => ['*/*' => ['schema' => ['type' => 'string', 'format' => 'binary']]],
             ];

@@ -40,7 +40,7 @@ abstract class MetricsTestCase extends ReportsTestCase
      * @param  Person  $person  The person.
      * @param  list<Permission>  $permissions  What the role gives, each at its level.
      */
-    protected function giveLimited(Person $person, array $permissions): void
+    protected function grantLimited(Person $person, array $permissions): void
     {
         $listId = $this->ids->next()->value;
         $records = new GrantLimitRecords;
@@ -64,7 +64,7 @@ abstract class MetricsTestCase extends ReportsTestCase
         do {
             $response = $this->callOperation('GET', '/api/v1/metrics?limit=200'.$query.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as);
             $response->assertStatus(200);
-            $this->assertAnswersAsDeclared($response);
+            $this->assertRespondsAsDeclared($response);
             foreach ((array) $response->json('items') as $item) {
                 $item = (array) $item;
                 $metrics[(string) $item['key']] = $item;

@@ -184,7 +184,7 @@ final readonly class RegisterForEvent
             return $this->outcome->done($request, $backTo, $paying === [] ? self::DONE : MemberSide::PAYING_WORDS);
         }
 
-        return $this->answer($request, $eventId, $this->charges->settle($made->charge), $backTo);
+        return $this->respond($request, $eventId, $this->charges->settle($made->charge), $backTo);
     }
 
     /**
@@ -359,7 +359,7 @@ final readonly class RegisterForEvent
      * @param  ChargeOutcome  $outcome  What the charge came to.
      * @param  string  $backTo  The event's page.
      */
-    private function answer(Request $request, string $eventId, ChargeOutcome $outcome, string $backTo): RedirectResponse
+    private function respond(Request $request, string $eventId, ChargeOutcome $outcome, string $backTo): RedirectResponse
     {
         if ($outcome->waiting() && $outcome->chargeId !== null) {
             $this->charges->remember($eventId, $outcome->chargeId);

@@ -114,10 +114,10 @@ final readonly class KeyHealth
             ->selectRaw(self::CLIENT_NAME_SQL.' AS client_name')
             ->selectRaw(self::CLIENT_VERSION_SQL.' AS client_version')
             ->toBase()->get();
-        $facts = [];
+        $details = [];
         foreach ($rows as $row) {
             /** @var object{id: int|string, last_used_at: ?string, quiet: bool|string|null, client_name: ?string, client_version: ?string} $row */
-            $facts[(int) $row->id] = new KeyHealthDetails(
+            $details[(int) $row->id] = new KeyHealthDetails(
                 $row->last_used_at === null ? null : CarbonImmutable::parse($row->last_used_at)->utc(),
                 $row->quiet === true || $row->quiet === 't',
                 $row->client_name,
@@ -125,7 +125,7 @@ final readonly class KeyHealth
             );
         }
 
-        return $facts;
+        return $details;
     }
 
     /**

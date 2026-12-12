@@ -24,15 +24,15 @@ final readonly class ListClassRequests
 {
     /**
      * @param  ClassRequestReader  $reader  The requests.
-     * @param  ClassRequestResources  $answers  The answer for each.
+     * @param  ClassRequestResources  $resources  The answer for each.
      * @param  Courses  $courses  The course a filter names.
-     * @param  ClassRequestAuthorization  $reach  What a limited caller reaches.
+     * @param  ClassRequestAuthorization  $authorization  What a limited caller reaches.
      */
     public function __construct(
         private ClassRequestReader $reader,
-        private ClassRequestResources $answers,
+        private ClassRequestResources $resources,
         private Courses $courses,
-        private ClassRequestAuthorization $reach,
+        private ClassRequestAuthorization $authorization,
     ) {}
 
     /**
@@ -44,11 +44,11 @@ final readonly class ListClassRequests
     public function __invoke(ListClassRequestsRequest $request): ClassRequestList|Refusal
     {
         $courseId = $request->courseId();
-        $page = $this->reader->page(null, $courseId === null ? null : ($this->courses->record($courseId)->id ?? 0), $request->status(), $request->suggestion(), $request->page(), $this->reach->areaKeys(Caller::of($request), Permission::EventsClassRequestView));
+        $page = $this->reader->page(null, $courseId === null ? null : ($this->courses->record($courseId)->id ?? 0), $request->status(), $request->suggestion(), $request->page(), $this->authorization->areaKeys(Caller::of($request), Permission::EventsClassRequestView));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new ClassRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ClassRequestList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

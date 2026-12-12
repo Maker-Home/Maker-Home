@@ -27,14 +27,14 @@ final readonly class ShowMarkCompleted
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterCompletion  $completion  The form.
-     * @param  PortalResponses  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $responses  The page when the class cannot be read.
      * @param  UrlGenerator  $urls  The form's address and the roster's.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private RosterCompletion $completion,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -53,7 +53,7 @@ final readonly class ShowMarkCompleted
         $this->access->token();
         $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', RosterCompletion::TITLE);
+            return $this->responses->refusedPage($event, 'readEvent', RosterCompletion::TITLE);
         }
         $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
 

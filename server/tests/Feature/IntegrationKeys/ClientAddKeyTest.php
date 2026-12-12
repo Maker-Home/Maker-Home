@@ -54,7 +54,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $text = $this->printed('Frontend key', $output);
         $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf($text);
         $this->assertInstanceOf(IntegrationKey::class, $key);
-        $this->assertSame([[Permission::SystemCallerAddressState, Permission::SystemSignInPass], $client->public_id, $client->name, $admin->public_id], [$key->givenPermissions(), $key->client_id, $key->name, $key->made_by_person]);
+        $this->assertSame([[Permission::SystemCallerAddressState, Permission::SystemSignInPass], $client->public_id, $client->name, $admin->public_id], [$key->listGrantedPermissions(), $key->client_id, $key->name, $key->made_by_person]);
         $this->assertStringContainsString('The key passes on sign-ins', $output);
         $entry = DB::table('audit_entries')->where('record_type', 'integrationKey')->where('record_public_id', $key->public_id)->where('action', 'created')->first();
         $this->assertNotNull($entry);
@@ -75,10 +75,10 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $this->assertSame([0, 0, 1], [$byDefault, $unmarkedExit, $bothExit], $marked.$unmarked.$both);
         $keys = $this->app->make(IntegrationKeyService::class);
         $markedKey = $keys->liveKeyOf($this->printed('Frontend key', $marked));
-        $this->assertSame([[Permission::SystemCallerAddressState, Permission::SystemSignInPass], $client->public_id], [$markedKey?->givenPermissions(), $markedKey?->client_id]);
+        $this->assertSame([[Permission::SystemCallerAddressState, Permission::SystemSignInPass], $client->public_id], [$markedKey?->listGrantedPermissions(), $markedKey?->client_id]);
         $this->assertStringContainsString('The key passes on sign-ins', $marked);
         $unmarkedKey = $keys->liveKeyOf($this->printed('Frontend key', $unmarked));
-        $this->assertSame([[Permission::SystemCallerAddressState], null, $client->name], [$unmarkedKey?->givenPermissions(), $unmarkedKey?->client_id, $unmarkedKey?->name]);
+        $this->assertSame([[Permission::SystemCallerAddressState], null, $client->name], [$unmarkedKey?->listGrantedPermissions(), $unmarkedKey?->client_id, $unmarkedKey?->name]);
         $this->assertStringContainsString('The key passes on no sign-in', $unmarked);
         $this->assertStringContainsString('Nothing was done.', $both);
     }
@@ -130,15 +130,15 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $this->assertSame(0, $exit, $output);
         $key = $this->app->make(IntegrationKeyService::class)->liveKeyOf($this->printed('Frontend key', $output));
         $this->assertInstanceOf(IntegrationKey::class, $key);
-        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->givenPermissions());
-        $this->assertFalse($this->app->make(IntegrationKeyService::class)->standingOf($key)->outlivesMaker, 'The global admin stands behind the key they made.');
+        $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $key->listGrantedPermissions());
+        $this->assertFalse($this->app->make(IntegrationKeyService::class)->getStatus($key)->outlivesMaker, 'The global admin stands behind the key they made.');
     }
 
     public function test_a_holding_limited_to_one_record_never_gives_the_mark(): void
     {
         $listId = $this->limitedToAList();
         $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
-        $this->giveSystemAdminLimitedTo($admin['person'], $listId);
+        $this->grantSystemAdminLimitedTo($admin['person'], $listId);
 
         [$exit, $output] = $this->runCommand('mh:client:add-key', ['--client' => $this->client()->public_id, '--for' => $admin['personId']]);
 

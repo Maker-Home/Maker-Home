@@ -42,7 +42,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $this->assertStringNotContainsString($secret, $stored);
         $this->assertSame(['created'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->pluck('action')->all());
 
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
         $this->swap(OutboundHttp::class, $calls);
         $read = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(200);
         $list = $this->callOperation('GET', '/api/v1/webhookSubscriptions?limit=200', headers: $as)->assertStatus(200);
@@ -84,8 +84,8 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $this->resolver->point('mixed.example.org', ['93.184.215.14', 'fe80::1']);
         $before = DB::table('webhook_subscriptions')->count();
 
-        foreach (['http://listener.example.org/hooks', 'https://127.0.0.1/hooks', 'https://[::1]/hooks', 'https://inside.example.org/hooks', 'https://mixed.example.org/hooks', 'https://nowhere.example.org/hooks', 'https://user:password@listener.example.org/hooks'] as $address) {
-            $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $address, 'hooks' => ['person.created']], $as)
+        foreach (['http://listener.example.org/hooks', 'https://127.0.0.1/hooks', 'https://[::1]/hooks', 'https://inside.example.org/hooks', 'https://mixed.example.org/hooks', 'https://nowhere.example.org/hooks', 'https://user:password@listener.example.org/hooks'] as $url) {
+            $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $url, 'hooks' => ['person.created']], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'addressRefused')->assertJsonStructure(['error' => ['fields' => ['address']]]);
         }
 

@@ -31,13 +31,13 @@ final readonly class ReadCourseNeighbors
 {
     /**
      * @param  Courses  $courses  The list.
-     * @param  CourseListVisibility  $sight  Which filters the caller may use, and which courses the list shows them.
+     * @param  CourseListVisibility  $visibility  Which filters the caller may use, and which courses the list shows them.
      * @param  PersonRepository  $people  The person a list is filtered by.
      * @param  EventCategoryRepository  $categories  The category a list is filtered by.
      */
     public function __construct(
         private Courses $courses,
-        private CourseListVisibility $sight,
+        private CourseListVisibility $visibility,
         private PersonRepository $people,
         private EventCategoryRepository $categories,
     ) {}
@@ -59,7 +59,7 @@ final readonly class ReadCourseNeighbors
         $needsTeacher = $request->needsTeacher();
         $notMeetingDemand = $request->notMeetingDemand();
         $instructorId = $request->instructorId();
-        $refused = $this->sight->refusedFilter($caller, $needsTeacher !== null || $notMeetingDemand !== null, $instructorId);
+        $refused = $this->visibility->refusedFilter($caller, $needsTeacher !== null || $notMeetingDemand !== null, $instructorId);
         if ($refused !== null) {
             return $refused;
         }
@@ -69,7 +69,7 @@ final readonly class ReadCourseNeighbors
         if (($instructorId !== null && $instructor === null) || ($categoryId !== null && $category === null)) {
             return ListNeighbors::of(Neighbors::none());
         }
-        $neighbors = $this->courses->neighbors(CourseForAudience::courseOf($courseId), $this->sight->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand,
+        $neighbors = $this->courses->neighbors(CourseForAudience::courseOf($courseId), $this->visibility->audiencesOf($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand,
             $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key);
 
         return ListNeighbors::of($neighbors->map(static fn (Course $course): ListNeighbor => new ListNeighbor($course->publicId(), $course->name)));

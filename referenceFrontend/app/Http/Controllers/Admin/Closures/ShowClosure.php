@@ -43,7 +43,7 @@ final readonly class ShowClosure
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PeriodEvents  $periodEvents  The events of its period.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Makes the events' refusal fit to show.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -54,7 +54,7 @@ final readonly class ShowClosure
         private CurrentPerson $access,
         private ApiPool $pool,
         private PeriodEvents $periodEvents,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private RefusalsForPeople $refusals,
         private ClosurePermission $permission,
         private Stepping $stepping,
@@ -77,9 +77,9 @@ final readonly class ShowClosure
         $this->access->token();
         $closure = $this->pool->readClosure($closureId)->answer();
         if ($closure instanceof Refusal) {
-            return $this->answers->refusedPage($closure, 'readClosure', self::TITLE);
+            return $this->responses->refusedPage($closure, 'readClosure', self::TITLE);
         }
-        $unlisted = $this->answers->unlessRoleRefusal('readEventNeighbors');
+        $unlisted = $this->responses->unlessRoleRefusal('readEventNeighbors');
         $events = $unlisted ?? $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
 
         return new Response($this->views->make('admin.closures.show', [

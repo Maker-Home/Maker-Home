@@ -111,12 +111,12 @@ final readonly class TeachingTime
     {
         $token = $this->person->token();
         $early = $this->early->allowed($request, $meetingId);
-        $answer = $token instanceof CurrentToken ? $this->api->startClass($meetingId, $token->person->id, new StartClassRequest($early ? true : Omitted::Field)) : ($token ?? PortalRefusals::unreadable());
-        if ($early && $answer instanceof TimeEntry) {
+        $result = $token instanceof CurrentToken ? $this->api->startClass($meetingId, $token->person->id, new StartClassRequest($early ? true : Omitted::Field)) : ($token ?? PortalRefusals::unreadable());
+        if ($early && $result instanceof TimeEntry) {
             $this->early->remember($meetingId);
         }
 
-        return $this->after($request, $answer, 'startClass', self::START_FORM, $eventId, $meetingId, self::STARTED);
+        return $this->after($request, $result, 'startClass', self::START_FORM, $eventId, $meetingId, self::STARTED);
     }
 
     /**
@@ -129,9 +129,9 @@ final readonly class TeachingTime
     public function end(Request $request, string $eventId, string $meetingId): RedirectResponse
     {
         $token = $this->person->token();
-        $answer = $token instanceof CurrentToken ? $this->api->endClass($meetingId, $token->person->id) : ($token ?? PortalRefusals::unreadable());
+        $result = $token instanceof CurrentToken ? $this->api->endClass($meetingId, $token->person->id) : ($token ?? PortalRefusals::unreadable());
 
-        return $this->after($request, $answer, 'endClass', self::END_FORM, $eventId, $meetingId, self::ENDED);
+        return $this->after($request, $result, 'endClass', self::END_FORM, $eventId, $meetingId, self::ENDED);
     }
 
     /**
@@ -214,18 +214,18 @@ final readonly class TeachingTime
      * Back to the card at the meeting: with the refusal where there is one, and otherwise with what was done.
      *
      * @param  Request  $request  The form.
-     * @param  TimeEntry|Refusal  $answer  The operation's answer.
+     * @param  TimeEntry|Refusal  $result  The operation's answer.
      * @param  string  $operation  The operation, for the log.
      * @param  string  $form  The press's name.
      * @param  string  $eventId  The class.
      * @param  string  $meetingId  The meeting.
      * @param  string  $done  What the card says once it is taken.
      */
-    private function after(Request $request, TimeEntry|Refusal $answer, string $operation, string $form, string $eventId, string $meetingId, string $done): RedirectResponse
+    private function after(Request $request, TimeEntry|Refusal $result, string $operation, string $form, string $eventId, string $meetingId, string $done): RedirectResponse
     {
         $card = $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, $operation, $form, $card);
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, $operation, $form, $card);
         }
 
         return $this->outcome->done($request, $card, $done);

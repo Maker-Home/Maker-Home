@@ -125,9 +125,9 @@ final class DocumentMarks
             return in_array($id, $fileIds, true) ? new DocumentPiece(DocumentPieceType::File, (string) $group('fileText'), null, $id) : null;
         }
         if ($group('link') !== null) {
-            $address = (string) $group('address');
+            $url = (string) $group('address');
 
-            return preg_match(self::LINKABLE, $address) === 1 ? new DocumentPiece(DocumentPieceType::Link, (string) $group('linkText'), $address) : null;
+            return preg_match(self::LINKABLE, $url) === 1 ? new DocumentPiece(DocumentPieceType::Link, (string) $group('linkText'), $url) : null;
         }
 
         return new DocumentPiece(DocumentPieceType::Emphasis, (string) $group('emphasisText'));

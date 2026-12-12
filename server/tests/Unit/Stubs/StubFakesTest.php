@@ -23,7 +23,7 @@ use Tests\Support\Stubs\FakeSinglePurposeLinkRepository;
 use Tests\TestCase;
 
 /**
- * The fakes of the seams answer what each contract allows, refusals included, so a part built on one can
+ * The fakes of the stubs' contracts answer what each contract allows, refusals included, so a part built on one can
  * drive its own refusal paths: a quote refused with each of its codes, or priced with adjustments and
  * taxes; a case refused, kept with its cause and closed; a link refused; a donation that is not above
  * nothing refused.
@@ -114,11 +114,11 @@ final class StubFakesTest extends TestCase
      * Assert that an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  string|DueItem|Refusal|array<mixed>  $answer  What the fake answered.
+     * @param  string|DueItem|Refusal|array<mixed>  $result  What the fake answered.
      */
-    private function assertRefused(RefusalCode $code, string|DueItem|Refusal|array $answer): void
+    private function assertRefused(RefusalCode $code, string|DueItem|Refusal|array $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code);
     }
 }

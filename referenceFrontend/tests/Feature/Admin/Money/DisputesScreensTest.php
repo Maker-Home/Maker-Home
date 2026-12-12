@@ -23,8 +23,8 @@ final class DisputesScreensTest extends AdminScreenTestCase
     public function test_the_list_shows_every_dispute_and_the_open_ones_by_the_open_filter_of_its_bar(): void
     {
         $this->signInHolding([...self::TREASURER, 'money.account.view']);
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('lost', ['state' => 'lost', 'events' => [['state' => 'lost', 'at' => A::MOMENT, 'amount' => null]]])]));
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([M::dispute('dispute')], 'nextDisputes'));
+        $this->api->respond('GET', '/api/v1/disputes', 200, A::list([M::dispute('lost', ['state' => 'lost', 'events' => [['state' => 'lost', 'at' => A::MOMENT, 'amount' => null]]])]));
+        $this->api->respond('GET', '/api/v1/disputes', 200, A::list([M::dispute('dispute')], 'nextDisputes'));
 
         $all = $this->get('/admin/disputes');
         $open = $this->get('/admin/disputes?open=yes');
@@ -44,7 +44,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
     public function test_without_the_permission_for_its_field_the_open_filter_is_drawn_disabled(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/disputes', 200, A::list([]));
 
         $this->get('/admin/disputes?open=yes')->assertStatus(303)->assertRedirect('http://localhost/admin/disputes');
         $page = (string) $this->get('/admin/disputes')->assertOk()->getContent();
@@ -56,7 +56,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
     public function test_no_dispute_says_so(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/disputes', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/disputes', 200, A::list([]));
 
         $this->get('/admin/disputes')->assertSee('No payment has been disputed.');
     }
@@ -64,7 +64,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
     public function test_an_open_dispute_says_nothing_is_done_to_the_member_and_why_its_payment_is_not_refunded(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute', [
+        $this->api->respond('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute', [
             'notes' => [['id' => A::id('note'), 'etag' => '"rafd1b7bd9e2f934757488b7ad1bd2f9d"', 'words' => 'Sent the signed agreement.', 'writtenAt' => A::MOMENT, 'writtenByPersonId' => A::id('treasurer')]],
         ]));
 
@@ -84,7 +84,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['money.dispute.view']);
         $won = M::dispute('dispute', ['state' => 'won']);
         unset($won['notes']);
-        $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, $won);
+        $this->api->respond('GET', '/api/v1/disputes/'.A::id('dispute'), 200, $won);
 
         $page = $this->get('/admin/disputes/'.A::id('dispute'));
 
@@ -92,7 +92,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $page->assertDontSee('data-testid="recordChargeback"', false);
         self::assertControlDisabled($page, 'addNote');
         $this->assertControlsDisabledNotLeftOut('/admin/disputes/'.A::id('dispute'), [PermissionKey::MoneyDisputeView], function (): void {
-            $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
+            $this->api->respond('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
         });
     }
 
@@ -100,8 +100,8 @@ final class DisputesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/disputes/'.A::id('dispute').'/notes';
-        $this->api->answer('POST', $path, 201, M::dispute('dispute'));
-        $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'You may not work disputes. Ask for a role that holds the permission.', permission: 'money.dispute.edit'));
+        $this->api->respond('POST', $path, 201, M::dispute('dispute'));
+        $this->api->respond('POST', $path, 403, A::refusal('permissionMissing', 'You may not work disputes. Ask for a role that holds the permission.', permission: 'money.dispute.edit'));
         $this->api->fallback('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
 
         $this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Called the payer.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('http://localhost/admin/disputes/'.A::id('dispute'));
@@ -116,7 +116,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
     public function test_the_task_list_of_disputes_leads_each_to_its_page(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/taskLists/disputes/tasks', 200, A::list([[
+        $this->api->respond('GET', '/api/v1/taskLists/disputes/tasks', 200, A::list([[
             'id' => A::id('item'),
             'etag' => '"r384d1267d8feff85097c3da79fedbac8"', 'taskListKey' => 'disputes', 'record' => ['type' => 'dispute', 'id' => A::id('dispute'), 'etag' => '"r90a6ea6c6ad550140a1707e3e5f5930f"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],

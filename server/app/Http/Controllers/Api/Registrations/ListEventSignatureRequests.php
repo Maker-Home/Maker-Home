@@ -19,11 +19,11 @@ final readonly class ListEventSignatureRequests
 {
     /**
      * @param  SignatureRequests  $requests  The requests.
-     * @param  SignatureRequestResources  $answers  The answer for each.
+     * @param  SignatureRequestResources  $resources  The answer for each.
      */
     public function __construct(
         private SignatureRequests $requests,
-        private SignatureRequestResources $answers,
+        private SignatureRequestResources $resources,
     ) {}
 
     /**
@@ -40,6 +40,6 @@ final readonly class ListEventSignatureRequests
             return $page;
         }
 
-        return new SignatureRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new SignatureRequestList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

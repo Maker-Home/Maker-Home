@@ -77,7 +77,7 @@ use Illuminate\Support\ServiceProvider;
  * cases of failed payments, their retries, holds and closings, and their sequences of messages with the
  * link of each case. The admins' work on cases is added to the part later.
  *
- * It fulfils the seam {@see RecoveryCaseRepository}, by which the follow-up of a failed charge opens a case. It
+ * It fulfils the contract {@see RecoveryCaseRepository}, by which the follow-up of a failed charge opens a case. It
  * declares its settings, its notices and its sequences; resolves `recoveryCaseId`; owns the type of link
  * `payOverdue` and finds the case a link is for, whose invoices and charges are under it for the link's
  * token; registers what follows a retry's outcome and what follows a method saved, which retries every
@@ -87,7 +87,7 @@ use Illuminate\Support\ServiceProvider;
 final class RecoveryServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's answer to the seam.
+     * Bind the part's own class to the contract.
      */
     #[\Override]
     public function register(): void

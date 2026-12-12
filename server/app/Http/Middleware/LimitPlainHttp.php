@@ -38,10 +38,10 @@ final readonly class LimitPlainHttp
         if (! PlainHttp::holds($request)) {
             return $next($request);
         }
-        $address = $request->server->get('REQUEST_URI');
+        $url = $request->server->get('REQUEST_URI');
         // The method the router would use must be the one sent: a POST that asks for another by a header or a
         // field is none of the three.
-        if ($request->getMethod() === $request->getRealMethod() && PlainHttp::isOne($request->getRealMethod(), is_string($address) ? $address : '')) {
+        if ($request->getMethod() === $request->getRealMethod() && PlainHttp::isOne($request->getRealMethod(), is_string($url) ? $url : '')) {
             return $next($request);
         }
 

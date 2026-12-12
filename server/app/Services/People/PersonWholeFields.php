@@ -41,7 +41,7 @@ final readonly class PersonWholeFields
      * @param  Authorizer  $permissions  Which of the person's classes the caller sees.
      * @param  ProfileFields  $fields  The values of the organization's fields.
      * @param  HouseholdRepository  $households  The household and its people.
-     * @param  MembershipStatuses  $standings  The plan the household's account is on.
+     * @param  MembershipStatuses  $statuses  The plan the household's account is on.
      * @param  MembershipService  $memberships  The memberships not ended.
      * @param  RoleGrantService  $grants  The roles held now.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
@@ -55,7 +55,7 @@ final readonly class PersonWholeFields
         private Authorizer $permissions,
         private ProfileFields $fields,
         private HouseholdRepository $households,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipService $memberships,
         private RoleGrantService $grants,
         private PersonMentions $mentions,
@@ -88,7 +88,7 @@ final readonly class PersonWholeFields
             if ($household !== null) {
                 $payer = $this->households->getPayer($household);
                 $people = array_values(array_filter($this->households->getPeople($household), $mentionGiven));
-                $plan = $this->standings->getHouseholdPlanNow($household);
+                $plan = $this->statuses->getHouseholdPlanNow($household);
             }
         }
         $worked = array_values(array_filter([...self::PROFILE_CLASSES, VisibilityClass::Account, VisibilityClass::Roles, VisibilityClass::Money, VisibilityClass::Violations], $sees));
@@ -103,7 +103,7 @@ final readonly class PersonWholeFields
             $people,
             $plan,
             $sees(VisibilityClass::Account) ? $this->memberships->notEndedFor($person) : [],
-            $sees(VisibilityClass::Roles) ? $this->grants->heldBy($person) : [],
+            $sees(VisibilityClass::Roles) ? $this->grants->listGrantedRoles($person) : [],
             $mentionGiven,
             $sees(VisibilityClass::Money) ? $this->ledger->balance($person) : null,
             $sees(VisibilityClass::Account) ? $this->warningOf($person) : null,

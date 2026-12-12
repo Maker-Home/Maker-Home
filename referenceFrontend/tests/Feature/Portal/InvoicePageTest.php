@@ -42,17 +42,17 @@ final class InvoicePageTest extends CheckoutTestCase
     private function scriptAccount(): void
     {
         $person = '/api/v1/people/'.$this->personId;
-        $this->api->answer('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+        $this->api->respond('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
             'owed' => M::money(1500), 'overdue' => M::money(0), 'inCredit' => M::money(0), 'savedMethod' => null, 'things' => []]);
-        $this->api->answer('GET', $person.'/paymentMethods', 200, A::list([['id' => A::id('method'), 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => $this->personId, 'plugin' => ['id' => $this->pluginId, 'etag' => '"rd095e994a94df5b001680c1cf0f7f863"', 'name' => 'samplePay'],
+        $this->api->respond('GET', $person.'/paymentMethods', 200, A::list([['id' => A::id('method'), 'etag' => '"ra5b2c7d17d467cda89ee16d5783053f9"', 'personId' => $this->personId, 'plugin' => ['id' => $this->pluginId, 'etag' => '"rd095e994a94df5b001680c1cf0f7f863"', 'name' => 'samplePay'],
             'type' => 'card', 'brand' => 'Visa', 'lastFour' => '4242', 'expiryMonth' => 8, 'expiryYear' => 2099, 'savedAt' => A::MOMENT, 'expiresBeforeNextRenewal' => false]]));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
     }
 
     public function test_the_member_sees_their_invoice_as_a_document_under_a_head_that_pays_and_prints_it(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $this->invoice());
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $this->invoice());
         $this->scriptAccount();
 
         $page = $this->get(self::page());
@@ -69,7 +69,7 @@ final class InvoicePageTest extends CheckoutTestCase
     public function test_an_adult_of_the_payers_household_reads_the_invoice_and_is_offered_nothing_to_pay(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, CreditAnswers::off(M::money(1500), M::invoice('invoice')));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, CreditAnswers::off(M::money(1500), M::invoice('invoice')));
         $this->scriptAccount();
 
         $page = $this->get(self::page());
@@ -82,7 +82,7 @@ final class InvoicePageTest extends CheckoutTestCase
     public function test_an_invoice_the_api_does_not_give_the_member_is_refused_and_draws_no_document(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 404, A::refusal('notFound', 'There is no such invoice.'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 404, A::refusal('notFound', 'There is no such invoice.'));
         $this->scriptAccount();
 
         $page = $this->get(self::page());
@@ -93,10 +93,10 @@ final class InvoicePageTest extends CheckoutTestCase
     public function test_a_refused_payment_sent_from_the_invoice_comes_back_to_it_with_the_refusal_above_the_document(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 409, A::refusal('nothingOwed', 'This invoice is paid in full.'));
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 409, A::refusal('nothingOwed', 'This invoice is paid in full.'));
 
         $this->post(self::page().'/savedMethodCharges', ['etag' => '"rTestTag"', PayWithSavedMethod::SHOWN => '1500 USD', PaymentForms::FROM_INVOICE => '1'])->assertRedirect(self::page());
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $this->invoice());
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $this->invoice());
         $this->scriptAccount();
 
         $this->get(self::page())->assertSeeInOrder(['This invoice is paid in full.', 'data-testid="invoiceDocument"'], false);
@@ -105,7 +105,7 @@ final class InvoicePageTest extends CheckoutTestCase
     public function test_the_printed_sheet_is_the_document_alone_black_on_white_on_letter(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $this->invoice());
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $this->invoice());
         $this->scriptAccount();
 
         $page = $this->get(self::page());

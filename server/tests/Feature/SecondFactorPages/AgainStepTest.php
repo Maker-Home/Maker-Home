@@ -58,7 +58,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
-        $page = $this->browse('GET', $this->againAddress($client));
+        $page = $this->browse('GET', $this->againUrl($client));
 
         $page->assertStatus(200)->assertSee('Verify with your second factor to restore your admin access');
         $back = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->nextCode($made['secret'])]);
@@ -74,15 +74,15 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $this->signInWithCode($made);
         $frontend = $this->app->make(ClientService::class)->register('Sample frontend', FrontendReturnAddresses::withReauthentications(['https://frontend.example.org/signIn/return']))->client;
-        $returnAddress = 'https://frontend.example.org'.FrontendReturnAddresses::REAUTHENTICATION_PATH;
+        $returnUrl = 'https://frontend.example.org'.FrontendReturnAddresses::REAUTHENTICATION_PATH;
         // As the reference frontend writes it: its client id, its one return address and a state of 24 random bytes, RFC 3986.
         $state = 'Ab-Cd_Ef0123456789GhIjKlMnOpQrSt';
-        $address = '/signIn/secondFactor/again?'.http_build_query(['client' => $frontend->public_id, 'returnAddress' => $returnAddress, 'state' => $state], '', '&', PHP_QUERY_RFC3986);
+        $url = '/signIn/secondFactor/again?'.http_build_query(['client' => $frontend->public_id, 'returnAddress' => $returnUrl, 'state' => $state], '', '&', PHP_QUERY_RFC3986);
 
-        $this->browse('GET', $address)->assertStatus(200)->assertSee('Verify with your second factor to restore your admin access');
+        $this->browse('GET', $url)->assertStatus(200)->assertSee('Verify with your second factor to restore your admin access');
         $back = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->nextCode($made['secret'])]);
 
-        $this->assertSame($returnAddress.'?state='.$state, (string) $back->headers->get('Location'));
+        $this->assertSame($returnUrl.'?state='.$state, (string) $back->headers->get('Location'));
     }
 
     public function test_a_wrong_answer_is_counted_on_the_session_and_past_the_free_ones_a_right_one_waits(): void
@@ -91,7 +91,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $session = $this->signInWithCode($made);
         [, $client] = $this->tokenFor($session);
-        $this->browse('GET', $this->againAddress($client));
+        $this->browse('GET', $this->againUrl($client));
 
         $wrong = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->wrongCode($made['secret'])]);
         $this->browse('POST', '/signIn/secondFactor/again/recoveryCode', ['code' => 'aaaaa-aaaaa-aaaaa-aaaaa']);
@@ -111,7 +111,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $before = $this->stored($session)->authenticator_code_proven_at;
         $this->cookie = null;
 
-        $back = $this->browse('GET', $this->againAddress($client));
+        $back = $this->browse('GET', $this->againUrl($client));
 
         $this->assertSame($client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE, 'error' => 'signInNeeded']), (string) $back->headers->get('Location'));
         $this->assertEquals($before, $this->stored($session)->authenticator_code_proven_at);
@@ -128,9 +128,9 @@ final class AgainStepTest extends SecondFactorPagesTestCase
             '/signIn/secondFactor/again?'.http_build_query(['client' => str_repeat('A', 22), 'returnAddress' => $client->redirect_uris[0], 'state' => self::STATE]),
             '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'returnAddress' => $client->redirect_uris[0].'/elsewhere', 'state' => self::STATE]),
             '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'returnAddress' => $client->redirect_uris[0], 'state' => 'short']),
-            $this->againAddress($client).'&more=1',
-        ] as $address) {
-            $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $address)), $address);
+            $this->againUrl($client).'&more=1',
+        ] as $url) {
+            $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $url)), $url);
         }
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->nextCode($made['secret'])])), 'No way back was kept, so nothing is checked.');
     }
@@ -144,7 +144,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         [$headers, $client] = $this->tokenFor($this->sessionsOf($admin)[0]);
         $expected = $client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]);
 
-        $led = $this->browse('GET', $this->againAddress($client));
+        $led = $this->browse('GET', $this->againUrl($client));
 
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($led));
         $this->follow($led)->assertSee('Your admin access starts once you set up a second factor. Set one up here, and you go straight back.');
@@ -161,7 +161,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->cookie = null;
         $this->signInWithPassword($this->addressOf($member));
         [, $memberClient] = $this->tokenFor($this->sessionsOf($member)[0]);
-        $this->assertSame($memberClient->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $this->browse('GET', $this->againAddress($memberClient))->headers->get('Location'));
+        $this->assertSame($memberClient->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $this->browse('GET', $this->againUrl($memberClient))->headers->get('Location'));
     }
 
     public function test_a_set_up_confirmed_eleven_minutes_after_arrival_still_leads_back_to_the_client(): void
@@ -196,7 +196,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $session = $this->signInWithCode($made);
         [, $client] = $this->tokenFor($session);
-        $this->browse('GET', $this->againAddress($client));
+        $this->browse('GET', $this->againUrl($client));
         $code = $this->nextCode($made['secret']);
         $expected = $client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]);
 
@@ -212,9 +212,9 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     }
 
     #[DataProvider('sampleAdmins')]
-    public function test_on_a_developers_machine_the_sample_admin_brings_the_powers_back_with_the_password_and_elsewhere_is_sent_to_set_up(string $address, string $shortName, string $password, string $roleOperation): void
+    public function test_on_a_developers_machine_the_sample_admin_brings_the_powers_back_with_the_password_and_elsewhere_is_sent_to_set_up(string $url, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->sampleAdminAt($address);
+        $admin = $this->sampleAdminAt($url);
         $this->inEnvironment(EnvironmentName::Local);
         $this->signInWithPassword($shortName, $password);
         // Each sample admin is one person for the whole run, and other tests leave sessions of theirs open.
@@ -224,7 +224,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
         $this->callOperation('GET', $roleOperation, headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
-        $page = $this->browse('GET', $this->againAddress($client));
+        $page = $this->browse('GET', $this->againUrl($client));
 
         $page->assertStatus(200)->assertSee('enter your password to restore admin access');
         $this->assertSame('/signIn/secondFactor/again', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/password', ['password' => 'not the password'])));
@@ -234,7 +234,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->callOperation('GET', $roleOperation, headers: $headers)->assertStatus(200);
 
         $this->inEnvironment(EnvironmentName::Production);
-        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', $this->againAddress($client))), 'Elsewhere the same person is a role holder with no second factor.');
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', $this->againUrl($client))), 'Elsewhere the same person is a role holder with no second factor.');
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/password', ['password' => $password])), 'And the password stands in for nothing.');
     }
 
@@ -250,7 +250,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
-        $this->browse('GET', $this->againAddress($client))->assertStatus(200)->assertSee('enter your password to restore admin access');
+        $this->browse('GET', $this->againUrl($client))->assertStatus(200)->assertSee('enter your password to restore admin access');
         $back = $this->browse('POST', '/signIn/secondFactor/again/password', ['password' => self::PASSWORD]);
 
         $this->assertSame($client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $back->headers->get('Location'));
@@ -267,7 +267,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $session = $sessions[count($sessions) - 1];
         [, $client] = $this->tokenFor($session);
         $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
-        $this->browse('GET', $this->againAddress($client))->assertStatus(200);
+        $this->browse('GET', $this->againUrl($client))->assertStatus(200);
         $proven = $this->stored($session)->provenAt(SignInFactor::DevelopmentSignIn);
         $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
         $this->freezeTime();
@@ -294,7 +294,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->app->make(SystemAdmins::class)->grant($admin);
         $this->signInWithPassword($this->addressOf($admin));
         [, $client] = $this->tokenFor($this->sessionsOf($admin)[0]);
-        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', $this->againAddress($client))));
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', $this->againUrl($client))));
 
         return [$admin, $client];
     }
@@ -319,7 +319,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
      *
      * @param  Client  $client  The client.
      */
-    private function againAddress(Client $client): string
+    private function againUrl(Client $client): string
     {
         return '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'returnAddress' => $client->redirect_uris[0], 'state' => self::STATE]);
     }

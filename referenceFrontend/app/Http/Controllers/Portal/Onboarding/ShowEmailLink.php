@@ -34,7 +34,7 @@ final readonly class ShowEmailLink
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $responses  The page when the person cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
@@ -42,7 +42,7 @@ final readonly class ShowEmailLink
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Factory $views,
@@ -59,7 +59,7 @@ final readonly class ShowEmailLink
         $this->access->token();
         $person = $this->pool->readPerson($personId, PersonInclude::Agreements->value)->answer();
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
 
         return new Response($this->views->make('portal.onboarding.emailLink', [

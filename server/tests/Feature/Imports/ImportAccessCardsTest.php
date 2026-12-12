@@ -477,19 +477,19 @@ final class ImportAccessCardsTest extends ImportsTestCase
      * records read before it.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the person's record.
+     * @param  string  $externalId  The source's id for the person's record.
      * @param  string  $new  The new number.
      * @param  ImportedRecord  ...$before  Records read before the person's in the second run.
      * @return array{0: ImportRunRecord, 1: Person, 2: AccessCard} The second run, the person, and the card brought first.
      */
-    private function changeFirstCard(InstalledPlugin $source, string $outsideId, string $new, ImportedRecord ...$before): array
+    private function changeFirstCard(InstalledPlugin $source, string $externalId, string $new, ImportedRecord ...$before): array
     {
-        $this->held->hold($source->name(), self::personRecord($outsideId, 'Vervain Sample', [ImportFields::ACCESS_CARD => self::number()]));
+        $this->held->hold($source->name(), self::personRecord($externalId, 'Vervain Sample', [ImportFields::ACCESS_CARD => self::number()]));
         $this->importFrom($source);
-        $person = $this->person($source, $outsideId);
+        $person = $this->person($source, $externalId);
         $card = $this->cardsOf($person)[0];
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), ...[...$before, self::personRecord($outsideId, 'Vervain Sample', [ImportFields::ACCESS_CARD => $new])]);
+        $this->held->hold($source->name(), ...[...$before, self::personRecord($externalId, 'Vervain Sample', [ImportFields::ACCESS_CARD => $new])]);
 
         return [$this->importFrom($source), $person, $card];
     }
@@ -532,21 +532,21 @@ final class ImportAccessCardsTest extends ImportsTestCase
      * The link of a source's record of a person.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linkOf(InstalledPlugin $source, string $outsideId): ImportLink
+    private function linkOf(InstalledPlugin $source, string $externalId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $externalId)->sole();
     }
 
     /**
      * The person a source's record is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function person(InstalledPlugin $source, string $outsideId): Person
+    private function person(InstalledPlugin $source, string $externalId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->linkOf($source, $outsideId)->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->linkOf($source, $externalId)->localId())->sole();
     }
 }

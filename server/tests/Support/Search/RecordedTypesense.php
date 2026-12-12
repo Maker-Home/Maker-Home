@@ -18,24 +18,24 @@ use App\Support\Refusal;
 final class RecordedTypesense implements OwnServiceHttp
 {
     /** The engine's address in the tests. */
-    public const string ADDRESS = 'http://search.test:8108';
+    public const string URL = 'http://search.test:8108';
 
     /** @var list<array{method: HttpMethod, address: string, path: string, query: array<int|string, mixed>, headers: array<string, string>, body: ?string, seconds: int}> Every call, in order. */
     public array $calls = [];
 
     /** @var array<string, list<OwnServiceResponse|Refusal>> The answers waiting, by method and path. */
-    private array $answers = [];
+    private array $responses = [];
 
     /**
      * Record the answers to a method and path, in order.
      *
      * @param  HttpMethod  $method  The method.
      * @param  string  $path  The path, without its query.
-     * @param  OwnServiceResponse|Refusal  ...$answers  The answers.
+     * @param  OwnServiceResponse|Refusal  ...$responses  The answers.
      */
-    public function answer(HttpMethod $method, string $path, OwnServiceResponse|Refusal ...$answers): self
+    public function respond(HttpMethod $method, string $path, OwnServiceResponse|Refusal ...$responses): self
     {
-        $this->answers[$method->value.' '.$path] = array_values($answers);
+        $this->responses[$method->value.' '.$path] = array_values($responses);
 
         return $this;
     }
@@ -76,10 +76,10 @@ final class RecordedTypesense implements OwnServiceHttp
     /**
      * Every address is one of the system's own here.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
     #[\Override]
-    public function check(string $address): true|Refusal
+    public function check(string $url): true|Refusal
     {
         return true;
     }
@@ -88,7 +88,7 @@ final class RecordedTypesense implements OwnServiceHttp
      * Keep the call and give the next answer recorded for it.
      *
      * @param  HttpMethod  $method  The method.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  array<string, string>  $headers  The headers.
      * @param  ?string  $body  The body.
      * @param  int  $timeoutSeconds  The time limit.
@@ -96,18 +96,18 @@ final class RecordedTypesense implements OwnServiceHttp
      * @throws \LogicException When nothing is recorded for the call.
      */
     #[\Override]
-    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal
+    public function send(HttpMethod $method, string $url, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal
     {
-        $path = (string) parse_url($address, PHP_URL_PATH);
-        parse_str((string) parse_url($address, PHP_URL_QUERY), $query);
-        $this->calls[] = ['method' => $method, 'address' => $address, 'path' => $path, 'query' => $query, 'headers' => $headers, 'body' => $body, 'seconds' => $timeoutSeconds];
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $this->calls[] = ['method' => $method, 'address' => $url, 'path' => $path, 'query' => $query, 'headers' => $headers, 'body' => $body, 'seconds' => $timeoutSeconds];
         $key = $method->value.' '.$path;
-        $waiting = $this->answers[$key] ?? [];
+        $waiting = $this->responses[$key] ?? [];
         if ($waiting === []) {
             throw new \LogicException("Nothing is recorded for {$key}.");
         }
         if (count($waiting) > 1) {
-            array_shift($this->answers[$key]);
+            array_shift($this->responses[$key]);
         }
 
         return $waiting[0];

@@ -21,9 +21,9 @@ use App\Support\Refusal;
 final readonly class ChangePersonNotificationPreference
 {
     /**
-     * @param  NotificationPreferenceRepository  $book  The choices.
+     * @param  NotificationPreferenceRepository  $repository  The choices.
      */
-    public function __construct(private NotificationPreferenceRepository $book) {}
+    public function __construct(private NotificationPreferenceRepository $repository) {}
 
     /**
      * Change it.
@@ -38,7 +38,7 @@ final readonly class ChangePersonNotificationPreference
      */
     public function __invoke(ChangePersonNotificationPreferenceRequest $request, Person $personId, PersonNotification $notificationKey): NotificationPreference|Refusal
     {
-        $choice = $this->book->change($personId, $notificationKey->entry, $request->channels());
+        $choice = $this->repository->change($personId, $notificationKey->entry, $request->channels());
         if ($choice instanceof Refusal) {
             return $choice;
         }

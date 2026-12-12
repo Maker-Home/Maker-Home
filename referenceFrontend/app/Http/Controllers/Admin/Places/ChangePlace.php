@@ -41,7 +41,7 @@ use Illuminate\Http\Request;
 /**
  * `PATCH /admin/tools/{toolId}` and `PATCH /admin/areas/{areaId}`: the head's Save on a tool's page or an
  * area's, which is its form (docs/design.md ACC-29, ACC-16, ACC-30, AGE-4, PRM-13), sending each group only
- * where what was typed differs from what the form was drawn with (the hidden fields {@see DRAWN_FACTS},
+ * where what was typed differs from what the form was drawn with (the hidden fields {@see DRAWN_DETAILS},
  * {@see DRAWN_AGE_LINES}, {@see DRAWN_HOURS} and {@see DRAWN_REQUIREMENTS}); a form sent with nothing changed
  * calls nothing. Its calls go in this one order, each with the version tag the call before it answered
  * ({@see SeveralCallSave}):
@@ -88,8 +88,8 @@ final readonly class ChangePlace
     /** Each band's field of the line chosen. */
     public const string LINE = 'line';
 
-    /** The hidden field of the place's own fields the form was drawn with, as {@see facts()} writes them. */
-    public const string DRAWN_FACTS = 'drawnFacts';
+    /** The hidden field of the place's own fields the form was drawn with, as {@see getDetails()} writes them. */
+    public const string DRAWN_DETAILS = 'drawnFacts';
 
     /** The hidden field of the place's own line for each band as the form was drawn, as {@see ageLinesDrawn()} writes them. */
     public const string DRAWN_AGE_LINES = 'drawnAgeLines';
@@ -161,8 +161,8 @@ final readonly class ChangePlace
             return $this->outcome->refused($request, $hours, 'setAreaHours', self::FORM, $backTo);
         }
         $rows = $manages && ! $tool ? self::requirementsToSet($request) : null;
-        $facts = $manages && self::facts($request, $type, $areaSent) !== FormInput::text($request, self::DRAWN_FACTS);
-        if ($lines === null && $hours === null && $rows === null && ! $facts) {
+        $details = $manages && self::getDetails($request, $type, $areaSent) !== FormInput::text($request, self::DRAWN_DETAILS);
+        if ($lines === null && $hours === null && $rows === null && ! $details) {
             return $this->outcome->done($request, $backTo, 'Nothing changed');
         }
         $etag = RecordTags::sent($request);
@@ -178,7 +178,7 @@ final readonly class ChangePlace
         if ($area !== null && $area->requirements === null) {
             return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::Unavailable->value, self::NOT_READ), self::FORM, $backTo);
         }
-        $save = new SeveralCallSave($etag, ($lines === null ? 0 : 1) + ($hours === null ? 0 : 1) + ($rows === null ? 0 : 1) + ($facts ? 1 : 0));
+        $save = new SeveralCallSave($etag, ($lines === null ? 0 : 1) + ($hours === null ? 0 : 1) + ($rows === null ? 0 : 1) + ($details ? 1 : 0));
         $for = PlaceRequirements::pathParameters($type, $placeId);
         if ($lines !== null) {
             $ages = array_keys($lines);
@@ -202,7 +202,7 @@ final readonly class ChangePlace
                 return $this->refused($request, $save, $refused, 'setAreaRequirements', $backTo, $for);
             }
         }
-        if ($facts) {
+        if ($details) {
             $areaId = FormInput::filled($request, 'areaId');
             $changedArea = ! $areaSent || (! $tool && $areaId === FormInput::filled($request, 'drawnAreaId')) ? Omitted::Field : $areaId;
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->places->changePlace($type, $placeId, FormInput::text($request, 'name'), $changedArea,
@@ -224,12 +224,12 @@ final readonly class ChangePlace
      * @param  bool  $areaSent  Whether the form sends the area, as it does where the person may choose it; where
      *                          not, the area is taken as the form was drawn with it.
      */
-    public static function facts(PlaceShown|Request $from, HardwareLocationType $type, bool $areaSent = true): string
+    public static function getDetails(PlaceShown|Request $from, HardwareLocationType $type, bool $areaSent = true): string
     {
         $tool = $type === HardwareLocationType::Tool;
         if ($from instanceof Request) {
             $address = $tool ? null : SavePlace::address($from);
-            $drawn = json_decode(FormInput::text($from, self::DRAWN_FACTS), true);
+            $drawn = json_decode(FormInput::text($from, self::DRAWN_DETAILS), true);
             $fields = [
                 'name' => FormInput::text($from, 'name'),
                 'areaId' => $areaSent ? (FormInput::filled($from, 'areaId') ?? '') : (is_array($drawn) && is_string($drawn['areaId'] ?? null) ? $drawn['areaId'] : ''),
@@ -417,10 +417,10 @@ final readonly class ChangePlace
     /**
      * The version tag an answer carries, or its refusal; empty for one given with none.
      *
-     * @param  PlaceShown|AccessArea|Tool|Refusal  $answer  The API's answer.
+     * @param  PlaceShown|AccessArea|Tool|Refusal  $result  The API's answer.
      */
-    private static function tagOf(PlaceShown|AccessArea|Tool|Refusal $answer): Refusal|string
+    private static function tagOf(PlaceShown|AccessArea|Tool|Refusal $result): Refusal|string
     {
-        return $answer instanceof Refusal ? $answer : ($answer->etag ?? '');
+        return $result instanceof Refusal ? $result : ($result->etag ?? '');
     }
 }

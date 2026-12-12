@@ -37,7 +37,7 @@ final class ShownWithTest extends TestCase
 
         $this->assertSame(['title' => 'A sketch'], (new ResponseWriter($permissions))->fields($some, $caller));
 
-        $permissions->hold($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::MoneyDisputeView);
+        $permissions->grant($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::MoneyDisputeView);
         $this->assertSame(['title' => 'A sketch', 'review' => null], (new ResponseWriter($permissions))->fields($none, $caller), 'Null where it has no value, never left out.');
         $this->assertSame(['title' => 'A sketch', 'review' => 'The reviewer\'s note.'], (new ResponseWriter($permissions))->fields($some, $caller));
     }
@@ -56,7 +56,7 @@ final class ShownWithTest extends TestCase
 
         $this->assertSame([], (new ResponseWriter($permissions))->fields($answer, $caller));
 
-        $permissions->hold($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::EventsCourseEdit);
+        $permissions->grant($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::EventsCourseEdit);
         $this->assertSame(['review' => 'A sketch'], (new ResponseWriter($permissions))->fields($answer, $caller));
     }
 

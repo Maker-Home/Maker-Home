@@ -48,12 +48,12 @@ final readonly class CertificationReferences
     public function certification(Caller $caller, Permission $permission, string $certificationId, string $field): Certification|Refusal
     {
         $certification = $this->certifications->inUseForUpdate($certificationId);
-        $answer = $certification === null ? null : $this->permissions->checkRecord($caller, $permission, $certification);
-        if ($answer === true) {
+        $result = $certification === null ? null : $this->permissions->checkRecord($caller, $permission, $certification);
+        if ($result === true) {
             return $certification;
         }
-        if ($answer instanceof Refusal && $answer->code === RefusalCode::SecondFactorNeeded) {
-            return $answer;
+        if ($result instanceof Refusal && $result->code === RefusalCode::SecondFactorNeeded) {
+            return $result;
         }
 
         return self::unknown($field);
@@ -78,11 +78,11 @@ final readonly class CertificationReferences
         $certifications = [];
         foreach ($certificationIds as $certificationId) {
             $certification = $found[$certificationId] ?? null;
-            $answer = $certification === null ? null : $this->permissions->checkRecord($caller, $permission, $certification);
-            if ($answer instanceof Refusal && $answer->code === RefusalCode::SecondFactorNeeded) {
-                return $answer;
+            $result = $certification === null ? null : $this->permissions->checkRecord($caller, $permission, $certification);
+            if ($result instanceof Refusal && $result->code === RefusalCode::SecondFactorNeeded) {
+                return $result;
             }
-            if ($certification === null || $answer !== true) {
+            if ($certification === null || $result !== true) {
                 return self::unknown($field);
             }
             $certifications[] = $certification;

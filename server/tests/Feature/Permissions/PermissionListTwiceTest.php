@@ -34,7 +34,7 @@ final class PermissionListTwiceTest extends ApiTestCase
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $made = $this->app->make(CallerFixture::class)->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->givePermissions($made['person'], [Permission::SystemGlobalAdmin]);
+        $this->grantRoleWithPermissions($made['person'], [Permission::SystemGlobalAdmin]);
         $twice = ['members.person.view', 'members.person.edit', 'members.person.view'];
         $roles = DB::table('roles')->count();
         $keys = DB::table('integration_keys')->count();

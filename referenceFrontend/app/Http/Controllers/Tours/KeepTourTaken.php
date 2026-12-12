@@ -50,10 +50,10 @@ final readonly class KeepTourTaken
         $name = $body[self::NAME_FIELD] ?? null;
         $version = $body[self::VERSION_FIELD] ?? null;
         if (array_diff(array_keys($body), [self::NAME_FIELD, self::VERSION_FIELD]) !== [] || ! is_string($name) || ! is_int($version) || ! DeclaredTours::has($name, $version)) {
-            return self::answer(422);
+            return self::respond(422);
         }
 
-        return self::answer($this->tours->keepTaken($name, $version) ? 204 : 502);
+        return self::respond($this->tours->keepTaken($name, $version) ? 204 : 502);
     }
 
     /**
@@ -61,7 +61,7 @@ final readonly class KeepTourTaken
      *
      * @param  int  $status  Its status.
      */
-    public static function answer(int $status): Response
+    public static function respond(int $status): Response
     {
         return new Response('', $status, ['Cache-Control' => 'no-store']);
     }

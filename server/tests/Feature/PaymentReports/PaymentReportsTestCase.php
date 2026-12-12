@@ -90,7 +90,7 @@ abstract class PaymentReportsTestCase extends PaymentsTestCase
         $plugin = $this->fakePlugin($manifest);
         $payer = $this->people->person(name: 'Refund Payer');
         $method = $this->fakeMethod();
-        $this->company->methodRefundsEnd[$method->token] = $refunds;
+        $this->provider->methodRefundsEnd[$method->token] = $refunds;
         $this->payments->savedMethod($payer, $plugin, $method);
         $invoice = $this->ledgerRows->invoice($payer, $amounts, taxes: $taxes);
         $charge = $this->payments->charge($invoice);

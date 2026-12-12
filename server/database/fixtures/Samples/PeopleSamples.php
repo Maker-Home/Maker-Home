@@ -316,7 +316,7 @@ final readonly class PeopleSamples implements SampleChapter
             $this->givePassword($person);
         }
         if ($sample->role !== null && isset($context->roles[$sample->role])) {
-            self::accepted($this->grants->give($person, $context->roles[$sample->role], null, ActedBy::system()));
+            self::accepted($this->grants->grantRole($person, $context->roles[$sample->role], null, ActedBy::system()));
         }
         if ($sample->changesNotices) {
             $this->changeNotices($person);
@@ -481,17 +481,17 @@ final readonly class PeopleSamples implements SampleChapter
      *
      * @template TAnswer
      *
-     * @param  TAnswer|Refusal  $answer  The answer.
+     * @param  TAnswer|Refusal  $result  The answer.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample person was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample person was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

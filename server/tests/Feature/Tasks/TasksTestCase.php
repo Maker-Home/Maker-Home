@@ -142,7 +142,7 @@ abstract class TasksTestCase extends ApiTestCase
     protected function signedIn(array $permissions = []): array
     {
         $signedIn = $this->callers->admin();
-        $role = $this->givePermissions($signedIn['person'], $permissions);
+        $role = $this->grantRoleWithPermissions($signedIn['person'], $permissions);
 
         return ['person' => $signedIn['person'], 'role' => $role, 'headers' => $signedIn['headers'], 'session' => $signedIn['session']];
     }
@@ -185,7 +185,7 @@ abstract class TasksTestCase extends ApiTestCase
         do {
             $response = $this->callOperation('GET', '/api/v1/taskLists/'.$taskList->value.'/tasks?limit=200'.$query.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as);
             $response->assertStatus(200);
-            $this->assertAnswersAsDeclared($response);
+            $this->assertRespondsAsDeclared($response);
             foreach ((array) $response->json('items') as $item) {
                 $item = (array) $item;
                 $items[(string) ($item['count'] === null ? $item['id'] : ((array) $item['record'])['id'])] = $item;

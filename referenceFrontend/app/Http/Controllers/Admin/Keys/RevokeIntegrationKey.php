@@ -22,12 +22,12 @@ final readonly class RevokeIntegrationKey
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  Back to the key.
+     * @param  AdminResponses  $responses  Back to the key.
      * @param  UrlGenerator  $urls  The key's page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -42,13 +42,13 @@ final readonly class RevokeIntegrationKey
         $backTo = $this->urls->route('admin.keys.show', ['integrationKeyId' => $integrationKeyId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('revokeIntegrationKey', $request, $backTo);
+            return $this->responses->untagged('revokeIntegrationKey', $request, $backTo);
         }
         $revoked = $this->api->revokeIntegrationKey($integrationKeyId, $etag);
         if ($revoked instanceof Refusal) {
-            return $this->answers->actionRefused($revoked, 'revokeIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
+            return $this->responses->actionRefused($revoked, 'revokeIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request, $backTo);
         }
 
-        return $this->answers->shown($backTo, ShowIntegrationKey::DETAILS);
+        return $this->responses->shown($backTo, ShowIntegrationKey::DETAILS);
     }
 }

@@ -28,7 +28,7 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\People\ReadPersonNote;
-use App\Http\Resources\People\PersonNote as PersonNoteAnswer;
+use App\Http\Resources\People\PersonNote as PersonNoteResource;
 use App\Jobs\People\AnnounceAgeBandChanges;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
@@ -86,7 +86,7 @@ use App\Services\People\StatedAgeColumn;
 use App\Services\People\SuspensionService;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Services\Scheduling\ScheduledJobEvents;
-use App\Services\Tasks\Facts\GuardianMissing;
+use App\Services\Tasks\Details\GuardianMissing;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
@@ -226,7 +226,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $paths->registerResource(PersonReadResource::PARAMETER, fn (): PathRecordResource => $this->app->make(PersonReadResource::class));
         $paths->registerResource(PersonMergeResource::NAME, fn (): PathRecordResource => $this->app->make(PersonMergeResource::class));
         // A person's note is named by nothing of its own, and is answered under its type, held by the person's row.
-        $paths->registerResource('personNote', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'personId', Person::class, ReadPersonNote::class, fn (Person $person): PersonNoteAnswer => PersonNoteAnswer::read($person, $this->app->make(PersonNotes::class))));
+        $paths->registerResource('personNote', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'personId', Person::class, ReadPersonNote::class, fn (Person $person): PersonNoteResource => PersonNoteResource::read($person, $this->app->make(PersonNotes::class))));
         $paths->register('guardianPersonId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
 

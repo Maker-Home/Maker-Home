@@ -108,8 +108,8 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->scriptClass();
         $this->scriptCodes([]);
         $checkIns = '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns';
-        $this->api->answer('POST', $checkIns, 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class.')['error'] + ['seatFree' => false]]);
-        $this->api->answer('POST', $checkIns, 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
+        $this->api->respond('POST', $checkIns, 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class.')['error'] + ['seatFree' => false]]);
+        $this->api->respond('POST', $checkIns, 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
 
         $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -126,7 +126,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $key = str_repeat('c', 32);
-        $this->api->answer('POST', $this->codesPath(), 201, $this->code('first', 'open', ['secret' => self::SECRET]));
+        $this->api->respond('POST', $this->codesPath(), 201, $this->code('first', 'open', ['secret' => self::SECRET]));
 
         $this->post(self::card().'/walkInCodes', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect(self::card());
 
@@ -134,7 +134,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptCodes([$this->code('first', 'open')]);
         $html = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->address('first', self::SECRET)).'"></span>', $html);
+        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->url('first', self::SECRET)).'"></span>', $html);
         $this->assertStringContainsString('<noscript>Turn on scripts to show the code.</noscript>', $html);
         $this->assertStringContainsString('<span data-mh-walk-in-failed data-testid="walkInCodeFailed" hidden>The code could not be drawn. Reload the page.</span>', $html);
         $this->assertStringContainsString('<li>They scan this code with their phone.</li>', $html);
@@ -151,7 +151,7 @@ final class TeachingWalkInTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptClass();
-        $this->api->answer('POST', $this->codesPath(), 201, $this->code('first', 'open', ['secret' => self::SECRET]));
+        $this->api->respond('POST', $this->codesPath(), 201, $this->code('first', 'open', ['secret' => self::SECRET]));
 
         $this->call('POST', self::card().'/walkInCodes', ['idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowTeachingCard::SCAN, self::card()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
@@ -160,7 +160,7 @@ final class TeachingWalkInTest extends PortalTestCase
 
         $codes = InPlace::parts($html, ShowTeachingCard::SCAN)['cardCodes'];
         $this->assertMatchesRegularExpression('#<div class="mh-code mh-code--open"[^>]*\sid="walkInCodePanel"[^>]*\sdata-mh-reveal#', $codes, 'The open code is scrolled to and focused.');
-        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->address('first', self::SECRET)).'"></span>', $codes);
+        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->url('first', self::SECRET)).'"></span>', $codes);
         $this->assertStringContainsString('id="walkInClose" data-mh-target="'.ShowTeachingCard::SCAN.'"', $codes);
         $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
     }
@@ -174,8 +174,8 @@ final class TeachingWalkInTest extends PortalTestCase
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertSame(1, preg_match('#data-mh-walk-in-code="([^"]+)"#', $html, $found));
-        $address = html_entity_decode($found[1] ?? '');
-        $parts = parse_url($address);
+        $url = html_entity_decode($found[1] ?? '');
+        $parts = parse_url($url);
         $this->assertSame('/walkIn', $parts['path'] ?? null);
         parse_str($parts['query'] ?? '', $query);
         $this->assertSame(['code' => A::id('first'), 'secret' => self::SECRET], $query);
@@ -267,13 +267,13 @@ final class TeachingWalkInTest extends PortalTestCase
     public function test_no_other_page_carries_the_script_or_the_encoders_address(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->classAnswer()]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([$this->classResponse()]));
 
-        foreach (['/portal', '/portal/classes'] as $address) {
-            $html = (string) $this->get($address)->assertOk()->getContent();
-            $this->assertStringContainsString('<script src="/assets/', $html, $address.' draws its scripts.');
-            $this->assertStringNotContainsString('walkIn.js', $html, $address);
-            $this->assertStringNotContainsString('data-mh-walk-in-encoder', $html, $address);
+        foreach (['/portal', '/portal/classes'] as $url) {
+            $html = (string) $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('<script src="/assets/', $html, $url.' draws its scripts.');
+            $this->assertStringNotContainsString('walkIn.js', $html, $url);
+            $this->assertStringNotContainsString('data-mh-walk-in-encoder', $html, $url);
         }
     }
 
@@ -282,7 +282,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->scriptCodes([]);
-        $this->api->answer('POST', $this->codesPath(), 409, A::refusal('attendanceSubmitted', 'You can\'t add a walk-in once attendance is submitted.'));
+        $this->api->respond('POST', $this->codesPath(), 409, A::refusal('attendanceSubmitted', 'You can\'t add a walk-in once attendance is submitted.'));
 
         $this->post(self::card().'/walkInCodes', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect(self::card());
 
@@ -317,7 +317,7 @@ final class TeachingWalkInTest extends PortalTestCase
 
         $this->makeCode('third', self::SECRET);
         $this->scriptCodes([$this->code('third', 'open')]);
-        $this->api->answer('POST', $this->codesPath(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
+        $this->api->respond('POST', $this->codesPath(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
         $this->post(self::card().'/walkInCodes', ['idempotencyKey' => str_repeat('e', 32)])->assertRedirect(self::card());
         $this->assertDrawnOnlyForTheCode(self::SECRET, $this->get(self::card())->assertOk(), 'A refused new code leaves the open one.');
         $this->assertNotSame([], $this->log->entries(), 'The refusal was logged, so the log is searched.');
@@ -340,7 +340,7 @@ final class TeachingWalkInTest extends PortalTestCase
     public function test_the_secret_is_dropped_once_its_code_runs_out_on_the_list_of_classes_and_on_the_card_of_a_class_submitted(): void
     {
         $this->signInTeaching();
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([$this->classAnswer()]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([$this->classResponse()]));
         $this->scriptClass(['attendanceSubmittedAt' => $this->now->format(C::MOMENT)]);
         $this->makeCode('first', self::SECRET);
         $this->travelTo($this->now->addMinutes(10)->subSecond());
@@ -379,8 +379,8 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->makeCode('first', self::SECRET);
-        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
-        $this->api->answer('POST', '/api/v1/frontendSignIns/signOuts', 204);
+        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
 
         $out = $this->post('/signOut')->assertRedirect();
 
@@ -394,9 +394,9 @@ final class TeachingWalkInTest extends PortalTestCase
     private function signInTeaching(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
@@ -405,7 +405,7 @@ final class TeachingWalkInTest extends PortalTestCase
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    private function classAnswer(array $fields = []): array
+    private function classResponse(array $fields = []): array
     {
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
@@ -423,7 +423,7 @@ final class TeachingWalkInTest extends PortalTestCase
     private function scriptClass(array $fields = []): void
     {
         $id = A::id(self::CLASS_WORD);
-        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
+        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classResponse($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'),
             'etag' => '"r38057fbb94a09ea3168885c944b4d910"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rcb90c3b336c72c662f768530fd3d3550"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
@@ -493,7 +493,7 @@ final class TeachingWalkInTest extends PortalTestCase
      * @param  string  $word  The code's id word.
      * @param  string  $secret  Its secret.
      */
-    private function address(string $word, string $secret): string
+    private function url(string $word, string $secret): string
     {
         return 'http://localhost/walkIn?code='.A::id($word).'&secret='.$secret;
     }

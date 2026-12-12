@@ -69,11 +69,11 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     public function test_apply_quotes_the_code_and_the_side_draws_the_quotes_lines_discount_and_total(bool $inPlace): void
     {
         $this->scriptPricedEvent();
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000)]));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000)]));
 
-        $answer = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => ' '.self::CODE.' '], [], [], $this->pressed($inPlace));
+        $response = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => ' '.self::CODE.' '], [], [], $this->pressed($inPlace));
 
-        $side = $this->drawn($answer, $inPlace);
+        $side = $this->drawn($response, $inPlace);
         $quotes = $this->api->callsTo('POST', '/api/v1/quotePrice');
         $this->assertSame(['items' => [['type' => 'classSeat', 'thingId' => $this->eventId]], 'code' => self::CODE], $quotes[0]['body'], 'The side\'s lines, quoted with the code typed.');
         $this->assertSame($quotes[0]['body'], end($quotes)['body'], 'The side is drawn from the quote with the code kept.');
@@ -89,12 +89,12 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     public function test_a_refused_code_keeps_nothing_and_draws_the_servers_words_under_the_field_with_the_old_total(bool $inPlace): void
     {
         $this->scriptPricedEvent();
-        $this->api->answer('POST', '/api/v1/quotePrice', 422, A::refusal('codeRefused', 'This code cannot be used.'));
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
+        $this->api->respond('POST', '/api/v1/quotePrice', 422, A::refusal('codeRefused', 'This code cannot be used.'));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
 
-        $answer = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $this->pressed($inPlace));
+        $response = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $this->pressed($inPlace));
 
-        $side = $this->drawn($answer, $inPlace, true);
+        $side = $this->drawn($response, $inPlace, true);
         $this->assertInOrder($side, ['name="'.DiscountCodeWords::FIELD.'"', 'value="WRONG-GUESS"', '>Apply</button>', 'data-testid="discountCodeRefused"', 'This code cannot be used.', 'Register and pay $160.00']);
         $this->assertStringNotContainsString('data-testid="eventLines"', $side);
         $this->assertStringNotContainsString('data-testid="eventRefused"', $side, 'The refusal is under its field, not at the top of the side.');
@@ -106,11 +106,11 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     {
         $this->scriptPricedEvent();
         $this->keep(['code' => self::CODE, 'donation' => null]);
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
 
-        $answer = $this->call('DELETE', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed($inPlace));
+        $response = $this->call('DELETE', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed($inPlace));
 
-        $side = $this->drawn($answer, $inPlace);
+        $side = $this->drawn($response, $inPlace);
         $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/quotePrice')[0]['body']);
         $this->assertInOrder($side, ['>Discount code</label>', '>Apply</button>', 'Register and pay $160.00']);
         $this->assertStringNotContainsString('data-testid="done"', $this->page, 'The side drawn again shows what the press did: nothing more is said.');
@@ -136,13 +136,13 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     public function test_a_donation_chosen_is_quoted_as_a_donation_item_after_the_seat_and_drawn_with_the_total(array $form, array $item): void
     {
         $this->scriptPricedEvent();
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000), self::donationLine(500)]));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000), self::donationLine(500)]));
         $priceId = A::id($form['priceWord']);
         unset($form['priceWord']);
 
-        $answer = $this->call('PUT', $this->path().'/donation', ['idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => $priceId, ...$form], [], [], $this->pressed(true));
+        $response = $this->call('PUT', $this->path().'/donation', ['idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => $priceId, ...$form], [], [], $this->pressed(true));
 
-        $side = $this->drawn($answer, true);
+        $side = $this->drawn($response, true);
         $quotes = $this->api->callsTo('POST', '/api/v1/quotePrice');
         $this->assertSame(['items' => [['type' => 'classSeat', 'thingId' => $this->eventId], $item]], $quotes[0]['body']);
         $this->assertSame($quotes[0]['body'], end($quotes)['body'], 'The side is drawn from the quote with the donation kept.');
@@ -156,11 +156,11 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     {
         $this->scriptPricedEvent();
         $this->keep(['code' => null, 'donation' => ['priceId' => A::id('giveFive'), 'amount' => null, 'currency' => null]]);
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
 
-        $answer = $this->call('DELETE', $this->path().'/donation', ['idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed(true));
+        $response = $this->call('DELETE', $this->path().'/donation', ['idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed(true));
 
-        $side = $this->drawn($answer, true);
+        $side = $this->drawn($response, true);
         $this->assertSame(['type' => 'classSeat', 'thingId' => $this->eventId], $this->api->callsTo('POST', '/api/v1/quotePrice')[0]['body']);
         $this->assertStringNotContainsString('Donation: ', $side);
         $this->assertStringNotContainsString('>'.DonationLine::NONE.'</button>', $side);
@@ -172,10 +172,10 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     {
         $this->scriptPricedEvent();
         $this->keep(['code' => self::CODE, 'donation' => ['priceId' => A::id('giveOther'), 'amount' => 1250, 'currency' => 'USD']]);
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000), self::donationLine(1250)]));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000), self::donationLine(1250)]));
         $side = $this->side();
         $this->assertInOrder($side, ['Donation: General fund', '$12.50', 'Total', '$132.50', 'name="'.MemberSide::SHOWN_FIELD.'" value="13250 USD"', 'Register and pay $132.50']);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made());
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made());
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16), 'method' => MemberSide::SAVED, MemberSide::SHOWN_FIELD => '13250 USD'])->assertStatus(303);
 
@@ -190,18 +190,18 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $child = A::personSummary('child', 'Sample Child');
         $this->scriptPricedEvent(others: [C::other($child, under18: true)]);
         $party = ['whoAsked' => '1', 'who' => [$this->personId, $child['id']]];
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000), self::seat(16000, -4000)]));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000), self::seat(16000, -4000)]));
 
-        $answer = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE, ...$party], [], [], $this->pressed(true));
+        $response = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE, ...$party], [], [], $this->pressed(true));
 
-        $side = $this->drawn($answer, true);
+        $side = $this->drawn($response, true);
         $items = [['type' => 'classSeat', 'thingId' => $this->eventId], ['type' => 'classSeat', 'thingId' => $this->eventId, 'personId' => $child['id']]];
         $quotes = $this->api->callsTo('POST', '/api/v1/quotePrice');
         $this->assertSame(['items' => $items, 'code' => self::CODE], $quotes[0]['body'], 'Each seat of the party, quoted with the code.');
         $this->assertSame($quotes[0]['body'], end($quotes)['body'], 'The side is drawn again for the same people.');
         $this->assertInOrder($side, ['name="who[]" value="'.$this->personId.'"', 'name="who[]" value="'.$child['id'].'"', '>Remove</button>',
             'name="'.MemberSide::SHOWN_FIELD.'" value="24000 USD"', 'name="'.MemberSide::SHOWN_FOR_FIELD.'" value="'.$this->personId.','.$child['id'].'"', 'value="'.$child['id'].'" checked', 'Register and pay $240.00']);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made());
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made());
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16), 'method' => MemberSide::SAVED, ...$party,
             MemberSide::SHOWN_FIELD => '24000 USD', MemberSide::SHOWN_FOR_FIELD => $this->personId.','.$child['id']])->assertStatus(303);
@@ -215,8 +215,8 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->scriptPricedEvent();
         $kept = ['code' => self::CODE, 'donation' => ['priceId' => A::id('giveFive'), 'amount' => null, 'currency' => null]];
         $this->keep($kept);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 409, A::refusal('priceChanged', 'This costs $130.00. Check the amount and try again.'));
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -3500), self::donationLine(500)]));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 409, A::refusal('priceChanged', 'This costs $130.00. Check the amount and try again.'));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -3500), self::donationLine(500)]));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16), 'method' => MemberSide::SAVED, MemberSide::SHOWN_FIELD => '12500 USD'])->assertStatus(303);
 
@@ -232,8 +232,8 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     {
         $this->scriptPricedEvent();
         $this->keep(['code' => self::CODE, 'donation' => null]);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 422, A::refusal('codeRefused', 'This code has been used up.'));
-        $this->api->answer('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 422, A::refusal('codeRefused', 'This code has been used up.'));
+        $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16), 'method' => MemberSide::SAVED, MemberSide::SHOWN_FIELD => '12000 USD'])->assertStatus(303);
 
@@ -252,7 +252,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->assertStringContainsString('>Register</button>', $side);
         $this->assertStringNotContainsString(DonationLine::TITLE, $side, 'No donation line is drawn.');
         $this->assertNull($this->choices()->donation($this->eventId), 'What the side does not draw is not kept.');
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made());
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made());
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16), 'method' => MemberSide::SAVED])->assertStatus(303);
 
@@ -268,12 +268,12 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $purchaseId = A::id('purchase');
         $checkoutId = A::id('checkout');
         $purchases = '/api/v1/purchases/'.$purchaseId;
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => [...self::purchase($purchaseId, 16000), 'etag' => '"r1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"'], 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('PUT', $purchases.'/discountCode', 200, [...self::purchase($purchaseId, 12000, ['discountCodeApplied' => true]), 'etag' => '"r2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b"']);
-        $this->api->answer('PUT', $purchases.'/donation', 200, self::purchase($purchaseId, 12500, ['discountCodeApplied' => true]));
-        $this->api->answer('GET', $purchases, 200, self::purchase($purchaseId, 12500, ['discountCodeApplied' => true]));
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
-        $this->api->answer('POST', $purchases.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => [...self::purchase($purchaseId, 16000), 'etag' => '"r1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"'], 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('PUT', $purchases.'/discountCode', 200, [...self::purchase($purchaseId, 12000, ['discountCodeApplied' => true]), 'etag' => '"r2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b"']);
+        $this->api->respond('PUT', $purchases.'/donation', 200, self::purchase($purchaseId, 12500, ['discountCodeApplied' => true]));
+        $this->api->respond('GET', $purchases, 200, self::purchase($purchaseId, 12500, ['discountCodeApplied' => true]));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('POST', $purchases.'/checkouts', 201, self::checkoutStarted($checkoutId, $purchaseId));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => MemberSide::ANOTHER])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
 
@@ -295,8 +295,8 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->keep(['code' => self::CODE, 'donation' => null]);
         $purchaseId = A::id('purchase');
         $purchases = '/api/v1/purchases/'.$purchaseId;
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, 16000), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('PUT', $purchases.'/discountCode', 422, A::refusal('codeRefused', 'This code has been used up.'));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, 16000), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('PUT', $purchases.'/discountCode', 422, A::refusal('codeRefused', 'This code has been used up.'));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('e', 32), 'method' => MemberSide::ANOTHER])->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
@@ -316,7 +316,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
     {
         $this->signInAsMember($record);
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member',
             'pricingLevels' => PricingLevelAnswers::one(C::money($memberPrice), C::money(22000), null),
             'yours' => [
@@ -325,11 +325,11 @@ final class PanelCodeAndDonationTest extends PortalTestCase
                 'others' => $others,
             ],
         ]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
             'id' => A::id('method'), 'etag' => '"rf13cc6191e59b377f29526fb44504541"', 'personId' => A::id('signedIn'), 'plugin' => ['id' => 'samplePayments', 'etag' => '"r7f526d7dd9eb7a3d8dbf56a19d3a5292"', 'name' => 'samplePayments'], 'type' => 'card',
             'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => 2040, 'savedAt' => A::MOMENT, 'expiresBeforeNextRenewal' => false,
         ]]));
-        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('fund', 'General fund', ['donation' => true, 'numbered' => false, 'units' => null, 'freeUnits' => null, 'waitlistLength' => null, 'takenBy' => 'anyone',
+        $this->api->respond('GET', '/api/v1/items', 200, A::list([S::item('fund', 'General fund', ['donation' => true, 'numbered' => false, 'units' => null, 'freeUnits' => null, 'waitlistLength' => null, 'takenBy' => 'anyone',
             'prices' => [
                 ['id' => A::id('giveFive'), 'etag' => '"r16e3909f8d35ce045ea1815843ad5cb1"', 'term' => 'once', 'price' => S::money(500), 'offered' => true],
                 ['id' => A::id('giveOther'), 'etag' => '"r16e3909f8d35ce045ea1815843ad5cb1"', 'term' => 'once', 'price' => null, 'offered' => true],
@@ -370,16 +370,16 @@ final class PanelCodeAndDonationTest extends PortalTestCase
      * The member's side the browser draws next: with MH-Target, the part read again once the answer names
      * the page; without, the page the redirect leads to.
      *
-     * @param  TestResponse<Response>  $answer  The press's answer.
+     * @param  TestResponse<Response>  $response  The press's answer.
      * @param  bool  $inPlace  Whether the press was sent as the script sends it.
      * @param  bool  $refused  Whether the press was refused, which comes back to the page either way.
      */
-    private function drawn(TestResponse $answer, bool $inPlace, bool $refused = false): string
+    private function drawn(TestResponse $response, bool $inPlace, bool $refused = false): string
     {
         if ($inPlace && ! $refused) {
-            $answer->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
+            $response->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         } else {
-            $answer->assertStatus(303)->assertRedirect(url($this->path()));
+            $response->assertStatus(303)->assertRedirect(url($this->path()));
         }
 
         $this->page = (string) $this->get($this->path(), $inPlace ? InPlace::read(ShowEvent::YOURS) : [])->assertOk()->getContent();

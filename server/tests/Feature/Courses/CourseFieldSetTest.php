@@ -111,7 +111,7 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
         [, $whole] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::MembersPersonView]);
         $outsider = $this->member(null);
         $this->limitedRole($outsider, $course);
-        $this->give($outsider, [Permission::MembersPersonView]);
+        $this->grantPermissionsTo($outsider, [Permission::MembersPersonView]);
         $outside = $this->live($outsider);
 
         foreach (['held everywhere' => $whole, 'a role limited to the course by no instructor of it' => $outside] as $who => $as) {

@@ -57,7 +57,7 @@ final readonly class ShowKeepRecurringItem
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is asking.
      * @param  RefusalsForPeople  $refusals  A refusal of the saved cards as a person reads it.
-     * @param  PortalResponses  $answers  The page when the API refuses the recurring item.
+     * @param  PortalResponses  $responses  The page when the API refuses the recurring item.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  Session  $session  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page Cancel goes back to.
@@ -69,7 +69,7 @@ final readonly class ShowKeepRecurringItem
         private ApiClient $api,
         private PortalPerson $person,
         private RefusalsForPeople $refusals,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private Session $session,
         private UrlGenerator $urls,
@@ -87,11 +87,11 @@ final readonly class ShowKeepRecurringItem
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $holding = $this->pool->readRecurringItem($recurringItemId)->answer();
         if ($holding instanceof Refusal) {
-            return $this->answers->refusedPage($holding, 'readRecurringItem', self::TITLE);
+            return $this->responses->refusedPage($holding, 'readRecurringItem', self::TITLE);
         }
         $from = RecurringPage::tryFrom(FormInput::query($request, RecurringPage::FIELD) ?? '') ?? RecurringPage::Store;
         $renewal = $holding->yours?->renewal;

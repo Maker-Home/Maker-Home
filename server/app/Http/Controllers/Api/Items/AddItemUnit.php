@@ -20,11 +20,11 @@ final readonly class AddItemUnit
 {
     /**
      * @param  ItemUnits  $units  The units.
-     * @param  ItemResources  $answers  The answer.
+     * @param  ItemResources  $resources  The answer.
      */
     public function __construct(
         private ItemUnits $units,
-        private ItemResources $answers,
+        private ItemResources $resources,
     ) {}
 
     /**
@@ -40,6 +40,6 @@ final readonly class AddItemUnit
     {
         $unit = $this->units->add($itemId, $request->number(), $request->location());
 
-        return $unit instanceof Refusal ? $unit : $this->answers->unit($unit, Caller::of($request));
+        return $unit instanceof Refusal ? $unit : $this->resources->unit($unit, Caller::of($request));
     }
 }

@@ -29,12 +29,12 @@ final class SavedViewsTest extends ReportsTestCase
         $body = ['reportKey' => 'peopleList', 'name' => 'Good standing', 'parameters' => ['standing' => 'good']];
 
         $made = $this->callOperation('POST', '/api/v1/savedViews', $body, [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
-        $this->assertAnswersAsDeclared($made);
+        $this->assertRespondsAsDeclared($made);
         $viewId = (string) $made->json('id');
         $this->assertSame([['standing' => 'good'], null, true], ApiTestCase::withoutTags([$made->json('parameters'), $made->json('sort'), $made->json('shared')]), 'A view is shared to start with.');
 
         $listed = $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $owner)->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $this->assertSame([$viewId], array_column((array) $listed->json('items'), 'id'));
         $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $other)->assertStatus(200)->json('items'));
         $this->assertSame(['mayChange' => false, 'mayRemove' => false], ApiTestCase::withoutTags($this->yoursGiven($other)[$viewId] ?? null), 'Shared, it is listed to another who may open its list, who may not change it.');
@@ -42,7 +42,7 @@ final class SavedViewsTest extends ReportsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $other)->assertStatus(403);
         $changed = $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['groupBy' => 'standing', 'parameters' => []], $owner)->assertStatus(200);
-        $this->assertAnswersAsDeclared($changed);
+        $this->assertRespondsAsDeclared($changed);
         $this->assertSame(['Good standing', 'standing', []], [$changed->json('name'), $changed->json('groupBy'), $changed->json('parameters')]);
 
         $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $owner)->assertStatus(204);
@@ -68,7 +68,7 @@ final class SavedViewsTest extends ReportsTestCase
         [, $owner] = $this->signedIn(self::LISTS_PEOPLE);
         $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Not for a key', 'shared' => false], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace]);
-        [, $everything] = $this->signedIn(self::everyPermissionARoleCanBeGiven());
+        [, $everything] = $this->signedIn(self::everyPermissionARoleCanBeGranted());
 
         $this->assertArrayNotHasKey($viewId, $this->yoursGiven($everything), 'Holding every permission reaches no other person\'s view that is not shared.');
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $everything)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

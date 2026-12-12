@@ -9,7 +9,7 @@ use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Http\Resources\Events\EventLink as EventLinkAnswer;
+use App\Http\Resources\Events\EventLink as EventLinkResource;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\Events\EventLink;
@@ -123,11 +123,11 @@ final readonly class EventLinks
             foreach ($links as $position => $link) {
                 $row = $rows[$position] ?? new EventLink(['event_id' => $locked->id, 'position' => $position]);
                 unset($rows[$position]);
-                if ($row->exists && $row->title === $link->title && $row->address === $link->address) {
+                if ($row->exists && $row->title === $link->title && $row->address === $link->url) {
                     continue;
                 }
                 $row->title = $link->title;
-                $row->address = $link->address;
+                $row->address = $link->url;
                 $row->save();
             }
             foreach ($rows as $row) {
@@ -164,7 +164,7 @@ final readonly class EventLinks
      * The links of each of some events, in their order, read in one statement for all of them.
      *
      * @param  list<int>  $eventKeys  The events' row keys.
-     * @return array<int, list<EventLinkAnswer>> By the events' row keys; an event with none is left out.
+     * @return array<int, list<EventLinkResource>> By the events' row keys; an event with none is left out.
      */
     public function of(array $eventKeys): array
     {
@@ -173,7 +173,7 @@ final readonly class EventLinks
         }
         $links = [];
         foreach (EventLink::query()->whereIn('event_id', $eventKeys)->orderBy('event_id')->orderBy('position')->get()->all() as $row) {
-            $links[$row->event_id][] = new EventLinkAnswer($row->title, $row->address);
+            $links[$row->event_id][] = new EventLinkResource($row->title, $row->address);
         }
 
         return $links;

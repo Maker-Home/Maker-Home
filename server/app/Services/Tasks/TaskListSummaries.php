@@ -220,12 +220,12 @@ final readonly class TaskListSummaries
         if ($places === []) {
             return 0;
         }
-        $facts = $this->items->facts($taskList);
-        usort($facts, static fn (TaskDetails $one, TaskDetails $other): int => $one->since->getTimestamp() <=> $other->since->getTimestamp());
+        $details = $this->items->getDetails($taskList);
+        usort($details, static fn (TaskDetails $one, TaskDetails $other): int => $one->since->getTimestamp() <=> $other->since->getTimestamp());
         $values = ['taskListName' => $taskList->declaration->name, 'link' => $this->link($taskList->declaration->key)];
         $handed = 0;
         foreach ($places as $place) {
-            $handed += $this->postTo($taskList->declaration->key, $place, $facts, $values, $most);
+            $handed += $this->postTo($taskList->declaration->key, $place, $details, $values, $most);
         }
 
         return $handed;
@@ -240,15 +240,15 @@ final readonly class TaskListSummaries
      *
      * @param  TaskListKey  $taskList  The task list.
      * @param  SharedPlace  $place  The place.
-     * @param  list<TaskDetails>  $facts  Every task of the task list now, oldest first.
+     * @param  list<TaskDetails>  $details  Every task of the task list now, oldest first.
      * @param  array<string, string>  $values  The task list's name and the link to its page.
      * @param  int  $most  The most posts this run hands the place.
      * @return int How many posts the place took.
      */
-    private function postTo(TaskListKey $taskList, SharedPlace $place, array $facts, array $values, int $most): int
+    private function postTo(TaskListKey $taskList, SharedPlace $place, array $details, array $values, int $most): int
     {
         $recipient = Recipient::place($place);
-        $origins = array_map(static fn (TaskDetails $fact): string => CountedTasks::itemOrigin($taskList, $fact), $facts);
+        $origins = array_map(static fn (TaskDetails $detail): string => CountedTasks::itemOrigin($taskList, $detail), $details);
         $counted = $this->counted->at($taskList, $place);
         $gone = array_values(array_diff(array_keys($counted), $origins));
         if ($gone !== []) {
@@ -414,9 +414,9 @@ final readonly class TaskListSummaries
      */
     public function link(TaskListKey $key): string
     {
-        $address = rtrim($this->readSettings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->readSettings->text(SystemSettings::FRONTEND_ADDRESS), '/');
 
-        return $address === '' ? '' : $address.self::TASK_LIST_PAGE_PATH.$key->value;
+        return $url === '' ? '' : $url.self::TASK_LIST_PAGE_PATH.$key->value;
     }
 
     /**

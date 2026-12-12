@@ -33,6 +33,6 @@ final readonly class ReportSort
      */
     public function permissions(): array
     {
-        return $this->orders === null ? [] : [$this->orders->seenWith()];
+        return $this->orders === null ? [] : [$this->orders->getVisibilityPermission()];
     }
 }

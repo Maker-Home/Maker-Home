@@ -297,8 +297,8 @@ final class PersonOverviewReader implements PooledReader
      */
     private function part(?PendingCall $asked, string $operation): ?object
     {
-        $answer = $asked?->answer();
+        $result = $asked?->answer();
 
-        return $answer instanceof Refusal ? $this->refusals->forPerson($answer, $operation) : $answer;
+        return $result instanceof Refusal ? $this->refusals->forPerson($result, $operation) : $result;
     }
 }

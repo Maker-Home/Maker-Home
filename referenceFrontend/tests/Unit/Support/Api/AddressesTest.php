@@ -28,19 +28,19 @@ final class AddressesTest extends TestCase
 
     public function test_the_callers_address_is_the_stated_one_when_there_is_one(): void
     {
-        $facts = new AddressDetails('unix:', '203.0.113.9', AddressVoucher::Front);
+        $details = new AddressDetails('unix:', '203.0.113.9', AddressVoucher::Front);
 
-        $this->assertSame('203.0.113.9', $facts->callerAddress());
-        $this->assertSame('203.0.113.9', $facts->addressToState());
+        $this->assertSame('203.0.113.9', $details->callerAddress());
+        $this->assertSame('203.0.113.9', $details->addressToState());
     }
 
     public function test_a_connection_with_nothing_stated_speaks_for_itself(): void
     {
-        $facts = new AddressDetails('198.51.100.7');
+        $details = new AddressDetails('198.51.100.7');
 
-        $this->assertNull($facts->statedAddress);
-        $this->assertSame(AddressVoucher::None, $facts->vouchedBy);
-        $this->assertSame('198.51.100.7', $facts->addressToState());
+        $this->assertNull($details->statedAddress);
+        $this->assertSame(AddressVoucher::None, $details->vouchedBy);
+        $this->assertSame('198.51.100.7', $details->addressToState());
     }
 
     public function test_a_unix_socket_is_never_stated_as_an_address(): void

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\InstructorPay;
 
-use App\Http\Resources\InstructorPay\PersonPayment as Answer;
+use App\Http\Resources\InstructorPay\PersonPayment as PersonPaymentResource;
 use App\Models\InstructorPay\PersonPayment;
 use App\Services\InstructorPay\PersonPaymentResources;
 
@@ -17,17 +17,17 @@ use App\Services\InstructorPay\PersonPaymentResources;
 final readonly class ReadPersonPayment
 {
     /**
-     * @param  PersonPaymentResources  $answers  The answer.
+     * @param  PersonPaymentResources  $resources  The answer.
      */
-    public function __construct(private PersonPaymentResources $answers) {}
+    public function __construct(private PersonPaymentResources $resources) {}
 
     /**
      * Read it.
      *
      * @param  PersonPayment  $personPaymentId  The payment the path names.
      */
-    public function __invoke(PersonPayment $personPaymentId): Answer
+    public function __invoke(PersonPayment $personPaymentId): PersonPaymentResource
     {
-        return $this->answers->one($personPaymentId);
+        return $this->resources->one($personPaymentId);
     }
 }

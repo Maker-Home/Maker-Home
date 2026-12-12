@@ -38,7 +38,7 @@ final class EveryRecordAuthorizer implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -51,9 +51,9 @@ final class EveryRecordAuthorizer implements AnswersOneKey, Authorizer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
+        return $this->isAuthorized($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**
@@ -63,7 +63,7 @@ final class EveryRecordAuthorizer implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  The permission.
      * @param  object  $record  The record.
      */
-    private function reaches(Caller $caller, Permission $permission, object $record): bool
+    private function isAuthorized(Caller $caller, Permission $permission, object $record): bool
     {
         return true;
     }
@@ -77,7 +77,7 @@ final class EveryRecordAuthorizer implements AnswersOneKey, Authorizer
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        return $this->isGrantedEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -86,7 +86,7 @@ final class EveryRecordAuthorizer implements AnswersOneKey, Authorizer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    private function holdsEverywhere(Caller $caller, Permission $permission): bool
+    private function isGrantedEverywhere(Caller $caller, Permission $permission): bool
     {
         $this->askedForEveryRecord[] = $permission;
 

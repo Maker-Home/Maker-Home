@@ -103,7 +103,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $key = str_repeat('c', 32);
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('first', 'open', ['secret' => self::SECRET]));
+        $this->api->respond('POST', $this->createPath(), 201, $this->request('first', 'open', ['secret' => self::SECRET]));
 
         $this->post($this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => $key])->assertStatus(303)->assertRedirect(self::card());
 
@@ -134,7 +134,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptClass();
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('first', 'open', ['secret' => self::SECRET]));
+        $this->api->respond('POST', $this->createPath(), 201, $this->request('first', 'open', ['secret' => self::SECRET]));
 
         $this->call('POST', $this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
@@ -151,7 +151,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptClass(['emailHint' => 'z•••@e•••.org']);
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
+        $this->api->respond('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
 
         $this->call('POST', $this->requestsAt(), ['delivery' => 'email', 'email' => '', 'idempotencyKey' => str_repeat('d', 32), 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
@@ -225,8 +225,8 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptClass(['emailHint' => 'z•••@e•••.org']);
         $this->scriptRequests([]);
         $key = str_repeat('d', 32);
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 't•••@e•••.org', 'addressTyped' => true]));
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('mail2', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
+        $this->api->respond('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 't•••@e•••.org', 'addressTyped' => true]));
+        $this->api->respond('POST', $this->createPath(), 201, $this->request('mail2', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
 
         $this->post($this->requestsAt(), ['delivery' => 'email', 'email' => 'typed@example.org', 'idempotencyKey' => $key, 'fromSheet' => '1'])->assertStatus(303)->assertRedirect(self::card());
         $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Link sent');
@@ -243,8 +243,8 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->scriptRequests([]);
-        $this->api->answer('POST', $this->createPath(), 422, A::refusal('emailNeeded', 'There\'s no email address on record for Zed Waiting. Type one.', ['email' => 'There\'s no email address on record for Zed Waiting. Type one.']));
-        $this->api->answer('POST', $this->createPath(), 429, A::refusal('overLimit', 'You\'ve sent this person the link 3 times. Show them the code instead.'));
+        $this->api->respond('POST', $this->createPath(), 422, A::refusal('emailNeeded', 'There\'s no email address on record for Zed Waiting. Type one.', ['email' => 'There\'s no email address on record for Zed Waiting. Type one.']));
+        $this->api->respond('POST', $this->createPath(), 429, A::refusal('overLimit', 'You\'ve sent this person the link 3 times. Show them the code instead.'));
 
         $this->post($this->requestsAt(), ['delivery' => 'email', 'email' => 'not-an-address', 'idempotencyKey' => str_repeat('f', 32), 'fromSheet' => '1'])->assertRedirect(self::person('zed'));
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
@@ -261,7 +261,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     public function test_without_the_permission_both_are_drawn_disabled_and_once_attendance_is_submitted_both_are_left_out(): void
     {
         $this->signInTeaching();
-        $this->scriptClass([], ['yours' => [...$this->classAnswer()['yours'], 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]);
+        $this->scriptClass([], ['yours' => [...$this->classResponse()['yours'], 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]);
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
@@ -284,9 +284,9 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     private function signInTeaching(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
@@ -295,7 +295,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    private function classAnswer(array $fields = []): array
+    private function classResponse(array $fields = []): array
     {
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
@@ -314,7 +314,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     private function scriptClass(array $registrant = [], array $fields = []): void
     {
         $id = A::id(self::CLASS_WORD);
-        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
+        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classResponse($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
             'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'guestCount' => 0,

@@ -77,7 +77,7 @@ final class CalendarStatementsTest extends WaitlistTestCase
     private function courses(): array
     {
         $courses = [$this->ground->membersCourse($this->money(0), 3), $this->ground->membersCourse($this->money(0), 3), $this->ground->membersCourse($this->money(0), 3), $this->ground->twoPriceCourse($this->money(0), $this->money(1000), $this->money(0))];
-        $records = array_map(fn (CourseDetails $facts): Course => $this->app->make(Courses::class)->record($facts->id) ?? throw new \LogicException('The course is not on record.'), $courses);
+        $records = array_map(fn (CourseDetails $details): Course => $this->app->make(Courses::class)->record($details->id) ?? throw new \LogicException('The course is not on record.'), $courses);
         $granted = $this->certification('Granted by the first course', $records[0], null);
         $this->app->make(CourseCertifications::class)->setRequired($records[1], [$this->certification('Held by nobody', null, null)]);
         $this->certification('Refreshed by the third course', null, $records[2]);

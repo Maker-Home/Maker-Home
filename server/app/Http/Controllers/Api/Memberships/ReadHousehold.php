@@ -25,13 +25,13 @@ final readonly class ReadHousehold
      * @param  HouseholdRepository  $households  The household's people.
      * @param  CallingPerson  $callers  The caller's person, where there is one.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
-     * @param  MembershipStatuses  $standings  The plan the account is on now.
+     * @param  MembershipStatuses  $statuses  The plan the account is on now.
      */
     public function __construct(
         private HouseholdRepository $households,
         private CallingPerson $callers,
         private PersonMentions $mentions,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
     ) {}
 
     /**
@@ -53,6 +53,6 @@ final readonly class ReadHousehold
             }
         }
 
-        return Household::of($householdId->publicId(), $payer, $this->mentions->givenAmong($people, $caller), $this->standings->getHouseholdPlanNow($householdId), $seenThrough);
+        return Household::of($householdId->publicId(), $payer, $this->mentions->givenAmong($people, $caller), $this->statuses->getHouseholdPlanNow($householdId), $seenThrough);
     }
 }

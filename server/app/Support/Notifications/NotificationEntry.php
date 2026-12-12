@@ -334,13 +334,13 @@ final readonly class NotificationEntry
      * Whether a hook carries the facts it is sent for. A null it names is met where the hook carries no
      * such fact or id, or carries it as null.
      *
-     * @param  array<string, string|int|bool|null>  $facts  The hook's facts.
+     * @param  array<string, string|int|bool|null>  $details  The hook's facts.
      * @param  array<string, string>  $ids  The hook's ids of the records it is about.
      */
-    public function isFor(array $facts, array $ids = []): bool
+    public function isFor(array $details, array $ids = []): bool
     {
         foreach ($this->onlyWhen as $name => $value) {
-            $carried = $facts[$name] ?? $ids[$name] ?? null;
+            $carried = $details[$name] ?? $ids[$name] ?? null;
             if ($carried !== $value) {
                 return false;
             }

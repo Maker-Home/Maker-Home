@@ -52,19 +52,19 @@ final readonly class ActAsQueuedJob
     {
         /** @var array<array-key, mixed> $payload */
         $payload = $event->job->payload();
-        $facts = QueuedJobDetails::fromPayload($payload);
-        $requestId = $facts->requestId ?? $this->context->get(LogContextKey::RequestId->value);
-        $type = $facts->type ?? QueuedJobDetails::typeOf($event->job->resolveName());
-        $this->context->add(LogContextKey::Job->value, $type.($facts === null ? '' : ':'.$facts->id));
+        $details = QueuedJobDetails::fromPayload($payload);
+        $requestId = $details->requestId ?? $this->context->get(LogContextKey::RequestId->value);
+        $type = $details->type ?? QueuedJobDetails::typeOf($event->job->resolveName());
+        $this->context->add(LogContextKey::Job->value, $type.($details === null ? '' : ':'.$details->id));
         $this->actors->actAs(new Actor(
             origin: ActorOrigin::Job,
             type: ActorType::System,
             credentialType: CredentialType::None,
             requestId: is_string($requestId) ? $requestId : null,
-            forPersonId: $facts?->forPersonId,
+            forPersonId: $details?->forPersonId,
             cause: 'queuedJob:'.$type,
-            frontendKeyId: $facts?->frontendKeyId,
-            frontendOrigin: $facts?->frontendOrigin,
+            frontendKeyId: $details?->frontendKeyId,
+            frontendOrigin: $details?->frontendOrigin,
         ));
         $this->log->debug('Queued job started', ['attempt' => $event->job->attempts()]);
     }

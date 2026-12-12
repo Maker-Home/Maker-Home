@@ -66,7 +66,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $holding = $this->stored(RecurringItem::class)->where('public_id', $holdingId)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);
         $this->assertNull($holding->amount, 'The donor stands at the price taken off, whose amount is kept.');
-        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
+        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->nextDueOn();
         $due = $this->app->make(RecurringItemDues::class)->itemsDue($donor->public_id, $next, MembershipBiller::Here);
         $this->assertSame([[InvoiceLineType::Donation, $holdingId, 500]], array_map(static fn (DueItem $item): array => [$item->type, $item->forId, $item->amount->amount], $due));
         $this->travelTo(CarbonImmutable::parse($next.' 12:00:00', 'UTC'));

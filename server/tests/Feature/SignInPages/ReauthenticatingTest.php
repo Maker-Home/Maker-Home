@@ -43,7 +43,7 @@ final class ReauthenticatingTest extends FlowsTestCase
     {
         $signedIn = $this->browserSignedIn();
 
-        $reauthentication = $this->askedWithNoAddress($signedIn['session']);
+        $reauthentication = $this->askedWithNoUrl($signedIn['session']);
 
         $this->assertNull($reauthentication->return_address);
         $this->assertNull($reauthentication->state);
@@ -67,12 +67,12 @@ final class ReauthenticatingTest extends FlowsTestCase
     public function test_through_a_first_party_frontend_the_password_gives_the_reauthentication_and_keeps_the_browser_session_id(): void
     {
         $signedIn = $this->browserSignedIn();
-        $reauthentication = $this->askedWithNoAddress($signedIn['session']);
+        $reauthentication = $this->askedWithNoUrl($signedIn['session']);
         $before = $this->cookie;
 
-        $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->byPassword($request, $reauthentication->public_id, self::PASSWORD));
+        $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->byPassword($request, $reauthentication->public_id, self::PASSWORD));
 
-        $this->assertTrue($given->isGiven());
+        $this->assertTrue($given->isGranted());
         $this->assertNull($given->next, 'A reauthentication asked with no address goes back nowhere.');
         $this->assertSame(SignInFactor::Password, $this->reauthenticationNow($reauthentication)->given_with);
         $this->assertSame($before, $this->cookie, 'On a first-party call the browser session keeps its id: the handle beside the token opens nothing alone.');
@@ -81,14 +81,14 @@ final class ReauthenticatingTest extends FlowsTestCase
     public function test_through_a_first_party_frontend_a_wrong_password_is_refused_naming_its_field_and_gives_nothing(): void
     {
         $signedIn = $this->browserSignedIn();
-        $reauthentication = $this->askedWithNoAddress($signedIn['session']);
+        $reauthentication = $this->askedWithNoUrl($signedIn['session']);
         $before = $this->cookie;
 
-        $refused = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->byPassword($request, $reauthentication->public_id, 'not the password at all'));
+        $refused = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->byPassword($request, $reauthentication->public_id, 'not the password at all'));
 
-        $this->assertInstanceOf(Refusal::class, $refused->answer);
-        $this->assertSame(RefusalCode::InvalidArgument, $refused->answer->code);
-        $this->assertSame(['password' => 'That is not your password.'], ApiTestCase::withoutTags($refused->answer->fields));
+        $this->assertInstanceOf(Refusal::class, $refused->result);
+        $this->assertSame(RefusalCode::InvalidArgument, $refused->result->code);
+        $this->assertSame(['password' => 'That is not your password.'], ApiTestCase::withoutTags($refused->result->fields));
         $this->assertTrue($refused->back);
         $this->assertNull($this->reauthenticationNow($reauthentication)->given_at);
         $this->assertSame($before, $this->cookie, 'The browser session keeps its id.');
@@ -97,17 +97,17 @@ final class ReauthenticatingTest extends FlowsTestCase
     public function test_a_browser_not_signed_in_to_the_reauthentications_session_is_told_to_sign_in_again_and_an_unknown_reauthentication_is_not_found(): void
     {
         $signedIn = $this->browserSignedIn();
-        $reauthentication = $this->askedWithNoAddress($signedIn['session']);
+        $reauthentication = $this->askedWithNoUrl($signedIn['session']);
         $this->cookie = null;
 
-        $elsewhere = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->byPassword($request, $reauthentication->public_id, self::PASSWORD));
-        $unknown = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->waiting($request, 'Nev3rAsked00000000000a'));
+        $elsewhere = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->byPassword($request, $reauthentication->public_id, self::PASSWORD));
+        $unknown = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->waiting($request, 'Nev3rAsked00000000000a'));
 
-        $this->assertInstanceOf(Refusal::class, $elsewhere->answer);
-        $this->assertSame(RefusalCode::SignInNeeded, $elsewhere->answer->code);
+        $this->assertInstanceOf(Refusal::class, $elsewhere->result);
+        $this->assertSame(RefusalCode::SignInNeeded, $elsewhere->result->code);
         $this->assertSame('/signIn/linkNotWorking', $elsewhere->next, 'With no address to go back to, the pages would say it does not work.');
-        $this->assertInstanceOf(Refusal::class, $unknown->answer);
-        $this->assertSame(RefusalCode::NotFound, $unknown->answer->code);
+        $this->assertInstanceOf(Refusal::class, $unknown->result);
+        $this->assertSame(RefusalCode::NotFound, $unknown->result->code);
         $this->assertNull($this->reauthenticationNow($reauthentication)->given_at);
     }
 
@@ -115,20 +115,20 @@ final class ReauthenticatingTest extends FlowsTestCase
     {
         $made = $this->withAuthenticator();
         $session = $this->signInWithCode($made);
-        $reauthentication = $this->askedWithNoAddress($session);
+        $reauthentication = $this->askedWithNoUrl($session);
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', SecondFactorPagesAddresses::REAUTHENTICATION_STEP.$reauthentication->public_id)), 'The server\'s step does not give it.');
         $code = $this->nextCode($made['secret']);
         $before = $this->cookie;
 
-        $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $code, null));
+        $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $code, null));
         $givenAt = $this->reauthenticationNow($reauthentication)->given_at;
-        $again = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $code, null));
+        $again = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $code, null));
 
-        $this->assertTrue($given->isGiven());
+        $this->assertTrue($given->isGranted());
         $this->assertNull($given->next);
         $this->assertSame(SignInFactor::AuthenticatorCode, $this->reauthenticationNow($reauthentication)->given_with);
         $this->assertSame($before, $this->cookie, 'A reauthentication given with a second factor keeps the session\'s id.');
-        $this->assertTrue($again->isGiven(), 'The code, used by the first press, is not checked again.');
+        $this->assertTrue($again->isGranted(), 'The code, used by the first press, is not checked again.');
         $this->assertEquals($givenAt, $this->reauthenticationNow($reauthentication)->given_at);
     }
 
@@ -136,14 +136,14 @@ final class ReauthenticatingTest extends FlowsTestCase
     {
         $made = $this->withAuthenticator();
         $session = $this->signInWithCode($made);
-        $reauthentication = $this->askedWithNoAddress($session);
+        $reauthentication = $this->askedWithNoUrl($session);
 
-        $byPassword = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->byPassword($request, $reauthentication->public_id, self::PASSWORD));
-        $link = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->sendLink($request, $reauthentication->public_id));
+        $byPassword = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->byPassword($request, $reauthentication->public_id, self::PASSWORD));
+        $link = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->sendLink($request, $reauthentication->public_id));
 
         foreach ([$byPassword, $link] as $refused) {
-            $this->assertInstanceOf(Refusal::class, $refused->answer);
-            $this->assertSame(RefusalCode::SecondFactorNeeded, $refused->answer->code);
+            $this->assertInstanceOf(Refusal::class, $refused->result);
+            $this->assertSame(RefusalCode::SecondFactorNeeded, $refused->result->code);
             $this->assertSame(SecondFactorPagesAddresses::REAUTHENTICATION_STEP.$reauthentication->public_id, $refused->next);
         }
         $this->assertSame([], $this->notifier->sent);
@@ -154,60 +154,60 @@ final class ReauthenticatingTest extends FlowsTestCase
     {
         $made = $this->withAuthenticator();
         $session = $this->signInWithCode($made);
-        $reauthentication = $this->askedWithNoAddress($session, 'changeOwnPassword', ['personId' => $made['person']->public_id]);
+        $reauthentication = $this->askedWithNoUrl($session, 'changeOwnPassword', ['personId' => $made['person']->public_id]);
         $wrongCode = $this->wrongCode($made['secret']);
 
-        $none = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $wrongCode, null));
-        $wrong = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $wrongCode, null, 'not the password at all'));
+        $none = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $wrongCode, null));
+        $wrong = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $wrongCode, null, 'not the password at all'));
         $code = $this->nextCode($made['secret']);
-        $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $code, null, self::PASSWORD));
+        $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->bySecondFactor($request, $reauthentication->public_id, SecondFactorType::AuthenticatorCode, $code, null, self::PASSWORD));
 
-        $this->assertTrue($this->giving()->asksPasswordInUse($reauthentication));
+        $this->assertTrue($this->reauthenticating()->asksPasswordInUse($reauthentication));
         foreach (['none sent' => $none, 'a wrong one' => $wrong] as $case => $refused) {
-            $this->assertInstanceOf(Refusal::class, $refused->answer, $case);
-            $this->assertSame(RefusalCode::InvalidArgument, $refused->answer->code, $case);
-            $this->assertSame([Reauthenticating::PASSWORD_IN_USE_FIELD], array_keys($refused->answer->fields), $case.': the password in use is judged before the code.');
+            $this->assertInstanceOf(Refusal::class, $refused->result, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $refused->result->code, $case);
+            $this->assertSame([Reauthenticating::PASSWORD_IN_USE_FIELD], array_keys($refused->result->fields), $case.': the password in use is judged before the code.');
         }
-        $this->assertTrue($given->isGiven());
+        $this->assertTrue($given->isGranted());
         $this->assertSame(SignInFactor::AuthenticatorCode, $this->reauthenticationNow($reauthentication)->given_with);
     }
 
     public function test_the_password_in_use_is_asked_only_for_the_changes_that_ask_it_and_of_a_person_who_has_one(): void
     {
         $signedIn = $this->browserSignedIn();
-        $other = $this->askedWithNoAddress($signedIn['session']);
-        $change = $this->askedWithNoAddress($signedIn['session'], 'changeOwnPassword', ['personId' => $signedIn['person']->public_id]);
-        $this->assertFalse($this->giving()->asksPasswordInUse($other));
-        $this->assertTrue($this->giving()->asksPasswordInUse($change));
+        $other = $this->askedWithNoUrl($signedIn['session']);
+        $change = $this->askedWithNoUrl($signedIn['session'], 'changeOwnPassword', ['personId' => $signedIn['person']->public_id]);
+        $this->assertFalse($this->reauthenticating()->asksPasswordInUse($other));
+        $this->assertTrue($this->reauthenticating()->asksPasswordInUse($change));
 
         DB::transaction(function () use ($signedIn): void {
             $this->app->make(Passwords::class)->forget($signedIn['person']);
         });
 
-        $this->assertFalse($this->giving()->asksPasswordInUse($change));
+        $this->assertFalse($this->reauthenticating()->asksPasswordInUse($change));
     }
 
     public function test_through_a_first_party_frontend_an_emailed_link_opened_and_pressed_gives_the_reauthentication(): void
     {
         $signedIn = $this->browserSignedIn();
-        $reauthentication = $this->askedWithNoAddress($signedIn['session']);
+        $reauthentication = $this->askedWithNoUrl($signedIn['session']);
 
-        $sent = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->sendLink($request, $reauthentication->public_id));
+        $sent = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->sendLink($request, $reauthentication->public_id));
         $secret = self::secretOf($this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person'])));
-        $opened = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->openLink($request, $secret));
+        $opened = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->openLink($request, $secret));
         $openedGaveNothing = $this->reauthenticationNow($reauthentication)->given_at === null;
-        $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->byLink($request));
-        $used = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->openLink($request, $secret));
+        $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->byLink($request));
+        $used = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->openLink($request, $secret));
 
-        $this->assertInstanceOf(Reauthentication::class, $sent->answer);
-        $this->assertFalse($sent->isGiven());
-        $this->assertInstanceOf(Reauthentication::class, $opened->answer);
+        $this->assertInstanceOf(Reauthentication::class, $sent->result);
+        $this->assertFalse($sent->isGranted());
+        $this->assertInstanceOf(Reauthentication::class, $opened->result);
         $this->assertTrue($openedGaveNothing, 'Opening the link gives nothing.');
-        $this->assertTrue($given->isGiven());
+        $this->assertTrue($given->isGranted());
         $this->assertNull($given->next);
         $this->assertSame(SignInFactor::EmailedLink, $this->reauthenticationNow($reauthentication)->given_with);
-        $this->assertInstanceOf(Refusal::class, $used->answer);
-        $this->assertSame(RefusalCode::LinkNotWorking, $used->answer->code);
+        $this->assertInstanceOf(Refusal::class, $used->result);
+        $this->assertSame(RefusalCode::LinkNotWorking, $used->result->code);
     }
 
     public function test_on_a_developers_machine_the_sample_admins_reauthentication_by_password_through_a_frontend_records_the_development_sign_in_again_and_on_the_pages_it_does_not(): void
@@ -226,12 +226,12 @@ final class ReauthenticatingTest extends FlowsTestCase
             $this->browse('POST', '/signIn/reauthentication/'.$onThePages.'/password', ['password' => SampleAdmin::PASSWORD]);
             $afterThePages = $this->stored($session)->provenAt(SignInFactor::DevelopmentSignIn);
             $this->travel(60)->seconds();
-            $reauthentication = $this->askedWithNoAddress($session);
-            $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->giving()->byPassword($request, $reauthentication->public_id, SampleAdmin::PASSWORD));
+            $reauthentication = $this->askedWithNoUrl($session);
+            $given = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->byPassword($request, $reauthentication->public_id, SampleAdmin::PASSWORD));
 
             $this->assertNotNull((new Reauthentication)->newQuery()->where('public_id', $onThePages)->firstOrFail()->given_at, 'The pages gave theirs.');
             $this->assertEquals($signedInAt, $afterThePages, 'The pages leave the development sign-in as it was.');
-            $this->assertTrue($given->isGiven());
+            $this->assertTrue($given->isGranted());
             $renewed = $this->stored($session)->provenAt(SignInFactor::DevelopmentSignIn);
             $this->assertNotNull($renewed);
             $this->assertTrue($renewed->greaterThan($signedInAt), 'Recorded again with the reauthentication.');
@@ -243,7 +243,7 @@ final class ReauthenticatingTest extends FlowsTestCase
     /**
      * The flow, made as a request makes it.
      */
-    private function giving(): Reauthenticating
+    private function reauthenticating(): Reauthenticating
     {
         return $this->app->make(Reauthenticating::class);
     }

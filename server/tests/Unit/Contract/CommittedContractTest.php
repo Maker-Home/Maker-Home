@@ -39,14 +39,14 @@ final class CommittedContractTest extends TestCase
 
     public function test_the_committed_map_of_the_records_the_reads_answer_is_what_the_code_generates(): void
     {
-        $answers = RecordTag::answersOf($this->app->make(Router::class)->getRoutes()->getRoutes(), $this->app->make(OperationDeclarations::class), new DeclaredTypes);
+        $answers = RecordTag::getResources($this->app->make(Router::class)->getRoutes()->getRoutes(), $this->app->make(OperationDeclarations::class), new DeclaredTypes);
 
         $this->assertSame(RecordTag::encodeResources($answers), file_get_contents($this->app->make(ContractFiles::class)->recordResourcesPath()), 'mh api generate writes server/bootstrap/recordResources.php again.');
     }
 
     public function test_a_request_places_every_tag_from_the_committed_map_as_the_routes_place_it(): void
     {
-        $answers = RecordTag::answersOf($this->app->make(Router::class)->getRoutes()->getRoutes(), $this->app->make(OperationDeclarations::class), new DeclaredTypes);
+        $answers = RecordTag::getResources($this->app->make(Router::class)->getRoutes()->getRoutes(), $this->app->make(OperationDeclarations::class), new DeclaredTypes);
         $fromMap = RecordTag::fromMap($this->app->make(ContractFiles::class)->recordResourcesPath(), $this->app->make(OutgoingWebhooks::class));
         $fromRoutes = $this->app->make(RecordTag::class);
 

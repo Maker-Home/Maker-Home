@@ -39,13 +39,13 @@ final readonly class PaymentRecordResource implements PathRecordResource
 
     /**
      * @param  Ledger  $ledger  The payer's ledger lock.
-     * @param  PaymentResources  $answers  The read's answer.
+     * @param  PaymentResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      * @param  Request  $request  The write's request, whose route says whether it gives the company's id.
      */
     public function __construct(
         private Ledger $ledger,
-        private PaymentResources $answers,
+        private PaymentResources $resources,
         private ReadPermission $reads,
         private Request $request,
     ) {}
@@ -64,14 +64,14 @@ final readonly class PaymentRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?LedgerPayment
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof Payment || ! $this->reads->holdsFor($caller, ReadPayment::class, $named)) {
+        if (! $named instanceof Payment || ! $this->reads->isGrantedFor($caller, ReadPayment::class, $named)) {
             return null;
         }
         $route = $this->request->route();
         if ($route instanceof Route && $route->getControllerClass() === SetPaymentProviderReference::class) {
             $locked = Payment::query()->whereKey($named->id)->lock('for no key update')->first();
 
-            return $locked instanceof Payment ? $this->answers->read($locked) : null;
+            return $locked instanceof Payment ? $this->resources->read($locked) : null;
         }
         if ($route instanceof Route && $route->getControllerClass() === ReleasePaymentCredit::class) {
             // The release spends the credit on lines a charge may be ordered for, so it takes the payer's
@@ -80,6 +80,6 @@ final readonly class PaymentRecordResource implements PathRecordResource
         }
         $this->ledger->lockLedgersOf([], [$named->payer_person_id]);
 
-        return $this->answers->read($named);
+        return $this->resources->read($named);
     }
 }

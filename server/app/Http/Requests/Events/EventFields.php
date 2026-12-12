@@ -88,7 +88,7 @@ final class EventFields
      *
      * @return array<string, list<mixed>>
      */
-    public static function factRules(): array
+    public static function detailRules(): array
     {
         $rules = [
             'title' => ['sometimes', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],

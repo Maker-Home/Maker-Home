@@ -18,13 +18,13 @@ final class UnblockAddressTest extends RateLimitsTestCase
     public function test_a_lifted_block_answers_again_is_audited_and_cannot_be_lifted_twice(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->grant($adminId, Permission::SystemSecurityEventView);
         $address = $this->ownAddress();
         $id = $this->block($as, $address);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'addressBlocked');
@@ -44,13 +44,13 @@ final class UnblockAddressTest extends RateLimitsTestCase
     public function test_a_block_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
     {
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressDelete);
         [$otherId, $other] = $this->person();
-        $this->permissions->hold($otherId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($otherId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($otherId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($otherId, Permission::SystemBlockedAddressDelete);
         $id = $this->block($other, $this->ownAddress());
-        $this->permissions->reach($otherId, $id);
+        $this->permissions->authorize($otherId, $id);
 
         $notTheirs = $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value, headers: $as);
         $missing = $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$this->ids->next()->value, headers: $as);

@@ -37,12 +37,12 @@ final readonly class ListViewForms
     /**
      * @param  ListRegistry  $lists  The registered lists.
      * @param  UrlGenerator  $urls  The lists' addresses.
-     * @param  AdminResponses  $answers  The refused page.
+     * @param  AdminResponses  $responses  The refused page.
      */
     public function __construct(
         private ListRegistry $lists,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
     ) {}
 
     /**
@@ -54,8 +54,8 @@ final readonly class ListViewForms
      */
     public function listOf(Request $request): ?ListAddress
     {
-        $address = $request->input(ListAddress::FIELD);
-        foreach ($this->lists->allAt(is_string($address) ? $address : null) as $list) {
+        $url = $request->input(ListAddress::FIELD);
+        foreach ($this->lists->allAt(is_string($url) ? $url : null) as $list) {
             if ($list->list->report !== null) {
                 return $list;
             }
@@ -95,7 +95,7 @@ final readonly class ListViewForms
      */
     public function viewOf(ListAddress $list): ?string
     {
-        parse_str((string) parse_url($list->address, PHP_URL_QUERY), $query);
+        parse_str((string) parse_url($list->url, PHP_URL_QUERY), $query);
         $view = $query[ListDeclaration::VIEW] ?? null;
 
         return is_string($view) && preg_match(self::VIEW, $view) === 1 ? $view : null;
@@ -108,6 +108,6 @@ final readonly class ListViewForms
      */
     public function noList(string $title): Response
     {
-        return $this->answers->shownRefusedPage(new ShownRefusal('notFound', self::NO_LIST), $title);
+        return $this->responses->shownRefusedPage(new ShownRefusal('notFound', self::NO_LIST), $title);
     }
 }

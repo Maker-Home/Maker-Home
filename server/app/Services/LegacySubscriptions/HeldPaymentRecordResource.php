@@ -6,7 +6,7 @@ namespace App\Services\LegacySubscriptions;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadHeldPayment;
-use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentAnswer;
+use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentResource;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
@@ -41,13 +41,13 @@ final readonly class HeldPaymentRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?HeldPaymentAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?HeldPaymentResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof HeldPayment || ! $this->reads->holdsFor($caller, ReadHeldPayment::class, $named)) {
+        if (! $named instanceof HeldPayment || ! $this->reads->isGrantedFor($caller, ReadHeldPayment::class, $named)) {
             return null;
         }
 
-        return $this->held->answerOf($this->held->locked($named) ?? $named->fresh() ?? $named);
+        return $this->held->getResource($this->held->locked($named) ?? $named->fresh() ?? $named);
     }
 }

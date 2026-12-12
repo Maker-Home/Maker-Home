@@ -15,7 +15,7 @@ final class JoinPlanLimitsTest extends JoinTestCase
 {
     public function test_the_plans_page_says_a_limited_plans_areas_and_hours_under_its_price_and_nothing_for_an_unlimited_one(): void
     {
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([self::limited($this->plan(['name' => 'Sample weekday plan'])), $this->plan(['id' => A::id('everyPlan'), 'name' => 'Sample open plan'])]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([self::limited($this->plan(['name' => 'Sample weekday plan'])), $this->plan(['id' => A::id('everyPlan'), 'name' => 'Sample open plan'])]));
 
         $html = (string) $this->get('/join')->assertOk()->getContent();
 
@@ -27,7 +27,7 @@ final class JoinPlanLimitsTest extends JoinTestCase
 
     public function test_the_plans_own_page_says_its_areas_and_hours_under_its_price(): void
     {
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, self::limited($this->plan()));
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, self::limited($this->plan()));
 
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
 
@@ -36,7 +36,7 @@ final class JoinPlanLimitsTest extends JoinTestCase
 
     public function test_the_own_page_of_a_plan_with_neither_says_neither(): void
     {
-        $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
+        $this->api->respond('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
         $open = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
         $this->assertStringNotContainsString('data-testid="planAreas"', $open);
         $this->assertStringNotContainsString('data-testid="planHours"', $open);

@@ -29,8 +29,8 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_the_section_stands_between_access_and_messages(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['>Access<', 'href="#registrations"', '>Events', '>Messages<', 'data-testid="sectionAccess"', 'data-testid="sectionRegistrations"', 'data-testid="sectionMessages"'], false);
     }
@@ -38,9 +38,9 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_the_permission_to_read_blocks_alone_opens_the_section(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/noShows', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $section = PersonPageAnswers::section((string) $this->get(self::PAGE)->assertOk()->getContent(), PersonSections::REGISTRATIONS);
 
@@ -51,16 +51,16 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_the_section_draws_the_registrations_and_no_shows_that_come_with_the_person(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/eventRegistrations', 200, self::page([
             self::registration('RegRegRegRegRegRegReg1', 'Laser basics', ['completedAt' => self::at('-1 hour'), 'attendance' => 'attended', 'guestCount' => 2]),
             self::registration('RegRegRegRegRegRegReg2', 'Welding basics', ['attendance' => 'attended', 'notCompletedAt' => self::at('-1 hour'), 'completionNote' => 'Left before the hands-on part.']),
             self::registration('RegRegRegRegRegRegReg3', 'Wood shop', ['attendance' => 'noShow']),
             self::registration('RegRegRegRegRegRegReg4', 'Open house', ['state' => 'awaitingPayment', 'confirmedAt' => null, 'eventStartsAt' => null]),
             self::registration('RegRegRegRegRegRegReg5', 'Soldering', ['state' => 'canceled', 'canceledAt' => self::at('-3 days')]),
         ]));
-        $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON.'/noShows', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
@@ -84,8 +84,8 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_no_registrations_say_so(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('No registrations.');
     }
@@ -93,8 +93,8 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_the_no_shows_card_is_left_out_without_the_permission_to_read_blocks(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/eventRegistrations', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="registrations"', false)->assertDontSee('data-testid="personNoShows"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/registrationBlocks'));
@@ -103,9 +103,9 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_the_registrations_card_is_left_out_without_the_permission_to_read_them(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/noShows', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('data-testid="personNoShows"', false)->assertDontSee('data-testid="registrations"', false);
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/eventRegistrations'));
@@ -114,7 +114,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_the_section_says_so_for_an_admin_with_neither_permission_and_reads_nothing_of_it(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $section = PersonPageAnswers::section((string) $this->get(self::PAGE)->assertOk()->getContent(), PersonSections::REGISTRATIONS);
 
@@ -129,10 +129,10 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_each_card_says_the_total_its_include_counts(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, ['totalSize' => 31, 'totalSizeIsMore' => false] + self::page([self::registration('RegRegRegRegRegRegReg1', 'Laser basics')], 'registrationsTwo'));
-        $this->api->answer('GET', self::PERSON.'/noShows', 200, ['totalSize' => 3, 'totalSizeIsMore' => false] + self::page([self::noShow()]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/eventRegistrations', 200, ['totalSize' => 31, 'totalSizeIsMore' => false] + self::page([self::registration('RegRegRegRegRegRegReg1', 'Laser basics')], 'registrationsTwo'));
+        $this->api->respond('GET', self::PERSON.'/noShows', 200, ['totalSize' => 3, 'totalSizeIsMore' => false] + self::page([self::noShow()]));
+        $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['data-testid="registrations"', '31 total', 'data-testid="personNoShows"', '3 total'], false);
     }
@@ -140,10 +140,10 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_each_pager_keeps_the_others_cursor(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/eventRegistrations', 200, self::page([self::registration('RegRegRegRegRegRegReg1', 'Laser basics')], 'registrationsThree'));
-        $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([self::noShow()], 'noShowsThree'));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/eventRegistrations', 200, self::page([self::registration('RegRegRegRegRegRegReg1', 'Laser basics')], 'registrationsThree'));
+        $this->api->respond('GET', self::PERSON.'/noShows', 200, self::page([self::noShow()], 'noShowsThree'));
+        $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $page = $this->get(self::PAGE.'?registrationsCursor=registrationsTwo&noShowsCursor=noShowsTwo')->assertOk();
 
@@ -156,10 +156,10 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     public function test_registrations_the_persons_read_could_not_give_say_so_in_their_card(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/eventRegistrations', 503, self::refusal('unavailable', 'The registrations cannot be read now.'));
-        $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/eventRegistrations', 503, self::refusal('unavailable', 'The registrations cannot be read now.'));
+        $this->api->respond('GET', self::PERSON.'/noShows', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk()->assertSeeInOrder(['data-testid="registrations"', IncludeStatus::Failed->sentence(), 'data-testid="personNoShows"'], false);
     }

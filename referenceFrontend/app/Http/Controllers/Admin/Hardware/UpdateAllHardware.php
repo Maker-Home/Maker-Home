@@ -110,16 +110,16 @@ final readonly class UpdateAllHardware
             if ($tag === null) {
                 continue;
             }
-            $answer = $this->api->installHardwareRelease($piece->id, new InstallHardwareReleaseRequest($release->id, $this->stated($request, $piece->id)), $tag);
-            if (! $answer instanceof Refusal) {
+            $result = $this->api->installHardwareRelease($piece->id, new InstallHardwareReleaseRequest($release->id, $this->stated($request, $piece->id)), $tag);
+            if (! $result instanceof Refusal) {
                 $ordered++;
 
                 continue;
             }
-            if ($ordered === 0 && $refused === [] && in_array(RefusalCode::tryFrom($answer->error->code), self::ASKS_THE_DIALOG, true)) {
-                return $this->outcome->refused($request, $answer, 'installHardwareRelease', self::FORM, $backTo, ['hardwareId' => $piece->id]);
+            if ($ordered === 0 && $refused === [] && in_array(RefusalCode::tryFrom($result->error->code), self::ASKS_THE_DIALOG, true)) {
+                return $this->outcome->refused($request, $result, 'installHardwareRelease', self::FORM, $backTo, ['hardwareId' => $piece->id]);
             }
-            $refused[] = [$piece->name, $this->refusals->forPerson($answer, 'installHardwareRelease')];
+            $refused[] = [$piece->name, $this->refusals->forPerson($result, 'installHardwareRelease')];
         }
         $said = $this->said($release, $ordered, count($pieces), $higher, $already);
         if ($refused !== []) {

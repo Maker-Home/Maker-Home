@@ -65,7 +65,7 @@ final class ReuseRefusingRefreshTokenRepository extends RefreshTokenRepository
         $session = $token?->user_id === null ? null : $this->sessions->find($token->user_id);
         $overBrake = $session === null ? null : $this->limits->limitSession($session);
         if ($overBrake !== null) {
-            $this->call->answerWith($overBrake);
+            $this->call->respondWith($overBrake);
 
             return true;
         }

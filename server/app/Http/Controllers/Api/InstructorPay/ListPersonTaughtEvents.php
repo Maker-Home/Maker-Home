@@ -44,6 +44,6 @@ final readonly class ListPersonTaughtEvents
             return $page;
         }
 
-        return new TaughtEventList($this->reader->answers($personId, $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new TaughtEventList($this->reader->getResources($personId, $page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

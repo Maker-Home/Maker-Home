@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Documents;
 
 use App\Http\Requests\Documents\SetDocumentSigningRequest;
-use App\Http\Resources\Documents\Document as DocumentAnswer;
+use App\Http\Resources\Documents\Document as DocumentResource;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentResources;
@@ -23,12 +23,12 @@ use App\Support\Refusal;
 final readonly class SetDocumentSigning
 {
     /**
-     * @param  DocumentRepository  $book  The documents.
-     * @param  DocumentResources  $answers  The answer.
+     * @param  DocumentRepository  $repository  The documents.
+     * @param  DocumentResources  $resources  The answer.
      */
     public function __construct(
-        private DocumentRepository $book,
-        private DocumentResources $answers,
+        private DocumentRepository $repository,
+        private DocumentResources $resources,
     ) {}
 
     /**
@@ -36,15 +36,15 @@ final readonly class SetDocumentSigning
      *
      * @param  SetDocumentSigningRequest  $request  The terms.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
-     * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document,
-     *                                `documentIsLink` for a link, `audienceExcludes` or `scopeExcludes` as
-     *                                {@see ReadDocument} refuses a caller who may not read the document, or
-     *                                `unavailable` while the server's update has not finished.
+     * @return DocumentResource|Refusal A refusal with code `documentRetired` for a retired document,
+     *                                  `documentIsLink` for a link, `audienceExcludes` or `scopeExcludes` as
+     *                                  {@see ReadDocument} refuses a caller who may not read the document, or
+     *                                  `unavailable` while the server's update has not finished.
      */
-    public function __invoke(SetDocumentSigningRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
+    public function __invoke(SetDocumentSigningRequest $request, Document|DocumentForAudience $documentId): DocumentResource|Refusal
     {
-        $document = $this->book->setSigning(DocumentForAudience::documentOf($documentId), $request->holdsMemberships(), $request->signatureLifetimeDays(), Caller::of($request));
+        $document = $this->repository->setSigning(DocumentForAudience::documentOf($documentId), $request->holdsMemberships(), $request->signatureLifetimeDays(), Caller::of($request));
 
-        return $document instanceof Refusal ? $document : $this->answers->one(Caller::of($request), $document);
+        return $document instanceof Refusal ? $document : $this->resources->one(Caller::of($request), $document);
     }
 }

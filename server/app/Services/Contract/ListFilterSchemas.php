@@ -66,7 +66,7 @@ final readonly class ListFilterSchemas
             $request = $requests[$operation['operationId']] ?? null;
             $filters = $request === null ? [] : (new \ReflectionClass($request))->getAttributes(Filter::class);
             $row = $operation['method'] === 'get' ? $rows[$operation['path']] ?? null : null;
-            $neighbors = $operation['method'] === 'get' && $this->answerOrigin($operation['operation'], $registry) === ListNeighbors::class;
+            $neighbors = $operation['method'] === 'get' && $this->getResourceOrigin($operation['operation'], $registry) === ListNeighbors::class;
             if ($neighbors) {
                 $list = (string) preg_replace('#/\{[^}]+\}/neighbors$#', '', $operation['path']);
                 $row = $list !== $operation['path'] ? $rows[$list] ?? null : null;
@@ -103,7 +103,7 @@ final readonly class ListFilterSchemas
      */
     private function rowOf(array $operation, SchemaRegistry $registry): ?string
     {
-        $name = self::answerName($operation);
+        $name = self::getResourceName($operation);
         $schema = $name === null ? null : $registry->schema($name);
         $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
         $items = is_array($properties['items'] ?? null) ? $properties['items'] : [];
@@ -122,9 +122,9 @@ final readonly class ListFilterSchemas
      * @param  array<string, mixed>  $operation  The operation as written.
      * @param  SchemaRegistry  $registry  The named schemas.
      */
-    private function answerOrigin(array $operation, SchemaRegistry $registry): ?string
+    private function getResourceOrigin(array $operation, SchemaRegistry $registry): ?string
     {
-        $name = self::answerName($operation);
+        $name = self::getResourceName($operation);
 
         return $name === null ? null : $registry->origin($name);
     }
@@ -134,7 +134,7 @@ final readonly class ListFilterSchemas
      *
      * @param  array<string, mixed>  $operation  The operation as written.
      */
-    private static function answerName(array $operation): ?string
+    private static function getResourceName(array $operation): ?string
     {
         $responses = is_array($operation['responses'] ?? null) ? $operation['responses'] : [];
         $answer = is_array($responses['200'] ?? null) ? $responses['200'] : [];
@@ -367,7 +367,7 @@ final readonly class ListFilterSchemas
             return $shownWith[0]->newInstance()->permissions;
         }
         if ($visibility !== []) {
-            return [$visibility[0]->newInstance()->class->seenWith()];
+            return [$visibility[0]->newInstance()->class->getVisibilityPermission()];
         }
 
         return [];

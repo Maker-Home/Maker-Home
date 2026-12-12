@@ -77,7 +77,7 @@ final readonly class EventRepeats
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the repeats are made in. Its default connection is asked at each call.
-     * @param  EventRepository  $book  The events.
+     * @param  EventRepository  $repository  The events.
      * @param  EventDays  $days  The organization's calendar.
      * @param  AreaRepository  $areas  Whether the area is retired.
      * @param  EventCategoryRepository  $categories  Whether a category is retired.
@@ -90,7 +90,7 @@ final readonly class EventRepeats
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventDays $days,
         private AreaRepository $areas,
         private EventCategoryRepository $categories,
@@ -130,28 +130,28 @@ final readonly class EventRepeats
         if ($event->canceled_at !== null) {
             return EventRepository::canceled();
         }
-        $meetings = $this->book->meetingsOf([$event])[$event->id] ?? [];
-        $facts = $this->book->getDetails($event);
-        $retired = $this->retired($facts, $this->book->meetingAreasOf([$event]));
+        $meetings = $this->repository->meetingsOf([$event])[$event->id] ?? [];
+        $details = $this->repository->getDetails($event);
+        $retired = $this->retired($details, $this->repository->meetingAreasOf([$event]));
         if ($retired !== null) {
             return $retired;
         }
         $through = $this->aheadThrough();
         // Asked here so that a rule refused copies no picture; worked out again under the locks below.
-        $planned = $this->planned($meetings, $this->book->meetingAreasOf([$event]), $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through);
+        $planned = $this->planned($meetings, $this->repository->meetingAreasOf([$event]), $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through);
         if ($planned instanceof Refusal) {
             return $planned;
         }
         $firstOfRun = $event->first_of_run_event_id ?? $event->id;
         $published = $event->state() === EventState::Published;
-        $access = $this->book->accessOf([$event])[$event->id];
+        $access = $this->repository->accessOf([$event])[$event->id];
         $picture = $this->pictures->copyOf($event);
         if ($picture instanceof Refusal) {
             return $picture;
         }
 
         try {
-            return $this->connections->connection()->transaction(function () use ($event, $facts, $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through, $firstOfRun, $published, $access, $allowDoubleBooking, $picture): array|Refusal {
+            return $this->connections->connection()->transaction(function () use ($event, $details, $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through, $firstOfRun, $published, $access, $allowDoubleBooking, $picture): array|Refusal {
                 // Read under the locks, so a change to who teaches it lands before or after the repeats,
                 // and a second repeat of it waits and then finds this one's events after it.
                 // The run's first event before the event repeated, the order every write that takes two events
@@ -167,8 +167,8 @@ final readonly class EventRepeats
                 }
                 // The event's times and place as they stand under the locks: a move that this repeat waited on
                 // has moved them since they were first read.
-                $meetings = $this->book->meetingsOf([$locked])[$locked->id] ?? [];
-                $planned = $this->planned($meetings, $this->book->meetingAreasOf([$locked]), $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through);
+                $meetings = $this->repository->meetingsOf([$locked])[$locked->id] ?? [];
+                $planned = $this->planned($meetings, $this->repository->meetingAreasOf([$locked]), $frequency, $interval, $byDay, $byMonthDay, $count, $until, $through);
                 if ($planned instanceof Refusal) {
                     return $planned;
                 }
@@ -177,7 +177,7 @@ final readonly class EventRepeats
                 if ($this->hasLaterInRun($firstOfRun, $locked->id, $meetings[0]->starts_at)) {
                     return StandardRefusals::invalidArgument(['recurrence' => 'This event has later events in its run. Repeat the last of them.']);
                 }
-                $made = $this->made($locked, $firstOfRun, $facts, $place, $repeats, $published, $access, $picture, $allowDoubleBooking);
+                $made = $this->made($locked, $firstOfRun, $details, $place, $repeats, $published, $access, $picture, $allowDoubleBooking);
                 if ($made instanceof Refusal) {
                     return $made;
                 }
@@ -299,13 +299,13 @@ final readonly class EventRepeats
                     return [$day, new Refusal(RefusalCode::EventCanceled, 'Every event of this run is canceled. Cancel this and following events to end it.', 'Every event of the run is canceled.')];
                 }
                 $source = $run['live'] === $first->id ? $first : Event::query()->whereKey($run['live'])->firstOrFail();
-                $meetings = $this->book->meetingsOf([$source])[$source->id] ?? [];
+                $meetings = $this->repository->meetingsOf([$source])[$source->id] ?? [];
                 if ($meetings === []) {
                     return [$day, self::noMeeting()];
                 }
-                $facts = $this->book->getDetails($source);
+                $details = $this->repository->getDetails($source);
                 $place = EventRepository::storedPlace($source);
-                $retired = $this->retired($facts, $this->book->meetingAreasOf([$source]));
+                $retired = $this->retired($details, $this->repository->meetingAreasOf([$source]));
                 if ($retired !== null) {
                     return [$day, $retired];
                 }
@@ -316,10 +316,10 @@ final readonly class EventRepeats
                 if ($picture instanceof Refusal) {
                     return [$day, $picture];
                 }
-                $repeats = $this->spans($meetings, $this->book->meetingAreasOf([$source]), self::shifts($this->days->local($meetings[0]->starts_at), $dates));
+                $repeats = $this->spans($meetings, $this->repository->meetingAreasOf([$source]), self::shifts($this->days->local($meetings[0]->starts_at), $dates));
                 $published = $source->state() === EventState::Published;
-                $access = $this->book->accessOf([$source])[$source->id];
-                $made = $this->made($source, $firstOfRun, $facts, $place, $repeats, $published, $access, $picture, false);
+                $access = $this->repository->accessOf([$source])[$source->id];
+                $made = $this->made($source, $firstOfRun, $details, $place, $repeats, $published, $access, $picture, false);
                 if ($made instanceof Refusal && $made->code === RefusalCode::AreaClash) {
                     $day = $dates[$this->firstClashing($repeats)] ?? $day;
                 }
@@ -376,7 +376,7 @@ final readonly class EventRepeats
     private function firstClashing(array $repeats): int
     {
         foreach ($repeats as $index => $meetings) {
-            if ($this->book->areaClashes(PlannedMeeting::wantedByArea($meetings), [], 'recurrence') !== null) {
+            if ($this->repository->areaClashes(PlannedMeeting::wantedByArea($meetings), [], 'recurrence') !== null) {
                 return $index;
             }
         }
@@ -392,7 +392,7 @@ final readonly class EventRepeats
      *
      * @param  Event  $source  The event copied, read under the locks.
      * @param  int  $firstOfRun  The row key of the run's first event.
-     * @param  EventDetails  $facts  The event's facts.
+     * @param  EventDetails  $details  The event's facts.
      * @param  ?EventPlace  $place  The event's place.
      * @param  list<list<PlannedMeeting>>  $repeats  Each repeat's meetings, with their areas.
      * @param  bool  $published  Whether the event is published, and so is each repeat.
@@ -403,13 +403,13 @@ final readonly class EventRepeats
      *                             for a published class whose repeats nobody would teach; `areaClash` naming
      *                             `recurrence`, unless a double booking is allowed.
      */
-    private function made(Event $source, int $firstOfRun, EventDetails $facts, ?EventPlace $place, array $repeats, bool $published, EventAccess $access, ?EventPictureCopy $picture, bool $allowDoubleBooking): array|Refusal
+    private function made(Event $source, int $firstOfRun, EventDetails $details, ?EventPlace $place, array $repeats, bool $published, EventAccess $access, ?EventPictureCopy $picture, bool $allowDoubleBooking): array|Refusal
     {
         $teachers = $this->instructors->carriedToRepeats($source);
         if ($published && $source->course_id !== null && $teachers === []) {
             return new Refusal(RefusalCode::EventIncomplete, 'You can\'t repeat this class until it has an instructor.', 'The class is published and nobody would teach its repeats.', [EventRepository::INSTRUCTORS => EventRepository::NEEDS_INSTRUCTOR]);
         }
-        $clash = $this->book->areaClashes(PlannedMeeting::wantedByArea(array_merge(...$repeats)), [], 'recurrence');
+        $clash = $this->repository->areaClashes(PlannedMeeting::wantedByArea(array_merge(...$repeats)), [], 'recurrence');
         if ($clash !== null && ! $allowDoubleBooking) {
             return $clash;
         }
@@ -418,7 +418,7 @@ final readonly class EventRepeats
             // Registration closes as long before each repeat as it closes before the event repeated, since
             // the close is a number of hours before the start, and each repeat's registrations open what the
             // event's open (R412).
-            $repeat = $this->book->make($facts, $place, $meetings, $firstOfRun, $published, $access);
+            $repeat = $this->repository->make($details, $place, $meetings, $firstOfRun, $published, $access);
             if ($picture !== null) {
                 $this->pictures->giveCopy($repeat, $picture);
             }
@@ -434,17 +434,17 @@ final readonly class EventRepeats
     /**
      * The refusal of an event that names a category, a course or an area retired since; null for none.
      *
-     * @param  EventDetails  $facts  The event's facts.
+     * @param  EventDetails  $details  The event's facts.
      * @param  array<int, list<MeetingArea>>  $areas  The areas its meetings name, by the meeting's row key.
      */
-    private function retired(EventDetails $facts, array $areas): ?Refusal
+    private function retired(EventDetails $details, array $areas): ?Refusal
     {
-        foreach ($this->categories->getByKeys($facts->categoryKeys) as $category) {
+        foreach ($this->categories->getByKeys($details->categoryKeys) as $category) {
             if ($category->retired) {
                 return EventRepository::unknown('categoryIds', 'The event names a deleted category: change its categories first.');
             }
         }
-        if ($facts->courseKey !== null && ($this->courses->getByKeys([$facts->courseKey])[$facts->courseKey] ?? null)?->retired !== false) {
+        if ($details->courseKey !== null && ($this->courses->getByKeys([$details->courseKey])[$details->courseKey] ?? null)?->retired !== false) {
             return EventRepository::unknown('courseId', 'The event\'s course is deleted.');
         }
         $keys = array_values(array_unique(array_map(static fn (MeetingArea $area): int => $area->areaKey, array_merge([], ...array_values($areas)))));

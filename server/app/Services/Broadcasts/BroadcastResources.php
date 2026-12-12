@@ -7,7 +7,7 @@ namespace App\Services\Broadcasts;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastStatus;
 use App\Enums\Broadcasts\SharedPlaceState;
-use App\Http\Resources\Broadcasts\Broadcast as BroadcastAnswer;
+use App\Http\Resources\Broadcasts\Broadcast as BroadcastResource;
 use App\Http\Resources\Broadcasts\BroadcastLongVersion;
 use App\Http\Resources\Broadcasts\BroadcastRecipientCount;
 use App\Http\Resources\Broadcasts\BroadcastSharedPlace;
@@ -52,7 +52,7 @@ final readonly class BroadcastResources
      * @param  Broadcast  $broadcast  The broadcast.
      * @param  Caller  $caller  Who is asking.
      */
-    public function one(Broadcast $broadcast, Caller $caller): BroadcastAnswer
+    public function one(Broadcast $broadcast, Caller $caller): BroadcastResource
     {
         return $this->of([$broadcast], $caller, false)[0];
     }
@@ -62,7 +62,7 @@ final readonly class BroadcastResources
      *
      * @param  list<Broadcast>  $broadcasts  The broadcasts.
      * @param  Caller  $caller  Who is asking.
-     * @return list<BroadcastAnswer>
+     * @return list<BroadcastResource>
      */
     public function rows(array $broadcasts, Caller $caller): array
     {
@@ -75,7 +75,7 @@ final readonly class BroadcastResources
      * @param  list<Broadcast>  $broadcasts  The broadcasts.
      * @param  Caller  $caller  Who is asking.
      * @param  bool  $asRows  Whether they are a list's rows, which carry no lists, no places and no counts.
-     * @return list<BroadcastAnswer>
+     * @return list<BroadcastResource>
      */
     private function of(array $broadcasts, Caller $caller, bool $asRows): array
     {
@@ -85,10 +85,10 @@ final readonly class BroadcastResources
         $orderingKeys = $this->keys->referencesOf(array_map(static fn (Broadcast $broadcast): ?int => $broadcast->ordered_by_integration_key_id, $broadcasts));
         $shown = $this->mentions->givenTo($caller);
         $announcements = $this->announcementsOf($broadcasts);
-        $answers = [];
+        $resources = [];
         foreach ($broadcasts as $broadcast) {
             $orderer = $broadcast->ordered_by_person_id === null ? null : ($people[$broadcast->ordered_by_person_id] ?? null);
-            $answers[] = new BroadcastAnswer(
+            $resources[] = new BroadcastResource(
                 $broadcast->publicId(),
                 $broadcast->name,
                 $broadcast->status(),
@@ -110,7 +110,7 @@ final readonly class BroadcastResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

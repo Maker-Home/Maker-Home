@@ -38,7 +38,7 @@ final class RepeatedPressTest extends CheckoutsTestCase
         $this->complete($id, $secret, 'succeeded', [], ['Idempotency-Key' => 'third-press-key-00003'])->assertStatus(202)->assertJsonPath('state', 'succeeded');
 
         $this->assertSame(1, $this->chargesOf($payer));
-        $this->assertSame(1, $this->companyCharges($this->checkoutOf($id)->charge_reference), 'The company took one charge.');
+        $this->assertSame(1, $this->countProviderCharges($this->checkoutOf($id)->charge_reference), 'The company took one charge.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
 
@@ -63,7 +63,7 @@ final class RepeatedPressTest extends CheckoutsTestCase
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->where('state', PaymentsChargeState::Succeeded->value)->count());
         $this->assertSame(2, $this->chargesOf($payer), 'The declined charge and the one that paid.');
-        $this->assertSame(1, $this->companyCharges($begun));
+        $this->assertSame(1, $this->countProviderCharges($begun));
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
 
@@ -89,8 +89,8 @@ final class RepeatedPressTest extends CheckoutsTestCase
         $this->complete($firstId, (string) $first->json('secret'), 'succeeded', [], ['Idempotency-Key' => 'first-checkout-key-02'])->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
 
         $this->assertSame($before + 1, $this->chargesOf($payer), 'One charge more than the one that failed.');
-        $this->assertSame(1, $this->companyCharges($this->checkoutOf($secondId)->charge_reference));
-        $this->assertSame(0, $this->companyCharges($this->checkoutOf($firstId)->charge_reference));
+        $this->assertSame(1, $this->countProviderCharges($this->checkoutOf($secondId)->charge_reference));
+        $this->assertSame(0, $this->countProviderCharges($this->checkoutOf($firstId)->charge_reference));
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
 
@@ -122,8 +122,8 @@ final class RepeatedPressTest extends CheckoutsTestCase
      *
      * @param  string  $reference  The reference.
      */
-    private function companyCharges(string $reference): int
+    private function countProviderCharges(string $reference): int
     {
-        return $this->company->taken[$reference] ?? 0;
+        return $this->provider->taken[$reference] ?? 0;
     }
 }

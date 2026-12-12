@@ -72,7 +72,7 @@ final readonly class NamedPlaces
     {
         $tool = $this->tools->inUseForUpdate($toolId);
 
-        return $this->reached($caller, $permission, $tool, $field) ?? $tool ?? throw new \LogicException('A tool reached is there.');
+        return $this->findUnauthorized($caller, $permission, $tool, $field) ?? $tool ?? throw new \LogicException('A tool reached is there.');
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class NamedPlaces
     {
         $area = $this->areas->inUseForUpdate($areaId);
 
-        return $this->reached($caller, $permission, $area, $field) ?? $area ?? throw new \LogicException('An area reached is there.');
+        return $this->findUnauthorized($caller, $permission, $area, $field) ?? $area ?? throw new \LogicException('An area reached is there.');
     }
 
     /**
@@ -99,7 +99,7 @@ final readonly class NamedPlaces
      * @param  Permission  $permission  The permission.
      * @param  Area|Tool  $place  The place.
      */
-    public function reaches(Caller $caller, Permission $permission, Area|Tool $place): bool
+    public function isAuthorized(Caller $caller, Permission $permission, Area|Tool $place): bool
     {
         return $this->permissions->checkRecord($caller, $permission, $place) === true;
     }
@@ -113,14 +113,14 @@ final readonly class NamedPlaces
      * @param  ?object  $record  The record found; null for none.
      * @param  string  $field  The field that named it.
      */
-    private function reached(Caller $caller, Permission $permission, ?object $record, string $field): ?Refusal
+    private function findUnauthorized(Caller $caller, Permission $permission, ?object $record, string $field): ?Refusal
     {
-        $answer = $record === null ? null : $this->permissions->checkRecord($caller, $permission, $record);
-        if ($answer === true) {
+        $result = $record === null ? null : $this->permissions->checkRecord($caller, $permission, $record);
+        if ($result === true) {
             return null;
         }
-        if ($answer instanceof Refusal && $answer->code === RefusalCode::SecondFactorNeeded) {
-            return $answer;
+        if ($result instanceof Refusal && $result->code === RefusalCode::SecondFactorNeeded) {
+            return $result;
         }
 
         return ResolveInputIds::unknown($field);

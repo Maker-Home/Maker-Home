@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 /**
  * `GET /admin/plugins/{pluginId}/connection`: the page the company sends the admin back to once they have
  * granted access, or refused it (docs/design.md INT-17, QBO-1, W-148). It is the address registered at the
- * company as the app's redirect address ({@see ConnectPlugin::returnAddress()}), so the company opens it by
+ * company as the app's redirect address ({@see ConnectPlugin::returnUrl()}), so the company opens it by
  * GET, and it is the one page of the admin screens that writes when it is opened: it hands what came back,
  * the state, the code and every other field the company adds (a company id among them), to
  * `finishPluginConnection` with the admin's own sign-in, which checks the state against the plugin and the
@@ -43,13 +43,13 @@ final readonly class FinishPluginConnection
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  FormOutcome  $outcome  Back to the plugin's page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
@@ -66,7 +66,7 @@ final readonly class FinishPluginConnection
         $state = FormInput::query($request, 'state');
         $code = FormInput::query($request, 'code');
         if ($state === null || $code === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::ConnectionStateRefused->value, self::NOT_GRANTED), $page);
+            return $this->responses->back(new ShownRefusal(RefusalCode::ConnectionStateRefused->value, self::NOT_GRANTED), $page);
         }
         $fields = [];
         foreach ($request->query->all() as $field => $value) {
@@ -79,6 +79,6 @@ final readonly class FinishPluginConnection
             return $this->outcome->done($request, $page, self::CONNECTED);
         }
 
-        return $this->answers->refused($finished, 'finishPluginConnection', $page, new ReauthenticationFor(['pluginId' => $pluginId], $request), [], null);
+        return $this->responses->refused($finished, 'finishPluginConnection', $page, new ReauthenticationFor(['pluginId' => $pluginId], $request), [], null);
     }
 }

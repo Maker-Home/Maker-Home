@@ -48,7 +48,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     public function test_the_list_declares_its_neighbors_and_its_rows_carry_its_address(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')], 'nextCodes'));
+        $this->api->respond('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')], 'nextCodes'));
 
         $html = (string) $this->get('/admin/discountCodes?cursor=here')->assertOk()->getContent();
 
@@ -63,7 +63,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::path(), 200, self::code());
-        $this->api->answer('GET', self::path().'/neighbors', 200, [
+        $this->api->respond('GET', self::path().'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('before'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'SPRING-OFF'],
             'next' => ['id' => A::id('after'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'WINTER-OFF'],
@@ -121,8 +121,8 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     public function test_save_sends_only_what_was_typed_otherwise_with_the_forms_tag(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::path(), 200, self::code());
-        $this->api->answer('PATCH', self::path(), 200, B::discountCode('code', ['usesAllowed' => null, 'endsOn' => '2030-12-31']));
+        $this->api->respond('GET', self::path(), 200, self::code());
+        $this->api->respond('PATCH', self::path(), 200, B::discountCode('code', ['usesAllowed' => null, 'endsOn' => '2030-12-31']));
 
         $this->patch(self::page(), self::typed(['usesAllowed' => '', 'endsOn' => '2030-12-31']))->assertRedirect(self::page());
 
@@ -136,10 +136,10 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     public function test_each_field_typed_otherwise_is_sent_and_nothing_typed_otherwise_sends_nothing(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::path(), 200, self::code());
-        $this->api->answer('GET', self::path(), 200, self::code());
-        $this->api->answer('GET', self::path(), 200, self::code());
-        $this->api->answer('PATCH', self::path(), 200, B::discountCode('code', ['words' => 'Spring discount', 'usesPerPerson' => null, 'startsOn' => '2001-02-03']));
+        $this->api->respond('GET', self::path(), 200, self::code());
+        $this->api->respond('GET', self::path(), 200, self::code());
+        $this->api->respond('GET', self::path(), 200, self::code());
+        $this->api->respond('PATCH', self::path(), 200, B::discountCode('code', ['words' => 'Spring discount', 'usesPerPerson' => null, 'startsOn' => '2001-02-03']));
 
         $this->patch(self::page(), self::typed([]))->assertRedirect(self::page());
         $this->assertSame('Nothing changed', session('admin.done'));
@@ -160,7 +160,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::path(), 200, self::code());
-        $this->api->answer('PATCH', self::path(), 400, A::refusal('invalidArgument', 'A code ends on or after the day it starts.', ['endsOn' => 'A code ends on or after the day it starts.']));
+        $this->api->respond('PATCH', self::path(), 400, A::refusal('invalidArgument', 'A code ends on or after the day it starts.', ['endsOn' => 'A code ends on or after the day it starts.']));
 
         $this->patch(self::page(), self::typed(['etag' => '"rSentWith"', 'words' => 'Typed words', 'endsOn' => '1999-01-01']))->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->assertOk()->getContent();
@@ -191,10 +191,10 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     public function test_a_save_over_a_code_changed_since_is_refused_with_what_was_typed_kept(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::path(), 200, self::code());
-        $this->api->answer('PATCH', self::path(), 412, A::refusal('changedSinceRead', ChangeDiscountCode::CHANGED_SINCE));
-        $this->api->answer('GET', self::path(), 200, self::code(['words' => 'Typed elsewhere']));
-        $this->api->answer('GET', self::path(), 200, self::code(['words' => 'Typed elsewhere']));
+        $this->api->respond('GET', self::path(), 200, self::code());
+        $this->api->respond('PATCH', self::path(), 412, A::refusal('changedSinceRead', ChangeDiscountCode::CHANGED_SINCE));
+        $this->api->respond('GET', self::path(), 200, self::code(['words' => 'Typed elsewhere']));
+        $this->api->respond('GET', self::path(), 200, self::code(['words' => 'Typed elsewhere']));
 
         $this->patch(self::page(), self::typed(['etag' => '"rSentWith"', 'words' => 'Typed here']))->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->getContent();
@@ -236,9 +236,9 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     public function test_end_now_is_an_act_that_redraws_the_head_and_the_form_and_is_not_drawn_on_an_ended_code(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::path(), 200, self::code());
-        $this->api->answer('GET', self::path(), 200, self::code(['endedAt' => A::MOMENT]));
-        $this->api->answer('PATCH', self::path(), 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
+        $this->api->respond('GET', self::path(), 200, self::code());
+        $this->api->respond('GET', self::path(), 200, self::code(['endedAt' => A::MOMENT]));
+        $this->api->respond('PATCH', self::path(), 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
 
         $live = self::dom((string) $this->get(self::page())->getContent());
         $end = $live->querySelector('#codeHead form[data-testid="endCode"], #codeHead [data-testid="endCode"] form');
@@ -258,7 +258,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::path(), 200, self::code());
-        $this->api->answer('PATCH', self::path(), 412, A::refusal('changedSinceRead', ChangeDiscountCode::CHANGED_SINCE));
+        $this->api->respond('PATCH', self::path(), 412, A::refusal('changedSinceRead', ChangeDiscountCode::CHANGED_SINCE));
         $page = 'http://localhost'.self::page();
 
         $this->call('POST', $page.'/end', ['etag' => self::TAG], [], [], InPlace::pressed(ShowDiscountCode::DETAILS, $page))->assertRedirect($page);
@@ -277,8 +277,8 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::path(), 200, self::code());
         $this->api->fallback('GET', self::path().'/claims', 200, A::list([B::claim('claim')]));
-        $this->api->answer('PATCH', self::path(), 400, A::refusal('invalidArgument', 'A code ends on or after the day it starts.', ['endsOn' => 'A code ends on or after the day it starts.']));
-        $this->api->answer('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
+        $this->api->respond('PATCH', self::path(), 400, A::refusal('invalidArgument', 'A code ends on or after the day it starts.', ['endsOn' => 'A code ends on or after the day it starts.']));
+        $this->api->respond('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $page = 'http://localhost'.self::page();
 
         $this->patch(self::page(), self::typed(['endsOn' => '1999-01-01']));
@@ -301,7 +301,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::path(), 200, self::code());
         $this->api->fallback('GET', self::path().'/claims', 200, A::list([B::claim('claim')]));
-        $this->api->answer('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
+        $this->api->respond('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $from = '/admin/people/'.A::id('payer');
         $kept = '?'.ListAddress::FIELD.'='.rawurlencode($from);
 
@@ -331,7 +331,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     public function test_a_new_code_is_made_on_a_page_of_its_own_whose_refusal_keeps_what_was_typed(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/discountCodes', 409, A::refusal('codeTaken', 'That code is taken. Choose another.', ['code' => 'That code is taken. Choose another.']));
+        $this->api->respond('POST', '/api/v1/discountCodes', 409, A::refusal('codeTaken', 'That code is taken. Choose another.', ['code' => 'That code is taken. Choose another.']));
 
         $html = (string) $this->get('/admin/discountCodes/new')->assertOk()->getContent();
         $dom = self::dom($html);
@@ -363,14 +363,14 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     public function test_a_new_code_for_an_affiliation_offers_the_types_and_sends_the_type_and_applies_by_itself(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.affiliationType.view']);
-        $this->api->answer('GET', '/api/v1/affiliationTypes', 200, A::list([['id' => A::id('student'), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => 'Student', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
+        $this->api->respond('GET', '/api/v1/affiliationTypes', 200, A::list([['id' => A::id('student'), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => 'Student', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
 
         $dom = self::dom((string) $this->get('/admin/discountCodes/new')->assertOk()->getContent());
         $this->assertSame('Student', trim((string) $dom->querySelector('select[name="affiliationTypeId"] option[value="'.A::id('student').'"]')?->textContent));
         $this->assertNotNull($dom->querySelector('input[name="appliesByItself"][type="checkbox"]'));
         $this->assertSame('appliesByItself:', $dom->querySelector('[data-testid="usesFields"]')?->getAttribute('data-mh-enabled-when'), 'The uses are disabled while it applies by itself.');
 
-        $this->api->answer('POST', '/api/v1/discountCodes', 201, B::discountCode('code'));
+        $this->api->respond('POST', '/api/v1/discountCodes', 201, B::discountCode('code'));
         $this->post('/admin/discountCodes', ['code' => 'STUDENT-PRICE', 'words' => 'Student price', 'off' => 'share', 'shareOff' => '20', 'affiliationTypeId' => A::id('student'), 'appliesByItself' => '1', 'currency' => 'USD']);
         $sent = $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body'];
         $this->assertSame([A::id('student'), true], [$sent['affiliationTypeId'] ?? null, $sent['appliesByItself'] ?? null]);

@@ -75,7 +75,7 @@ final readonly class ShowDemand
         if ($first !== null && $first !== 'admin.classDemand.index') {
             return new RedirectResponse($this->urls->route($first));
         }
-        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsDemandView, ClassDemandTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants(PermissionKey::EventsDemandView, ClassDemandTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -91,7 +91,7 @@ final readonly class ShowDemand
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $courses = $this->courses->page($query);
         $refusal = $courses instanceof Refusal ? $this->refusals->forPerson($courses, 'listCourses') : null;

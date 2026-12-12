@@ -61,7 +61,7 @@ final readonly class CalendarFeedFiles
 
     /**
      * @param  EventLists  $lists  The calendar.
-     * @param  EventResources  $answers  Each event as the calendar answers it.
+     * @param  EventResources  $resources  Each event as the calendar answers it.
      * @param  EventAudiences  $audiences  A visitor, as the calendar sees one.
      * @param  EventDays  $days  The organization's days.
      * @param  EventCategoryRepository  $categories  A category's name.
@@ -71,7 +71,7 @@ final readonly class CalendarFeedFiles
      */
     public function __construct(
         private EventLists $lists,
-        private EventResources $answers,
+        private EventResources $resources,
         private EventAudiences $audiences,
         private EventDays $days,
         private EventCategoryRepository $categories,
@@ -148,7 +148,7 @@ final readonly class CalendarFeedFiles
                 throw new \LogicException('The calendar refused a cursor it gave: '.$page->devMessage);
             }
             $events = array_slice($page->items, 0, self::MOST_EVENTS - count($found));
-            foreach ($this->answers->calendar($events, $visitor) as $index => $answer) {
+            foreach ($this->resources->calendar($events, $visitor) as $index => $answer) {
                 $found[] = [$events[$index], $answer];
             }
             $cursor = $page->nextCursor;

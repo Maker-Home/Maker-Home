@@ -73,7 +73,7 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
     public function test_an_admin_proves_with_their_second_factor_which_also_makes_their_role_live_again(): void
     {
         $made = $this->withAuthenticator();
-        $this->giveRole($made['person']);
+        $this->grantRoleTo($made['person']);
         [$session, $client, $headers] = $this->signedInWithToken($made);
         $this->travel(2)->minutes();
         $reauthenticationId = $this->askForReauthentication($client->redirect_uris[0], $headers);
@@ -206,15 +206,15 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
     /**
      * Ask for a reauthentication for registering a client, through the API.
      *
-     * @param  string  $returnAddress  The client's registered address.
+     * @param  string  $returnUrl  The client's registered address.
      * @param  array<string, string>  $headers  The token.
      */
-    private function askForReauthentication(string $returnAddress, array $headers): string
+    private function askForReauthentication(string $returnUrl, array $headers): string
     {
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'registerClient',
             'pathParameters' => (object) [],
-            'returnAddress' => $returnAddress,
+            'returnAddress' => $returnUrl,
             'state' => 'state-of-the-sample-client',
         ], $headers);
         $asked->assertStatus(201);
@@ -250,9 +250,9 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
      *
      * @param  Person  $person  The person.
      */
-    private function giveRole(Person $person): void
+    private function grantRoleTo(Person $person): void
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->app->make(PublicIdGenerator::class)->next()->value, self::everyPermissionOf([Area::Members])));
-        $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system());
+        $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system());
     }
 }

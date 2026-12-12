@@ -21,11 +21,11 @@ final readonly class RevokeIntegrationKey
 {
     /**
      * @param  IntegrationKeyService  $keys  Revokes the key.
-     * @param  KeyResources  $answers  Reads what the answer says.
+     * @param  KeyResources  $resources  Reads what the answer says.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private KeyResources $answers,
+        private KeyResources $resources,
     ) {}
 
     /**
@@ -38,6 +38,6 @@ final readonly class RevokeIntegrationKey
     {
         $this->keys->revoke($integrationKeyId);
 
-        return $this->answers->one($integrationKeyId->refresh(), Caller::of($request));
+        return $this->resources->one($integrationKeyId->refresh(), Caller::of($request));
     }
 }

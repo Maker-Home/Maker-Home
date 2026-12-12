@@ -202,7 +202,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
     public function test_a_charge_not_settled_keeps_a_purchase_open_past_its_time_and_completes_it_when_it_settles(): void
     {
         $started = $this->purchases->made([1100]);
-        $this->company->actsWithoutAnswering = ['completeCheckout'];
+        $this->provider->actsWithoutAnswering = ['completeCheckout'];
         [$id] = $this->pay($started);
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->where('public_id', $this->checkoutOf($id)->charge_reference)->sole()->state);
 

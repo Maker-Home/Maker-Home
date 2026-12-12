@@ -12,7 +12,7 @@
 --}}
 @props(['kiosk' => false])
 @php
-    $stub = ! $kiosk && request()->hasSession() && app(\App\Services\SignIn\SignedInSession::class)->isSignedIn() ? app(\App\Support\FeedbackWidget::class)->stubAddress() : null;
+    $stub = ! $kiosk && request()->hasSession() && app(\App\Services\SignIn\SignedInSession::class)->isSignedIn() ? app(\App\Support\FeedbackWidget::class)->stubUrl() : null;
     if ($stub !== null) {
         try {
             $buttonOn = app(\App\Services\Admin\OrganizationTime::class)->organization()?->feedbackButton ?? true;

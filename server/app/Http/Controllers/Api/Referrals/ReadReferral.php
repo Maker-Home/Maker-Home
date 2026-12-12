@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Referrals;
 
-use App\Http\Resources\Referrals\Referral as ReferralAnswer;
+use App\Http\Resources\Referrals\Referral as ReferralResource;
 use App\Models\Referrals\Referral;
 use App\Services\Referrals\ReferralResources;
 use App\Support\Api\Caller;
@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 final readonly class ReadReferral
 {
     /**
-     * @param  ReferralResources  $answers  The answer.
+     * @param  ReferralResources  $resources  The answer.
      */
-    public function __construct(private ReferralResources $answers) {}
+    public function __construct(private ReferralResources $resources) {}
 
     /**
      * The referral.
@@ -28,8 +28,8 @@ final readonly class ReadReferral
      * @param  Request  $request  The request, which names the caller.
      * @param  Referral  $referralId  The referral the path names.
      */
-    public function __invoke(Request $request, Referral $referralId): ReferralAnswer
+    public function __invoke(Request $request, Referral $referralId): ReferralResource
     {
-        return $this->answers->one($referralId, Caller::of($request));
+        return $this->resources->one($referralId, Caller::of($request));
     }
 }

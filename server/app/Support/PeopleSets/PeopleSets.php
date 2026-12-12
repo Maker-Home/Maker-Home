@@ -183,12 +183,12 @@ final class PeopleSets
                 $held['document/'.$documentKey] = true;
             }
         }
-        $standing = null;
+        $status = null;
         foreach ($ofStanding as $key => $ids) {
             $set = $this->set(PeopleSetKey::from($key));
             if ($set instanceof PeopleSetOfStatus) {
-                $standing ??= $set->getStatusAt($person, $at);
-                foreach ($set->listRecordsForStatus($standing, array_values($ids)) as $recordId) {
+                $status ??= $set->getStatusAt($person, $at);
+                foreach ($set->listRecordsForStatus($status, array_values($ids)) as $recordId) {
                     $held[$key.'/'.($recordId ?? '')] = true;
                 }
             }
@@ -255,7 +255,7 @@ final class PeopleSets
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string>
      */
-    public function recordsReached(PeopleSetChoice $choice, Person $person, \DateTimeImmutable $at): array
+    public function listRecordsContainingPerson(PeopleSetChoice $choice, Person $person, \DateTimeImmutable $at): array
     {
         $set = $this->set($choice->key);
 

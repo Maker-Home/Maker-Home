@@ -14,14 +14,14 @@ final readonly class PathRoute
      * @param  string  $path  The path after `/api/v1`, such as `/events/{eventId}/publish`.
      * @param  string  $operationId  The operation's id.
      * @param  bool  $firstParty  Whether only a first-party frontend calls it.
-     * @param  bool  $answersPage  Whether its GET answers a page of `items`.
+     * @param  bool  $respondsWithPage  Whether its GET answers a page of `items`.
      */
     public function __construct(
         public string $method,
         public string $path,
         public string $operationId,
         public bool $firstParty = false,
-        public bool $answersPage = false,
+        public bool $respondsWithPage = false,
     ) {}
 
     /**
@@ -41,7 +41,7 @@ final readonly class PathRoute
      *
      * @param  int  $length  How many segments.
      */
-    public function address(int $length): string
+    public function url(int $length): string
     {
         return '/'.implode('/', array_map(static fn (string $segment): string => PathRule::isId($segment) ? '*' : $segment, array_slice($this->segments(), 0, $length)));
     }

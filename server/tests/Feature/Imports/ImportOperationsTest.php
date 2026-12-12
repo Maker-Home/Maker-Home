@@ -149,7 +149,7 @@ final class ImportOperationsTest extends ImportsTestCase
     {
         $source = $this->source();
         [, $as] = $this->signedIn([Permission::SystemImportRunView]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $this->held->hold($source->name(), self::personRecord('u1', ''), self::personRecord('u2', 'Lark Sample', [ImportFields::DATE_OF_BIRTH => 'the thirty-first']), self::personRecord('u3', 'Moss Sample'));
         $run = $this->importFrom($source, true);
 
@@ -178,7 +178,7 @@ final class ImportOperationsTest extends ImportsTestCase
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1')->sole();
         $nova = $this->stored(Person::class)->whereKey($link->localId())->sole();
         $fromNowhere = $this->people->person();
-        $this->permissions->reach($adminId, $nova->public_id, $fromNowhere->public_id);
+        $this->permissions->authorize($adminId, $nova->public_id, $fromNowhere->public_id);
         [, $otherAdmin] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('w1', 'Nova Renamed'));

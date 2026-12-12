@@ -135,7 +135,7 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
     {
         $permissions = [Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel];
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
+        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
 
         return DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Waiting list key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
     }

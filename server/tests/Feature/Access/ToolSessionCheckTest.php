@@ -44,9 +44,9 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $reader = $this->readerAt($tool);
         $person = $this->states->inGoodStanding('Sample Member One');
 
-        $answer = $this->scan($person, $reader)->assertJsonPath('allowed', true)->assertJsonPath('line1', 'Sample Member One')->assertJsonPath('seconds', 900);
+        $response = $this->scan($person, $reader)->assertJsonPath('allowed', true)->assertJsonPath('line1', 'Sample Member One')->assertJsonPath('seconds', 900);
 
-        $session = $this->storedSession((string) $answer->json('sessionId'));
+        $session = $this->storedSession((string) $response->json('sessionId'));
         $this->assertSame(22, strlen($session->public_id));
         $this->assertSame([ToolSessionMode::OnOnly, $person->id, $this->toolOf($tool)->id, $this->lastRecord()], [$session->mode, $session->person_id, $session->tool_id, $session->opened_by_access_record_id]);
         $this->assertTrue($session->started_at->equalTo(CarbonImmutable::now()));
@@ -86,9 +86,9 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $id = (string) $this->scan($person, $reader)->assertJsonPath('seconds', 14400)->json('sessionId');
         $this->travel(72)->minutes();
 
-        $answer = $this->scan($person, $reader);
+        $response = $this->scan($person, $reader);
 
-        $this->assertSame([false, 'sessionEnded', 'Session ended', '1 h 12 min', $id, 0], [$answer->json('allowed'), $answer->json('reason'), $answer->json('line1'), $answer->json('line2'), $answer->json('sessionId'), $answer->json('seconds')], 'A scan off never says allowed.');
+        $this->assertSame([false, 'sessionEnded', 'Session ended', '1 h 12 min', $id, 0], [$response->json('allowed'), $response->json('reason'), $response->json('line1'), $response->json('line2'), $response->json('sessionId'), $response->json('seconds')], 'A scan off never says allowed.');
         $session = $this->storedSession($id);
         $this->assertSame(ToolSessionEndReason::ScannedOff, $session->end_reason);
         $this->assertTrue($session->ended_at?->equalTo(CarbonImmutable::now()));
@@ -107,9 +107,9 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $this->app->make(SuspensionRepository::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->manager['person']));
         $this->travel(30)->seconds();
 
-        $answer = $this->scan($person, $reader);
+        $response = $this->scan($person, $reader);
 
-        $this->assertSame([false, 'sessionEnded', 'Session ended', 'Under 1 min', $id, 0], [$answer->json('allowed'), $answer->json('reason'), $answer->json('line1'), $answer->json('line2'), $answer->json('sessionId'), $answer->json('seconds')], 'Ending is taken whoever the person now is, and allows nothing.');
+        $this->assertSame([false, 'sessionEnded', 'Session ended', 'Under 1 min', $id, 0], [$response->json('allowed'), $response->json('reason'), $response->json('line1'), $response->json('line2'), $response->json('sessionId'), $response->json('seconds')], 'Ending is taken whoever the person now is, and allows nothing.');
         $this->assertSame(ToolSessionEndReason::ScannedOff, $this->storedSession($id)->end_reason);
         $record = $this->stored(AccessRecord::class)->whereKey($this->lastRecord())->sole();
         $this->assertSame([false, AccessReason::SessionEnded], [$record->allowed, $record->reason]);
@@ -193,9 +193,9 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $id = (string) $this->scan($holder, $reader)->json('sessionId');
 
         foreach ([[$this->states->inGoodStanding('Sample Member Two'), $reader], [$holder, $other]] as [$person, $at]) {
-            $answer = $this->scan($person, $at);
-            $this->assertSame([false, 'inUse', 'In use', 'Try again later', '', 0], [$answer->json('allowed'), $answer->json('reason'), $answer->json('line1'), $answer->json('line2'), $answer->json('sessionId'), $answer->json('seconds')]);
-            $this->assertStringNotContainsString('Sample Member One', (string) $answer->getContent());
+            $response = $this->scan($person, $at);
+            $this->assertSame([false, 'inUse', 'In use', 'Try again later', '', 0], [$response->json('allowed'), $response->json('reason'), $response->json('line1'), $response->json('line2'), $response->json('sessionId'), $response->json('seconds')]);
+            $this->assertStringNotContainsString('Sample Member One', (string) $response->getContent());
         }
 
         $this->assertNull($this->storedSession($id)->ended_at, 'The holder\'s session runs on.');

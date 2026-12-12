@@ -47,7 +47,7 @@ final readonly class ListBar
      * @param  list<BarPill>  $more  The filters under Add filter; disabled where the person is not shown its field.
      * @param  ?string  $clear  The list with no filter, no search and no order; null while none is set.
      * @param  array<string, string>  $from  What a row's link to a record adds to its query: the list's address, where it may be carried.
-     * @param  string  $address  The list's address as it stands, its path and query without the page, which the forms of its views carry.
+     * @param  string  $url  The list's address as it stands, its path and query without the page, which the forms of its views carry.
      * @param  list<BarSetElsewhere>  $setElsewhere  The filters another page set, which the form carries in hidden fields and the page says in a line.
      * @param  string  $saveViewEtag  The open view's version tag, which Save view sends back, while it is the person's own; empty otherwise.
      * @param  array<string, string>  $alongside  Fields of the page's own address that are not the list's (the list a record's page was opened from), which the form carries in hidden fields.
@@ -66,7 +66,7 @@ final readonly class ListBar
         public array $more,
         public ?string $clear,
         public array $from,
-        public string $address,
+        public string $url,
         public array $setElsewhere = [],
         public string $saveViewEtag = '',
         public array $alongside = [],

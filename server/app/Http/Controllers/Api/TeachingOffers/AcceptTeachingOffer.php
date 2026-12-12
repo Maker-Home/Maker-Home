@@ -30,14 +30,14 @@ final readonly class AcceptTeachingOffer
 {
     /**
      * @param  TeachingOffers  $offers  Accepts it.
-     * @param  TeachingOfferResources  $answers  The answer.
+     * @param  TeachingOfferResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may manage events itself.
      * @param  KeyColumns  $keyColumns  Whether the offer keeps the key yet.
      */
     public function __construct(
         private TeachingOffers $offers,
-        private TeachingOfferResources $answers,
+        private TeachingOfferResources $resources,
         private ActedByCaller $actors,
         private Authorizer $permissions,
         private KeyColumns $keyColumns,
@@ -75,6 +75,6 @@ final readonly class AcceptTeachingOffer
         }
         $accepted = $this->offers->accept($teachingOfferId, $by, $request->acceptance());
 
-        return $accepted instanceof Refusal ? $accepted : $this->answers->of([$accepted])[0];
+        return $accepted instanceof Refusal ? $accepted : $this->resources->of([$accepted])[0];
     }
 }

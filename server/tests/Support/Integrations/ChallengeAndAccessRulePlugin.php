@@ -18,7 +18,7 @@ use App\Contracts\Capabilities\SelfTestOutcome;
 /**
  * A plugin of a capability that brings an access rule beside it (docs/design.md INT-10): a challenge
  * plugin that refuses every challenge, and a rule that answers as the test scripted
- * ({@see PluginScript::answerAccess()}).
+ * ({@see PluginScript::respondToAccess()}).
  */
 final readonly class ChallengeAndAccessRulePlugin implements AccessRule, ChallengeInterface
 {
@@ -71,7 +71,7 @@ final readonly class ChallengeAndAccessRulePlugin implements AccessRule, Challen
     public function check(AccessRuleRequest $request): AccessRuleVerdict
     {
         /** @var AccessRuleVerdict $answer A scripted answer of another type is a type error, as a plugin's would be. */
-        $answer = $this->script->accessAnswer($this->context->name, $request, $this->context->store);
+        $answer = $this->script->accessResult($this->context->name, $request, $this->context->store);
 
         return $answer;
     }

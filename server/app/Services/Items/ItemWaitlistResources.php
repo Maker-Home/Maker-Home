@@ -7,7 +7,7 @@ namespace App\Services\Items;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Items\ItemSummary;
-use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry as ItemWaitlistEntryAnswer;
+use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry as ItemWaitlistEntryResource;
 use App\Http\Resources\Reference;
 use App\Models\Items\Item;
 use App\Models\Items\ItemWaitlistEntry;
@@ -37,7 +37,7 @@ final readonly class ItemWaitlistResources
      *
      * @param  list<ItemWaitlistEntry>  $entries  The entries.
      * @param  Caller  $caller  Who is calling.
-     * @return list<ItemWaitlistEntryAnswer>
+     * @return list<ItemWaitlistEntryResource>
      */
     public function of(array $entries, Caller $caller): array
     {
@@ -54,10 +54,10 @@ final readonly class ItemWaitlistResources
         $holdings = $holdingKeys === [] ? [] : RecurringItem::query()->whereIn('id', $holdingKeys)->get()->keyBy('id')->all();
         $positions = $this->reader->positionsOf($entries);
 
-        return array_map(function (ItemWaitlistEntry $entry) use ($items, $people, $holdings, $positions, $managed): ItemWaitlistEntryAnswer {
+        return array_map(function (ItemWaitlistEntry $entry) use ($items, $people, $holdings, $positions, $managed): ItemWaitlistEntryResource {
             $item = $items[$entry->item_id];
 
-            return new ItemWaitlistEntryAnswer(
+            return new ItemWaitlistEntryResource(
                 $entry->publicId(),
                 ItemSummary::of($item),
                 Reference::of($people[$entry->person_id]),
@@ -78,7 +78,7 @@ final readonly class ItemWaitlistResources
      * @param  ItemWaitlistEntry  $entry  The entry.
      * @param  Caller  $caller  Who is calling.
      */
-    public function one(ItemWaitlistEntry $entry, Caller $caller): ItemWaitlistEntryAnswer
+    public function one(ItemWaitlistEntry $entry, Caller $caller): ItemWaitlistEntryResource
     {
         return $this->of([$entry], $caller)[0];
     }

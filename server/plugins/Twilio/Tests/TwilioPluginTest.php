@@ -97,7 +97,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertTrue($manifest->declares(WebhookReceiverAbility::RespondsWithBody), 'An incoming message is answered with an empty document.');
         $this->assertNotNull($manifest->webhookContractVersion);
         $this->assertSame([], $manifest->webhookHeaders, 'No header is needed after the door.');
-        $this->assertTrue(PluginFolders::reachesOutside($manifest), 'It reaches an outside system, so a developer\'s machine holds it back.');
+        $this->assertTrue(PluginFolders::hasExternalServices($manifest), 'It reaches an outside system, so a developer\'s machine holds it back.');
         foreach (['apiKeySecret' => true, 'signingSecret' => true, 'accountSid' => false, 'apiKeySid' => false, 'messagingServiceSid' => false, 'callAddress' => false, 'signingKeyId' => false, 'validitySeconds' => false] as $key => $secret) {
             $this->assertSame($secret, $manifest->setting($key)?->secret, $key);
             $this->assertNotSame('', $manifest->setting($key)->description, $key);
@@ -117,14 +117,14 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertSame(1800000000, $sent->sentAt->getTimestamp());
         $requests = $this->harness->twilio->requests();
         $this->assertCount(1, $requests);
-        $this->assertSame(['POST', TwilioApi::API_ADDRESS.RecordedTwilio::ACCOUNT.'/Messages.json'], [$requests[0]->method(), $requests[0]->url()]);
+        $this->assertSame(['POST', TwilioApi::API_URL.RecordedTwilio::ACCOUNT.'/Messages.json'], [$requests[0]->method(), $requests[0]->url()]);
         $this->assertTrue($requests[0]->isForm());
         $this->assertTrue($requests[0]->hasHeader('Authorization', 'Basic '.base64_encode(RecordedTwilio::KEY_SID.':'.RecordedTwilio::KEY_SECRET)));
         $this->assertSame([
             'To' => RecordedTwilio::MOBILE,
             'MessagingServiceSid' => RecordedTwilio::SERVICE,
             'Body' => "Your card was declined\nUpdate it in the portal & try again <today>.",
-            'StatusCallback' => TwilioHarness::CALL_ADDRESS,
+            'StatusCallback' => TwilioHarness::CALL_URL,
             'ValidityPeriod' => '3600',
         ], $requests[0]->data(), 'Nothing is escaped, no sender is named, and the plugin\'s address takes the states.');
     }
@@ -313,7 +313,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
     {
         $passed = $this->harness->plugin()->selfTest();
         $this->harness->twilio->registered = false;
-        $this->harness->twilio->inboundAddress = 'https://elsewhere.example.org/sms';
+        $this->harness->twilio->inboundUrl = 'https://elsewhere.example.org/sms';
         $unregistered = $this->harness->plugin()->selfTest();
 
         $this->assertTrue($passed->passed);
@@ -323,7 +323,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertStringContainsString('not the plugin\'s address', $unregistered->detail);
         $requests = $this->harness->twilio->requests();
         $this->assertCount(2, $requests);
-        $this->assertSame(['GET', TwilioApi::MESSAGING_ADDRESS.RecordedTwilio::SERVICE], [$requests[0]->method(), $requests[0]->url()], 'It reads, and changes nothing.');
+        $this->assertSame(['GET', TwilioApi::MESSAGING_URL.RecordedTwilio::SERVICE], [$requests[0]->method(), $requests[0]->url()], 'It reads, and changes nothing.');
     }
 
     /**

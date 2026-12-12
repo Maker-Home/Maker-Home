@@ -109,7 +109,7 @@ final class TabletSignScreenTest extends TestCase
     public function test_a_scan_makes_the_request_with_the_code_and_a_key_made_for_it_and_opens_the_signing_page_with_the_code_kept_for_it_alone(): void
     {
         $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
-        $this->api->answer('POST', self::MAKE, 201, self::made());
+        $this->api->respond('POST', self::MAKE, 201, self::made());
 
         $this->call('POST', '/hardware/tablet/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowTablet::ANSWERED, 'http://localhost/hardware/tablet'))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/hardware/sign/'.A::id('request'));
@@ -125,21 +125,21 @@ final class TabletSignScreenTest extends TestCase
     public function test_nothing_left_is_said_as_good_news_and_an_unknown_code_is_refused_and_the_code_is_in_no_page_or_session(): void
     {
         $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
-        $this->api->answer('POST', self::MAKE, 409, A::refusal('alreadySigned', 'You have signed everything here. Thank you.'));
-        $this->api->answer('POST', self::MAKE, 422, A::refusal('credentialNotAccepted', 'This badge or pass can\'t be used here. Ask an admin.'));
+        $this->api->respond('POST', self::MAKE, 409, A::refusal('alreadySigned', 'You have signed everything here. Thank you.'));
+        $this->api->respond('POST', self::MAKE, 422, A::refusal('credentialNotAccepted', 'This badge or pass can\'t be used here. Ask an admin.'));
 
         $pages = [];
-        $answers = [];
+        $responses = [];
         foreach ([1, 2] as $scan) {
             $pages[] = $this->post('/hardware/tablet/scan', ['credential' => self::CODE])->assertRedirect('/hardware/tablet');
             $pages[] = $page = $this->get('/hardware/tablet')->assertOk();
-            $answers[] = InPlace::part((string) $page->getContent(), ShowTabletClass::ANSWER);
+            $responses[] = InPlace::part((string) $page->getContent(), ShowTabletClass::ANSWER);
         }
 
-        $this->assertStringContainsString('You have signed everything here. Thank you.', $answers[0]);
-        $this->assertStringContainsString('alert-success', $answers[0]);
-        $this->assertStringContainsString('This badge or pass can\'t be used here. Ask an admin.', html_entity_decode($answers[1], ENT_QUOTES));
-        $this->assertStringContainsString('alert-danger', $answers[1]);
+        $this->assertStringContainsString('You have signed everything here. Thank you.', $responses[0]);
+        $this->assertStringContainsString('alert-success', $responses[0]);
+        $this->assertStringContainsString('This badge or pass can\'t be used here. Ask an admin.', html_entity_decode($responses[1], ENT_QUOTES));
+        $this->assertStringContainsString('alert-danger', $responses[1]);
         $this->assertSame((string) TabletAnswers::SHOWN_SECONDS, self::document($pages[3])->getElementById(ShowTabletClass::ANSWER)?->getAttribute('data-mh-good-for'));
         foreach ($pages as $page) {
             $this->assertStringNotContainsString(self::CODE, (string) $page->getContent());
@@ -151,7 +151,7 @@ final class TabletSignScreenTest extends TestCase
     public function test_a_class_screen_leads_to_its_sign_an_agreement_which_goes_back_to_the_class_by_itself_after_a_minute(): void
     {
         $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, self::current(CheckInTabletTest::pointedAt()));
-        $this->api->answer('POST', self::MAKE, 201, self::made());
+        $this->api->respond('POST', self::MAKE, 201, self::made());
 
         $class = self::document($this->get(self::classScreen())->assertOk());
         $this->assertStringContainsString(TabletWords::notHereFor('Woodshop basics'), (string) $class->querySelector('[data-testid="tabletNotHere"]')?->textContent);
@@ -178,9 +178,9 @@ final class TabletSignScreenTest extends TestCase
 
     public function test_once_the_tablet_leaves_the_class_its_sign_an_agreement_and_its_read_again_answer_the_tablets_own_page(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['eventId' => A::id('otherClass'), 'title' => 'Another class']));
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(CheckInTabletTest::pointedAt()));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['eventId' => A::id('otherClass'), 'title' => 'Another class']));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(CheckInTabletTest::pointedAt()));
 
         $this->get(self::agreements(), ['MH-Read-Again' => ShowTabletClass::STATUS, 'Accept' => 'text/html'])->assertStatus(303)->assertRedirect('/hardware/tablet');
         $this->get(self::agreements())->assertStatus(303)->assertRedirect('/hardware/tablet');
@@ -203,7 +203,7 @@ final class TabletSignScreenTest extends TestCase
 
     public function test_a_key_the_server_no_longer_takes_on_a_scan_is_forgotten_and_leads_to_set_up(): void
     {
-        $this->api->answer('POST', self::MAKE, 401, A::refusal('noCredential', 'This key is not one the system takes.'));
+        $this->api->respond('POST', self::MAKE, 401, A::refusal('noCredential', 'This key is not one the system takes.'));
 
         $this->post('/hardware/tablet/scan', ['credential' => self::CODE])->assertRedirect('/hardware/setUp');
 
@@ -213,20 +213,20 @@ final class TabletSignScreenTest extends TestCase
     public function test_the_code_scanned_is_in_no_log_line_header_or_address_whatever_the_answer(): void
     {
         $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
-        $this->api->answer('POST', self::MAKE, 201, self::made());
-        $this->api->answer('POST', self::MAKE, 422, A::refusal('credentialNotAccepted', 'This badge or pass can\'t be used here. Ask an admin.'));
-        $this->api->answer('POST', self::MAKE, 500, A::refusal('unexpected', 'The member system failed.'));
+        $this->api->respond('POST', self::MAKE, 201, self::made());
+        $this->api->respond('POST', self::MAKE, 422, A::refusal('credentialNotAccepted', 'This badge or pass can\'t be used here. Ask an admin.'));
+        $this->api->respond('POST', self::MAKE, 500, A::refusal('unexpected', 'The member system failed.'));
 
-        $answers = [];
+        $responses = [];
         foreach ([1, 2, 3] as $scan) {
-            $answers[] = $this->post('/hardware/tablet/scan', ['credential' => self::CODE]);
-            $answers[] = $this->get('/hardware/tablet');
+            $responses[] = $this->post('/hardware/tablet/scan', ['credential' => self::CODE]);
+            $responses[] = $this->get('/hardware/tablet');
         }
 
         $this->assertNotSame([], $this->log->entries(), 'The refusals were logged, so the log is searched.');
-        foreach ($answers as $answer) {
-            $this->assertStringNotContainsString(self::CODE, (string) $answer->headers);
-            $this->assertStringNotContainsString(self::CODE, (string) $answer->getContent());
+        foreach ($responses as $response) {
+            $this->assertStringNotContainsString(self::CODE, (string) $response->headers);
+            $this->assertStringNotContainsString(self::CODE, (string) $response->getContent());
         }
         foreach ($this->log->entries() as $entry) {
             $this->assertStringNotContainsString(self::CODE, $entry['message'].print_r($entry['context'], true));

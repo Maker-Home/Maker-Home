@@ -28,7 +28,7 @@ final class ClearSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 7);
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 9], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
         $response = $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
@@ -52,7 +52,7 @@ final class ClearSettingTest extends SystemTestCase
         $instructor = EventsSettings::INSTRUCTOR_DAYS_AFTER_END;
         $due = RegistrationSettings::ATTENDANCE_DUE_DAYS;
         foreach ([$instructor, $due] as $name) {
-            $this->permissions->reachSetting($adminId, $name);
+            $this->permissions->authorizeSetting($adminId, $name);
         }
         $put = fn (string $name, int $value): mixed => $this->callOperation('PUT', '/api/v1/settings/'.$name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$name, $as))->assertStatus(200);
 
@@ -79,8 +79,8 @@ final class ClearSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Structured, ['limit' => 3]);
         $secret = $this->declareSetting(SettingType::Text, 'kept', true);
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
-        $this->permissions->reachSetting($adminId, $secret->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $secret->name);
 
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['limit' => 9]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJsonPath('default', ['limit' => 3]);
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)->assertStatus(200)
@@ -96,8 +96,8 @@ final class ClearSettingTest extends SystemTestCase
         $setting = $this->declareSetting(SettingType::Integer, 7);
         $other = $this->declareSetting(SettingType::Integer, 7);
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
-        $this->permissions->reachSetting($adminId, $setting->name);
-        $this->permissions->reachSetting($adminId, $other->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $other->name);
         $uri = '/api/v1/settings/'.$setting->name;
         $this->callOperation('PUT', $uri, ['value' => 8], $this->withTagOf($uri, $as))->assertStatus(200);
         $this->callOperation('PUT', $uri, ['value' => 9], $this->withTagOf($uri, $as))->assertStatus(200);
@@ -124,7 +124,7 @@ final class ClearSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, 'the default');
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $secret = 'plugin-key-'.$this->ids->next()->value;
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret, 'secret' => true], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJson(['secret' => true]);
 
@@ -140,7 +140,7 @@ final class ClearSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, '', true);
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'key-'.$this->ids->next()->value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
 
         $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
@@ -154,7 +154,7 @@ final class ClearSettingTest extends SystemTestCase
         $keyed = new SettingDeclaration('sample'.$this->ids->next()->value, SettingType::Structured, [], keyed: true);
         $this->app->make(SettingDeclarations::class)->declare($keyed);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemSettingView]);
-        $this->permissions->reachSetting($adminId, $keyed->name);
+        $this->permissions->authorizeSetting($adminId, $keyed->name);
         $uri = '/api/v1/settings/'.$keyed->name;
         $first = $this->ids->next()->value;
         $this->callOperation('PATCH', $uri, ['patch' => [$first => true]], $this->withTagOf($uri, $as))->assertStatus(200);
@@ -174,7 +174,7 @@ final class ClearSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Boolean, false);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $before = DB::table('audit_entries')->count();
 
         $this->callOperation('DELETE', '/api/v1/settings/'.$setting->name, headers: $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
@@ -187,7 +187,7 @@ final class ClearSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, 'kept');
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         [, $other] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
 

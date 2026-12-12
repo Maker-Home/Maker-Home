@@ -84,7 +84,7 @@ final class MinorSigningPageTest extends SigningTestCase
     public function test_the_persons_own_part_sends_its_signer_and_the_page_says_who_signs_now_keeping_the_code(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', $this->signatures, 200, $this->minor(['guardian']));
+        $this->api->respond('POST', $this->signatures, 200, $this->minor(['guardian']));
         $this->scriptMinor(['guardian']);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person', 'nameAsSigned' => 'Sample Child']))->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
@@ -100,7 +100,7 @@ final class MinorSigningPageTest extends SigningTestCase
     public function test_the_guardians_part_sends_its_signer_and_the_page_then_draws_the_persons_own_part_as_a_minors(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', $this->signatures, 200, $this->minor(['person']));
+        $this->api->respond('POST', $this->signatures, 200, $this->minor(['person']));
         $this->scriptMinor(['person']);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian', 'nameAsSigned' => 'Jane Sample']))->assertStatus(303);
@@ -116,7 +116,7 @@ final class MinorSigningPageTest extends SigningTestCase
     public function test_after_both_parts_the_page_says_it_is_signed_and_forgets_the_code(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', $this->signatures, 200, $this->minor([], 'signed'));
+        $this->api->respond('POST', $this->signatures, 200, $this->minor([], 'signed'));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person']))->assertStatus(303);
 
@@ -127,8 +127,8 @@ final class MinorSigningPageTest extends SigningTestCase
     public function test_a_refusal_is_drawn_inside_the_form_it_answered(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', $this->signatures, 409, A::refusal('alreadySigned', 'A parent or guardian has signed this already.'));
-        $this->api->answer('POST', $this->signatures, 422, A::refusal('signerNeeded', 'Say who is signing: Sample Child or a parent or guardian.'));
+        $this->api->respond('POST', $this->signatures, 409, A::refusal('alreadySigned', 'A parent or guardian has signed this already.'));
+        $this->api->respond('POST', $this->signatures, 422, A::refusal('signerNeeded', 'Say who is signing: Sample Child or a parent or guardian.'));
         $this->scriptMinor(['person', 'guardian']);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian']))->assertStatus(303);
@@ -181,7 +181,7 @@ final class MinorSigningPageTest extends SigningTestCase
     public function test_a_refusal_of_a_part_no_longer_drawn_is_said_at_the_top(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', $this->signatures, 409, A::refusal('alreadySigned', 'A parent or guardian has signed this already.'));
+        $this->api->respond('POST', $this->signatures, 409, A::refusal('alreadySigned', 'A parent or guardian has signed this already.'));
         $this->scriptMinor(['person']);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian']))->assertStatus(303);
@@ -191,7 +191,7 @@ final class MinorSigningPageTest extends SigningTestCase
     public function test_after_an_answer_whose_outcome_is_unknown_the_form_sends_the_same_key_again_and_the_other_a_new_one(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', $this->signatures, 503, A::refusal('unavailable', 'The service is unavailable. Try again shortly.'));
+        $this->api->respond('POST', $this->signatures, 503, A::refusal('unavailable', 'The service is unavailable. Try again shortly.'));
         $this->scriptMinor(['person', 'guardian']);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian', 'idempotencyKey' => str_repeat('d', 32)]))->assertStatus(303);

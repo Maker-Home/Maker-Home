@@ -93,19 +93,19 @@ final readonly class MethodWorker
                 $fresh->fill(['state' => PaymentsRemovalState::Sending, 'sent_at' => $this->clock->now()]);
                 $fresh->save();
             });
-            $answer = $payments->deletePaymentMethod($token);
-            if ($answer instanceof PaymentResultUnknown) {
+            $result = $payments->deletePaymentMethod($token);
+            if ($result instanceof PaymentResultUnknown) {
                 $this->log->warning('A removal\'s outcome is not known, and it is sent again later', ['methodRemovalId' => $removalId]);
 
                 return;
             }
-            $this->connections->connection()->transaction(function () use ($removal, $answer, $removalId): void {
+            $this->connections->connection()->transaction(function () use ($removal, $result, $removalId): void {
                 $fresh = MethodRemoval::query()->whereKey($removal->id)->lockForUpdate()->firstOrFail();
-                if ($answer instanceof Refusal) {
+                if ($result instanceof Refusal) {
                     $fresh->state = PaymentsRemovalState::Ordered;
                     $fresh->save();
-                    $context = ['methodRemovalId' => $removalId, 'code' => $answer->code->value];
-                    if ($answer->code === RefusalCode::Unavailable) {
+                    $context = ['methodRemovalId' => $removalId, 'code' => $result->code->value];
+                    if ($result->code === RefusalCode::Unavailable) {
                         $this->log->warning('A removal was not taken now, and is ordered again', $context);
                     } else {
                         $this->log->error('A removal was refused by its payment company, and waits for an admin', $context);

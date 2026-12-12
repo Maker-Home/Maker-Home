@@ -24,12 +24,12 @@ final readonly class ResetToSystemAdmins implements NotificationReceivers
 {
     /**
      * @param  PersonRepository  $people  Finds the person whose factor was reset.
-     * @param  RoleGrantReader  $holdings  Who holds the global admin permission.
+     * @param  RoleGrantReader  $grants  Who holds the global admin permission.
      * @param  NoticeValues  $values  The values every notice carries.
      */
     public function __construct(
         private PersonRepository $people,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private NoticeValues $values,
     ) {}
 
@@ -48,7 +48,7 @@ final readonly class ResetToSystemAdmins implements NotificationReceivers
             return [];
         }
         $targets = [];
-        foreach ($this->holdings->holders(Permission::SystemGlobalAdmin) as $holding) {
+        foreach ($this->grants->listHolders(Permission::SystemGlobalAdmin) as $holding) {
             $targets[] = new NotificationTarget(Recipient::person($holding->person), [...$this->values->of($holding->person, $hook), 'person' => $person->display_name]);
         }
 

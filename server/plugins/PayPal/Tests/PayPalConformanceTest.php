@@ -70,7 +70,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         $hosts = $manifest->checkoutHosts;
         $this->assertSame(array_fill(0, 5, CheckoutFields::HOSTS), [$hosts->scriptHosts, $hosts->frameHosts, $hosts->connectHosts, $hosts->imageHosts, $hosts->styleHosts], 'The hosts PayPal\'s guide lists, and nothing wider.');
         $this->assertSame([], $hosts->fontHosts, 'PayPal\'s guide names no host for fonts.');
-        $this->assertSame(['Illuminate\\Http\\Client\\Factory', 'Psr\\Clock\\ClockInterface', 'Psr\\Log\\LoggerInterface'], $manifest->services, 'A plugin answers its reports and is given no seam to hand them to.');
+        $this->assertSame(['Illuminate\\Http\\Client\\Factory', 'Psr\\Clock\\ClockInterface', 'Psr\\Log\\LoggerInterface'], $manifest->services, 'A plugin answers its reports and is given no contract to hand them to.');
         $this->assertSame(PayPalSettings::SANDBOX_SETTING, $manifest->settings[0]->key ?? null, 'The plugin\'s dev mode is one setting.');
     }
 
@@ -280,9 +280,9 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * @param  string  $call  `completeCheckout`, `chargePaymentMethod` or `refund`.
      */
     #[\Override]
-    protected function losesNextAnswer(string $call): bool
+    protected function losesNextResponse(string $call): bool
     {
-        $this->harness->paypal->losesNextAnswer(match ($call) {
+        $this->harness->paypal->losesNextResponse(match ($call) {
             'completeCheckout', 'chargePaymentMethod' => 'capture',
             'refund' => 'refund',
             default => throw new \LogicException("The suite loses no answer of {$call}."),

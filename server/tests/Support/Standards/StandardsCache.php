@@ -116,10 +116,10 @@ final class StandardsCache
      * @param  string  $relative  The file's path from the root.
      * @param  string  $hash  The hash of its contents.
      * @param  array<string, string>  $hashes  The hash of each PHP file read this run, by its path.
-     * @param  Facts  $facts  What was found.
+     * @param  Facts  $details  What was found.
      * @param  array{files: list<string>, absent: list<string>}  $asked  What the rules read for it beyond the file.
      */
-    public function keepPhp(string $relative, string $hash, array $hashes, array $facts, array $asked): void
+    public function keepPhp(string $relative, string $hash, array $hashes, array $details, array $asked): void
     {
         $files = [];
         foreach ($asked['files'] as $file) {
@@ -131,10 +131,10 @@ final class StandardsCache
         }
         $this->php[$relative] = [
             'hash' => $hash,
-            'findings' => self::rows($facts['findings']),
-            'traits' => $facts['traits'],
-            'traitUsers' => $facts['traitUsers'],
-            'clocks' => $facts['clocks'],
+            'findings' => self::rows($details['findings']),
+            'traits' => $details['traits'],
+            'traitUsers' => $details['traitUsers'],
+            'clocks' => $details['clocks'],
             'files' => $files,
             'absent' => $asked['absent'],
         ];

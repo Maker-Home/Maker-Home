@@ -172,7 +172,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     public function test_a_payer_who_holds_a_role_sees_more_of_a_household_adult_than_the_household_shows(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $this->give($payer, $this->role(self::everyPermissionOf([Area::Members])));
+        $this->grantRoleTo($payer, $this->role(self::everyPermissionOf([Area::Members])));
 
         $answer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
 

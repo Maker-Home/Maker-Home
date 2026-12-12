@@ -222,7 +222,7 @@ final class SystemSettings
                 ? null : 'Lines are kept for at least one day.',
             self::HEALTH_SCHEDULER_QUIET_SECONDS => self::atLeastATick(...),
             self::HEALTH_WORKER_WAIT_SECONDS => self::atLeastATick(...),
-            self::FRONTEND_ADDRESS => static fn (string|int|bool|array $address): ?string => is_string($address) && ($address === '' || self::isWebAddress($address))
+            self::FRONTEND_ADDRESS => static fn (string|int|bool|array $address): ?string => is_string($address) && ($address === '' || self::isWebUrl($address))
                 ? null : 'This is the address a person opens, such as https://members.example.org, with no query, or empty.',
             self::ALERT_TRANSPORT => static fn (string|int|bool|array $id): ?string => is_string($id) && ($id === '' || PublicId::fromText($id) instanceof PublicId)
                 ? null : 'This is a message transport\'s id, or empty for no alert.',
@@ -295,7 +295,7 @@ final class SystemSettings
      *
      * @param  string  $address  The text.
      */
-    private static function isWebAddress(string $address): bool
+    private static function isWebUrl(string $address): bool
     {
         $parts = parse_url($address);
 

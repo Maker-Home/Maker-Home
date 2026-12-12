@@ -10,7 +10,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialType;
 use App\Http\Resources\MailingLists\MailingListMember;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -150,7 +150,7 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
 
     public function test_the_field_is_of_the_class_the_photos_purpose_declares(): void
     {
-        $declared = new \ReflectionProperty(PersonAnswer::class, 'photoUrl')->getAttributes(Visibility::class)[0]->newInstance();
+        $declared = new \ReflectionProperty(PersonResource::class, 'photoUrl')->getAttributes(Visibility::class)[0]->newInstance();
 
         $this->assertSame(PersonPhotos::purpose()->visibility, $declared->class);
     }
@@ -219,7 +219,7 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
     private function key(array $permissions): array
     {
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
+        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, $permissions, null, null, $maker->publicId()));
 
         return ['MH-Integration-Key' => $made->text->text()];

@@ -28,9 +28,9 @@ final readonly class EventAudiences
 {
     /**
      * @param  Authorizer  $permissions  The one permission function.
-     * @param  RecordAuthorization  $reach  The same function's questions that stamp no use.
+     * @param  RecordAuthorization  $authorization  The same function's questions that stamp no use.
      */
-    public function __construct(private Authorizer $permissions, private RecordAuthorization $reach) {}
+    public function __construct(private Authorizer $permissions, private RecordAuthorization $authorization) {}
 
     /**
      * Who the caller is to the calendar on this call.
@@ -43,9 +43,9 @@ final readonly class EventAudiences
         if (! $caller->hasToken()) {
             return new CalendarViewer(self::outside($members));
         }
-        $answer = $this->permissions->checkRecord($caller, Permission::EventsEventMineView, $members);
+        $result = $this->permissions->checkRecord($caller, Permission::EventsEventMineView, $members);
 
-        return new CalendarViewer($answer === true ? null : ($answer->code === RefusalCode::AudienceExcludes ? $answer : self::outside($members)));
+        return new CalendarViewer($result === true ? null : ($result->code === RefusalCode::AudienceExcludes ? $result : self::outside($members)));
     }
 
     /**
@@ -65,7 +65,7 @@ final readonly class EventAudiences
         }
 
         // Asked without stamping a use: only giving what no other caller is given stamps it (PRM-8).
-        return $this->reach->checkAllRecordsUnstamped($caller, Permission::EventsEventView) === true;
+        return $this->authorization->checkAllRecordsUnstamped($caller, Permission::EventsEventView) === true;
     }
 
     /**

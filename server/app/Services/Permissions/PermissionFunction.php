@@ -245,12 +245,12 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  PersonRepository  $people  Finds the caller's person and the person whose fields are asked about.
      * @param  PersonRelationships  $relationships  The relationships of PRM-15 between two people.
      * @param  HouseholdRepository  $households  A household's people.
-     * @param  RoleGrantReader  $holdings  What a person's roles and certifications give now.
+     * @param  RoleGrantReader  $grants  What a person's roles and certifications give now.
      * @param  GrantsMemo  $memo  Keeps a caller's holdings for that caller's life.
      * @param  KeyPermissions  $keys  What a key was given.
      * @param  RolePowers  $powers  Whether a role's powers are live for a caller.
      * @param  GrantUses  $uses  Stamps a holding each time its role or its certification allows something.
-     * @param  MembershipStatuses  $standings  Whether a person is in good standing, for a permission held so.
+     * @param  MembershipStatuses  $statuses  Whether a person is in good standing, for a permission held so.
      * @param  PeopleSets  $sets  Whether a person is in the set a record is for.
      * @param  ScopeSubjectResolver  $subjects  The record a scoped token was issued for.
      * @param  RecordsUnderSubjects  $underSubjects  What a later part says is under one of its subjects.
@@ -264,7 +264,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  StudentsMemo  $studentsKept  Keeps who is a student of the caller's person for that caller's life.
      * @param  PeopleMemo  $peopleKept  Keeps the caller's person, and each person a record is about, for that caller's life.
      * @param  CourseFieldLists  $fieldLists  The fields each course lets its instructors set for its students.
-     * @param  RequestAuthorization  $requestReach  Notes the courses the request reached a record through, which its audit entries name.
+     * @param  RequestAuthorization  $requestAuthorization  Notes the courses the request reached a record through, which its audit entries name.
      * @param  RoleNeeds  $needs  The certification a refusal for a missing permission names, where a role held in date would give it but for what it needs.
      * @param  ActedByCaller  $actors  Who the caller acts as, for the key whose maker's record is its own.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
@@ -273,12 +273,12 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         private PersonRepository $people,
         private PersonRelationships $relationships,
         private HouseholdRepository $households,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private GrantsMemo $memo,
         private KeyPermissions $keys,
         private RolePowers $powers,
         private GrantUses $uses,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private PeopleSets $sets,
         private ScopeSubjectResolver $subjects,
         private RecordsUnderSubjects $underSubjects,
@@ -292,7 +292,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         private StudentsMemo $studentsKept,
         private PeopleMemo $peopleKept,
         private CourseFieldLists $fieldLists,
-        private RequestAuthorization $requestReach,
+        private RequestAuthorization $requestAuthorization,
         private RoleNeeds $needs,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
@@ -312,7 +312,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function checkOperation(Caller $caller, Permission ...$permissions): true|Refusal
     {
-        return self::either(array_map(fn (Permission $permission): \Closure => fn (): true|Refusal => $this->operationAnswer($caller, $permission), array_values($permissions)), false);
+        return self::either(array_map(fn (Permission $permission): \Closure => fn (): true|Refusal => $this->checkOperationKey($caller, $permission), array_values($permissions)), false);
     }
 
     /**
@@ -327,8 +327,8 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     public function listAuthorizedKeys(array $integrationKeyIds, Permission $permission): array
     {
         $may = [];
-        foreach ($integrationKeyIds === [] ? [] : $this->keys->getGrants($integrationKeyIds) as $keyId => $holding) {
-            if (self::keyAloneMay(static fn (): KeyGrant => $holding, $permission)) {
+        foreach ($integrationKeyIds === [] ? [] : $this->keys->getGrants($integrationKeyIds) as $keyId => $keyGrant) {
+            if (self::keyAloneMay(static fn (): KeyGrant => $keyGrant, $permission)) {
                 $may[] = (string) $keyId;
             }
         }
@@ -356,8 +356,8 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     {
         $ranks = [RefusalCode::SecondFactorNeeded->value => 3, RefusalCode::AudienceExcludes->value => 2, RefusalCode::PermissionMissing->value => 1];
         $refused = null;
-        foreach ($answers as $answer) {
-            $given = $answer();
+        foreach ($answers as $result) {
+            $given = $result();
             if ($given === true) {
                 return true;
             }
@@ -392,9 +392,9 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
      */
-    private function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    private function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
-        if ($permission->builtInForHolder(BuiltInHolder::SignedIn->value) && $caller->personId !== null && self::cameWithToken($caller) && ! self::reachesItsSubjectAlone($caller)) {
+        if ($permission->builtInForHolder(BuiltInHolder::SignedIn->value) && $caller->personId !== null && self::cameWithToken($caller) && ! self::isAuthorizedForItsSubjectAlone($caller)) {
             return true;
         }
         if ($this->setsListableFieldsForEveryone($caller, $permission)) {
@@ -406,12 +406,12 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return self::keyAloneMay($this->keyGrantOnce($caller), $permission) ? true : StandardRefusals::permissionMissing($permission);
         }
         if ($caller->personId === null) {
-            return self::reachesItsSubjectAlone($caller) && in_array(Relationship::ScopeSubject, self::through($permission), true) ? true : StandardRefusals::permissionMissing($permission);
+            return self::isAuthorizedForItsSubjectAlone($caller) && in_array(Relationship::ScopeSubject, self::through($permission), true) ? true : StandardRefusals::permissionMissing($permission);
         }
-        $held = $this->held($caller);
-        $bySource = $held->gives($permission);
+        $held = $this->getCallerGrants($caller);
+        $bySource = $held->isGranted($permission);
         if ($bySource && $this->powers->isLive($caller)) {
-            $this->uses->stamp($caller->personId, $held->holdingsGiving($permission));
+            $this->uses->stamp($caller->personId, $held->listGrantsFor($permission));
 
             return true;
         }
@@ -422,21 +422,21 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::TaskListRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value]) !== []) {
             return true;
         }
-        if (in_array(Relationship::TaskListRole, $relationships, true) && $held->rolesHeldWhole() !== []) {
+        if (in_array(Relationship::TaskListRole, $relationships, true) && $held->listWholeRoles() !== []) {
             return $this->powers->isLive($caller) ? true : self::secondFactorNeeded($permission);
         }
         // Only an instructor has students: anyone else is answered as for a permission no relationship gives.
         if (in_array(Relationship::Student, $relationships, true) && $this->instructorReachingStudents($caller) !== null) {
             return $this->powers->isLive($caller) ? true : self::secondFactorNeededForStudents($permission);
         }
-        if ($held->givesWithin($permission) !== [] || ($permission === Permission::MembersPrivatePhotoEdit && $held->givesWithin(Permission::MembersCourseFieldEdit) !== [])) {
+        if ($held->listLimitedGrants($permission) !== [] || ($permission === Permission::MembersPrivatePhotoEdit && $held->listLimitedGrants(Permission::MembersCourseFieldEdit) !== [])) {
             return $this->powers->isLive($caller) ? true : self::secondFactorNeeded($permission);
         }
         // A steward is let past to the record, whose certifications are asked there.
-        if ($bySteward && ($held->gives(Permission::CertificationsCertificationEdit) || $held->givesWithin(Permission::CertificationsCertificationEdit) !== [])) {
+        if ($bySteward && ($held->isGranted(Permission::CertificationsCertificationEdit) || $held->listLimitedGrants(Permission::CertificationsCertificationEdit) !== [])) {
             return $this->powers->isLive($caller) ? true : self::secondFactorNeeded($permission);
         }
-        $managesAgreements = $byAgreementManager ? $this->holdsUnstamped($caller, Permission::MessagesDocumentSigningEdit) : null;
+        $managesAgreements = $byAgreementManager ? $this->checkGrantForAllRecordsUnstamped($caller, Permission::MessagesDocumentSigningEdit) : null;
         if ($managesAgreements === true) {
             return true;
         }
@@ -502,7 +502,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     {
         $keys = self::keysOf($permission);
 
-        return $this->atRecords($caller, $keys, $record, self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->answerForRecord($caller, $one, $record, true), $keys), true));
+        return $this->atRecords($caller, $keys, $record, self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->checkRecordPermission($caller, $one, $record, true), $keys), true));
     }
 
     /**
@@ -520,7 +520,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     {
         $keys = self::keysOf($permission);
 
-        return $this->atRecords($caller, $keys, $record, self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->answerForRecord($caller, $one, $record, false), $keys), true));
+        return $this->atRecords($caller, $keys, $record, self::either(array_map(fn (Permission $one): \Closure => fn (): true|Refusal => $this->checkRecordPermission($caller, $one, $record, false), $keys), true));
     }
 
     /**
@@ -535,16 +535,16 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  Caller  $caller  Who is calling.
      * @param  list<Permission>  $keys  The keys asked, the every-record key first.
      * @param  object  $record  The record.
-     * @param  true|Refusal  $answer  The answer over the keys together.
+     * @param  true|Refusal  $result  The answer over the keys together.
      */
-    private function atRecords(Caller $caller, array $keys, object $record, true|Refusal $answer): true|Refusal
+    private function atRecords(Caller $caller, array $keys, object $record, true|Refusal $result): true|Refusal
     {
-        if ($answer === true || $answer->code !== RefusalCode::PermissionMissing || $answer->message === self::SHARED_NOT_CHANGED) {
-            return $answer;
+        if ($result === true || $result->code !== RefusalCode::PermissionMissing || $result->message === self::SHARED_NOT_CHANGED) {
+            return $result;
         }
         $classes = $record instanceof PersonDisclosure ? $record->disclosures() : [];
 
-        return RecordPermissions::refusedAtRecords($keys, $classes, fn (Permission $key): true|Refusal => $this->holdsUnstamped($caller, $key)) ?? $answer;
+        return RecordPermissions::refusedAtRecords($keys, $classes, fn (Permission $key): true|Refusal => $this->checkGrantForAllRecordsUnstamped($caller, $key)) ?? $result;
     }
 
     /**
@@ -560,7 +560,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function checkAllRecordsUnstamped(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->setsListableFieldsForEveryone($caller, $permission) ? true : $this->holdsUnstamped($caller, $permission);
+        return $this->setsListableFieldsForEveryone($caller, $permission) ? true : $this->checkGrantForAllRecordsUnstamped($caller, $permission);
     }
 
     /**
@@ -571,15 +571,15 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  object  $record  The record a path id was resolved to.
      * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
      */
-    private function answerForRecord(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal
+    private function checkRecordPermission(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal
     {
-        $reached = $this->reach($caller, $permission, $record, $use);
+        $reached = $this->checkAuthorization($caller, $permission, $record, $use);
         if ($reached !== true || ! $record instanceof PersonDisclosure) {
             return $reached;
         }
         $person = $record->subjectId();
 
-        return $person === null || ToldClasses::allSeen($record->disclosures(), $this->visibleClasses($caller, $person)) ? true : StandardRefusals::permissionMissing($permission);
+        return $person === null || ToldClasses::isAllVisible($record->disclosures(), $this->visibleClasses($caller, $person)) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -590,9 +590,9 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  Permission  $permission  The permission.
      * @param  bool  $use  Whether the answer is a use.
      */
-    private function holdsEvery(Caller $caller, Permission $permission, bool $use): true|Refusal
+    private function checkGrantForAllRecords(Caller $caller, Permission $permission, bool $use): true|Refusal
     {
-        return $use ? $this->checkAllRecords($caller, $permission) : $this->holdsUnstamped($caller, $permission);
+        return $use ? $this->checkAllRecords($caller, $permission) : $this->checkGrantForAllRecordsUnstamped($caller, $permission);
     }
 
     /**
@@ -603,7 +603,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  object  $record  The record a path id was resolved to.
      * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
      */
-    private function reach(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal
+    private function checkAuthorization(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal
     {
         if ($record instanceof Person && $this->setsListableFieldsForEveryone($caller, $permission)) {
             return true;
@@ -612,7 +612,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if ($byAgreementManager !== null) {
             return $byAgreementManager;
         }
-        $everyRecord = $this->holdsEvery($caller, $permission, $use);
+        $everyRecord = $this->checkGrantForAllRecords($caller, $permission, $use);
         if ($everyRecord === true) {
             return true;
         }
@@ -642,7 +642,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
 
         $reached = $this->listGrantingRelationships($caller, $permission, $record);
         if ($use && in_array(Relationship::TaskListRole, $reached, true) && $caller->personId !== null) {
-            $this->uses->stamp($caller->personId, $this->held($caller)->holdingsOf($this->sharedRoles($caller, $record)));
+            $this->uses->stamp($caller->personId, $this->getCallerGrants($caller)->listGrantsForRoles($this->sharedRoles($caller, $record)));
         }
         if ($reached !== []) {
             return true;
@@ -665,7 +665,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return $this->audienceExcludes($audience);
         }
         $sharedWith = $record instanceof SharedRecord ? $record->sharedPermission() : null;
-        if ($sharedWith !== null && $this->holdsEvery($caller, $sharedWith, $use) === true) {
+        if ($sharedWith !== null && $this->checkGrantForAllRecords($caller, $sharedWith, $use) === true) {
             return self::sharedNotChanged($permission);
         }
 
@@ -692,16 +692,16 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return null;
         }
         if (self::mustBeSigned($record)) {
-            return $this->holdsEvery($caller, Permission::MessagesDocumentSigningEdit, $use);
+            return $this->checkGrantForAllRecords($caller, Permission::MessagesDocumentSigningEdit, $use);
         }
-        $everyRecord = $this->holdsEvery($caller, $permission, $use);
+        $everyRecord = $this->checkGrantForAllRecords($caller, $permission, $use);
 
         return $everyRecord === true ? true : ($this->writtenByStewards($caller, $permission, $record) ?? $everyRecord);
     }
 
     /**
      * The answer for a record by a permission given through `certificationSteward` (CNT-7, PRM-5): true where
-     * the caller is a steward of the record ({@see stewardReach()}); the second factor, naming the permission,
+     * the caller is a steward of the record ({@see getStewardAuthorization()}); the second factor, naming the permission,
      * where only the roles' powers stand between them; null otherwise.
      *
      * @param  Caller  $caller  Who is calling.
@@ -714,7 +714,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return null;
         }
 
-        return match ($this->stewardReach($caller, $record)) {
+        return match ($this->getStewardAuthorization($caller, $record)) {
             true => true,
             false => self::secondFactorNeeded($permission),
             null => null,
@@ -730,7 +730,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
      */
-    private function stewardReach(Caller $caller, object $record): ?bool
+    private function getStewardAuthorization(Caller $caller, object $record): ?bool
     {
         if (! $record instanceof CertificationStewardedRecord || ! $this->managesSomeCertification($caller)) {
             return null;
@@ -740,9 +740,9 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return null;
         }
         foreach ($certifications as $certification) {
-            $answer = $this->checkRecord($caller, Permission::CertificationsCertificationEdit, $certification);
-            if ($answer !== true) {
-                return $answer->code === RefusalCode::SecondFactorNeeded ? false : null;
+            $result = $this->checkRecord($caller, Permission::CertificationsCertificationEdit, $certification);
+            if ($result !== true) {
+                return $result->code === RefusalCode::SecondFactorNeeded ? false : null;
             }
         }
 
@@ -759,11 +759,11 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     private function managesSomeCertification(Caller $caller): bool
     {
         if (! self::cameWithToken($caller)) {
-            return $this->keyHolds($caller, Permission::CertificationsCertificationEdit);
+            return $this->isKeyGranted($caller, Permission::CertificationsCertificationEdit);
         }
-        $held = $this->held($caller);
+        $held = $this->getCallerGrants($caller);
 
-        return $held->gives(Permission::CertificationsCertificationEdit) || $held->givesWithin(Permission::CertificationsCertificationEdit) !== [];
+        return $held->isGranted(Permission::CertificationsCertificationEdit) || $held->listLimitedGrants(Permission::CertificationsCertificationEdit) !== [];
     }
 
     /**
@@ -824,22 +824,22 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      */
     private function checkLimitedGrant(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal|null
     {
-        $givings = $this->held($caller)->givesWithin($permission);
-        if ($caller->personId !== null && $givings !== [] && ! $record instanceof LimitedRecord && ($record instanceof Person || $record instanceof RecordOfPerson)) {
-            return $this->limitedToStudents($caller, $permission, $record, $givings, $use);
+        $permissionGrants = $this->getCallerGrants($caller)->listLimitedGrants($permission);
+        if ($caller->personId !== null && $permissionGrants !== [] && ! $record instanceof LimitedRecord && ($record instanceof Person || $record instanceof RecordOfPerson)) {
+            return $this->limitedToStudents($caller, $permission, $record, $permissionGrants, $use);
         }
-        if (! $record instanceof LimitedRecord || $caller->personId === null || $givings === []) {
+        if (! $record instanceof LimitedRecord || $caller->personId === null || $permissionGrants === []) {
             return null;
         }
-        $limits = static fn (array $givings): array => array_values(array_map(static fn (LimitedGrant $giving): GrantLimit => $giving->limit, $givings));
-        if (! $record->isUnderLimits($limits($givings))) {
+        $limits = static fn (array $permissionGrants): array => array_values(array_map(static fn (LimitedGrant $permissionGrant): GrantLimit => $permissionGrant->limit, $permissionGrants));
+        if (! $record->isUnderLimits($limits($permissionGrants))) {
             return StandardRefusals::permissionMissing($permission);
         }
         if (! $this->powers->isLive($caller)) {
             return self::secondFactorNeeded($permission);
         }
-        $needed = $givings;
-        foreach ($givings as $index => $giving) {
+        $needed = $permissionGrants;
+        foreach ($permissionGrants as $index => $permissionGrant) {
             $without = $needed;
             unset($without[$index]);
             if ($without !== [] && $record->isUnderLimits($limits($without))) {
@@ -848,12 +848,12 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         }
         // A record that is both under a limit and of one person is reached by a course limit only where its person is
         // also the holder's student through that course, both together (PRM-5).
-        $byCourse = array_values(array_filter($needed, static fn (LimitedGrant $giving): bool => $giving->limit->type === HoldingLimitType::Course));
+        $byCourse = array_values(array_filter($needed, static fn (LimitedGrant $permissionGrant): bool => $permissionGrant->limit->type === HoldingLimitType::Course));
         if ($record instanceof RecordOfPerson && $byCourse !== [] && count($byCourse) === count($needed)) {
             return $this->limitedToStudents($caller, $permission, $record, $byCourse, $use) ?? StandardRefusals::permissionMissing($permission);
         }
         if ($use) {
-            $this->uses->stamp($caller->personId, GrantRef::distinct(array_values(array_map(static fn (LimitedGrant $giving): GrantRef => $giving->ref, $needed))));
+            $this->uses->stamp($caller->personId, GrantRef::distinct(array_values(array_map(static fn (LimitedGrant $permissionGrant): GrantRef => $permissionGrant->ref, $needed))));
         }
 
         return true;
@@ -871,13 +871,13 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  Caller  $caller  A caller with a token and a person.
      * @param  Permission  $permission  What the operation requires.
      * @param  Person|RecordOfPerson  $record  The person or the record of one person.
-     * @param  non-empty-list<LimitedGrant>  $givings  What the caller's limited holdings give of the permission.
+     * @param  non-empty-list<LimitedGrant>  $permissionGrants  What the caller's limited holdings give of the permission.
      * @param  bool  $use  Whether the answer is a use, which stamps the holdings and notes the courses that gave it.
      */
-    private function limitedToStudents(Caller $caller, Permission $permission, Person|RecordOfPerson $record, array $givings, bool $use): true|Refusal|null
+    private function limitedToStudents(Caller $caller, Permission $permission, Person|RecordOfPerson $record, array $permissionGrants, bool $use): true|Refusal|null
     {
-        $byCourse = array_values(array_filter($givings, static fn (LimitedGrant $giving): bool => $giving->limit->type === HoldingLimitType::Course));
-        if ($byCourse === [] || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
+        $byCourse = array_values(array_filter($permissionGrants, static fn (LimitedGrant $permissionGrant): bool => $permissionGrant->limit->type === HoldingLimitType::Course));
+        if ($byCourse === [] || self::isAuthorizedForItsSubjectAlone($caller) || $caller->personId === null) {
             return null;
         }
         $holder = $this->callerPerson($caller);
@@ -885,16 +885,16 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if ($holder === null) {
             return StandardRefusals::permissionMissing($permission);
         }
-        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGrant $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
+        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGrant $permissionGrant): string => $permissionGrant->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
         $needed = [];
         $through = [];
         $listedOn = $this->listedOn($caller);
-        foreach ($byCourse as $giving) {
-            $courseKey = $courses[$giving->limit->recordId] ?? null;
+        foreach ($byCourse as $permissionGrant) {
+            $courseKey = $courses[$permissionGrant->limit->recordId] ?? null;
             // Only an instructor on the course's list, counting now, reaches its students by its limit: being named on a class is not enough.
             if ($courseKey !== null && in_array((int) $courseKey, $listedOn, true) && $this->students->listStudents($holder->id, [$personKey], (int) $courseKey) !== []) {
-                $needed[] = $giving->ref;
-                $through[] = $giving->limit->recordId;
+                $needed[] = $permissionGrant->ref;
+                $through[] = $permissionGrant->limit->recordId;
             }
         }
         if ($needed === []) {
@@ -908,7 +908,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         }
         $this->uses->stamp($caller->personId, GrantRef::distinct($needed));
         foreach ($through as $coursePublicId) {
-            $this->requestReach->throughCourse($coursePublicId);
+            $this->requestAuthorization->throughCourse($coursePublicId);
         }
 
         return true;
@@ -930,14 +930,14 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     private function throughCourseFields(Caller $caller, Permission $permission, object $record, bool $use): true|Refusal|null
     {
         if (! in_array($permission, [Permission::MembersCourseFieldEdit, Permission::MembersPrivatePhotoEdit], true) || ! $record instanceof Person || $caller->personId === null
-            || $this->held($caller)->givesWithin(Permission::MembersCourseFieldEdit) === []) {
+            || $this->getCallerGrants($caller)->listLimitedGrants(Permission::MembersCourseFieldEdit) === []) {
             return null;
         }
-        $gives = static fn (CourseFieldAccess $reach): bool => $permission === Permission::MembersPrivatePhotoEdit ? $reach->gives(InstructorEditableField::PrivatePhoto) : $reach->items !== [];
+        $gives = static fn (CourseFieldAccess $authorization): bool => $permission === Permission::MembersPrivatePhotoEdit ? $authorization->isGranted(InstructorEditableField::PrivatePhoto) : $authorization->items !== [];
         if (! $this->powers->isLive($caller)) {
-            return $gives($this->reachOfCourseFields($caller, $record, null)) ? self::secondFactorNeeded($permission) : null;
+            return $gives($this->getCourseFieldAuthorization($caller, $record, null)) ? self::secondFactorNeeded($permission) : null;
         }
-        if ($gives($use ? $this->getCourseFieldAccess($caller, $record) : $this->reachOfCourseFields($caller, $record, null))) {
+        if ($gives($use ? $this->getCourseFieldAccess($caller, $record) : $this->getCourseFieldAuthorization($caller, $record, null))) {
             return true;
         }
 
@@ -959,18 +959,18 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     public function getCourseFieldAccess(Caller $caller, Person $person, ?int $courseKey = null): CourseFieldAccess
     {
         // Worked out before the powers are asked, so a caller who holds nothing within a course, or reads their own record, asks nothing more.
-        $reach = $this->reachOfCourseFields($caller, $person, $courseKey);
-        if ($reach->items === [] || ! $this->powers->isLive($caller)) {
+        $authorization = $this->getCourseFieldAuthorization($caller, $person, $courseKey);
+        if ($authorization->items === [] || ! $this->powers->isLive($caller)) {
             return CourseFieldAccess::none();
         }
         if ($caller->personId !== null) {
-            $this->uses->stamp($caller->personId, $reach->holdings);
-            foreach ($reach->courses as $coursePublicId) {
-                $this->requestReach->throughCourse($coursePublicId);
+            $this->uses->stamp($caller->personId, $authorization->grants);
+            foreach ($authorization->courses as $coursePublicId) {
+                $this->requestAuthorization->throughCourse($coursePublicId);
             }
         }
 
-        return $reach;
+        return $authorization;
     }
 
     /**
@@ -1006,16 +1006,16 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function getTakenAccess(Caller $caller, Person $person, Course $course, array $items): CourseFieldAccess
     {
-        [$reach, $own] = $this->settable($caller, $person, $course);
+        [$authorization, $own] = $this->settable($caller, $person, $course);
         foreach ($items as $item) {
-            if (! $reach->givesItem($item)) {
-                return $reach;
+            if (! $authorization->isItemGranted($item)) {
+                return $authorization;
             }
         }
         if ($items === []) {
-            return $reach;
+            return $authorization;
         }
-        $this->requestReach->throughCourse($course->public_id);
+        $this->requestAuthorization->throughCourse($course->public_id);
         $stamped = [];
         foreach ($items as $item) {
             $permission = $item->field->ownSetPermission();
@@ -1025,7 +1025,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             }
         }
 
-        return $reach;
+        return $authorization;
     }
 
     /**
@@ -1045,10 +1045,10 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return [CourseFieldAccess::none(), []];
         }
         $taught = $this->getCourseFieldAccess($caller, $person, $course->id);
-        $left = array_values(array_filter($listed, static fn (EditableFieldItem $item): bool => ! $taught->givesItem($item)));
+        $left = array_values(array_filter($listed, static fn (EditableFieldItem $item): bool => ! $taught->isItemGranted($item)));
         $own = $left === [] ? [] : $this->setByOwnSet($caller, $person, $course, $left);
 
-        return [new CourseFieldAccess(array_values(array_filter($listed, static fn (EditableFieldItem $item): bool => $taught->givesItem($item) || in_array($item->identity(), $own, true))), $taught->holdings, $taught->courses), $own];
+        return [new CourseFieldAccess(array_values(array_filter($listed, static fn (EditableFieldItem $item): bool => $taught->isItemGranted($item) || in_array($item->identity(), $own, true))), $taught->grants, $taught->courses), $own];
     }
 
     /**
@@ -1086,7 +1086,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         $held = [];
         foreach ($items as $item) {
             $permission = $item->field->ownSetPermission();
-            $held[$permission->value] ??= $this->holdsUnstamped($caller, $permission) === true;
+            $held[$permission->value] ??= $this->checkGrantForAllRecordsUnstamped($caller, $permission) === true;
         }
         if (! in_array(true, $held, true) || $this->checkRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], $course) !== true) {
             return [];
@@ -1130,7 +1130,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return false;
         }
         foreach (array_unique(array_map(static fn (InstructorEditableField $field): string => $field->ownSetPermission()->value, InstructorEditableField::cases())) as $own) {
-            if ($this->holdsUnstamped($caller, Permission::from($own)) === true) {
+            if ($this->checkGrantForAllRecordsUnstamped($caller, Permission::from($own)) === true) {
                 return true;
             }
         }
@@ -1146,25 +1146,25 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  Person  $person  The person.
      * @param  ?int  $courseKey  Through this course alone; null for any.
      */
-    private function reachOfCourseFields(Caller $caller, Person $person, ?int $courseKey): CourseFieldAccess
+    private function getCourseFieldAuthorization(Caller $caller, Person $person, ?int $courseKey): CourseFieldAccess
     {
-        if (! self::cameWithToken($caller) || $caller->personId === null || self::reachesItsSubjectAlone($caller) || ! self::reachesOthers($caller)
+        if (! self::cameWithToken($caller) || $caller->personId === null || self::isAuthorizedForItsSubjectAlone($caller) || ! self::isAuthorizedForOthers($caller)
             || $caller->personId->equals($person->publicId())) {
             return CourseFieldAccess::none();
         }
-        $byCourse = array_values(array_filter($this->held($caller)->givesWithin(Permission::MembersCourseFieldEdit), static fn (LimitedGrant $giving): bool => $giving->limit->type === HoldingLimitType::Course));
+        $byCourse = array_values(array_filter($this->getCallerGrants($caller)->listLimitedGrants(Permission::MembersCourseFieldEdit), static fn (LimitedGrant $permissionGrant): bool => $permissionGrant->limit->type === HoldingLimitType::Course));
         $holder = $byCourse === [] ? null : $this->callerPerson($caller);
         if ($holder === null) {
             return CourseFieldAccess::none();
         }
-        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGrant $giving): string => $giving->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
+        $courses = Course::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (LimitedGrant $permissionGrant): string => $permissionGrant->limit->recordId, $byCourse))))->pluck('id', 'public_id')->all();
         $listedOn = $this->listedOn($caller);
         $lists = $this->fieldLists->getListsByCourse(array_values(array_map(intval(...), $courses)));
         $items = [];
-        $holdings = [];
+        $grants = [];
         $through = [];
-        foreach ($byCourse as $giving) {
-            $key = isset($courses[$giving->limit->recordId]) ? (int) $courses[$giving->limit->recordId] : null;
+        foreach ($byCourse as $permissionGrant) {
+            $key = isset($courses[$permissionGrant->limit->recordId]) ? (int) $courses[$permissionGrant->limit->recordId] : null;
             // Only the course's own list says which fields, and only an instructor on its list reaches its students by its limit.
             if ($key === null || ($courseKey !== null && $key !== $courseKey) || ($lists[$key] ?? []) === [] || ! in_array($key, $listedOn, true)
                 || $this->students->listStudents($holder->id, [$person->id], $key) === []) {
@@ -1173,11 +1173,11 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             foreach ($lists[$key] as $item) {
                 $items[$item->identity()] ??= $item;
             }
-            $holdings[] = $giving->ref;
-            $through[] = $giving->limit->recordId;
+            $grants[] = $permissionGrant->ref;
+            $through[] = $permissionGrant->limit->recordId;
         }
 
-        return new CourseFieldAccess(array_values($items), GrantRef::distinct($holdings), array_values(array_unique($through)));
+        return new CourseFieldAccess(array_values($items), GrantRef::distinct($grants), array_values(array_unique($through)));
     }
 
     /**
@@ -1190,7 +1190,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      */
     private function inGoodStanding(Caller $caller, Permission $permission): bool
     {
-        if ((! $permission->heldInGoodStanding() && ! self::standingOwnAlone($permission)) || $caller->personId === null || ! self::cameWithToken($caller) || self::reachesItsSubjectAlone($caller)) {
+        if ((! $permission->heldInGoodStanding() && ! self::standingOwnAlone($permission)) || $caller->personId === null || ! self::cameWithToken($caller) || self::isAuthorizedForItsSubjectAlone($caller)) {
             return false;
         }
         $person = $this->callerPerson($caller);
@@ -1229,7 +1229,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     /**
      * The permissions the caller holds apart from any one record: what their roles give, whole or within a
      * limit, live or not, and what they hold by their standing, read from what the function already holds
-     * ({@see held()}, {@see listGrantedByStatus()}). A token that carries no roles holds nothing a role gives, and
+     * ({@see getCallerGrants()}, {@see listGrantedByStatus()}). A token that carries no roles holds nothing a role gives, and
      * a token issued for one record holds neither. A personal token its person narrowed holds only what
      * its choice gives an area of, and what only a role gives only with the admin work ({@see TokenChoice}).
      *
@@ -1239,17 +1239,17 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function listGrantedWithoutRecords(Caller $caller): array
     {
-        if (! self::cameWithToken($caller) || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
+        if (! self::cameWithToken($caller) || self::isAuthorizedForItsSubjectAlone($caller) || $caller->personId === null) {
             return [];
         }
-        $held = $this->held($caller);
+        $held = $this->getCallerGrants($caller);
         $person = $this->callerPerson($caller);
-        $byStanding = $person === null ? [] : $this->listGrantedByStatus($person);
+        $byStatus = $person === null ? [] : $this->listGrantedByStatus($person);
 
         return array_values(array_filter(
             Permission::cases(),
-            static fn (Permission $permission): bool => ($held->gives($permission) || $held->givesWithin($permission) !== [] || in_array($permission, $byStanding, true))
-                && TokenChoice::givesArea($caller, $permission),
+            static fn (Permission $permission): bool => ($held->isGranted($permission) || $held->listLimitedGrants($permission) !== [] || in_array($permission, $byStatus, true))
+                && TokenChoice::isGrantedInArea($caller, $permission),
         ));
     }
 
@@ -1260,7 +1260,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      */
     private function isMemberNow(Person $person): bool
     {
-        return $this->standings->getStatusNow($person)->standing?->isMember() ?? false;
+        return $this->statuses->getStatusNow($person)->standing?->isMember() ?? false;
     }
 
     /**
@@ -1274,7 +1274,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return $this->classesSeen($caller, $personId, false);
+        return $this->listVisibleClassesForPerson($caller, $personId, false);
     }
 
     /**
@@ -1289,7 +1289,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function visibleClassesWithPowersLive(Caller $caller, PublicId $personId): array
     {
-        return $this->classesSeen($caller, $personId, true);
+        return $this->listVisibleClassesForPerson($caller, $personId, true);
     }
 
     /**
@@ -1331,9 +1331,9 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if (self::cameWithToken($caller) || $caller->integrationKeyId === null || ! $record instanceof PointedHardwareRecord || ! in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
             return false;
         }
-        $holding = $this->keys->getGrant($caller->integrationKeyId);
+        $keyGrant = $this->keys->getGrant($caller->integrationKeyId);
 
-        return ! $holding->everyRecord && $holding->eventKey !== null && in_array($permission, $holding->held, true) && $record->instructedEventKey() === $holding->eventKey;
+        return ! $keyGrant->everyRecord && $keyGrant->eventKey !== null && in_array($permission, $keyGrant->granted, true) && $record->instructedEventKey() === $keyGrant->eventKey;
     }
 
     /**
@@ -1381,15 +1381,15 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  bool  $asIfLive  Whether a role whose powers are not live counts.
      * @return list<VisibilityClass>
      */
-    private function classesSeen(Caller $caller, PublicId $personId, bool $asIfLive): array
+    private function listVisibleClassesForPerson(Caller $caller, PublicId $personId, bool $asIfLive): array
     {
-        if (self::reachesItsSubjectAlone($caller)) {
-            return $this->seenBySubject($caller, [$personId->value])[$personId->value];
+        if (self::isAuthorizedForItsSubjectAlone($caller)) {
+            return $this->listVisibleToSubject($caller, [$personId->value])[$personId->value];
         }
         $visible = [];
         $toPerson = null;
         foreach (VisibilityClass::cases() as $class) {
-            $held = $this->holdsUnstamped($caller, $class->seenWith());
+            $held = $this->checkGrantForAllRecordsUnstamped($caller, $class->getVisibilityPermission());
             if ($held === true || ($asIfLive && $held->code === RefusalCode::SecondFactorNeeded)) {
                 $visible[] = $class;
 
@@ -1403,7 +1403,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
                 $student = $subject !== null && ($asIfLive || $this->powers->isLive($caller)) && $this->isStudent($caller, $subject) ? [Relationship::Student] : [];
                 $toPerson = $subject === null ? [] : self::values(self::withinScope($caller, [...$this->betweenCaller($caller, $subject), ...$student]));
             }
-            if (array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
+            if (array_intersect(self::values($class->listVisibleThrough()), $toPerson) !== []) {
                 $visible[] = $class;
             }
         }
@@ -1422,12 +1422,12 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function listVisibleClasses(Caller $caller, array $people): array
     {
-        if (self::reachesItsSubjectAlone($caller)) {
-            return $this->seenBySubject($caller, array_map(static fn (Person $person): string => $person->public_id, $people));
+        if (self::isAuthorizedForItsSubjectAlone($caller)) {
+            return $this->listVisibleToSubject($caller, array_map(static fn (Person $person): string => $person->public_id, $people));
         }
         $everyone = [];
         foreach (VisibilityClass::cases() as $class) {
-            $everyone[$class->value] = $this->holdsUnstamped($caller, $class->seenWith()) === true;
+            $everyone[$class->value] = $this->checkGrantForAllRecordsUnstamped($caller, $class->getVisibilityPermission()) === true;
         }
         $asked = $caller->personId !== null && in_array(false, $everyone, true);
         $through = $asked ? $this->relationships->getRelationshipsByPerson($caller->personId, $people) : [];
@@ -1437,7 +1437,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             $toPerson = self::values(self::withinScope($caller, [...$through[$person->id] ?? [], ...(isset($students[$person->id]) ? [Relationship::Student] : [])]));
             $visible = [];
             foreach (VisibilityClass::cases() as $class) {
-                if ($everyone[$class->value] || array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
+                if ($everyone[$class->value] || array_intersect(self::values($class->listVisibleThrough()), $toPerson) !== []) {
                     $visible[] = $class;
                 }
             }
@@ -1465,7 +1465,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if ($people === []) {
             return [];
         }
-        if ($this->holdsUnstamped($caller, $every) === true) {
+        if ($this->checkGrantForAllRecordsUnstamped($caller, $every) === true) {
             return array_fill_keys(array_map(static fn (Person $person): int => $person->id, $people), true);
         }
         $twin = self::values(self::twinThrough($every));
@@ -1494,11 +1494,11 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  list<string>  $personIds  The people's public ids.
      * @return array<string, list<VisibilityClass>> By each person's public id.
      */
-    private function seenBySubject(Caller $caller, array $personIds): array
+    private function listVisibleToSubject(Caller $caller, array $personIds): array
     {
         $subject = $this->subjects->getSubject($caller);
         $subjectPerson = $subject === null ? null : $this->getPersonId($subject);
-        $own = array_values(array_filter(VisibilityClass::cases(), static fn (VisibilityClass $class): bool => in_array(Relationship::Own, $class->seenThrough(), true)));
+        $own = array_values(array_filter(VisibilityClass::cases(), static fn (VisibilityClass $class): bool => in_array(Relationship::Own, $class->listVisibleThrough(), true)));
         $answers = [];
         foreach ($personIds as $personId) {
             $answers[$personId] = $subjectPerson !== null && $subjectPerson->value === $personId ? $own : [];
@@ -1518,12 +1518,12 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        $answer = $this->holdsUnstamped($caller, $permission);
-        if ($answer === true && $caller->personId !== null) {
-            $this->uses->stamp($caller->personId, $this->held($caller)->holdingsGiving($permission));
+        $result = $this->checkGrantForAllRecordsUnstamped($caller, $permission);
+        if ($result === true && $caller->personId !== null) {
+            $this->uses->stamp($caller->personId, $this->getCallerGrants($caller)->listGrantsFor($permission));
         }
 
-        return $answer;
+        return $result;
     }
 
     /**
@@ -1573,13 +1573,13 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         $taught = null;
         $answers = [];
         foreach ($permissions as $permission) {
-            if ($records === [] || $this->holdsUnstamped($caller, $permission) === true) {
+            if ($records === [] || $this->checkGrantForAllRecordsUnstamped($caller, $permission) === true) {
                 $answers[$permission->value] = $records;
 
                 continue;
             }
             if (! in_array(Relationship::Instructor, self::twinThrough($permission), true) || ! self::cameWithToken($caller) || $caller->personId === null
-                || self::reachesItsSubjectAlone($caller) || self::withinScope($caller, [Relationship::Instructor]) === [] || ! $this->powers->isLive($caller)) {
+                || self::isAuthorizedForItsSubjectAlone($caller) || self::withinScope($caller, [Relationship::Instructor]) === [] || ! $this->powers->isLive($caller)) {
                 $answers[$permission->value] = [];
 
                 continue;
@@ -1620,16 +1620,16 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return RowsAuthorization::none();
         }
         $own = $mine !== null && in_array('own', $mine->builtInFor(), true) ? [$holder->id] : [];
-        if (! $this->powers->isLive($caller) || self::reachesItsSubjectAlone($caller)) {
+        if (! $this->powers->isLive($caller) || self::isAuthorizedForItsSubjectAlone($caller)) {
             return RowsAuthorization::limited([], [], $own);
         }
         $limits = [];
         $courses = [];
-        foreach ($this->held($caller)->givesWithin($every) as $giving) {
-            if ($giving->limit->type === HoldingLimitType::Course) {
-                $courses[] = $giving->limit->recordId;
+        foreach ($this->getCallerGrants($caller)->listLimitedGrants($every) as $permissionGrant) {
+            if ($permissionGrant->limit->type === HoldingLimitType::Course) {
+                $courses[] = $permissionGrant->limit->recordId;
             } else {
-                $limits[$giving->limit->type->value][] = $giving->limit->recordId;
+                $limits[$permissionGrant->limit->type->value][] = $permissionGrant->limit->recordId;
             }
         }
         $limits = array_map(static fn (array $ids): array => array_values(array_unique($ids)), $limits);
@@ -1671,9 +1671,9 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return [];
         }
         $ids = [];
-        foreach ($this->held($caller)->givesWithin($permission) as $giving) {
-            if ($giving->limit->type === $type) {
-                $ids[] = $giving->limit->recordId;
+        foreach ($this->getCallerGrants($caller)->listLimitedGrants($permission) as $permissionGrant) {
+            if ($permissionGrant->limit->type === $type) {
+                $ids[] = $permissionGrant->limit->recordId;
             }
         }
 
@@ -1696,13 +1696,13 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if ($own === null || $own->equals($personId) || $classes === [] || ! $this->powers->isLive($caller)) {
             return;
         }
-        $held = $this->held($caller);
-        $holdings = [];
+        $held = $this->getCallerGrants($caller);
+        $grants = [];
         foreach ($classes as $class) {
-            array_push($holdings, ...$held->holdingsGiving($class->seenWith()));
+            array_push($grants, ...$held->listGrantsFor($class->getVisibilityPermission()));
         }
-        if ($holdings !== []) {
-            $this->uses->stamp($own, GrantRef::distinct($holdings));
+        if ($grants !== []) {
+            $this->uses->stamp($own, GrantRef::distinct($grants));
         }
     }
 
@@ -1713,21 +1713,21 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    private function holdsUnstamped(Caller $caller, Permission $permission): true|Refusal
+    private function checkGrantForAllRecordsUnstamped(Caller $caller, Permission $permission): true|Refusal
     {
         if (! self::cameWithToken($caller)) {
-            return $this->keyHolds($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+            return $this->isKeyGranted($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
         }
         if ($caller->personId === null) {
             return StandardRefusals::permissionMissing($permission);
         }
-        $held = $this->held($caller);
-        $byStanding = fn (): bool => ! self::standingOwnAlone($permission) && $this->inGoodStanding($caller, $permission);
-        if (! $held->gives($permission)) {
-            return $byStanding() ? true : StandardRefusals::permissionMissing($permission);
+        $held = $this->getCallerGrants($caller);
+        $byStatus = fn (): bool => ! self::standingOwnAlone($permission) && $this->inGoodStanding($caller, $permission);
+        if (! $held->isGranted($permission)) {
+            return $byStatus() ? true : StandardRefusals::permissionMissing($permission);
         }
         if (! $this->powers->isLive($caller)) {
-            return $byStanding() ? true : self::secondFactorNeeded($permission);
+            return $byStatus() ? true : self::secondFactorNeeded($permission);
         }
 
         return true;
@@ -1739,7 +1739,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      *
      * @param  Caller  $caller  A caller with a person's token.
      */
-    private function held(Caller $caller): PersonGrants
+    private function getCallerGrants(Caller $caller): PersonGrants
     {
         $personId = $caller->personId;
         if (! self::carriesRoles($caller) || $personId === null) {
@@ -1749,7 +1749,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         return $this->memo->remember($caller, function () use ($caller): PersonGrants {
             $person = $this->callerPerson($caller);
 
-            return $person === null ? PersonGrants::none() : $this->holdings->of($person->id);
+            return $person === null ? PersonGrants::none() : $this->grants->of($person->id);
         });
     }
 
@@ -1760,16 +1760,16 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * A permission no role gives, held only through a relationship or by being in good standing, no key
      * holds, since no maker holds it for every record (PRM-12).
      * A key that holds its permissions at one event alone holds one an instructor of a class holds over it
-     * at that event and nowhere else ({@see holdsByKeyAtAnEvent()}), and every other one for every record, as
+     * at that event and nowhere else ({@see isGrantedByKeyAtAnEvent()}), and every other one for every record, as
      * any key does (HW-11): a pointed check-in tablet checks people in to its class alone, and makes a
      * signature request for anyone.
      *
      * @param  Caller  $caller  A caller with no token.
      * @param  Permission  $permission  The permission.
      */
-    private function keyHolds(Caller $caller, Permission $permission): bool
+    private function isKeyGranted(Caller $caller, Permission $permission): bool
     {
-        return self::holdsByKey($this->keyGrantOnce($caller), $permission);
+        return self::isGrantedByKey($this->keyGrantOnce($caller), $permission);
     }
 
     /**
@@ -1779,70 +1779,70 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * ({@see isPointedAt()}). A path that names no record is then asked for every record, which such a key
      * never holds.
      *
-     * @param  \Closure(): KeyGrant  $holding  What the key holds, read when first asked.
+     * @param  \Closure(): KeyGrant  $keyGrant  What the key holds, read when first asked.
      * @param  Permission  $permission  The permission.
      */
-    private static function holdsByKeyAtAnEvent(\Closure $holding, Permission $permission): bool
+    private static function isGrantedByKeyAtAnEvent(\Closure $keyGrant, Permission $permission): bool
     {
         if (! in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
             return false;
         }
-        $held = $holding();
+        $held = $keyGrant();
 
-        return ! $held->everyRecord && in_array($permission, $held->held, true);
+        return ! $held->everyRecord && in_array($permission, $held->granted, true);
     }
 
     /**
-     * Whether a key holds the permission for every record, as {@see keyHolds()} says, from what it holds.
+     * Whether a key holds the permission for every record, as {@see isKeyGranted()} says, from what it holds.
      *
-     * @param  \Closure(): KeyGrant  $holding  What the key holds, read when first asked.
+     * @param  \Closure(): KeyGrant  $keyGrant  What the key holds, read when first asked.
      * @param  Permission  $permission  The permission.
      */
-    private static function holdsByKey(\Closure $holding, Permission $permission): bool
+    private static function isGrantedByKey(\Closure $keyGrant, Permission $permission): bool
     {
         // A permission given only within a limit gives a key, which holds every record or none, nothing.
-        if ($permission->givenOnlyWithinLimit() || ! $permission->roleMayHold()) {
+        if ($permission->isGrantedOnlyWithinLimit() || ! $permission->isGrantable()) {
             return false;
         }
-        $held = $holding();
+        $held = $keyGrant();
         // A key that holds its shape at one event alone holds what an instructor holds over a class at that
         // event alone, and so not for every record (HW-11).
         if (! $held->everyRecord && in_array(Relationship::Instructor, self::twinThrough($permission), true)) {
             return false;
         }
-        if (in_array($permission, $held->held, true)) {
+        if (in_array($permission, $held->granted, true)) {
             return true;
         }
 
         // Global admin gives a key no permission of a fixed shape: only a frontend's own key states the
         // caller's address or passes on a sign-in (SEC-54, API-17), and a key of fixed shape is its shape alone.
-        return in_array(Permission::SystemGlobalAdmin, $held->held, true) && ! IntegrationKeyType::ownToAFixedShape($permission);
+        return in_array(Permission::SystemGlobalAdmin, $held->granted, true) && ! IntegrationKeyType::ownToAFixedShape($permission);
     }
 
     /**
      * Whether a key calling alone may use an operation that requires the permission, before any record is
-     * named, the one answer {@see operationAnswer()} and {@see KeyOperationAuthorization()} give it: a key that sets
+     * named, the one answer {@see checkOperationKey()} and {@see KeyOperationAuthorization()} give it: a key that sets
      * a listable field of everyone's sets a course's fields, and otherwise it holds the permission for every
      * record, or at the one event its hardware reaches, or, where whoever manages agreements or a steward of
      * certifications is given the permission, holds what gives that.
      *
-     * @param  \Closure(): KeyGrant  $holding  What the key holds, read when first asked.
+     * @param  \Closure(): KeyGrant  $keyGrant  What the key holds, read when first asked.
      * @param  Permission  $permission  What the operation requires.
      */
-    private static function keyAloneMay(\Closure $holding, Permission $permission): bool
+    private static function keyAloneMay(\Closure $keyGrant, Permission $permission): bool
     {
         if ($permission === Permission::MembersCourseFieldEdit) {
             foreach (array_unique(array_map(static fn (InstructorEditableField $field): string => $field->ownSetPermission()->value, InstructorEditableField::cases())) as $own) {
-                if (self::holdsByKey($holding, Permission::from($own))) {
+                if (self::isGrantedByKey($keyGrant, Permission::from($own))) {
                     return true;
                 }
             }
         }
         $through = self::through($permission);
 
-        return self::holdsByKey($holding, $permission) || self::holdsByKeyAtAnEvent($holding, $permission)
-            || (in_array(Relationship::AgreementManager, $through, true) && self::holdsByKey($holding, Permission::MessagesDocumentSigningEdit))
-            || (in_array(Relationship::CertificationSteward, $through, true) && self::holdsByKey($holding, Permission::CertificationsCertificationEdit));
+        return self::isGrantedByKey($keyGrant, $permission) || self::isGrantedByKeyAtAnEvent($keyGrant, $permission)
+            || (in_array(Relationship::AgreementManager, $through, true) && self::isGrantedByKey($keyGrant, Permission::MessagesDocumentSigningEdit))
+            || (in_array(Relationship::CertificationSteward, $through, true) && self::isGrantedByKey($keyGrant, Permission::CertificationsCertificationEdit));
     }
 
     /**
@@ -1918,10 +1918,10 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  ?PublicId  $personId  The caller's person; null for a token that names none.
      * @param  object  $record  The record.
      * @param  list<Relationship>  $through  The relationships the permission is given through.
-     * @param  InstructorAuthorization  $reach  How far the relationship `instructor` reaches for the permission ({@see teaches()}).
+     * @param  InstructorAuthorization  $authorization  How far the relationship `instructor` reaches for the permission ({@see teaches()}).
      * @return list<Relationship>
      */
-    private function relationshipsTo(Caller $caller, ?PublicId $personId, object $record, array $through, InstructorAuthorization $reach = InstructorAuthorization::Teaching): array
+    private function relationshipsTo(Caller $caller, ?PublicId $personId, object $record, array $through, InstructorAuthorization $authorization = InstructorAuthorization::Teaching): array
     {
         if ($personId === null) {
             return in_array(Relationship::ScopeSubject, $through, true) ? $this->subjectRelationship($caller, $record) : [];
@@ -1930,7 +1930,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if ($record instanceof Person) {
             $found = $this->betweenCaller($caller, $record);
         } elseif ($record instanceof Household) {
-            $found = $this->relationshipsToHousehold($caller, $personId, $record, self::reachesOthers($caller));
+            $found = $this->relationshipsToHousehold($caller, $personId, $record, self::isAuthorizedForOthers($caller));
         } elseif ($record instanceof Membership || $record instanceof MembershipInvitation) {
             $membership = $record instanceof Membership ? $record : Membership::query()->whereKey($record->membership_id)->first();
             $found = $membership === null ? [] : $this->relationshipsToMembership($caller, $personId, $membership);
@@ -1949,7 +1949,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if ($this->sharedRoles($caller, $record) !== [] && $this->powers->isLive($caller)) {
             $found[] = Relationship::TaskListRole;
         }
-        if (in_array(Relationship::Instructor, $through, true) && $this->powers->isLive($caller) && $this->teaches($caller, $record, $reach)) {
+        if (in_array(Relationship::Instructor, $through, true) && $this->powers->isLive($caller) && $this->teaches($caller, $record, $authorization)) {
             $found[] = Relationship::Instructor;
         }
         if (in_array(Relationship::CourseInstructor, $through, true) && $this->powers->isLive($caller) && $this->teachesCourse($caller, $record)) {
@@ -1958,10 +1958,10 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if (in_array(Relationship::Student, $through, true) && $record instanceof Person && $this->powers->isLive($caller) && $this->isStudent($caller, $record)) {
             $found[] = Relationship::Student;
         }
-        if (in_array(Relationship::AgreementManager, $through, true) && self::mustBeSigned($record) && $this->holdsUnstamped($caller, Permission::MessagesDocumentSigningEdit) === true) {
+        if (in_array(Relationship::AgreementManager, $through, true) && self::mustBeSigned($record) && $this->checkGrantForAllRecordsUnstamped($caller, Permission::MessagesDocumentSigningEdit) === true) {
             $found[] = Relationship::AgreementManager;
         }
-        if (in_array(Relationship::CertificationSteward, $through, true) && ! self::mustBeSigned($record) && $this->stewardReach($caller, $record) === true) {
+        if (in_array(Relationship::CertificationSteward, $through, true) && ! self::mustBeSigned($record) && $this->getStewardAuthorization($caller, $record) === true) {
             $found[] = Relationship::CertificationSteward;
         }
         if (in_array(Relationship::Audience, $through, true) && $record instanceof AudienceRecord && $this->inAudience($caller, $record)) {
@@ -2036,7 +2036,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      */
     private function subjectRelationship(Caller $caller, object $record): array
     {
-        if (! self::reachesItsSubjectAlone($caller)) {
+        if (! self::isAuthorizedForItsSubjectAlone($caller)) {
             return [];
         }
         $subject = $this->subjects->getSubject($caller);
@@ -2061,10 +2061,10 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  The caller's person.
      * @param  Household  $household  The household.
-     * @param  bool  $reachesOthers  Whether the caller's credential reaches other people's records.
+     * @param  bool  $authorizedForOthers  Whether the caller's credential reaches other people's records.
      * @return list<Relationship>
      */
-    private function relationshipsToHousehold(Caller $caller, PublicId $personId, Household $household, bool $reachesOthers): array
+    private function relationshipsToHousehold(Caller $caller, PublicId $personId, Household $household, bool $authorizedForOthers): array
     {
         $found = [];
         $isMember = false;
@@ -2086,7 +2086,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
         if ($isPayer && ! in_array(Relationship::Payer, $found, true)) {
             $found[] = Relationship::Payer;
         }
-        if ($isMember && (($reachesOthers && ($found !== [] || $onAccount)) || $isPayer)) {
+        if ($isMember && (($authorizedForOthers && ($found !== [] || $onAccount)) || $isPayer)) {
             $found[] = Relationship::Own;
         }
 
@@ -2105,10 +2105,10 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      */
     private static function withinScope(Caller $caller, array $relationships, bool $forEveryPerson = false): array
     {
-        if (self::reachesOthers($caller)) {
+        if (self::isAuthorizedForOthers($caller)) {
             return array_values(array_filter($relationships, static fn (Relationship $relationship): bool => $relationship !== Relationship::ScopeSubject));
         }
-        if (self::reachesItsSubjectAlone($caller)) {
+        if (self::isAuthorizedForItsSubjectAlone($caller)) {
             return array_values(array_filter($relationships, static fn (Relationship $relationship): bool => $relationship === Relationship::ScopeSubject));
         }
 
@@ -2122,7 +2122,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      *
      * @param  Caller  $caller  Who is calling.
      */
-    private static function reachesItsSubjectAlone(Caller $caller): bool
+    private static function isAuthorizedForItsSubjectAlone(Caller $caller): bool
     {
         return $caller->scopes !== [] && array_filter($caller->scopes, static fn (TokenScope $scope): bool => ! $scope->issuedForOneRecord()) === [];
     }
@@ -2191,9 +2191,9 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      *
      * @param  Caller  $caller  Who is calling.
      */
-    private static function reachesOthers(Caller $caller): bool
+    private static function isAuthorizedForOthers(Caller $caller): bool
     {
-        return $caller->scopes === [] || array_filter($caller->scopes, static fn (TokenScope $scope): bool => $scope->reachesOthers()) !== [];
+        return $caller->scopes === [] || array_filter($caller->scopes, static fn (TokenScope $scope): bool => $scope->isAuthorizedForOthers()) !== [];
     }
 
     /**
@@ -2210,7 +2210,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return [];
         }
 
-        return array_values(array_filter($this->held($caller)->rolesHeldWhole(), static fn (Role $role): bool => in_array($role->id, $record->roleKeys(), true)));
+        return array_values(array_filter($this->getCallerGrants($caller)->listWholeRoles(), static fn (Role $role): bool => in_array($role->id, $record->roleKeys(), true)));
     }
 
     /**
@@ -2224,11 +2224,11 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      *
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
-     * @param  InstructorAuthorization  $reach  How far the relationship reaches for the permission asked.
+     * @param  InstructorAuthorization  $authorization  How far the relationship reaches for the permission asked.
      */
-    private function teaches(Caller $caller, object $record, InstructorAuthorization $reach = InstructorAuthorization::Teaching): bool
+    private function teaches(Caller $caller, object $record, InstructorAuthorization $authorization = InstructorAuthorization::Teaching): bool
     {
-        if (! $record instanceof InstructedRecord || $caller->personId === null || self::reachesItsSubjectAlone($caller)) {
+        if (! $record instanceof InstructedRecord || $caller->personId === null || self::isAuthorizedForItsSubjectAlone($caller)) {
             return false;
         }
         $person = $this->callerPerson($caller);
@@ -2236,7 +2236,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
             return false;
         }
 
-        return match ($reach) {
+        return match ($authorization) {
             InstructorAuthorization::Messaging => $this->teaching->canMessage($person->id, $record->instructedEventKey()),
             InstructorAuthorization::Teaching => $this->teaching->isEventInstructor($person->id, $record->instructedEventKey()),
         };
@@ -2302,10 +2302,10 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     {
         return $this->studentsKept->instructor($caller, function () use ($caller): ?Person {
             // The relationship is a fallback: a caller whose roles already let them read every person is answered by those, and asks nothing of whom they teach.
-            if ($this->holdsUnstamped($caller, Permission::MembersPersonView) === true) {
+            if ($this->checkGrantForAllRecordsUnstamped($caller, Permission::MembersPersonView) === true) {
                 return null;
             }
-            $person = $this->studentsReachedBy($caller);
+            $person = $this->findCallerForStudent($caller);
             if ($person === null || (! $this->teaching->isInstructor($person) && $this->listedOn($caller) === [])) {
                 return null;
             }
@@ -2357,9 +2357,9 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      *
      * @param  Caller  $caller  Who is calling.
      */
-    private function studentsReachedBy(Caller $caller): ?Person
+    private function findCallerForStudent(Caller $caller): ?Person
     {
-        if (! self::cameWithToken($caller) || $caller->personId === null || self::reachesItsSubjectAlone($caller) || ! self::reachesOthers($caller)) {
+        if (! self::cameWithToken($caller) || $caller->personId === null || self::isAuthorizedForItsSubjectAlone($caller) || ! self::isAuthorizedForOthers($caller)) {
             return null;
         }
 
@@ -2376,7 +2376,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      */
     private function teachesCourse(Caller $caller, object $record): bool
     {
-        if (! $record instanceof InstructedCourseRecord || $caller->personId === null || self::reachesItsSubjectAlone($caller)) {
+        if (! $record instanceof InstructedCourseRecord || $caller->personId === null || self::isAuthorizedForItsSubjectAlone($caller)) {
             return false;
         }
 

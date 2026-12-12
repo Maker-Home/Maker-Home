@@ -9,9 +9,9 @@ use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
-use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
-use App\Http\Resources\LegacySubscriptions\LegacySubscriptionReport as ReportAnswer;
-use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
+use App\Http\Resources\LegacySubscriptions\LegacySubscriptionReport as ReportResource;
+use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Models\People\Person;
@@ -45,17 +45,17 @@ final readonly class LegacySubscriptionListing
     private const int BATCH = 500;
 
     /**
-     * @param  LegacySubscriptionResources  $answers  Each row as the API gives it.
+     * @param  LegacySubscriptionResources  $resources  Each row as the API gives it.
      * @param  Authorizer  $permissions  Whose money the caller may see of one person.
      * @param  BatchVisibility  $visible  Whose money the caller may see of many people at once.
-     * @param  RecordAuthorization  $reach  Whether the caller sees them of everyone.
+     * @param  RecordAuthorization  $authorization  Whether the caller sees them of everyone.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
-        private LegacySubscriptionResources $answers,
+        private LegacySubscriptionResources $resources,
         private Authorizer $permissions,
         private BatchVisibility $visible,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private CursorPager $pager,
     ) {}
 
@@ -65,7 +65,7 @@ final readonly class LegacySubscriptionListing
      * @param  LegacySubscriptionFilter  $filter  What the list is kept to.
      * @param  PageRequest  $page  The page.
      * @param  Caller  $caller  Who asks.
-     * @return Page<LegacySubscriptionAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<LegacySubscriptionResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(LegacySubscriptionFilter $filter, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -86,12 +86,12 @@ final readonly class LegacySubscriptionListing
             return $read;
         }
 
-        return $read->withItems(array_map(function (mixed $subscription): LegacySubscriptionAnswer {
+        return $read->withItems(array_map(function (mixed $subscription): LegacySubscriptionResource {
             if (! $subscription instanceof LegacySubscription) {
                 throw new \LogicException('A page of subscriptions holds subscriptions.');
             }
 
-            return $this->answers->of($subscription);
+            return $this->resources->of($subscription);
         }, $read->items));
     }
 
@@ -101,7 +101,7 @@ final readonly class LegacySubscriptionListing
      *
      * @param  LegacySubscription  $subscription  The subscription.
      * @param  PageRequest  $page  The page.
-     * @return Page<ReportAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<ReportResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function reports(LegacySubscription $subscription, PageRequest $page): Page|Refusal
     {
@@ -116,18 +116,18 @@ final readonly class LegacySubscriptionListing
             return $read;
         }
 
-        return $read->withItems(array_map(static function (mixed $report): ReportAnswer {
+        return $read->withItems(array_map(static function (mixed $report): ReportResource {
             if (! $report instanceof LegacySubscriptionReport) {
                 throw new \LogicException('A page of reports holds reports.');
             }
 
-            return new ReportAnswer(
+            return new ReportResource(
                 $report->publicId(),
                 $report->type,
                 $report->payment_reference,
                 $report->company_status,
                 $report->refund_reference,
-                $report->amount === null || $report->currency === null ? null : MoneyAnswer::of(new Money($report->amount, $report->currency)),
+                $report->amount === null || $report->currency === null ? null : MoneyResource::of(new Money($report->amount, $report->currency)),
                 $report->interval_months,
                 $report->reported_at,
             );
@@ -163,7 +163,7 @@ final readonly class LegacySubscriptionListing
      */
     private function seesEveryone(Caller $caller): bool
     {
-        return $this->reach->checkAllRecordsUnstamped($caller, VisibilityClass::Money->seenWith()) === true;
+        return $this->authorization->checkAllRecordsUnstamped($caller, VisibilityClass::Money->getVisibilityPermission()) === true;
     }
 
     /**
@@ -208,7 +208,7 @@ final readonly class LegacySubscriptionListing
             $batch = array_values((clone $query)->reorder()->whereNull('legacy_subscriptions.ended_at')->where('legacy_subscriptions.id', '>', $after)
                 ->orderBy('legacy_subscriptions.id')->limit(self::BATCH)->get()->all());
             foreach ($batch as $subscription) {
-                if ($this->answers->paymentLate($subscription)) {
+                if ($this->resources->paymentLate($subscription)) {
                     $late[] = $subscription->id;
                 }
             }
@@ -233,9 +233,9 @@ final readonly class LegacySubscriptionListing
      * subscription's person, for the list and the comparison with the payment company's own.
      *
      * @param  Caller  $caller  Who asks.
-     * @param  LegacySubscriptionAnswer  $answer  The row.
+     * @param  LegacySubscriptionResource  $answer  The row.
      */
-    public function shows(Caller $caller, LegacySubscriptionAnswer $answer): bool
+    public function shows(Caller $caller, LegacySubscriptionResource $answer): bool
     {
         return self::seesBoth($this->permissions->visibleClasses($caller, $answer->person->id));
     }

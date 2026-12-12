@@ -55,8 +55,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_each_include_held_is_given_in_the_order_of_the_enum_and_offered(): void
     {
-        $this->held->hold(Permission::MembersPersonListView);
-        $this->held->hold(Permission::MembersPersonView);
+        $this->held->grant(Permission::MembersPersonListView);
+        $this->held->grant(Permission::MembersPersonView);
 
         $included = $this->read([$this->sample(SampleInclude::Second, Permission::MembersPersonView), $this->sample(SampleInclude::First, Permission::MembersPersonListView)], [SampleInclude::Second, SampleInclude::First]);
 
@@ -68,8 +68,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_an_include_not_held_is_in_nothing_and_one_held_only_by_a_role_whose_powers_are_not_live_waits_if_named(): void
     {
-        $this->held->holdNotLive(Permission::MembersPersonListView);
-        $this->held->holdNotLive(Permission::MembersPersonView);
+        $this->held->grantNotLive(Permission::MembersPersonListView);
+        $this->held->grantNotLive(Permission::MembersPersonView);
         $first = $this->sample(SampleInclude::First, Permission::MembersPersonListView);
         $third = $this->sample(SampleInclude::Third, Permission::MessagesMessageView);
 
@@ -83,7 +83,7 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_a_token_without_its_scope_leaves_it_out_and_a_key_alone_consults_no_scope(): void
     {
-        $this->held->hold(Permission::MembersPersonListView);
+        $this->held->grant(Permission::MembersPersonListView);
         $includes = [$this->sample(SampleInclude::First, Permission::MembersPersonListView, scopes: [TokenScope::Everything])];
         $link = new Caller(CredentialType::Link, $this->record->publicId(), $this->ids->next(), [TokenScope::PayLink]);
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next());
@@ -97,9 +97,9 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_one_that_names_a_class_the_caller_is_not_shown_is_in_nothing_and_the_classes_are_asked_once(): void
     {
-        $this->held->hold(Permission::MembersSignInSessionView);
-        $this->held->hold(Permission::MembersPersonalTokenView);
-        $this->held->hold(Permission::MembersPersonView);
+        $this->held->grant(Permission::MembersSignInSessionView);
+        $this->held->grant(Permission::MembersPersonalTokenView);
+        $this->held->grant(Permission::MembersPersonView);
         $this->held->hideClass(VisibilityClass::Private);
         $sessions = $this->sample(SampleInclude::First, Permission::MembersSignInSessionView, namesClass: VisibilityClass::Private);
         $tokens = $this->sample(SampleInclude::Second, Permission::MembersPersonalTokenView, namesClass: VisibilityClass::Private);
@@ -113,8 +113,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_one_not_for_this_caller_is_in_nothing_is_not_asked_and_logs_no_fault(): void
     {
-        $this->held->hold(Permission::MembersPersonListView);
-        $this->held->hold(Permission::MembersPersonView);
+        $this->held->grant(Permission::MembersPersonListView);
+        $this->held->grant(Permission::MembersPersonView);
         $notGiven = new SampleGrantedToSomeInclude($this->sample(SampleInclude::First, Permission::MembersPersonListView), false);
         $given = new SampleGrantedToSomeInclude($this->sample(SampleInclude::Second, Permission::MembersPersonView), true);
 
@@ -127,8 +127,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_one_not_named_is_offered_and_not_asked(): void
     {
-        $this->held->hold(Permission::MembersPersonListView);
-        $this->held->hold(Permission::MembersPersonView);
+        $this->held->grant(Permission::MembersPersonListView);
+        $this->held->grant(Permission::MembersPersonView);
         $first = $this->sample(SampleInclude::First, Permission::MembersPersonListView);
 
         $included = $this->read([$first, $this->sample(SampleInclude::Second, Permission::MembersPersonView)], [SampleInclude::Second]);
@@ -139,8 +139,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_one_that_asks_a_recent_reauthentication_waits_without_it_is_given_with_it_and_the_reauthentication_is_asked_once_a_call(): void
     {
-        $this->held->hold(Permission::MembersPersonListView);
-        $this->held->hold(Permission::MembersPersonView);
+        $this->held->grant(Permission::MembersPersonListView);
+        $this->held->grant(Permission::MembersPersonView);
         $includes = [$this->sample(SampleInclude::First, Permission::MembersPersonListView, Reauthentication::Recent), $this->sample(SampleInclude::Second, Permission::MembersPersonView, Reauthentication::Recent)];
 
         $without = $this->read($includes, [SampleInclude::First, SampleInclude::Second]);
@@ -155,9 +155,9 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_one_that_throws_or_refuses_is_left_out_and_logged_while_the_others_answer(): void
     {
-        $this->held->hold(Permission::MembersPersonListView);
-        $this->held->hold(Permission::MembersPersonView);
-        $this->held->hold(Permission::MessagesMessageView);
+        $this->held->grant(Permission::MembersPersonListView);
+        $this->held->grant(Permission::MembersPersonView);
+        $this->held->grant(Permission::MessagesMessageView);
         $throws = new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, static fn (): object => throw new \RuntimeException('A secret in the message.'));
         $refuses = new SampleRecordInclude(SampleInclude::Second, Permission::MembersPersonView, static fn (): object => StandardRefusals::notFound());
 
@@ -175,8 +175,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
     public function test_what_an_include_writes_is_rolled_back_and_the_call_s_transaction_goes_on(): void
     {
-        $this->held->hold(Permission::MembersPersonListView);
-        $this->held->hold(Permission::MembersPersonView);
+        $this->held->grant(Permission::MembersPersonListView);
+        $this->held->grant(Permission::MembersPersonView);
         $written = 'Sample Written Person '.$this->ids->next()->value;
         $writes = new SampleRecordInclude(SampleInclude::First, Permission::MembersPersonListView, function () use ($written): object {
             $this->fixture->person(name: $written);

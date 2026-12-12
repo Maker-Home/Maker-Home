@@ -26,14 +26,14 @@ use Tests\Support\Integrations\StoppedClock;
  */
 final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
 {
-    private FakePaymentGateway $company;
+    private FakePaymentGateway $provider;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = new FakePaymentGateway;
-        $this->company->signsCalls = false;
+        $this->provider = new FakePaymentGateway;
+        $this->provider->signsCalls = false;
     }
 
     /**
@@ -44,7 +44,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     {
         return new FakePaymentPlugin(
             new PluginContext('FakePayments', new PluginSettings([]), new MemoryPluginStore),
-            $this->company,
+            $this->provider,
             new PluginScript,
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
@@ -156,7 +156,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     #[\Override]
     protected function effects(WebhookReceiver $receiver): string
     {
-        return serialize($this->company);
+        return serialize($this->provider);
     }
 
     /**
@@ -170,7 +170,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     private function sent(string $record, string $callId, \DateTimeImmutable $at, ?\DateTimeImmutable $chargedAt = null): IncomingWebhook
     {
         $body = $this->body($record, $callId, $chargedAt ?? new \DateTimeImmutable('@1799999990'));
-        $this->company->send($callId, $body);
+        $this->provider->send($callId, $body);
 
         return new IncomingWebhook($body, 'application/json', [], $at);
     }
@@ -222,7 +222,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $body = substr_replace($this->body($record, $callId, new \DateTimeImmutable('@1799999990')), '{"confirmAt":"https://elsewhere.example.test/confirm",', 0, 1);
-        $this->company->send($callId, $body);
+        $this->provider->send($callId, $body);
 
         return new IncomingWebhook($body, 'application/json', [], $at);
     }
@@ -236,7 +236,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     #[\Override]
     protected function senderRequests(WebhookReceiver $receiver): array
     {
-        return $this->company->askedOf;
+        return $this->provider->askedOf;
     }
 
     /**
@@ -278,7 +278,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     #[\Override]
     protected function failSender(bool $unreachable): void
     {
-        $this->company->senderFails = $unreachable;
+        $this->provider->senderFails = $unreachable;
     }
 
     /**

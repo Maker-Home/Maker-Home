@@ -202,9 +202,9 @@ final class ConcurrentLedgerWrite
     private static function merging(PersonMerger $merger, Person $kept, Person $merged): \Closure
     {
         return static function () use ($merger, $kept, $merged): string {
-            $answer = $merger->merge($kept, $merged);
+            $result = $merger->merge($kept, $merged);
 
-            return $answer instanceof Refusal ? $answer->code->value : 'merged';
+            return $result instanceof Refusal ? $result->code->value : 'merged';
         };
     }
 

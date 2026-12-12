@@ -16,7 +16,7 @@ final class FrontendAddressesTest extends TestCase
     {
         $wiring = FrontendWiring::fromConfiguration(['frontend_addresses' => ' HTTPS://Members.Example.org:443/ , http://frontend.localhost:80,https://frontend.localhost:8191, https://members.example.org']);
 
-        $this->assertSame(['https://members.example.org', 'http://frontend.localhost', 'https://frontend.localhost:8191'], $wiring->frontendAddresses());
+        $this->assertSame(['https://members.example.org', 'http://frontend.localhost', 'https://frontend.localhost:8191'], $wiring->frontendUrls());
     }
 
     public function test_the_address_the_browser_used_is_stated_where_it_is_on_the_list(): void
@@ -41,14 +41,14 @@ final class FrontendAddressesTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('MH_FRONTEND_ADDRESSES is not set');
 
-        self::wiring('  ')->frontendAddresses();
+        self::wiring('  ')->frontendUrls();
     }
 
     public function test_an_entry_that_is_not_the_address_of_a_site_stops_loudly(): void
     {
         foreach (['https://members.example.org/signIn', 'ftp://members.example.org', 'members.example.org', 'https://user:pass@members.example.org', 'https://members.example.org?a=1', 'https://members.example.org,'] as $listed) {
             try {
-                self::wiring($listed)->frontendAddresses();
+                self::wiring($listed)->frontendUrls();
                 $this->fail("{$listed} is refused.");
             } catch (\RuntimeException $refused) {
                 $this->assertStringContainsString('MH_FRONTEND_ADDRESSES holds something that is not the address of a site', $refused->getMessage());
@@ -59,10 +59,10 @@ final class FrontendAddressesTest extends TestCase
     /**
      * The wiring with these addresses of the frontend's own.
      *
-     * @param  string  $addresses  As MH_FRONTEND_ADDRESSES lists them.
+     * @param  string  $urls  As MH_FRONTEND_ADDRESSES lists them.
      */
-    private static function wiring(string $addresses): FrontendWiring
+    private static function wiring(string $urls): FrontendWiring
     {
-        return new FrontendWiring('https://api.example', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $addresses);
+        return new FrontendWiring('https://api.example', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $urls);
     }
 }

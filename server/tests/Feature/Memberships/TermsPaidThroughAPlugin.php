@@ -70,7 +70,7 @@ trait TermsPaidThroughAPlugin
             $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($invoice, new Money($fromCash, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, ActedBy::system()));
         }
         $charge = $this->payments->charge($invoice);
-        $this->company->refundsEnd[$charge->public_id] = $refunds;
+        $this->provider->refundsEnd[$charge->public_id] = $refunds;
         $this->work();
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
 

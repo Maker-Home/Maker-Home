@@ -35,8 +35,8 @@ final class PersonViolationsSectionTest extends AdminTestCase
     {
         $this->holding(...self::BOARD);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['violations' => V::tally(2, 2, 'suspend')]));
-        $this->api->answer('GET', self::PERSON.'/violations', 200, A::list([
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['violations' => V::tally(2, 2, 'suspend')]));
+        $this->api->respond('GET', self::PERSON.'/violations', 200, A::list([
             V::violation('newest', self::OTHER),
             V::violation('reviewed', self::OTHER, ['review' => ['words' => 'Spoke with the person.', 'reviewedBy' => ['id' => A::id('board'), 'etag' => '"r8d3a5b0c1e2f3a4b5c6d7e8f9a0b1c2d"', 'name' => 'Sample Board', 'photoUrl' => null], 'reviewedByIntegrationKey' => null, 'reviewedAt' => self::at('-5 days')]]),
             V::violation('gone', self::OTHER, ['status' => 'withdrawn', 'points' => 1, 'withdrawnAt' => self::at('-1 day'), 'withdrawReason' => 'Recorded on the wrong person']),
@@ -65,8 +65,8 @@ final class PersonViolationsSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['violations' => V::tally(1, 1)]));
-        $this->api->answer('GET', self::PERSON.'/violations', 200, A::list([V::violation('newest', self::OTHER)]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['violations' => V::tally(1, 1)]));
+        $this->api->respond('GET', self::PERSON.'/violations', 200, A::list([V::violation('newest', self::OTHER)]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -80,7 +80,7 @@ final class PersonViolationsSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemSettingView);
         $this->answerOtherSections(self::OTHER);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -93,13 +93,13 @@ final class PersonViolationsSectionTest extends AdminTestCase
     public function test_withdraw_from_a_row_sends_the_reason_with_the_tag_and_redraws_the_tabs_parts(): void
     {
         $this->holding(...self::BOARD);
-        $this->api->answer('GET', '/api/v1/violations/'.A::id('newest'), 200, V::violation('newest', self::OTHER));
+        $this->api->respond('GET', '/api/v1/violations/'.A::id('newest'), 200, V::violation('newest', self::OTHER));
 
         $form = (string) $this->get('/admin/violations/'.A::id('newest').'/withdraw?on=person')->assertOk()->getContent();
         $this->assertStringContainsString('name="on" value="person"', $form);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'#violations"', $form, 'Cancel leads back to the tab.');
 
-        $this->api->answer('POST', '/api/v1/violations/'.A::id('newest').'/withdraw', 200, V::violation('newest', self::OTHER, ['status' => 'withdrawn', 'withdrawnAt' => self::at('-1 minute'), 'withdrawReason' => 'Wrong person.']));
+        $this->api->respond('POST', '/api/v1/violations/'.A::id('newest').'/withdraw', 200, V::violation('newest', self::OTHER, ['status' => 'withdrawn', 'withdrawnAt' => self::at('-1 minute'), 'withdrawReason' => 'Wrong person.']));
         $this->call('POST', '/admin/violations/'.A::id('newest').'/withdraw', ['reason' => ' Wrong person. ', 'on' => 'person', 'etag' => V::TAG, 'idempotencyKey' => str_repeat('w', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
 

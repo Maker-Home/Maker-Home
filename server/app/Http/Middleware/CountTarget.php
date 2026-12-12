@@ -179,11 +179,11 @@ final readonly class CountTarget
         if ($caller->personId !== null) {
             return 'caller:person:'.$caller->personId->value;
         }
-        $facts = AddressDetails::of($request);
-        if ($caller->credential === CredentialType::IntegrationKey && $caller->integrationKeyId !== null && $facts->vouchedBy !== AddressVoucher::FrontendKey) {
+        $details = AddressDetails::of($request);
+        if ($caller->credential === CredentialType::IntegrationKey && $caller->integrationKeyId !== null && $details->vouchedBy !== AddressVoucher::FrontendKey) {
             return 'caller:key:'.$caller->integrationKeyId->value;
         }
-        $address = $facts->callerAddress();
+        $address = $details->callerAddress();
 
         return 'caller:address:'.(IpAddress::parse($address)?->countedAs() ?? $address);
     }

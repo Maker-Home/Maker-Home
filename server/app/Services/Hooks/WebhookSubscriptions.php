@@ -80,14 +80,14 @@ final readonly class WebhookSubscriptions
     /**
      * Subscribe an address. The caller is inside the operation's transaction, with its actor set.
      *
-     * @param  string  $address  The outside address, already checked.
+     * @param  string  $url  The outside address, already checked.
      * @param  list<HookName>  $hooks  The hooks it chose, at least one.
      */
-    public function add(string $address, array $hooks): AddedSubscription
+    public function add(string $url, array $hooks): AddedSubscription
     {
         $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
         $subscription = new WebhookSubscription([
-            'address' => $address,
+            'address' => $url,
             'hooks' => self::names($hooks),
             'encrypted_signing_secret' => $this->keyring->encrypt(self::purpose(), $secret),
             'removed_at' => null,
@@ -105,18 +105,18 @@ final readonly class WebhookSubscriptions
      * it stands, unchanged. The caller is inside the operation's transaction, with its actor set.
      *
      * @param  WebhookSubscription  $subscription  A subscription that holds.
-     * @param  ?string  $address  The new address, already checked; null to keep it.
+     * @param  ?string  $url  The new address, already checked; null to keep it.
      * @param  ?list<HookName>  $hooks  The new hooks; null to keep them.
      */
-    public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks): ChangedSubscription
+    public function change(WebhookSubscription $subscription, ?string $url, ?array $hooks): ChangedSubscription
     {
         $subscription = WebhookSubscription::query()->whereKey($subscription->id)->lockForUpdate()->first() ?? $subscription;
         if ($subscription->removed_at !== null) {
             return new ChangedSubscription($subscription, null);
         }
         $secret = null;
-        if ($address !== null && $address !== $subscription->address) {
-            $subscription->address = $address;
+        if ($url !== null && $url !== $subscription->address) {
+            $subscription->address = $url;
             $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
             $subscription->encrypted_signing_secret = $this->keyring->encrypt(self::purpose(), $secret);
         }
@@ -185,17 +185,17 @@ final readonly class WebhookSubscriptions
      * belongs to the key. The caller is inside a transaction, with its actor set.
      *
      * @param  int  $hardwareKey  The piece's row key.
-     * @param  ?string  $address  The address, already checked; null where the piece reports no port.
+     * @param  ?string  $url  The address, already checked; null where the piece reports no port.
      * @return bool Whether the piece holds a subscription.
      */
-    public function placeHardware(int $hardwareKey, ?string $address): bool
+    public function placeHardware(int $hardwareKey, ?string $url): bool
     {
         $subscription = $this->holding()->where('hardware_id', $hardwareKey)->lockForUpdate()->first();
         if ($subscription === null) {
             return false;
         }
-        if ($subscription->address !== $address) {
-            $subscription->address = $address;
+        if ($subscription->address !== $url) {
+            $subscription->address = $url;
             $subscription->save();
         }
 

@@ -19,15 +19,15 @@ final readonly class CalendarFeedLine
     /**
      * The feed's address for what the calendar shows.
      *
-     * @param  string  $feedAddress  The public feed's address, as the organization's read gives it.
+     * @param  string  $feedUrl  The public feed's address, as the organization's read gives it.
      * @param  CalendarQuery  $query  What the calendar's address asks, whose category is passed on.
      */
-    public static function href(string $feedAddress, CalendarQuery $query): string
+    public static function href(string $feedUrl, CalendarQuery $query): string
     {
         if ($query->category === null) {
-            return $feedAddress;
+            return $feedUrl;
         }
 
-        return $feedAddress.(str_contains($feedAddress, '?') ? '&' : '?').http_build_query(['categoryId' => $query->category]);
+        return $feedUrl.(str_contains($feedUrl, '?') ? '&' : '?').http_build_query(['categoryId' => $query->category]);
     }
 }

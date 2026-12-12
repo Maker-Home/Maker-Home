@@ -93,15 +93,15 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'certifications.certificationHolding.view', 'events.eventPurchase.view', 'events.eventRegistration.view', 'events.eventWaitlistEntry.view', ...self::RUN]);
         $course = A::id('courseOne');
-        $address = '/admin/people?registeredForCourseId='.$course.'&notCompletedCourseId='.$course.'&hasComingRegistration=yes';
+        $url = '/admin/people?registeredForCourseId='.$course.'&notCompletedCourseId='.$course.'&hasComingRegistration=yes';
         $parameters = ['registeredForCourseId' => $course, 'notCompletedCourseId' => $course, 'hasComingRegistration' => 'true'];
-        $this->api->answer('POST', '/api/v1/savedViews', 201, [
+        $this->api->respond('POST', '/api/v1/savedViews', 201, [
             'id' => A::id('viewOne'), 'etag' => '"r84fe720a95b01122194fced796bbc777"', 'reportKey' => 'peopleList', 'name' => 'Waiting', 'groupBy' => null,
             'parameters' => $parameters, 'sort' => null, 'shared' => false, 'madeBy' => null, 'yours' => ['mayChange' => true, 'mayRemove' => true],
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]);
 
-        $this->post('/admin/listViews', ['name' => 'Waiting', 'from' => $address, 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$address.'&view='.A::id('viewOne'));
+        $this->post('/admin/listViews', ['name' => 'Waiting', 'from' => $url, 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$url.'&view='.A::id('viewOne'));
 
         $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Waiting', 'shared' => false, 'parameters' => $parameters], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body'], 'The report takes them by the same names.');
     }

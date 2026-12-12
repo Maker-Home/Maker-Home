@@ -36,7 +36,7 @@ final class DonatePayWithTest extends CheckoutTestCase
     public function test_one_type_of_gift_draws_pay_with_at_the_top_of_the_form_with_both_plugins_in_order_and_the_first_chosen(): void
     {
         $this->listing([self::donation('fund', [self::price('fundOnce', 'once', 500, true)])]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
@@ -52,7 +52,7 @@ final class DonatePayWithTest extends CheckoutTestCase
             self::donation('fund', [self::price('fundOnce', 'once', 500, true), self::price('fundMonthly', 'monthly', 500, true)]),
             self::donation('tools', [self::price('toolsOnce', 'once', 2000, true), self::price('toolsMonthly', 'monthly', null, true)]),
         ]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
@@ -67,9 +67,9 @@ final class DonatePayWithTest extends CheckoutTestCase
 
     public function test_the_press_sends_the_plugin_chosen_to_the_checkout_of_the_purchase_it_opens(): void
     {
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'giver@example.org',
             ...self::sets(), 'pluginId' => ['pay' => A::id('secondPlugin'), 'save' => $this->pluginId]])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -81,7 +81,7 @@ final class DonatePayWithTest extends CheckoutTestCase
     public function test_the_form_sends_back_the_use_of_each_set_and_the_set_of_each_price(): void
     {
         $this->listing([self::donation('fund', [self::price('fundOnce', 'once', 500, true), self::price('fundMonthly', 'monthly', 500, true)])]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
@@ -92,10 +92,10 @@ final class DonatePayWithTest extends CheckoutTestCase
 
     public function test_a_choice_no_longer_offered_opens_nothing_and_says_so_on_the_form_with_the_choice_offered_now(): void
     {
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->listing([self::donation('fund', [self::price('fundOnce', 'once', 500, true)])]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'giver@example.org',
             ...self::sets(), 'pluginId' => ['pay' => A::id('secondPlugin')]])->assertRedirect('/donate');
@@ -108,9 +108,9 @@ final class DonatePayWithTest extends CheckoutTestCase
 
     public function test_a_choice_of_the_set_of_another_type_of_gift_is_not_checked(): void
     {
-        $this->api->answer('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
+        $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted());
 
         $this->post('/donate', ['idempotencyKey' => str_repeat('ab', 16), 'price' => A::id('fund').':'.A::id('fundOnce'), 'name' => 'Sample Giver', 'email' => 'giver@example.org',
             ...self::sets(), 'pluginId' => ['pay' => A::id('secondPlugin'), 'save' => A::id('gonePlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -121,8 +121,8 @@ final class DonatePayWithTest extends CheckoutTestCase
     public function test_where_only_one_set_draws_a_choice_it_reads_pay_with(): void
     {
         $this->listing([self::donation('fund', [self::price('fundOnce', 'once', 500, true), self::price('fundMonthly', 'monthly', 500, true)])]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
@@ -134,7 +134,7 @@ final class DonatePayWithTest extends CheckoutTestCase
     public function test_one_plugin_offered_draws_no_choice(): void
     {
         $this->listing([self::donation('fund', [self::price('fundOnce', 'once', 500, true), self::price('fundMonthly', 'monthly', 500, true)])]);
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $html = (string) $this->get('/donate')->assertOk()->getContent();
 
@@ -200,7 +200,7 @@ final class DonatePayWithTest extends CheckoutTestCase
      */
     private function listing(array $items): void
     {
-        $this->api->answer('GET', '/api/v1/items', 200, A::list($items));
+        $this->api->respond('GET', '/api/v1/items', 200, A::list($items));
     }
 
     /**

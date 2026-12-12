@@ -37,7 +37,7 @@ final readonly class CertificationLimits
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission, one a holding may be limited to an area or a course for.
      */
-    public function reach(Caller $caller, Permission $permission): ?CertificationAuthorization
+    public function getAuthorization(Caller $caller, Permission $permission): ?CertificationAuthorization
     {
         $areas = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Area);
         if ($areas === null) {

@@ -36,7 +36,7 @@ final readonly class DirectorySyncsPermissions implements AnswersOneKey, Authori
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->permissions->checkOperation($caller, $permission);
     }
@@ -49,7 +49,7 @@ final readonly class DirectorySyncsPermissions implements AnswersOneKey, Authori
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $record instanceof DirectorySync ? $this->permissions->checkOperation($caller, $permission) : $this->permissions->checkRecord($caller, $permission, $record);
     }

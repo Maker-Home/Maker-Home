@@ -23,11 +23,11 @@ final readonly class SampleEventsFound
 {
     /**
      * @param  EventLists  $lists  The list of events.
-     * @param  EventRepository  $book  Each event's meetings.
+     * @param  EventRepository  $repository  Each event's meetings.
      */
     public function __construct(
         private EventLists $lists,
-        private EventRepository $book,
+        private EventRepository $repository,
     ) {}
 
     /**
@@ -44,11 +44,11 @@ final readonly class SampleEventsFound
                 $events[$event->id] = $event;
             }
         }
-        $meetings = $this->book->meetingsOf(array_values($events));
+        $meetings = $this->repository->meetingsOf(array_values($events));
         $found = [];
         foreach ($events as $key => $event) {
             if (isset($meetings[$key][0])) {
-                $found[$this->book->rulesOf($event)->title][] = ['event' => $event, 'start' => $meetings[$key][0]->starts_at->toDateTimeImmutable()];
+                $found[$this->repository->rulesOf($event)->title][] = ['event' => $event, 'start' => $meetings[$key][0]->starts_at->toDateTimeImmutable()];
             }
         }
         foreach ($found as $title => $list) {

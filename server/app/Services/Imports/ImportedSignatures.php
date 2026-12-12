@@ -78,7 +78,7 @@ final readonly class ImportedSignatures
             if (is_string($imported) || $imported->signatures === []) {
                 continue;
             }
-            $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->outsideId);
+            $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->externalId);
             $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
             if ($person === null) {
                 // The person's own record is listed as not placed already.
@@ -96,13 +96,13 @@ final readonly class ImportedSignatures
                 if ($agreement === null) {
                     continue;
                 }
-                $day = $signedOn ?? $joined[$imported->outsideId] ?? $today;
+                $day = $signedOn ?? $joined[$imported->externalId] ?? $today;
                 if (ImportFields::day(['day' => $day], 'day') === false || $day > $today) {
-                    $tally->unplaced(ImportType::People->value, $imported->outsideId, "The day its signature of {$this->titleOf($agreement)} was given is not a day up to today, so the signature is not brought.", false, $person->id);
+                    $tally->unplaced(ImportType::People->value, $imported->externalId, "The day its signature of {$this->titleOf($agreement)} was given is not a day up to today, so the signature is not brought.", false, $person->id);
 
                     continue;
                 }
-                $outcome = $this->record($person, $agreement, $imported->name, $day, $imported->outsideId, $tally);
+                $outcome = $this->record($person, $agreement, $imported->name, $day, $imported->externalId, $tally);
                 if ($outcome !== null) {
                     $tally->count($outcome);
                 }

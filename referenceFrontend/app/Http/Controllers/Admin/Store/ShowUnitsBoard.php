@@ -71,7 +71,7 @@ final readonly class ShowUnitsBoard
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives('listItemUnits', self::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('listItemUnits', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

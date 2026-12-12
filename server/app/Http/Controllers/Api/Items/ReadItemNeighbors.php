@@ -35,12 +35,12 @@ final readonly class ReadItemNeighbors
 {
     /**
      * @param  Items  $items  The list.
-     * @param  ItemResources  $answers  Whether the caller is given every item.
+     * @param  ItemResources  $resources  Whether the caller is given every item.
      * @param  ListedItems  $listed  The items a course or an event lists.
      */
     public function __construct(
         private Items $items,
-        private ItemResources $answers,
+        private ItemResources $resources,
         private ListedItems $listed,
     ) {}
 
@@ -54,7 +54,7 @@ final readonly class ReadItemNeighbors
      */
     public function __invoke(ReadItemNeighborsRequest $request, Item $itemId): ListNeighbors|Refusal
     {
-        $whole = $this->answers->wholeFor(Caller::of($request));
+        $whole = $this->resources->wholeFor(Caller::of($request));
         if (! $whole && ! $itemId->offered) {
             return RecordPermissions::notPermitted($request, Permission::MembersItemEdit);
         }

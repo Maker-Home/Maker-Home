@@ -226,7 +226,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/'.TaskListKey::SourceOutOfStep->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/taskLists/'.TaskListKey::SourceOutOfStep->value.'/tasks?limit=200', headers: $as);
         $listed->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $mine = array_values(array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && $item['id'] === $person->public_id));
         $this->assertSame(['outcome' => 'wouldWrite', 'wanted' => 'inForce', 'paidThrough' => MembershipTermDays::after($today, 10), 'detail' => null], ApiTestCase::withoutTags(array_diff_key($mine[0]['sourceRoll']['lastWrite'] ?? [], ['at' => true])), 'The task list\'s page is given it.');
     }

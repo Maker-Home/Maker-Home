@@ -38,7 +38,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
 
@@ -55,12 +55,12 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->sendCall($plugin->id, '{"record":"r2","id":"forged"}', [ScriptedPlugin::SIGNATURE => 'wrong'])->assertStatus(401);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
         $this->workCalls($plugin->id);
 
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $response->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
         $row = $this->rows($plugin)[0];
         $this->assertSame(['refused', null, null], [$row->state, $row->record_key, $row->kept_body]);
@@ -94,7 +94,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         [, $other] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $other)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', ['force' => true], $as)
@@ -111,11 +111,11 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->enable($plugin->name(), PluginState::Off);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
 
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $response->assertStatus(409)->assertJsonPath('error.code', 'pluginSwitchedOff');
         $this->assertSame('processed', $this->rows($plugin)[0]->state, 'Nothing waits for a plugin that is off, where nothing would work it.');
         $this->assertSame(0, $this->workCalls($plugin->id), 'No job is pushed.');
@@ -129,7 +129,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
         config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
         $otherChange = DB::connection('otherChange');
         $otherChange->beginTransaction();
@@ -138,7 +138,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $held = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as);
         $otherChange->rollBack();
 
-        $this->assertAnswersAsDeclared($held);
+        $this->assertRespondsAsDeclared($held);
         $held->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->assertSame('processed', $this->rows($plugin)[0]->state);
         $this->assertSame(0, $this->workCalls($plugin->id));

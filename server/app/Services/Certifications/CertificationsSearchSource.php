@@ -168,7 +168,7 @@ final readonly class CertificationsSearchSource implements SearchSource
             return [];
         }
         $found = [];
-        $reached = $this->certifications->reached($this->limits->reach($caller, Permission::CertificationsCertificationView))
+        $reached = $this->certifications->queryAuthorized($this->limits->getAuthorization($caller, Permission::CertificationsCertificationView))
             ->whereIn('certifications.public_id', array_map(static fn (SearchHit $hit): string => $hit->id, $hits))->get()->all();
         foreach ($reached as $certification) {
             $found[$certification->public_id] = $certification;

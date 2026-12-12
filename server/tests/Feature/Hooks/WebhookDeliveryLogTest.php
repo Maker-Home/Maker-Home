@@ -39,7 +39,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
     {
         [$one] = $this->subscribe($this->adminId, $this->admin, [HookName::MessageBounced, HookName::MessageComplained]);
         [$two] = $this->subscribe($this->adminId, $this->admin, [HookName::MessageBounced], address: $this->otherListener);
-        $this->calls->answer($this->otherListener, new OutboundResponse(500));
+        $this->calls->respond($this->otherListener, new OutboundResponse(500));
         $bounced = $this->announce(HookName::MessageBounced, ['messageId' => $this->ids->next()->value]);
         $this->workAll();
         $complained = $this->announce(HookName::MessageComplained, ['messageId' => $this->ids->next()->value]);
@@ -76,7 +76,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
     public function test_a_waiting_delivery_replayed_is_not_sent_twice(): void
     {
         [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SecondFactorRemoved]);
-        $this->calls->answer($this->listener, new OutboundResponse(500));
+        $this->calls->respond($this->listener, new OutboundResponse(500));
         $this->announce(HookName::SecondFactorRemoved, ['personId' => $this->ids->next()->value]);
         $this->workAll();
         $deliveryId = $this->deliveryOf($subscriptionId);
@@ -91,7 +91,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SecondFactorSetUp]);
         $this->announce(HookName::SecondFactorSetUp, ['personId' => $this->ids->next()->value]);
         $this->workAll();
-        $deliveryId = $this->deliveryOf($subscriptionId, reach: false);
+        $deliveryId = $this->deliveryOf($subscriptionId, authorized: false);
         [, $as] = $this->person([Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay]);
         $missing = $this->ids->next()->value;
 
@@ -107,13 +107,13 @@ final class WebhookDeliveryLogTest extends HooksTestCase
      * The one delivery on a subscription, which the admin then reaches unless told not to.
      *
      * @param  string  $subscriptionId  The subscription's public id.
-     * @param  bool  $reach  Whether the admin reaches it.
+     * @param  bool  $authorized  Whether the admin reaches it.
      */
-    private function deliveryOf(string $subscriptionId, bool $reach = true): string
+    private function deliveryOf(string $subscriptionId, bool $authorized = true): string
     {
         $deliveryId = (string) DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $subscriptionId))->value('public_id');
-        if ($reach) {
-            $this->permissions->reach($this->adminId, $deliveryId);
+        if ($authorized) {
+            $this->permissions->authorize($this->adminId, $deliveryId);
         }
 
         return $deliveryId;

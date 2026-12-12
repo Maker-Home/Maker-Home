@@ -28,7 +28,7 @@ final readonly class ClassTaught
      * @param  EventInstructors  $instructors  Names who teaches it.
      * @param  CourseInstructors  $courseInstructors  Puts them on its course's list of instructors first.
      * @param  ClockInterface  $clock  The time now, for its start.
-     * @param  EventRepository  $book  Cancels a class.
+     * @param  EventRepository  $repository  Cancels a class.
      */
     public function __construct(
         private SetUpForEvents $ground,
@@ -36,7 +36,7 @@ final readonly class ClassTaught
         private EventInstructors $instructors,
         private CourseInstructors $courseInstructors,
         private ClockInterface $clock,
-        private EventRepository $book,
+        private EventRepository $repository,
     ) {}
 
     /**
@@ -62,7 +62,7 @@ final readonly class ClassTaught
      */
     public function canceledBy(Person $person): Event
     {
-        $canceled = $this->book->cancel($this->by($person), 'The room flooded.');
+        $canceled = $this->repository->cancel($this->by($person), 'The room flooded.');
         if (! $canceled instanceof Event) {
             throw new \LogicException('The events part refused to cancel the class.');
         }

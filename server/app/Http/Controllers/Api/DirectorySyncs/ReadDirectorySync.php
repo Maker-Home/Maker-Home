@@ -16,9 +16,9 @@ use App\Services\DirectorySyncs\DirectorySyncResources;
 final readonly class ReadDirectorySync
 {
     /**
-     * @param  DirectorySyncResources  $answers  The answer.
+     * @param  DirectorySyncResources  $resources  The answer.
      */
-    public function __construct(private DirectorySyncResources $answers) {}
+    public function __construct(private DirectorySyncResources $resources) {}
 
     /**
      * The channel.
@@ -27,6 +27,6 @@ final readonly class ReadDirectorySync
      */
     public function __invoke(DirectorySyncRecord $directorySyncId): DirectorySync
     {
-        return $this->answers->one($directorySyncId);
+        return $this->resources->one($directorySyncId);
     }
 }

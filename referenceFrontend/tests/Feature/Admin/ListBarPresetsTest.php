@@ -175,8 +175,8 @@ final class ListBarPresetsTest extends AdminScreenTestCase
     public function test_the_access_record_and_the_audit_trail_call_the_server_with_their_preset(): void
     {
         $this->signInHolding(['access.accessRecord.view', 'access.toolSession.view', 'system.auditEntry.view']);
-        $this->api->answer('GET', '/api/v1/accessRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, [...A::list([]), 'recordsNotFollowed' => 0]);
+        $this->api->respond('GET', '/api/v1/accessRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, [...A::list([]), 'recordsNotFollowed' => 0]);
 
         $access = (string) $this->get('/admin/accessRecords?checkedAtPreset=yesterday')->assertOk()->getContent();
         $audit = (string) $this->get('/admin/audit?datePreset=thisMonth')->assertOk()->getContent();
@@ -198,7 +198,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $open = (string) $this->get(self::INVOICES.'?raisedPreset=last7Days')->assertOk()->getContent();
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: This week<', $open);
 
-        $this->api->answer('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedPreset' => 'last7Days']));
+        $this->api->respond('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedPreset' => 'last7Days']));
         $this->post('/admin/listViews', ['name' => 'This week', 'shared' => '1', 'from' => self::INVOICES.'?raisedPreset=last7Days', 'idempotencyKey' => str_repeat('p', 20)])->assertRedirect();
 
         $this->assertSame(['reportKey' => 'invoiceList', 'name' => 'This week', 'shared' => true, 'parameters' => ['raisedPreset' => 'last7Days']], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body']);
@@ -208,7 +208,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => null, 'next' => ['id' => A::id('after'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'I-AFTER'], 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
@@ -223,7 +223,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
     public function test_the_servers_refusal_of_a_preset_is_drawn_under_the_bar(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::LIST, 400, A::refusal('invalidArgument', 'Send a preset or its days, not both.'));
+        $this->api->respond('GET', self::LIST, 400, A::refusal('invalidArgument', 'Send a preset or its days, not both.'));
 
         $page = $this->get(self::INVOICES.'?raisedPreset=today');
 

@@ -64,7 +64,7 @@ final readonly class ShowReimbursementList
      */
     public function __invoke(Request $request, string $tab): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives(ReimbursementLists::OPERATION, ReimbursementsTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants(ReimbursementLists::OPERATION, ReimbursementsTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -80,7 +80,7 @@ final readonly class ShowReimbursementList
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $waiting = $tab === ReimbursementLists::WAITING;
         $listed = $waiting ? $this->lists->waitingPage($query) : $this->lists->allPage($query);
@@ -108,7 +108,7 @@ final readonly class ShowReimbursementList
             'kept' => [...$filters, ...($cursor === null ? [] : [ListDeclaration::CURSOR => $cursor])],
             'disabledTabs' => $this->tabs->disabled(),
             'books' => $books,
-            'postings' => array_map(RecordPostings::answer(...), $askedPostings),
+            'postings' => array_map(RecordPostings::getResult(...), $askedPostings),
         ])->render());
     }
 }

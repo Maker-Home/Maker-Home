@@ -51,7 +51,7 @@ final readonly class InvoiceRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?LedgerInvoice
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof Invoice || ! $this->reads->holdsFor($caller, ReadInvoice::class, $named)) {
+        if (! $named instanceof Invoice || ! $this->reads->isGrantedFor($caller, ReadInvoice::class, $named)) {
             return null;
         }
         $payer = $this->reader->view($named)->payer;

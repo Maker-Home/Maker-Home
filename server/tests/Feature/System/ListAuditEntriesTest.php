@@ -38,7 +38,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         foreach ([1, 2, 3] as $value) {
             $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         }
@@ -161,7 +161,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $now = CarbonImmutable::now()->startOfSecond();
         foreach ([-10 => 1, 0 => 2, 10 => 3] as $minutes => $value) {
             $this->travelTo($now->addMinutes($minutes));
@@ -188,7 +188,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $now = CarbonImmutable::now()->startOfSecond();
         foreach ([-2 => 1, 0 => 2] as $days => $value) {
             $this->travelTo($now->addDays($days));
@@ -208,7 +208,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $requestIds = [];
         foreach ([1, 2, 3] as $value) {
             $requestIds[] = (string) $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->headers->get('MH-Request-Id');
@@ -275,7 +275,7 @@ final class ListAuditEntriesTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 0);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemAuditEntryView]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 1], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200);
         $migration = '9999_01_01_000000_a_sample_rename_'.strtolower($this->ids->next()->value);
         $this->app->make(MigrationWindow::class)->during(fn (): bool => $this->app->make(ActorContext::class)->actingAs(

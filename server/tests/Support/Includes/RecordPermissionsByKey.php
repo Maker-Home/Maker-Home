@@ -25,7 +25,7 @@ final class RecordPermissionsByKey implements AnswersOneKey, Authorizer
     use AnswersEachKey;
 
     /** @var array<string, true|Refusal> A permission's key to the answer for any record. */
-    private array $answers = [];
+    private array $results = [];
 
     /** @var list<VisibilityClass> The classes no caller is shown. */
     private array $hidden = [];
@@ -48,9 +48,9 @@ final class RecordPermissionsByKey implements AnswersOneKey, Authorizer
      *
      * @param  Permission  $permission  The permission.
      */
-    public function hold(Permission $permission): void
+    public function grant(Permission $permission): void
     {
-        $this->answers[$permission->value] = true;
+        $this->results[$permission->value] = true;
     }
 
     /**
@@ -58,9 +58,9 @@ final class RecordPermissionsByKey implements AnswersOneKey, Authorizer
      *
      * @param  Permission  $permission  The permission.
      */
-    public function holdNotLive(Permission $permission): void
+    public function grantNotLive(Permission $permission): void
     {
-        $this->answers[$permission->value] = new Refusal(RefusalCode::SecondFactorNeeded, 'Give your second factor to use this role.', 'Only a role gives it, and its powers are not live.');
+        $this->results[$permission->value] = new Refusal(RefusalCode::SecondFactorNeeded, 'Give your second factor to use this role.', 'Only a role gives it, and its powers are not live.');
     }
 
     /**
@@ -70,7 +70,7 @@ final class RecordPermissionsByKey implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): Refusal
     {
         return StandardRefusals::permissionMissing($permission);
     }
@@ -83,9 +83,9 @@ final class RecordPermissionsByKey implements AnswersOneKey, Authorizer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->answers[$permission->value] ?? StandardRefusals::recordRefused($permission);
+        return $this->results[$permission->value] ?? StandardRefusals::recordRefused($permission);
     }
 
     /**

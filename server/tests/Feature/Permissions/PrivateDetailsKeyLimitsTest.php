@@ -47,7 +47,7 @@ final class PrivateDetailsKeyLimitsTest extends RegistrationsTestCase
     {
         $made = $this->callers->signedIn();
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-        $this->givePermissions($made['person'], self::everyPermissionARoleCanBeGiven());
+        $this->grantRoleWithPermissions($made['person'], self::everyPermissionARoleCanBeGranted());
 
         return $made['person'];
     }
@@ -60,7 +60,7 @@ final class PrivateDetailsKeyLimitsTest extends RegistrationsTestCase
      */
     private function keyOf(Person $maker): array
     {
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), self::everyPermissionARoleCanBeGiven(), null, null, $maker->publicId()));
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), self::everyPermissionARoleCanBeGranted(), null, null, $maker->publicId()));
 
         return ['MH-Integration-Key' => $made->text->text()];
     }

@@ -59,7 +59,7 @@ final readonly class ShowNewEvent
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  EventChoices  $choices  The areas, categories and courses to choose from.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
@@ -72,7 +72,7 @@ final readonly class ShowNewEvent
     public function __construct(
         private ApiPool $pool,
         private EventChoices $choices,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private IdempotencyKeys $keys,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -93,7 +93,7 @@ final readonly class ShowNewEvent
         $fromId = FormInput::query($request, 'from');
         $from = null;
         if ($fromId !== null) {
-            $unopened = $this->answers->unlessRoleGives('readEventNeighbors', 'New event');
+            $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', 'New event');
             if ($unopened !== null) {
                 return $unopened;
             }
@@ -109,7 +109,7 @@ final readonly class ShowNewEvent
         if ($askedFrom !== null) {
             $from = $askedFrom->answer();
             if ($from instanceof Refusal) {
-                return $this->answers->refusedPage($from, 'readEvent', 'New event');
+                return $this->responses->refusedPage($from, 'readEvent', 'New event');
             }
         }
         $course = $from === null ? FormInput::query($request, 'course') : null;

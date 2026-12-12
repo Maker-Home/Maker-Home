@@ -41,7 +41,7 @@ final readonly class WithholdingAuthorizer implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What the operation requires.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->inner->checkOperation($caller, $permission);
     }
@@ -54,7 +54,7 @@ final readonly class WithholdingAuthorizer implements AnswersOneKey, Authorizer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         if ($permission === $this->permission) {
             return StandardRefusals::permissionMissing($permission);

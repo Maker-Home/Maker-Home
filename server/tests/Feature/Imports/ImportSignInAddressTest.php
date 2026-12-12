@@ -120,11 +120,11 @@ final class ImportSignInAddressTest extends ImportsTestCase
      * The person a record of the source is linked to.
      *
      * @param  ?int  $pluginId  The source's plugin record.
-     * @param  string  $outsideId  The record's id at the source.
+     * @param  string  $externalId  The record's id at the source.
      */
-    private function personOf(?int $pluginId, string $outsideId): Person
+    private function personOf(?int $pluginId, string $externalId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('type', ImportLinkType::Person->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('type', ImportLinkType::Person->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

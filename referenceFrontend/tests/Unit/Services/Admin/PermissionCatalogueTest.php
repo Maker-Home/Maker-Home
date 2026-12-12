@@ -53,7 +53,7 @@ final class PermissionCatalogueTest extends TestCase
             [200, (string) json_encode(A::list([$byStanding, A::personPermission('members.secondFactor.reset')]))],
         ]);
 
-        $given = $this->catalogue($transport)->givenByRoles(A::id('maker'));
+        $given = $this->catalogue($transport)->listGrantedByRoles(A::id('maker'));
 
         $this->assertSame(['system.role.view', 'members.secondFactor.reset'], $given);
         $this->assertCount(2, $transport->calls);

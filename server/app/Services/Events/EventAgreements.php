@@ -31,14 +31,14 @@ final readonly class EventAgreements
      * @param  AreaRequirements  $requirements  What each place's areas list.
      * @param  AttachedDocuments  $attached  Each course's documents.
      * @param  AgreementDocuments  $documents  The current version of each document asked.
-     * @param  EventRepository  $book  The areas each event's meetings name.
+     * @param  EventRepository  $repository  The areas each event's meetings name.
      */
     public function __construct(
         private EventRules $rules,
         private AreaRequirements $requirements,
         private AttachedDocuments $attached,
         private AgreementDocuments $documents,
-        private EventRepository $book,
+        private EventRepository $repository,
     ) {}
 
     /**
@@ -103,8 +103,8 @@ final readonly class EventAgreements
      */
     private function chainsOf(array $events): array
     {
-        $meetings = $this->book->meetingsOf($events);
-        $meetingAreas = $this->book->meetingAreasOf($events);
+        $meetings = $this->repository->meetingsOf($events);
+        $meetingAreas = $this->repository->meetingAreasOf($events);
         $named = [];
         $areaKeys = [];
         foreach ($events as $event) {

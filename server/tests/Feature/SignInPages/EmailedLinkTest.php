@@ -30,20 +30,20 @@ final class EmailedLinkTest extends SignInPagesTestCase
     {
         $known = $this->people->withSignIn();
         $unknown = 'nobody-'.Str::lower(Str::random(10)).'@example.org';
-        $answers = [];
+        $responses = [];
         foreach ([$this->addressOf($known), $unknown] as $address) {
             $this->cookie = null;
             $this->hasher->checks = 0;
-            $answer = $this->browse('POST', '/signIn/link', ['address' => $address]);
-            $page = $this->follow($answer);
-            $answers[] = [$answer->getStatusCode(), $this->pathOf($answer), (string) preg_replace('/name="_token" value="[^"]+"/', '', (string) $page->getContent()), $this->waitingJobs(), $this->hasher->checks];
+            $response = $this->browse('POST', '/signIn/link', ['address' => $address]);
+            $page = $this->follow($response);
+            $responses[] = [$response->getStatusCode(), $this->pathOf($response), (string) preg_replace('/name="_token" value="[^"]+"/', '', (string) $page->getContent()), $this->waitingJobs(), $this->hasher->checks];
         }
 
-        $this->assertSame($answers[0][0], $answers[1][0]);
-        $this->assertSame($answers[0][1], $answers[1][1]);
-        $this->assertSame($answers[0][2], $answers[1][2], 'The page says the same.');
-        $this->assertSame([1, 2], [$answers[0][3], $answers[1][3]], 'Each answer pushed one job, and nothing else was done there.');
-        $this->assertSame([0, 0], [$answers[0][4], $answers[1][4]]);
+        $this->assertSame($responses[0][0], $responses[1][0]);
+        $this->assertSame($responses[0][1], $responses[1][1]);
+        $this->assertSame($responses[0][2], $responses[1][2], 'The page says the same.');
+        $this->assertSame([1, 2], [$responses[0][3], $responses[1][3]], 'Each answer pushed one job, and nothing else was done there.');
+        $this->assertSame([0, 0], [$responses[0][4], $responses[1][4]]);
         $this->assertSame([], $this->notifier->sent, 'Nothing is sent by the page itself.');
         $this->workQueue();
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $this->addressOf($known)));
@@ -115,14 +115,14 @@ final class EmailedLinkTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $address = $this->addressOf($person);
-        $answers = [];
+        $responses = [];
         foreach (['2001:db8:40::1', '2001:db8:41::1', '2001:db8:42::1'] as $source) {
             $this->cookie = null;
             $this->browserAddress = $source;
-            $answers[] = $this->browse('POST', '/signIn/link', ['address' => $address])->getStatusCode();
+            $responses[] = $this->browse('POST', '/signIn/link', ['address' => $address])->getStatusCode();
         }
 
-        $this->assertSame([303, 303, 429], $answers, 'The third link to the address is refused, from a source of its own.');
+        $this->assertSame([303, 303, 429], $responses, 'The third link to the address is refused, from a source of its own.');
         $this->cookie = null;
         $this->browserAddress = '2001:db8:43::1';
         $this->signInWithPassword($address);

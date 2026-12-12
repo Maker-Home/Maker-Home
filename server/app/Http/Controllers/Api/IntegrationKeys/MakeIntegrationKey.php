@@ -46,7 +46,7 @@ final readonly class MakeIntegrationKey
     /**
      * @param  IntegrationKeyService  $keys  Makes the key.
      * @param  KeyGrantRules  $rules  What the maker may give it.
-     * @param  KeyResources  $answers  The key's answer.
+     * @param  KeyResources  $resources  The key's answer.
      * @param  HardwareService  $hardware  Finds the piece of hardware a key is tied to.
      * @param  Authorizer  $permissions  Whether the maker may manage that piece.
      * @param  HardwareKeySend  $send  Sends the key to a piece whose type says its key is sent.
@@ -54,7 +54,7 @@ final readonly class MakeIntegrationKey
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyGrantRules $rules,
-        private KeyResources $answers,
+        private KeyResources $resources,
         private HardwareService $hardware,
         private Authorizer $permissions,
         private HardwareKeySend $send,
@@ -125,6 +125,6 @@ final readonly class MakeIntegrationKey
         // The key is made and kept before it is sent, so a send the piece does not take leaves it to be replaced.
         $sent = $hardware === null || $sendTo === null ? null : KeySend::of($this->send->send($hardware, $made->key, $sendTo, $made->text->text()));
 
-        return $this->answers->made($made, $maker, $sent);
+        return $this->resources->made($made, $maker, $sent);
     }
 }

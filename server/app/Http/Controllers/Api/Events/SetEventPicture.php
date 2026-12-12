@@ -25,11 +25,11 @@ final readonly class SetEventPicture
 {
     /**
      * @param  EventPictures  $pictures  Keeps the picture.
-     * @param  EventReadResources  $answers  The event as reading it gives it to the caller.
+     * @param  EventReadResources  $resources  The event as reading it gives it to the caller.
      */
     public function __construct(
         private EventPictures $pictures,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
     ) {}
 
     /**
@@ -54,6 +54,6 @@ final readonly class SetEventPicture
             return $kept->refusal();
         }
 
-        return $kept instanceof Refusal ? $kept : $this->answers->of([$eventId->refresh()], Caller::of($request))[0];
+        return $kept instanceof Refusal ? $kept : $this->resources->of([$eventId->refresh()], Caller::of($request))[0];
     }
 }

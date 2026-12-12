@@ -128,7 +128,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
 
     public function test_a_key_given_every_permission_is_refused_each_limit_on_its_makers_record(): void
     {
-        [$maker] = $this->holding(self::everyPermissionARoleCanBeGiven());
+        [$maker] = $this->holding(self::everyPermissionARoleCanBeGranted());
         $key = $this->keyOf($maker);
 
         $this->setPrivatePhoto($maker, $key)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
@@ -182,7 +182,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         ['guardian' => $guardian, 'minor' => $ward] = $this->people->guardianAndMinor();
         $this->privatePhoto($minor);
         $this->privatePhoto($ward);
-        $allBut = array_values(array_filter(self::everyPermissionARoleCanBeGiven(), static fn (Permission $permission): bool => $permission !== Permission::MembersPersonView));
+        $allBut = array_values(array_filter(self::everyPermissionARoleCanBeGranted(), static fn (Permission $permission): bool => $permission !== Permission::MembersPersonView));
 
         foreach ([[$payer, $minor], [$adult, $minor], [$guardian, $ward]] as [$related, $whose]) {
             [, $as] = $this->holding($allBut, $related);
@@ -247,7 +247,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
     {
         [$kept, $merged] = [$this->people->person(), $this->people->person()];
         $this->checked($kept);
-        [, $as] = $this->holding(self::everyPermissionARoleCanBeGiven());
+        [, $as] = $this->holding(self::everyPermissionARoleCanBeGranted());
 
         $this->merge($kept, $merged, $as)->assertStatus(200);
         $this->assertSame($kept->id, $this->fresh($merged)->merged_into_person_id);
@@ -308,7 +308,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
     public function test_a_key_is_refused_its_makers_date_of_birth_through_a_course_the_maker_teaches_and_takes(): void
     {
         [$course, $event] = $this->courseListing([InstructorEditableField::DateOfBirth]);
-        [$maker] = $this->holding(self::everyPermissionARoleCanBeGiven());
+        [$maker] = $this->holding(self::everyPermissionARoleCanBeGranted());
         $this->teach($event, [$maker]);
         $this->registrations->byAdmin($event, $maker, $this->people->person());
         $before = $this->fresh($maker)->date_of_birth;
@@ -343,7 +343,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
     {
         return [
             'All permissions' => $this->holding([Permission::SystemGlobalAdmin]),
-            'every permission a role can be given' => $this->holding(self::everyPermissionARoleCanBeGiven()),
+            'every permission a role can be given' => $this->holding(self::everyPermissionARoleCanBeGranted()),
         ];
     }
 
@@ -360,7 +360,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         if ($permissions !== []) {
-            $this->givePermissions($made['person'], $permissions, $limit);
+            $this->grantRoleWithPermissions($made['person'], $permissions, $limit);
         }
 
         return [$made['person'], $made['headers']];
@@ -374,7 +374,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
      */
     private function keyOf(Person $maker): array
     {
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), self::everyPermissionARoleCanBeGiven(), null, null, $maker->publicId()));
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), self::everyPermissionARoleCanBeGranted(), null, null, $maker->publicId()));
 
         return ['MH-Integration-Key' => $made->text->text()];
     }

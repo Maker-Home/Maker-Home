@@ -35,7 +35,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $state = $this->formWaits();
-        $this->api->answer('POST', $this->linksPath(), 202);
+        $this->api->respond('POST', $this->linksPath(), 202);
 
         $response = $this->post('/confirm/linkRequest', $this->dialogPress());
 
@@ -52,7 +52,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInHolding([]);
         $this->formWaits('POST', '/admin/people/'.A::id('other').'/suspension');
-        $this->api->answer('POST', $this->linksPath(), 202);
+        $this->api->respond('POST', $this->linksPath(), 202);
 
         $response = $this->post('/confirm/linkRequest', $this->dialogPress());
 
@@ -64,7 +64,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->formWaits();
-        $this->api->answer('POST', $this->linksPath(), 404, A::refusal('notFound', 'There is no such reauthentication waiting.'));
+        $this->api->respond('POST', $this->linksPath(), 404, A::refusal('notFound', 'There is no such reauthentication waiting.'));
 
         $response = $this->post('/confirm/linkRequest', $this->dialogPress());
 
@@ -76,7 +76,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->formWaits();
-        $this->api->answer('POST', $this->linksPath(), 429, A::refusal('overLimit', 'Wait a few minutes before asking for another link.'));
+        $this->api->respond('POST', $this->linksPath(), 429, A::refusal('overLimit', 'Wait a few minutes before asking for another link.'));
 
         $response = $this->post('/confirm/linkRequest', $this->dialogPress());
 
@@ -107,7 +107,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $state = $this->askedForALink();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedAnswer());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedResponse());
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
 
@@ -135,7 +135,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->askedForALink('PATCH', '/portal/profile');
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedAnswer());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedResponse());
 
         $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened');
@@ -147,7 +147,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInHolding([]);
         $this->askedForALink('GET', '/admin/keys');
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedAnswer());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedResponse());
 
         $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened');
@@ -169,7 +169,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     public function test_a_link_opened_in_a_browser_signed_in_to_another_session_says_so_and_keeps_the_sign_in(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 401, A::refusal('signInNeeded', 'Open the link in the browser that asked for it.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 401, A::refusal('signInNeeded', 'Open the link in the browser that asked for it.'));
 
         $this->get('/confirm/link?secret='.self::SECRET);
         $page = $this->get('/confirm/linkOpened');
@@ -181,7 +181,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     public function test_a_used_link_says_it_does_not_work(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'));
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
@@ -192,8 +192,8 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInAsMember();
 
-        foreach (['/confirm/link', '/confirm/link?secret=', '/confirm/link?secret='.str_repeat('a', 201), '/confirm/link?secret[]=a'] as $address) {
-            $this->get($address)->assertStatus(303);
+        foreach (['/confirm/link', '/confirm/link?secret=', '/confirm/link?secret='.str_repeat('a', 201), '/confirm/link?secret[]=a'] as $url) {
+            $this->get($url)->assertStatus(303);
             $this->get('/confirm/linkOpened')->assertStatus(422)->assertSee('data-testid="confirmLinkNotWorking"', false);
         }
 
@@ -203,7 +203,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     public function test_another_refusal_to_open_is_the_apis_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 429, A::refusal('overLimit', 'Too many tries just now. Wait and try again.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 429, A::refusal('overLimit', 'Too many tries just now. Wait and try again.'));
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
@@ -213,7 +213,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     public function test_an_opened_link_with_no_form_waiting_in_this_browser_offers_nothing(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedAnswer());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedResponse());
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
@@ -224,7 +224,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $state = $this->askedForALink();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => A::id('anotherReauthentication'), 'action' => 'Something else.', 'records' => []]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => A::id('anotherReauthentication'), 'action' => 'Something else.', 'records' => []]);
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
@@ -235,7 +235,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $state = $this->askedForALink();
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedAnswer());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedResponse());
         $this->get('/confirm/link?secret='.self::SECRET);
         $landing = session(ReauthenticationLinks::LANDING_KEY);
         $this->assertIsArray($landing);
@@ -268,7 +268,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
      */
     private function formWaits(string $method = 'POST', string $path = self::FORM_PATH): string
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => $this->reauthenticationId, 'etag' => '"r9075cd390d65cda2999ac4a37366cba4"', 'action' => 'Create a personal access token named Door script.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => $this->reauthenticationId, 'etag' => '"r9075cd390d65cda2999ac4a37366cba4"', 'action' => 'Create a personal access token named Door script.', 'records' => [], 'ways' => ['emailedLink'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => A::MOMENT]);
         $request = Request::create($path, $method, $method === 'GET' ? [] : ['name' => 'Door script']);
         $request->setLaravelSession($this->app->make('session.store'));
         app(Reauthentications::class)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'makePersonalToken', ['personId' => $this->personId], $request);
@@ -288,7 +288,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     private function askedForALink(string $method = 'POST', string $path = self::FORM_PATH): string
     {
         $state = $this->formWaits($method, $path);
-        $this->api->answer('POST', $this->linksPath(), 202);
+        $this->api->respond('POST', $this->linksPath(), 202);
         $this->post('/confirm/linkRequest', $this->dialogPress())->assertOk();
 
         return $state;
@@ -299,7 +299,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
      *
      * @return array<string, mixed>
      */
-    private function openedAnswer(): array
+    private function openedResponse(): array
     {
         return ['reauthenticationId' => $this->reauthenticationId, 'action' => 'Create a personal access token named Door script.', 'records' => ['Door script']];
     }

@@ -25,9 +25,9 @@ use Illuminate\Http\Request;
 final readonly class ReadPlugin
 {
     /**
-     * @param  PluginResources  $answers  Makes the answer.
+     * @param  PluginResources  $resources  Makes the answer.
      */
-    public function __construct(private PluginResources $answers) {}
+    public function __construct(private PluginResources $resources) {}
 
     /**
      * Read it.
@@ -39,6 +39,6 @@ final readonly class ReadPlugin
      */
     public function __invoke(Request $request, InstalledPlugin $pluginId): Plugin|Refusal
     {
-        return $this->answers->one($pluginId, Caller::of($request)) ?? RecordPermissions::notPermitted($request, Permission::SystemPluginSettingView);
+        return $this->resources->one($pluginId, Caller::of($request)) ?? RecordPermissions::notPermitted($request, Permission::SystemPluginSettingView);
     }
 }

@@ -9,7 +9,7 @@ use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 
 /**
- * Reads the tasks of one task list as they are now (docs/design.md QUE-2, P6): the seam through which the
+ * Reads the tasks of one task list as they are now (docs/design.md QUE-2, P6): the contract through which the
  * part that owns a task list's fact gives the task list its tasks ({@see TaskListDeclarations}).
  *
  * A task is there because of a fact the owning part records, and is gone as soon as that fact changes:

@@ -81,7 +81,7 @@ final readonly class ShowClassRequests
         if (! $suggestions && $courseId === null) {
             return new RedirectResponse($this->urls->route(self::DEMAND));
         }
-        $unopened = $this->pages->unlessRoleGives('listClassRequests', ClassDemandTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('listClassRequests', ClassDemandTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -96,7 +96,7 @@ final readonly class ShowClassRequests
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $listed = $this->requests->page($query, $suggestions);
         if ($listed instanceof Refusal) {

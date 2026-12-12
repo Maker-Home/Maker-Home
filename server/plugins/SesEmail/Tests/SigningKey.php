@@ -17,7 +17,7 @@ use Tests\Support\Hooks\FakeOutboundHttp;
 final class SigningKey
 {
     /** The address the certificate is served at, of the form Amazon gives. */
-    public const string ADDRESS = 'https://sns.us-east-1.amazonaws.com/SimpleNotificationService-9c6465fa7f48f5cacd23014631ec1136.pem';
+    public const string URL = 'https://sns.us-east-1.amazonaws.com/SimpleNotificationService-9c6465fa7f48f5cacd23014631ec1136.pem';
 
     /** The topic the notices come from. */
     public const string TOPIC = 'arn:aws:sns:us-east-1:123456789012:mail-feedback';
@@ -50,7 +50,7 @@ final class SigningKey
         $this->key = $key;
         $this->certificate = $pem;
         $this->outbound = new FakeOutboundHttp;
-        $this->outbound->serve(self::ADDRESS, $pem);
+        $this->outbound->serve(self::URL, $pem);
     }
 
     /**
@@ -82,7 +82,7 @@ final class SigningKey
             'Message' => (string) json_encode($text, JSON_UNESCAPED_SLASHES),
             'Timestamp' => $at->format('Y-m-d\TH:i:s.v\Z'),
             'SignatureVersion' => '2',
-            'SigningCertURL' => self::ADDRESS,
+            'SigningCertURL' => self::URL,
             'UnsubscribeURL' => 'https://sns.us-east-1.amazonaws.com/?Action=Unsubscribe&SubscriptionArn='.self::TOPIC.':5e2f',
         ], $signer ?? $this);
     }
@@ -108,7 +108,7 @@ final class SigningKey
             'SubscribeURL' => $subscribeUrl ?? 'https://sns.us-east-1.amazonaws.com/?Action=ConfirmSubscription&TopicArn='.self::TOPIC.'&Token='.$token,
             'Timestamp' => $at->format('Y-m-d\TH:i:s.v\Z'),
             'SignatureVersion' => '2',
-            'SigningCertURL' => self::ADDRESS,
+            'SigningCertURL' => self::URL,
         ], $this);
     }
 

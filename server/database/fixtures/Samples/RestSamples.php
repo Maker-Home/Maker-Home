@@ -104,7 +104,7 @@ final readonly class RestSamples implements SampleChapter
      * @param  RecurringItems  $holdings  Gives the full service's units.
      * @param  ItemWaitlists  $waitlists  Puts members on its waitlist.
      * @param  ItemWaitlistReader  $waitlist  Whether anyone waits for it already.
-     * @param  MembershipStatuses  $standings  Who is in good standing at the real now.
+     * @param  MembershipStatuses  $statuses  Who is in good standing at the real now.
      * @param  ItemPictures  $pictures  Gives a few items a picture.
      * @param  IncludedUnits  $included  Which member has room for an included tote.
      * @param  RecurringItemReader  $reader  Whether anyone holds an included tote already.
@@ -133,7 +133,7 @@ final readonly class RestSamples implements SampleChapter
         private RecurringItems $holdings,
         private ItemWaitlists $waitlists,
         private ItemWaitlistReader $waitlist,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private ItemPictures $pictures,
         private IncludedUnits $included,
         private RecurringItemReader $reader,
@@ -514,8 +514,8 @@ final readonly class RestSamples implements SampleChapter
                 $people[] = $person;
             }
         }
-        $standings = $this->standings->getStatusesNow($people);
-        $members = array_values(array_filter($people, static fn (Person $person): bool => ($standings[$person->id] ?? null) === Standing::Good));
+        $statuses = $this->statuses->getStatusesNow($people);
+        $members = array_values(array_filter($people, static fn (Person $person): bool => ($statuses[$person->id] ?? null) === Standing::Good));
         $made = 0;
         $free = $this->waitlist->unheld($item);
         foreach (array_splice($members, 0, $free) as $member) {
@@ -647,17 +647,17 @@ final readonly class RestSamples implements SampleChapter
      *
      * @template TAnswer
      *
-     * @param  TAnswer|Refusal  $answer  The answer.
+     * @param  TAnswer|Refusal  $result  The answer.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

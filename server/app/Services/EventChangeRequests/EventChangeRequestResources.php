@@ -7,7 +7,7 @@ namespace App\Services\EventChangeRequests;
 use App\Contracts\Events\AreaRepository;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Http\Resources\Calendar\MeetingArea;
-use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
+use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestResource;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestMeeting;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestMove;
 use App\Http\Resources\Reference;
@@ -30,13 +30,13 @@ final readonly class EventChangeRequestResources
      * @param  EventRules  $rules  Each class's title.
      * @param  AreaRepository  $areas  The areas a move asks.
      * @param  IntegrationKeyService  $keys  The id of a key that decided one.
-     * @param  EventChangeRequestVisibility  $sight  Whether a reader is given the request.
+     * @param  EventChangeRequestVisibility  $visibility  Whether a reader is given the request.
      */
     public function __construct(
         private EventRules $rules,
         private AreaRepository $areas,
         private IntegrationKeyService $keys,
-        private EventChangeRequestVisibility $sight,
+        private EventChangeRequestVisibility $visibility,
     ) {}
 
     /**
@@ -46,9 +46,9 @@ final readonly class EventChangeRequestResources
      * @param  EventChangeRequest  $request  The request.
      * @param  Caller  $caller  Who reads it.
      */
-    public function read(EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer
+    public function read(EventChangeRequest $request, Caller $caller): ?EventChangeRequestResource
     {
-        if (! $this->sight->sees($caller, $request)) {
+        if (! $this->visibility->sees($caller, $request)) {
             return null;
         }
 
@@ -59,7 +59,7 @@ final readonly class EventChangeRequestResources
      * The answers for requests, in the order given.
      *
      * @param  list<EventChangeRequest>  $requests  The requests.
-     * @return list<EventChangeRequestAnswer>
+     * @return list<EventChangeRequestResource>
      */
     public function of(array $requests): array
     {
@@ -101,7 +101,7 @@ final readonly class EventChangeRequestResources
             }
         }
 
-        return array_map(static function (EventChangeRequest $request) use ($byKey, $titles, $people, $keys, $areas): EventChangeRequestAnswer {
+        return array_map(static function (EventChangeRequest $request) use ($byKey, $titles, $people, $keys, $areas): EventChangeRequestResource {
             $asker = $people->get($request->requested_by_person_id);
             $decider = $request->decided_by_person_id === null ? null : $people->get($request->decided_by_person_id);
             $move = $request->type !== EventChangeRequestType::Move ? null : new EventChangeRequestMove(
@@ -117,7 +117,7 @@ final readonly class EventChangeRequestResources
                 ), self::inOrder($request->meetings ?? [])),
             );
 
-            return new EventChangeRequestAnswer(
+            return new EventChangeRequestResource(
                 $request->publicId(),
                 Reference::byId($byKey[$request->event_id]->publicId(), $titles[$request->event_id] ?? ''),
                 $asker instanceof Person ? Reference::of($asker) : null,

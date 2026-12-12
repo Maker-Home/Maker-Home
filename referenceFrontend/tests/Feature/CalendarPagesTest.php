@@ -126,8 +126,8 @@ final class CalendarPagesTest extends PortalTestCase
 
     public function test_on_the_mix_a_visitors_home_shows_what_a_person_just_comes_to_and_the_classes_with_both_prices(): void
     {
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
-        $this->api->answer('GET', '/api/v1/events', 200, A::list(self::visitorsMix()));
+        $this->api->respond('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->api->respond('GET', '/api/v1/events', 200, A::list(self::visitorsMix()));
 
         $response = $this->get('/');
 
@@ -183,8 +183,8 @@ final class CalendarPagesTest extends PortalTestCase
 
     public function test_each_chip_is_passed_to_the_server_and_what_it_answers_is_drawn(): void
     {
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
+        $this->api->respond('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
 
         $response = $this->get('/?show=noSignUp');
 
@@ -192,13 +192,13 @@ final class CalendarPagesTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/" data-mh-target="calendarWhole"\s+aria-current="true"\s*>No sign-up needed</a>#', (string) $response->getContent());
         $this->assertSame('none', $this->lastListed()['registration']);
 
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->api->respond('GET', '/api/v1/eventCategories', 200, self::categories());
         $this->asANewRequest();
         $this->get('/?show=classes,free&category='.A::id('other'))->assertOk();
         $query = $this->lastListed();
         $this->assertSame(['class', 'true', A::id('other')], [$query['type'], $query['free'], $query['categoryId']]);
 
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->api->respond('GET', '/api/v1/eventCategories', 200, self::categories());
         $this->asANewRequest();
         $this->get('/?category='.A::id('notOffered'))->assertOk()->assertDontSee('notOffered');
         $this->assertArrayNotHasKey('categoryId', $this->lastListed(), 'A category the organization does not offer is not passed on.');
@@ -220,7 +220,7 @@ final class CalendarPagesTest extends PortalTestCase
 
     public function test_each_page_says_the_calendar_cannot_be_shown_when_the_server_does_not_answer_and_never_that_nothing_is_on(): void
     {
-        $this->api->answer('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
 
         $response = $this->get('/');
 
@@ -232,15 +232,15 @@ final class CalendarPagesTest extends PortalTestCase
 
     public function test_an_answer_the_frontend_cannot_read_is_a_calendar_that_cannot_be_shown_now(): void
     {
-        $this->api->answerOutsideTheContract('GET', '/api/v1/events', 200, ['items' => 'not a list']);
+        $this->api->respondOutsideTheContract('GET', '/api/v1/events', 200, ['items' => 'not a list']);
 
         $this->get('/')->assertOk()->assertSee('The calendar cannot be shown now. Try again in a minute.')->assertDontSee('Nothing is on the calendar yet.');
     }
 
     public function test_categories_that_cannot_be_read_leave_out_their_chips_and_the_calendar_still_shows(): void
     {
-        $this->api->answer('GET', '/api/v1/eventCategories', 503, A::refusal('unavailable'));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
+        $this->api->respond('GET', '/api/v1/eventCategories', 503, A::refusal('unavailable'));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
 
         $response = $this->get('/');
 
@@ -251,8 +251,8 @@ final class CalendarPagesTest extends PortalTestCase
     public function test_a_member_sees_the_classes_for_members_and_their_own_price_as_the_server_answers_on_their_home(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, self::categories());
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([self::membersClass(), ...self::asMember(self::visitorsMix())]));
+        $this->api->respond('GET', '/api/v1/eventCategories', 200, self::categories());
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([self::membersClass(), ...self::asMember(self::visitorsMix())]));
 
         $response = $this->get('/portal');
 
@@ -270,8 +270,8 @@ final class CalendarPagesTest extends PortalTestCase
 
     public function test_every_page_follows_the_servers_pages_and_draws_each_event_once(): void
     {
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('first', 'The first page\'s class', self::at(1))], 'nextPage'));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('second', 'The second page\'s class', self::at(2))]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('first', 'The first page\'s class', self::at(1))], 'nextPage'));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('second', 'The second page\'s class', self::at(2))]));
 
         $response = $this->get('/');
 
@@ -282,7 +282,7 @@ final class CalendarPagesTest extends PortalTestCase
     public function test_a_class_of_several_meetings_is_listed_once_and_marked_on_each_of_its_days_in_the_month(): void
     {
         $first = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month')->setTime(18, 0);
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('series', 'A class of three', $first, [], 3)]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('series', 'A class of three', $first, [], 3)]));
 
         $html = self::withoutPopovers((string) $this->get('/?view=month')->assertOk()->getContent());
 
@@ -294,8 +294,8 @@ final class CalendarPagesTest extends PortalTestCase
     public function test_the_month_asks_for_the_busy_times_of_its_span_and_draws_private_event_in_the_days_box_with_no_link(): void
     {
         $first = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month');
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('class', 'A sample class', $first->modify('+2 days')->setTime(18, 0))]));
-        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $first->modify('+3 days')->setTime(9, 0))]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('class', 'A sample class', $first->modify('+2 days')->setTime(18, 0))]));
+        $this->api->respond('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $first->modify('+3 days')->setTime(9, 0))]));
 
         $html = self::withoutPopovers((string) $this->get('/?view=month')->assertOk()->getContent());
 
@@ -311,8 +311,8 @@ final class CalendarPagesTest extends PortalTestCase
     public function test_the_week_draws_the_block_with_its_time_and_area_not_a_link_among_the_days_events_in_order_of_start(): void
     {
         $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(0, 0);
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('morning', 'Morning class', $today->setTime(8, 0)), C::event('evening', 'Evening class', $today->setTime(18, 0))]));
-        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today->setTime(12, 0))]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('morning', 'Morning class', $today->setTime(8, 0)), C::event('evening', 'Evening class', $today->setTime(18, 0))]));
+        $this->api->respond('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today->setTime(12, 0))]));
 
         $html = (string) $this->get('/?view=week')->assertOk()->getContent();
 
@@ -322,7 +322,7 @@ final class CalendarPagesTest extends PortalTestCase
     public function test_the_list_draws_the_block_for_a_private_event_among_the_days_events(): void
     {
         $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(0, 0);
-        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today->setTime(12, 0))]));
+        $this->api->respond('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today->setTime(12, 0))]));
 
         $this->get('/')->assertOk()->assertSee('Private event')->assertSee('Wood shop');
     }
@@ -341,8 +341,8 @@ final class CalendarPagesTest extends PortalTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(18, 0);
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('class', 'A sample class', $today)]));
-        $this->api->answer('GET', '/api/v1/areaBusyTimes', 503, A::refusal('unavailable'));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('class', 'A sample class', $today)]));
+        $this->api->respond('GET', '/api/v1/areaBusyTimes', 503, A::refusal('unavailable'));
 
         $response = $this->get('/?view=week')->assertOk();
 
@@ -353,15 +353,15 @@ final class CalendarPagesTest extends PortalTestCase
     public function test_a_span_with_blocks_alone_draws_no_empty_state(): void
     {
         $today = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->setTime(9, 0);
-        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today)]));
+        $this->api->respond('GET', '/api/v1/areaBusyTimes', 200, A::list([C::busyTime('Wood shop', $today)]));
 
         $this->get('/?view=week')->assertOk()->assertSee('Private event')->assertDontSee('Nothing is on the calendar yet.');
     }
 
     public function test_the_row_of_chips_puts_the_words_first_then_the_categories_most_used_first_kept_to_one_line_behind_more(): void
     {
-        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([C::listedCategory('few', 'Few events', 1), C::listedCategory('many', 'Many events', 5), C::listedCategory('none', 'No events'), C::listedCategory('some', 'Some events', 3)]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
+        $this->api->respond('GET', '/api/v1/eventCategories', 200, A::list([C::listedCategory('few', 'Few events', 1), C::listedCategory('many', 'Many events', 5), C::listedCategory('none', 'No events'), C::listedCategory('some', 'Some events', 3)]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::dropIn('openNight', 'Open night', self::at(1, 19))]));
 
         $response = $this->get('/?category='.A::id('none'));
 
@@ -375,7 +375,7 @@ final class CalendarPagesTest extends PortalTestCase
     public function test_a_day_of_the_month_with_events_holds_a_popover_listing_them_with_its_button_drawn_hidden(): void
     {
         $day = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month')->modify('+2 days');
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('morning', 'Morning class', $day->setTime(10, 0)), C::dropIn('evening', 'Evening meetup', $day->setTime(19, 0))]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('morning', 'Morning class', $day->setTime(10, 0)), C::dropIn('evening', 'Evening meetup', $day->setTime(19, 0))]));
 
         $html = (string) $this->get('/?view=month')->assertOk()->getContent();
 

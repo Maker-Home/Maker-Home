@@ -54,7 +54,7 @@ final readonly class ShowNotifications
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  NotificationChoices  $choices  Every one of the person's choices.
      * @param  PortalPerson  $person  Whose choices they are.
-     * @param  PortalResponses  $answers  The page when the API refuses who is calling.
+     * @param  PortalResponses  $responses  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  OrganizationTime  $organization  The name of the chat service a direct message goes by.
      * @param  Session  $session  What the last form left.
@@ -64,7 +64,7 @@ final readonly class ShowNotifications
         private ApiPool $pool,
         private NotificationChoices $choices,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private OrganizationTime $organization,
         private Session $session,
@@ -78,7 +78,7 @@ final readonly class ShowNotifications
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $first = $this->choices->ask($token->person->id);
         $consent = $this->pool->readPersonTextConsent($token->person->id)->answer();

@@ -88,7 +88,7 @@ final class ConcurrentClosureDeclaration
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $closures->declare($closure, ActedBy::person($admin), static fn (): null => null);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'declared');
+        $result = $closures->declare($closure, ActedBy::person($admin), static fn (): null => null);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'declared');
     }
 }

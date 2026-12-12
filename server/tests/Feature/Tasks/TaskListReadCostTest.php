@@ -45,7 +45,7 @@ final class TaskListReadCostTest extends TasksTestCase
         do {
             $response = $this->callOperation('GET', '/api/v1/taskLists/goneQuiet/tasks?limit=1'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $worker['headers']);
             $response->assertStatus(200);
-            $this->assertAnswersAsDeclared($response);
+            $this->assertRespondsAsDeclared($response);
             foreach ((array) $response->json('items') as $item) {
                 $paged[] = (string) ((array) $item)['id'];
             }

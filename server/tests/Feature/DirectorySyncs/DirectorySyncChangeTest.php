@@ -30,7 +30,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
     public function test_the_change_answers_the_record_with_the_new_set_and_whether_it_removes_people(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $chat = $this->keeper();
         $channel = $this->synced($chat, $this->place(), $this->role());
         $course = $this->course();
@@ -52,7 +52,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
     public function test_a_change_needs_the_tag_it_was_read_with(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $channel = $this->synced($this->keeper(), $this->place(), $this->role());
         $read = (string) $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->json('etag');
 
@@ -68,7 +68,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         [, $narrowed] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit], TokenScope::MessagesRead);
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $channel = $this->synced($this->keeper(), $this->place(), $this->role());
         $body = ['peopleSet' => ['set' => 'instructors']];
 
@@ -83,7 +83,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
     public function test_a_set_that_cannot_be_chosen_and_the_channel_s_own_facts_are_refused_and_nothing_changes(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $role = $this->role();
         $channel = $this->synced($this->keeper(), $this->place(), $role);
 
@@ -98,7 +98,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
     public function test_a_directory_sync_s_neighbors_step_the_list_by_the_channel_s_name(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $chat = $this->keeper();
         $role = $this->role();
         $syncs = [];
@@ -118,15 +118,15 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
     public function test_after_a_change_the_next_run_follows_the_new_set_and_a_set_that_only_grows_removes_nobody(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $this->transport();
         $chat = $this->keeper();
         $old = $this->role();
         $new = $this->role();
         $leaving = $this->knownPerson();
         $joining = $this->people->person();
-        $this->give($leaving, $old);
-        $this->give($joining, $new);
+        $this->grantRoleTo($leaving, $old);
+        $this->grantRoleTo($joining, $new);
         $leavingAccount = $this->tieChat($leaving, $chat);
         $joiningAccount = $this->tieChat($joining, $chat);
         $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $leavingAccount]);
@@ -166,8 +166,8 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
     private function course(): Course
     {
         $free = $this->app->make(EventFixture::class)->money(0);
-        $facts = $this->app->make(SetUpForEvents::class)->twoPriceCourse($free, $free, $free);
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $this->app->make(SetUpForEvents::class)->twoPriceCourse($free, $free, $free);
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
 
         return $course;

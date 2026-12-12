@@ -188,16 +188,16 @@ final class ChallengePages
      * fragment; null otherwise. A query is kept, since a service's script may be asked for a way of
      * drawing.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    private static function hostOf(string $address): ?string
+    private static function hostOf(string $url): ?string
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || isset($parts['port']) || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
             return null;
         }
         $host = $parts['host'] ?? '';
 
-        return strlen($host) <= 253 && preg_match(self::HOST, $host) === 1 && preg_match('/^[\x21-\x7E]+\z/', $address) === 1 ? $host : null;
+        return strlen($host) <= 253 && preg_match(self::HOST, $host) === 1 && preg_match('/^[\x21-\x7E]+\z/', $url) === 1 ? $host : null;
     }
 }

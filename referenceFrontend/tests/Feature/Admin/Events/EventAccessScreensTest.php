@@ -159,9 +159,9 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->changes(), 'A form left as drawn sends nothing, its access among it.');
 
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
-        $this->api->answer('PATCH', self::API, 200, self::general(['etag' => self::TAG_TWO]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->respond('PATCH', self::API, 200, self::general(['etag' => self::TAG_TWO]));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());
         $form['taxClasses']['classSeat'] = 'supplies';
         $form['advisedBy'] = 'The accountant';
         $form['note'] = 'Bring gloves.';
@@ -187,10 +187,10 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         $this->scriptGeneral();
         $words = 'Choose areas you can see.';
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
-        $this->api->answer('PATCH', self::API, 422, self::refused('unknownReference', $words, ['access.areaIds.2' => $words]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->respond('PATCH', self::API, 422, self::refused('unknownReference', $words, ['access.areaIds.2' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['taxClasses']['classSeat'] = 'supplies';
         $form['advisedBy'] = 'The accountant';
@@ -214,11 +214,11 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         $this->scriptGeneral();
         $words = 'Give a shorter title.';
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
-        $this->api->answer('PATCH', self::API, 400, self::refused('invalidArgument', $words, ['title' => $words]));
-        $this->api->answer('PATCH', self::API, 200, self::general(['etag' => self::TAG_TWO]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->respond('PATCH', self::API, 400, self::refused('invalidArgument', $words, ['title' => $words]));
+        $this->api->respond('PATCH', self::API, 200, self::general(['etag' => self::TAG_TWO]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['taxClasses']['classSeat'] = 'supplies';
         $form['advisedBy'] = 'The accountant';
@@ -252,10 +252,10 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         $this->scriptGeneral();
         $words = 'Choose a tax class that exists.';
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 422, self::refused('unknownReference', $words, ['taxClassKey' => $words]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 422, self::refused('unknownReference', $words, ['taxClassKey' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['taxClasses'] = ['classSeat' => 'supplies', 'materialsFee' => 'goods'];
         $form['advisedBy'] = 'The accountant';
@@ -270,10 +270,10 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     public function test_a_stale_tag_after_an_earlier_call_saved_draws_the_form_from_the_event_with_its_tag_as_it_now_stands(): void
     {
         $this->scriptGeneral();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO, 'taxClasses' => self::bothSupplies()]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO, 'taxClasses' => self::bothSupplies()]));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['taxClasses']['classSeat'] = 'supplies';
         $form['advisedBy'] = 'The accountant';
@@ -301,7 +301,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptPlaces();
         $words = 'Choose areas you can see.';
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
-        $this->api->answer('PATCH', self::API, 422, self::refused('unknownReference', $words, ['access.areaIds.2' => $words]));
+        $this->api->respond('PATCH', self::API, 422, self::refused('unknownReference', $words, ['access.areaIds.2' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['note'] = 'Bring gloves.';
         $form['access']['areaIds'][] = A::id('classroom');
@@ -326,9 +326,9 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptGeneral();
         $narrowed = self::access();
         $narrowed['areas'] = [$narrowed['areas'][0]];
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO, 'access' => $narrowed]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
 
         $this->patch(self::PAGE, [...$form, 'note' => 'Bring gloves.', 'access' => [...$form['access'], 'startsBeforeMinutes' => '500']])->assertRedirect(self::EDIT);
@@ -364,7 +364,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $this->scriptPlaces();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
-        $this->api->answer('PATCH', self::API, 200, self::managed(['access' => self::access()]));
+        $this->api->respond('PATCH', self::API, 200, self::managed(['access' => self::access()]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['access']['startsBeforeMinutes'] = '20';
         unset($form['registration']);
@@ -380,7 +380,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptGeneral();
         $words = 'Give a whole number of minutes from 0 to 120.';
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->api->answer('PATCH', self::API, 400, self::refused('invalidArgument', $words, ['access.startsBeforeSeconds' => $words]));
+        $this->api->respond('PATCH', self::API, 400, self::refused('invalidArgument', $words, ['access.startsBeforeSeconds' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['access']['startsBeforeMinutes'] = '20';
         $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
@@ -402,7 +402,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU'], 'byMonthDay' => [], 'count' => 4, 'until' => null],
             'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 4, 'people' => 0], 'allEvents' => ['events' => 4, 'people' => 0]],
         ]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('invalidArgument', $words, ['note' => $words]));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('invalidArgument', $words, ['note' => $words]));
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
         $this->assertFalse(self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'), 'This event is chosen at first.');
 
@@ -428,7 +428,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
         $this->managing();
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
         $this->assertFalse(self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'));
         $this->assertTrue(self::element($html, 'button[data-testid="eventAccessPlacesAdd"]')->hasAttribute('disabled'), 'The add control is drawn disabled.');
@@ -495,7 +495,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->managing();
         $this->scriptPage();
         $until = self::at('+3 hours');
-        $this->api->answer('GET', self::LOG, 200, A::list([
+        $this->api->respond('GET', self::LOG, 200, A::list([
             ['etag' => '"r972d4ecd411272ad2f43148a79800aa1"', ...self::record('unlock', '-5 minutes', true, null, null), 'action' => 'unlock', 'credentialType' => null, 'eventRegistrationId' => null, 'event' => ['id' => self::EVENT, 'etag' => '"r8a1b52a83fedf694f8ff3e0f632184b5"', 'name' => 'Safety class one'], 'unlockedUntil' => $until],
         ]));
 
@@ -512,7 +512,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->scriptPage();
-        $this->api->answer('GET', self::LOG, 200, A::list([
+        $this->api->respond('GET', self::LOG, 200, A::list([
             self::record('first', '-5 minutes', true, null, ['id' => A::id('greta'), 'etag' => '"r199b86691db50e10851561f709a9770c"', 'name' => 'Greta Sample'], null, ['id' => A::id('building'), 'etag' => '"ra0fdaa3b74b0d6aada41b344625edaf1"', 'name' => 'Main building']),
             self::record('second', '-10 minutes', false, 'passNotValidHere', null, ['id' => A::id('laser'), 'etag' => '"rb0eb5993a9fd0881456b65814f43e95e"', 'name' => 'Laser engraver'], null),
         ]));
@@ -540,8 +540,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $empty = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
         $this->assertStringContainsString(EventAccessWords::NO_SCANS, $empty);
 
-        $this->api->answer('GET', self::LOG, 200, A::list([self::record('first', '-5 minutes')], 'NextCursorNextCursor01'));
-        $this->api->answer('GET', self::LOG, 200, A::list([self::record('second', '-1 day')]));
+        $this->api->respond('GET', self::LOG, 200, A::list([self::record('first', '-5 minutes')], 'NextCursorNextCursor01'));
+        $this->api->respond('GET', self::LOG, 200, A::list([self::record('second', '-1 day')]));
         $first = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
         $next = self::PAGE.'?'.EventAccessLog::CURSOR.'=NextCursorNextCursor01';
         $this->assertStringContainsString('href="'.$next.'" rel="next" data-testid="nextPage" data-mh-target="eventAccessLog"', $first);
@@ -567,11 +567,11 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     {
         $this->managing();
         $this->scriptPage();
-        $this->api->answer('GET', self::LOG, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('GET', self::LOG, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('GET', self::LOG, 200, A::list([self::record('first', '-5 minutes')]));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
+        $this->api->respond('GET', self::LOG, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('GET', self::LOG, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('GET', self::LOG, 200, A::list([self::record('first', '-5 minutes')]));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204);
 
         $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
         $this->assertStringContainsString(EventAccessWords::CONFIRM_FIRST, $log);

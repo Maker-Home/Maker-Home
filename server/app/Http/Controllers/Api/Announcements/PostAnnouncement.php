@@ -35,13 +35,13 @@ final readonly class PostAnnouncement
 {
     /**
      * @param  AnnouncementRepository  $announcements  The announcements.
-     * @param  AnnouncementResources  $answers  The answer.
+     * @param  AnnouncementResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who posts it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may still send the broadcast, asked of it locked.
      */
     public function __construct(
         private AnnouncementRepository $announcements,
-        private AnnouncementResources $answers,
+        private AnnouncementResources $resources,
         private ActedByCaller $actors,
         private Authorizer $permissions,
     ) {}
@@ -70,6 +70,6 @@ final readonly class PostAnnouncement
             return $allowed instanceof Refusal ? $allowed : null;
         });
 
-        return $announcement instanceof Refusal ? $announcement : $this->answers->one($announcement, $caller);
+        return $announcement instanceof Refusal ? $announcement : $this->resources->one($announcement, $caller);
     }
 }

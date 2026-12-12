@@ -54,11 +54,11 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
 
         $html = (string) $this->get(self::PAGE)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
 
-        $facts = InPlace::part($html, 'appealFacts');
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::PERSON.'" data-testid="appealPerson">Sample Appealing</a>', $facts);
-        $this->assertStringContainsString('data-testid="appealClass">Laser basics</a>', $facts);
-        $this->assertStringContainsString('My car broke down on the way.', $facts);
-        $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Waiting#', $facts);
+        $details = InPlace::part($html, 'appealFacts');
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::PERSON.'" data-testid="appealPerson">Sample Appealing</a>', $details);
+        $this->assertStringContainsString('data-testid="appealClass">Laser basics</a>', $details);
+        $this->assertStringContainsString('My car broke down on the way.', $details);
+        $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Waiting#', $details);
         $head = InPlace::part($html, 'appealHead');
         foreach (['appealExcuse', 'appealEndBlock', 'appealDecline'] as $control) {
             $this->assertStringContainsString('data-testid="'.$control.'"', $head);
@@ -77,7 +77,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('data-testid="appealDecline"', $head);
 
         foreach (['granted' => 'Granted', 'declined' => 'Declined', 'withdrawn' => 'Withdrawn'] as $status => $words) {
-            $this->api->forgetAnswers();
+            $this->api->forgetResponses();
             $this->holding(...self::EVERY);
             $declined = $status === 'declined' ? ['declinedBy' => A::personSummary('board', 'Sample Board'), 'declinedAt' => self::at('-1 hour'), 'declineReason' => 'The class went ahead as planned.'] : [];
             $this->scriptAppeal(self::appeal(['status' => $status, ...$declined]));
@@ -96,7 +96,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_decline_sends_the_reason_with_its_key_in_place_and_the_page_redraws_as_declined(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
+        $this->api->respond('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
         $from = 'http://localhost'.self::PAGE;
 
         $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'The class went ahead as planned.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
@@ -116,7 +116,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_a_refused_decline_is_drawn_under_the_head_in_the_servers_words(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', self::API_APPEAL.'/decline', 409, self::refused('appealClosed', 'You can\'t decline this appeal, because it was already decided or withdrawn.'));
+        $this->api->respond('POST', self::API_APPEAL.'/decline', 409, self::refused('appealClosed', 'You can\'t decline this appeal, because it was already decided or withdrawn.'));
         $from = 'http://localhost'.self::PAGE;
 
         $this->call('POST', self::PAGE.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'reason' => 'Late.'], [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))->assertRedirect($from);
@@ -131,8 +131,8 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_excuse_and_end_block_act_in_place_and_say_the_appeal_is_granted(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
-        $this->api->answer('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
+        $this->api->respond('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
         $from = 'http://localhost'.self::PAGE;
         $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"'];
 
@@ -170,13 +170,13 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_the_facts_say_the_no_show_decided_on_as_the_registrations_read_gives_it(): void
     {
         $this->holding(...[...self::EVERY, PermissionKey::EventsEventRegistrationView]);
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW, 200, ['etag' => '"r64dac586aa967636953f982501f842e0"', ...self::excusedRegistration(), 'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null]]);
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW, 200, ['etag' => '"r64dac586aa967636953f982501f842e0"', ...self::excusedRegistration(), 'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null]]);
         $this->scriptAppeal(self::appeal());
 
-        $facts = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealFacts');
+        $details = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealFacts');
 
-        $this->assertStringContainsString('data-testid="appealNoShowCounts">', $facts);
-        $this->assertMatchesRegularExpression('#data-testid="appealNoShowCounts">\s*No-show 2\s*</dd>#', $facts, 'Whether it counts, with its step, is drawn from the one read the page makes.');
+        $this->assertStringContainsString('data-testid="appealNoShowCounts">', $details);
+        $this->assertMatchesRegularExpression('#data-testid="appealNoShowCounts">\s*No-show 2\s*</dd>#', $details, 'Whether it counts, with its step, is drawn from the one read the page makes.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW));
     }
 
@@ -204,12 +204,12 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_the_tables_read_appealed_for_a_no_show_whose_appeal_waits_and_lead_to_its_page(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'displayName' => 'Sample Appealing']);
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'displayName' => 'Sample Appealing']);
+        $this->api->respond('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([
             self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => 'pending']]),
             self::noShow(['appeal' => ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'status' => 'declined']], 'RegistrationRegistra02'),
         ]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([]));
 
         $part = InPlace::part((string) $this->get('/admin/people/'.self::PERSON)->assertOk()->getContent(), NoShowHistory::PART);
 
@@ -221,11 +221,11 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     {
         $this->holding(...self::EVERY);
         $item = ['taskListKey' => 'noShows', 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null];
-        $this->api->answer('GET', '/api/v1/taskLists/noShows/tasks', 200, A::list([
+        $this->api->respond('GET', '/api/v1/taskLists/noShows/tasks', 200, A::list([
             ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"'], 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], ...$item],
             ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"'], 'person' => null, ...$item],
         ]));
-        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r13460c75bb3959d0c3e76e83242dfac0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r13460c75bb3959d0c3e76e83242dfac0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
 
         $this->get('/admin/taskLists/noShows')->assertOk()->assertSeeInOrder(['Sample Appealing',
             'href="http://localhost'.self::PAGE.'" data-testid="itemLeadsTo">The appeal</a>', 'id="item-AppealAppealAppealAp02"',
@@ -237,11 +237,11 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->scriptAppeal(self::appeal());
         $toBlock = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealHead');
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->holding(...self::EVERY);
         $this->scriptAppeal(self::appeal(['block' => null]));
         $toPerson = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealHead');
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->holding(...self::EVERY);
         $this->scriptAppeal(self::appeal());
         $taskList = '/admin/taskLists/needsAttention';
@@ -339,9 +339,9 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
      */
     private function scriptAppeal(array $appeal): void
     {
-        $this->api->answer('GET', self::API_APPEAL, 200, $appeal);
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => $appeal['status']]])]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
+        $this->api->respond('GET', self::API_APPEAL, 200, $appeal);
+        $this->api->respond('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => $appeal['status']]])]));
+        $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
         $this->api->fallback('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW, 200, self::excusedRegistration());
         $this->api->fallback('GET', '/api/v1/registrationBlocks/'.self::BLOCK, 200, self::block());
     }

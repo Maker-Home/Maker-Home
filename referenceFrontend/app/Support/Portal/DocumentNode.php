@@ -18,7 +18,7 @@ final readonly class DocumentNode
      * @param  DocumentNodeType  $type  What it is.
      * @param  list<DocumentNode>  $children  The nodes it holds, in order; none for text, a rule, a line break or a picture.
      * @param  string  $text  Text's own text, or a picture's description; empty for any other node.
-     * @param  ?string  $address  A link's address; null for any other node.
+     * @param  ?string  $url  A link's address; null for any other node.
      * @param  ?string  $title  A link's or a picture's title, where the writer gave one; null otherwise.
      * @param  ?string  $fileId  A file's or a picture's id among the document's files; null for any other node.
      * @param  int  $level  A heading's level, 1 to 3; 0 for any other node.
@@ -29,7 +29,7 @@ final readonly class DocumentNode
         public DocumentNodeType $type,
         public array $children = [],
         public string $text = '',
-        public ?string $address = null,
+        public ?string $url = null,
         public ?string $title = null,
         public ?string $fileId = null,
         public int $level = 0,

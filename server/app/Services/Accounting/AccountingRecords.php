@@ -102,7 +102,7 @@ final readonly class AccountingRecords
         if ($from === '' || $from > $today) {
             return [];
         }
-        $companies = $this->companiesOf($scope);
+        $providers = $this->listProviders($scope);
         $found = [];
         $add = function (AccountingRecordType $type, iterable $records) use (&$found, $limit): void {
             foreach ($records as [$id, $day]) {
@@ -115,9 +115,9 @@ final readonly class AccountingRecords
         $posted = fn (AccountingRecordType $type): Builder => $this->postings->table()->select('record_id')->where('plugin_id', $pluginKey)->where('record_type', $type->value);
 
         $payments = Payment::query()->where('received_on', '>=', $from)->where('brought_by_import', false)
-            ->where(static function (EloquentBuilder $query) use ($companies): void {
+            ->where(static function (EloquentBuilder $query) use ($providers): void {
                 $query->whereIn('method', [LedgerPaymentMethod::Cash->value, LedgerPaymentMethod::Check->value, LedgerPaymentMethod::Transfer->value]);
-                foreach ($companies as $publicId => $since) {
+                foreach ($providers as $publicId => $since) {
                     $query->orWhere(static fn (EloquentBuilder $company): EloquentBuilder => $company->where('method', LedgerPaymentMethod::Plugin->value)->where('plugin', $publicId)->where('created_at', '>=', $since));
                 }
             })
@@ -126,9 +126,9 @@ final readonly class AccountingRecords
 
         $refunds = Refund::query()->join('payments', 'payments.id', '=', 'refunds.payment_id')->where('refunds.brought_by_import', false)
             ->where(fn (EloquentBuilder $day): EloquentBuilder => $day->where('refunds.given_back_on', '>=', $from)->orWhere(fn (EloquentBuilder $made): EloquentBuilder => $made->whereNull('refunds.given_back_on')->where('refunds.created_at', '>=', $this->days->momentOf($from))))
-            ->where(static function (EloquentBuilder $query) use ($companies): void {
+            ->where(static function (EloquentBuilder $query) use ($providers): void {
                 $query->whereIn('payments.method', [LedgerPaymentMethod::Cash->value, LedgerPaymentMethod::Check->value, LedgerPaymentMethod::Transfer->value]);
-                foreach ($companies as $publicId => $since) {
+                foreach ($providers as $publicId => $since) {
                     $query->orWhere(static fn (EloquentBuilder $company): EloquentBuilder => $company->where('payments.plugin', $publicId)->where('refunds.created_at', '>=', $since));
                 }
             })
@@ -168,7 +168,7 @@ final readonly class AccountingRecords
             ->whereNotIn('public_id', $posted(AccountingRecordType::ReimbursementCreditVoid))->orderBy('id')->limit($limit)->get();
         $add(AccountingRecordType::ReimbursementCreditVoid, array_map(fn (CreditVoid $void): array => [$void->public_id, $this->days->dayOf($void->created_at)], $creditVoids->all()));
 
-        foreach ($companies as $publicId => $since) {
+        foreach ($providers as $publicId => $since) {
             $plugin = PluginRecord::query()->where('public_id', $publicId)->value('id');
             if ($plugin === null) {
                 continue;
@@ -216,7 +216,7 @@ final readonly class AccountingRecords
      * @param  string  $day  Its day.
      * @return array{currency: string, amount: int, person: ?int, paymentPlugin: ?string}|null Null where it is gone.
      */
-    public function facts(AccountingRecordType $type, string $id, string $day): ?array
+    public function getDetails(AccountingRecordType $type, string $id, string $day): ?array
     {
         return match ($type) {
             AccountingRecordType::Payment => ($payment = Payment::query()->where('public_id', $id)->first()) === null ? null
@@ -258,17 +258,17 @@ final readonly class AccountingRecords
      * @param  AccountingScope  $scope  The scope.
      * @return array<string, \DateTimeImmutable>
      */
-    private function companiesOf(AccountingScope $scope): array
+    private function listProviders(AccountingScope $scope): array
     {
-        $companies = [];
+        $providers = [];
         foreach ($scope->postsSalesFrom as $name => $since) {
             $publicId = PluginRecord::query()->where('name', $name)->value('public_id');
             if ($publicId !== null) {
-                $companies[(string) $publicId] = $since;
+                $providers[(string) $publicId] = $since;
             }
         }
 
-        return $companies;
+        return $providers;
     }
 
     /**
@@ -592,7 +592,7 @@ final readonly class AccountingRecords
             }
             $posted = null;
             if ($item->type === PaymentSettlementItemType::Payment || $item->type === PaymentSettlementItemType::Refund) {
-                $own = $item->type === PaymentSettlementItemType::Payment ? $this->paymentOfCharge((string) $company?->public_id, $item->company_reference) : $this->refundOfCompany((string) $company?->public_id, $item->company_reference);
+                $own = $item->type === PaymentSettlementItemType::Payment ? $this->paymentOfCharge((string) $company?->public_id, $item->company_reference) : $this->findRefundAtProvider((string) $company?->public_id, $item->company_reference);
                 $found = $own === null ? null : $this->postings->forRecord($pluginKey, $item->type === PaymentSettlementItemType::Payment ? AccountingRecordType::Payment : AccountingRecordType::Refund, $own);
                 if ($own === null) {
                     $foreign[] = $item->type->value.' '.$item->company_reference;
@@ -651,7 +651,7 @@ final readonly class AccountingRecords
      * @param  string  $pluginPublicId  The payment plugin's public id.
      * @param  string  $providerReference  The company's id for the refund.
      */
-    private function refundOfCompany(string $pluginPublicId, string $providerReference): ?string
+    private function findRefundAtProvider(string $pluginPublicId, string $providerReference): ?string
     {
         $order = RefundOrder::query()->where('company_reference', $providerReference)->value('public_id');
         $id = Refund::query()->whereIn('reference', array_values(array_filter([$order === null ? null : (string) $order, 'company:'.$pluginPublicId.':'.$providerReference])))->value('public_id');

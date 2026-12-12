@@ -49,22 +49,22 @@ final readonly class CheckInTabletResources
      */
     public function of(array $tablets, array $reached, Event $event): array
     {
-        $facts = $this->hardware->getDetails($tablets);
+        $details = $this->hardware->getDetails($tablets);
         (new Collection($tablets))->load(['area', 'tool']);
-        $answers = [];
+        $resources = [];
         foreach ($tablets as $tablet) {
             $reaches = $reached[$tablet->id] ?? null;
-            $answers[] = new CheckInTablet(
+            $resources[] = new CheckInTablet(
                 $tablet->publicId(),
                 $tablet->name,
                 self::location($tablet),
-                $facts[$tablet->id]->state,
+                $details[$tablet->id]->state,
                 $reaches?->id === $event->id,
                 $reaches === null,
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

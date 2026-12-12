@@ -154,12 +154,12 @@ final class MembersNotSeenReportTest extends ReportsTestCase
     private function runHeavy(array $day, array $headers): array
     {
         $started = $this->callOperation('POST', '/api/v1/reports/membersNotSeen/runs', $day, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($started);
+        $this->assertRespondsAsDeclared($started);
         $this->assertSame('waiting', $started->json('state'), 'It is heavy.');
         $runId = (string) $started->json('id');
         $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $headers)->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->assertSame('done', $read->json('state'));
         $rows = [];
         foreach ((array) $read->json('result.rows') as $row) {

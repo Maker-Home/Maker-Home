@@ -63,13 +63,13 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
     /**
      * Whether an address may be called now.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return true|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function check(string $address): true|Refusal
+    public function check(string $url): true|Refusal
     {
-        $target = $this->target($address);
+        $target = $this->target($url);
 
         return $target instanceof Refusal ? $target : true;
     }
@@ -78,16 +78,16 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
      * Make one call to an address that passes the checks, pinned to the address checked.
      *
      * @param  HttpMethod  $method  The method.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  array<string, string>  $headers  The headers.
      * @param  ?string  $body  The body; null for none.
      * @param  int  $timeoutSeconds  The time limit, from 1.
      * @return OwnServiceResponse|Refusal A refusal with code `addressRefused`.
      */
     #[\Override]
-    public function send(HttpMethod $method, string $address, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal
+    public function send(HttpMethod $method, string $url, array $headers = [], ?string $body = null, int $timeoutSeconds = 10): OwnServiceResponse|Refusal
     {
-        $target = $this->target($address);
+        $target = $this->target($url);
         if ($target instanceof Refusal) {
             return $target;
         }
@@ -97,7 +97,7 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
             $request = $request->withBody($body, $headers['Content-Type'] ?? 'application/json');
         }
         try {
-            $response = $request->send($method->value, $address);
+            $response = $request->send($method->value, $url);
         } catch (HttpClientException|GuzzleException) {
             // A call cut off, refused or not answered in time is an answer of its own and never an exception.
             return new OwnServiceResponse(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
@@ -123,7 +123,7 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
     public function options(array $target, int $timeoutSeconds, \ArrayObject $tooLarge): array
     {
         $guard = static function (int|float $expected, int|float $received) use ($tooLarge): void {
-            if ($expected > self::MAX_ANSWER_BYTES || $received > self::MAX_ANSWER_BYTES) {
+            if ($expected > self::MAX_RESPONSE_BYTES || $received > self::MAX_RESPONSE_BYTES) {
                 $tooLarge->append(true);
 
                 throw new \RuntimeException('The answer is larger than the size limit.');
@@ -154,12 +154,12 @@ final readonly class CheckedOwnServiceHttp implements OwnServiceHttp
     /**
      * Where a call to an address goes, or why it may not.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return array{host: string, port: int, address: string, scheme: string}|Refusal A refusal with code `addressRefused`.
      */
-    private function target(string $address): array|Refusal
+    private function target(string $url): array|Refusal
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         $scheme = strtolower(is_array($parts) ? ($parts['scheme'] ?? '') : '');
         if (! is_array($parts) || ! in_array($scheme, ['http', 'https'], true) || ($parts['host'] ?? '') === '') {
             return self::refused('The address is not an http or https address.');

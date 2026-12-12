@@ -47,11 +47,11 @@ final readonly class TaskRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?Task
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof TaskInPath || ! $this->reads->holdsFor($caller, ListTasks::class, $named)) {
+        if (! $named instanceof TaskInPath || ! $this->reads->isGrantedFor($caller, ListTasks::class, $named)) {
             return null;
         }
         $this->items->lock($named);
 
-        return Task::of($named->taskList->declaration->key, $this->items->state($named), $this->mentions->givenTo($caller), $this->shown->factsFor($caller));
+        return Task::of($named->taskList->declaration->key, $this->items->state($named), $this->mentions->givenTo($caller), $this->shown->getDetailsFor($caller));
     }
 }

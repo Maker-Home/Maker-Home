@@ -122,7 +122,7 @@ final class IntegrationKey extends Model implements AuditedRecord, Referable
      *
      * @return list<Permission>
      */
-    public function givenPermissions(): array
+    public function listGrantedPermissions(): array
     {
         $given = [];
         foreach ($this->permissions as $value) {
@@ -142,7 +142,7 @@ final class IntegrationKey extends Model implements AuditedRecord, Referable
      */
     public function type(): IntegrationKeyType
     {
-        return IntegrationKeyType::of($this->givenPermissions())
+        return IntegrationKeyType::of($this->listGrantedPermissions())
             ?? throw new \LogicException('A key\'s permissions fit no type: the frontend\'s permission is held alone or with the mark.');
     }
 

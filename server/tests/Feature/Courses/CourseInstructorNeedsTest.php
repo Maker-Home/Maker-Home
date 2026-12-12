@@ -222,7 +222,7 @@ final class CourseInstructorNeedsTest extends CoursesTestCase
                 $before = $this->refusalsCounted();
                 $refused = $this->callOperation('GET', '/api/v1/courses?instructorId='.$named->public_id, headers: $as)->assertStatus(403)
                     ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseInstructorView->value);
-                $this->assertAnswersAsDeclared($refused);
+                $this->assertRespondsAsDeclared($refused);
                 $this->assertSame($before + 1, $this->refusalsCounted(), $who);
                 $errors[] = $refused->json('error');
             }

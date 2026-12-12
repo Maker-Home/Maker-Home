@@ -7,7 +7,7 @@ namespace App\Support\Search;
 /**
  * Where the search engine is and the key it takes (docs/design.md ADM-13, D261, OPS-21): the host name, the
  * port and the key from the server's environment block, as the database's come from it. The server calls
- * the engine at {@see address()}, on the system's own network, with that key, which is the engine's own.
+ * the engine at {@see url()}, on the system's own network, with that key, which is the engine's own.
  *
  * There is none where the host name or the key is empty, or the port is not a port: search is then not set
  * up. The key is never shown in a dump.
@@ -79,7 +79,7 @@ final readonly class SearchEngineConfiguration
     /**
      * The engine's address: http, its host and its port, with no slash at its end.
      */
-    public function address(): string
+    public function url(): string
     {
         return "http://{$this->hostname}:{$this->port}";
     }

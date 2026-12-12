@@ -18,14 +18,14 @@ final class RunFixtureTest extends TestCase
 {
     public function test_the_fixture_address_builds_a_person_through_the_people_part_and_answers_its_public_id(): void
     {
-        $answer = $this->postJson('/stage/fixtures/person/person', ['arguments' => ['age' => 40]]);
+        $response = $this->postJson('/stage/fixtures/person/person', ['arguments' => ['age' => 40]]);
 
-        $answer->assertOk();
-        $this->assertSame('Person', $answer->json('made.type'));
-        $publicId = $answer->json('made.publicId');
+        $response->assertOk();
+        $this->assertSame('Person', $response->json('made.type'));
+        $publicId = $response->json('made.publicId');
         $this->assertIsString($publicId);
         $this->assertNotNull($this->app->make(PersonRepository::class)->find($publicId));
-        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
     }
 
     public function test_a_fixture_that_does_not_exist_is_answered_with_the_refusal_envelope(): void

@@ -31,8 +31,8 @@ final class BillingSwitchScreensFixtureTest extends BillingSwitchTestCase
         $made = $this->app->make(BillingSwitchScreensFixture::class)->ground();
 
         $readiness = $this->app->make(BillerSwitchReadiness::class);
-        $facts = $readiness->facts([$made['membership'], $made['stillRenews']]);
-        $this->assertSame([], $readiness->refusals($facts[$made['membership']->id], null));
-        $this->assertSame([RefusalCode::SourceStillRenews], array_map(static fn (Refusal $refusal): RefusalCode => $refusal->code, $readiness->refusals($facts[$made['stillRenews']->id], null)));
+        $details = $readiness->getDetails([$made['membership'], $made['stillRenews']]);
+        $this->assertSame([], $readiness->refusals($details[$made['membership']->id], null));
+        $this->assertSame([RefusalCode::SourceStillRenews], array_map(static fn (Refusal $refusal): RefusalCode => $refusal->code, $readiness->refusals($details[$made['stillRenews']->id], null)));
     }
 }

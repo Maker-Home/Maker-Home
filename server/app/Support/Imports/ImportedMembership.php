@@ -17,7 +17,7 @@ use App\Enums\Memberships\Standing;
 final readonly class ImportedMembership
 {
     /**
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      * @param  string  $personReference  The source's id for the person who holds it.
      * @param  string  $planReference  The source's id for its plan.
      * @param  ?string  $startsOn  The first day of its paid span, `Y-m-d`; null when the source gives none.
@@ -32,7 +32,7 @@ final readonly class ImportedMembership
      *                                      says nothing. Kept, never acted on.
      */
     public function __construct(
-        public string $outsideId,
+        public string $externalId,
         public string $personReference,
         public string $planReference,
         public ?string $startsOn,

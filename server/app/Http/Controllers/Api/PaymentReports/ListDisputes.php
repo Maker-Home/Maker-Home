@@ -24,11 +24,11 @@ final readonly class ListDisputes
 {
     /**
      * @param  Disputes  $disputes  The disputes.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's disputes.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's disputes.
      */
     public function __construct(
         private Disputes $disputes,
-        private PayerListVisibility $sight,
+        private PayerListVisibility $visibility,
     ) {}
 
     /**
@@ -43,7 +43,7 @@ final readonly class ListDisputes
      */
     public function __invoke(ListDisputesRequest $request): Page|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request));
+        $refused = $this->visibility->refusal(Caller::of($request));
         if ($refused !== null) {
             return $refused;
         }

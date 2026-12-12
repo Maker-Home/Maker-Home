@@ -30,10 +30,10 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_a_form_refused_for_the_second_factor_whose_operation_asks_a_reauthentication_asks_the_reauthentication_at_once_and_one_answer_does_both(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
 
         $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE)->assertRedirect('/admin/roles/new');
 
@@ -53,10 +53,10 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     {
         config([Reauthentications::ASK_KEY => false]);
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
+        $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
 
         $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE)->assertRedirect('/admin/roles/new');
         $again = $this->from('/admin/roles/new')->post('/admin/roles', [Reauthentications::STATE_FIELD => $this->dialogState(), Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
@@ -69,10 +69,10 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_five_refused_pages_while_powers_are_lapsed_keep_one_page_and_leave_a_waiting_form_in_place(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
         $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE);
         $formState = $this->dialogState();
 
@@ -91,9 +91,9 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_a_form_still_refused_for_the_second_factor_after_the_answer_is_shown_refused_and_not_asked_again(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE);
@@ -113,11 +113,11 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_a_page_refused_for_the_second_factor_draws_the_dialog_over_it_and_is_opened_again_once_it_is_given(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('helpers', 'Helpers')]));
+        $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('helpers', 'Helpers')]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
 
         $refused = $this->get('/admin/roles?cursor=secondPage');
 
@@ -137,9 +137,9 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_a_page_still_refused_straight_after_the_dialog_offers_signing_in_again_and_not_another_dialog(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
+        $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
         $refused = $this->get('/admin/roles');
         preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $refused->getContent(), $found);
         $this->post('/confirm', [Reauthentications::STATE_FIELD => $found[1] ?? '', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertRedirect('/admin/roles');
@@ -155,8 +155,8 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_a_role_holder_with_no_second_factor_is_led_to_set_one_up(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
+        $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
 
         $page = $this->get('/admin/roles');
 
@@ -169,8 +169,8 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_a_person_who_teaches_a_class_and_holds_no_role_is_led_to_set_one_up_in_words_that_name_no_role(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
+        $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
 
         $page = $this->get('/admin/roles');
 
@@ -181,9 +181,9 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_a_role_holder_with_no_second_factor_refused_on_a_form_whose_operation_asks_a_reauthentication_is_led_to_set_one_up_and_nothing_is_kept(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication(['password']));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
+        $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication(['password']));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
 
@@ -199,9 +199,9 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
     public function test_a_wrong_answer_on_a_page_draws_it_again_with_the_dialog_and_the_servers_words(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 400, A::refusal('invalidArgument', 'That did not work.', ['answer' => 'That code is not the one your app shows now.']));
+        $this->api->respond('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 400, A::refusal('invalidArgument', 'That did not work.', ['answer' => 'That code is not the one your app shows now.']));
         $refused = $this->get('/admin/roles');
         preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $refused->getContent(), $found);
 

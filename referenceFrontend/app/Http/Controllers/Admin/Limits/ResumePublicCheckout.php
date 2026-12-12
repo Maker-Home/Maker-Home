@@ -23,12 +23,12 @@ final readonly class ResumePublicCheckout
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  Back to the public checkout page.
+     * @param  AdminResponses  $responses  Back to the public checkout page.
      * @param  UrlGenerator  $urls  The public checkout page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -42,13 +42,13 @@ final readonly class ResumePublicCheckout
         $backTo = $this->urls->route('admin.limits.checkout');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('resumePublicCheckout', $request, $backTo);
+            return $this->responses->untagged('resumePublicCheckout', $request, $backTo);
         }
         $resumed = $this->api->resumePublicCheckout($etag);
         if ($resumed instanceof Refusal) {
-            return $this->answers->actionRefused($resumed, 'resumePublicCheckout', [], $request, $backTo);
+            return $this->responses->actionRefused($resumed, 'resumePublicCheckout', [], $request, $backTo);
         }
 
-        return $this->answers->shown($this->urls->route('admin.limits.checkout'), ShowPublicCheckout::PARTS);
+        return $this->responses->shown($this->urls->route('admin.limits.checkout'), ShowPublicCheckout::PARTS);
     }
 }

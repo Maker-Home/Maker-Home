@@ -27,11 +27,11 @@ final readonly class NotificationPreferenceResource implements PathRecordResourc
     public const string NAME = 'notificationPreference';
 
     /**
-     * @param  NotificationPreferenceRepository  $book  The lock and the person's choice.
+     * @param  NotificationPreferenceRepository  $repository  The lock and the person's choice.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares, for the person.
      */
     public function __construct(
-        private NotificationPreferenceRepository $book,
+        private NotificationPreferenceRepository $repository,
         private ReadPermission $reads,
     ) {}
 
@@ -49,11 +49,11 @@ final readonly class NotificationPreferenceResource implements PathRecordResourc
     {
         $person = $path->records['personId'] ?? null;
         $notification = $path->records['notificationKey'] ?? null;
-        if (! $person instanceof Person || ! $notification instanceof PersonNotification || ! $this->reads->holdsFor($caller, ListPersonNotificationPreferences::class, $person)) {
+        if (! $person instanceof Person || ! $notification instanceof PersonNotification || ! $this->reads->isGrantedFor($caller, ListPersonNotificationPreferences::class, $person)) {
             return null;
         }
-        $this->book->lock($person);
+        $this->repository->lock($person);
 
-        return NotificationPreference::of($person->publicId(), $notification->entry, $this->book->choiceOf($person, $notification->entry));
+        return NotificationPreference::of($person->publicId(), $notification->entry, $this->repository->choiceOf($person, $notification->entry));
     }
 }

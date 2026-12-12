@@ -95,7 +95,7 @@ final readonly class ListRecoveryCases
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $cases = $this->cases->page($query);
         $refusal = $cases instanceof Refusal ? $this->refusals->forPerson($cases, 'listRecoveryCases') : null;

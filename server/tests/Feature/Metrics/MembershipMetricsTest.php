@@ -173,15 +173,15 @@ final class MembershipMetricsTest extends MetricsTestCase
     /**
      * How many people the list of people kept to a standing gives, read to its end.
      *
-     * @param  string  $standing  The standing.
+     * @param  string  $status  The standing.
      * @param  array<string, string>  $as  The caller's headers.
      */
-    private function listed(string $standing, array $as): int
+    private function listed(string $status, array $as): int
     {
         $count = 0;
         $cursor = null;
         do {
-            $response = $this->callOperation('GET', '/api/v1/people?limit=200&standing='.$standing.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $response = $this->callOperation('GET', '/api/v1/people?limit=200&standing='.$status.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
             $count += count((array) $response->json('items'));
             $cursor = $response->json('nextCursor');
         } while (is_string($cursor));

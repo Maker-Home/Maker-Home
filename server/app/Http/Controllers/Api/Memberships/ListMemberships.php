@@ -30,11 +30,11 @@ final readonly class ListMemberships
 {
     /**
      * @param  MembershipService  $memberships  The memberships.
-     * @param  MembershipListVisibility  $sight  Whether the caller may read the list, and whose memberships it shows them.
+     * @param  MembershipListVisibility  $visibility  Whether the caller may read the list, and whose memberships it shows them.
      */
     public function __construct(
         private MembershipService $memberships,
-        private MembershipListVisibility $sight,
+        private MembershipListVisibility $visibility,
     ) {}
 
     /**
@@ -49,7 +49,7 @@ final readonly class ListMemberships
     public function __invoke(ListMembershipsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $may = $this->sight->mayRead($caller);
+        $may = $this->visibility->mayRead($caller);
         if ($may !== true) {
             return $may;
         }

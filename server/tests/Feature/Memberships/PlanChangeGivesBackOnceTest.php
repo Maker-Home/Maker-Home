@@ -273,7 +273,7 @@ final class PlanChangeGivesBackOnceTest extends BillingTestCase
             $this->savedFake($payer, $this->plugin);
             [$membership, , $to, $invoice] = $this->firstTermInvoice($payer, $start, 1500, [new LineTax('Sales tax', 70000, new Money(175, self::CURRENCY))]);
             $charge = $this->payments->charge($invoice);
-            $this->company->refundsEnd[$charge->public_id] = 'succeeded';
+            $this->provider->refundsEnd[$charge->public_id] = 'succeeded';
             $this->work();
             $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
             $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();

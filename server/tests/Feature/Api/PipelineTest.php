@@ -63,7 +63,7 @@ use Tests\Support\MemoryLogger;
  */
 final class PipelineTest extends ApiTestCase
 {
-    private SampleRepository $book;
+    private SampleRepository $repository;
 
     private ScriptedCallerIdentifier $callers;
 
@@ -85,11 +85,11 @@ final class PipelineTest extends ApiTestCase
         $this->swap(CallerIdentifier::class, $this->callers);
         $this->swap(Authorizer::class, $this->permissions);
         $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
-        $this->book = SampleOperations::register($this->app);
+        $this->repository = SampleOperations::register($this->app);
 
         $ids = $this->app->make(PublicIdGenerator::class);
         $this->memberId = $ids->next();
-        $this->sample = $this->book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
+        $this->sample = $this->repository->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
         $this->callers->accept('memberToken', new Caller(CredentialType::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
         $this->callers->accept('linkToken', new Caller(CredentialType::Link, $this->memberId, $ids->next(), [TokenScope::PayLink]));
         $this->callers->accept('personalToken', new Caller(CredentialType::PersonalToken, $this->memberId, $ids->next(), [TokenScope::Everything]));
@@ -98,8 +98,8 @@ final class PipelineTest extends ApiTestCase
 
     public function test_a_signed_in_caller_is_answered_only_the_fields_they_may_see(): void
     {
-        $this->permissions->hold($this->memberId, Permission::MembersPersonView);
-        $this->permissions->reach($this->memberId, $this->sample->id);
+        $this->permissions->grant($this->memberId, Permission::MembersPersonView);
+        $this->permissions->authorize($this->memberId, $this->sample->id);
         $this->permissions->see($this->memberId, $this->sample->id);
 
         $response = $this->callOperation('GET', $this->samplePath(), headers: $this->as('memberToken'));
@@ -176,7 +176,7 @@ final class PipelineTest extends ApiTestCase
             $this->callOperation('DELETE', $this->samplePath(), headers: $this->as($credential))
                 ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         }
-        $this->assertNotNull($this->book->find($this->sample->id->value), 'Nothing is removed.');
+        $this->assertNotNull($this->repository->find($this->sample->id->value), 'Nothing is removed.');
         $this->callOperation('DELETE', '/api/v1/samples/unknown', headers: $this->as('memberToken'))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
@@ -189,7 +189,7 @@ final class PipelineTest extends ApiTestCase
 
     public function test_another_persons_record_is_answered_exactly_as_a_missing_one(): void
     {
-        $this->permissions->hold($this->memberId, Permission::MembersPersonView);
+        $this->permissions->grant($this->memberId, Permission::MembersPersonView);
 
         $notTheirs = $this->callOperation('GET', $this->samplePath(), headers: $this->as('memberToken'));
         $missing = $this->callOperation('GET', '/api/v1/samples/'.$this->app->make(PublicIdGenerator::class)->next()->value, headers: $this->as('memberToken'));
@@ -201,7 +201,7 @@ final class PipelineTest extends ApiTestCase
 
     public function test_the_record_is_checked_before_the_input(): void
     {
-        $this->permissions->hold($this->memberId, Permission::MembersPersonCreate);
+        $this->permissions->grant($this->memberId, Permission::MembersPersonCreate);
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['extra' => 1], $this->as('memberToken'))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -216,10 +216,10 @@ final class PipelineTest extends ApiTestCase
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['extra']]]);
         $this->callOperation('POST', $this->samplePath().'/changes?extra=1', ['name' => 'New Name'], $this->as('memberToken'))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['extra']]]);
-        $this->permissions->hold($this->memberId, Permission::MembersPersonView);
+        $this->permissions->grant($this->memberId, Permission::MembersPersonView);
         $this->callOperation('GET', $this->samplePath().'?extra=1', headers: $this->as('memberToken'))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['extra']]]);
-        $this->assertSame(0, $this->book->runs);
+        $this->assertSame(0, $this->repository->runs);
     }
 
     public function test_the_input_is_checked_before_the_reauthentication_and_the_reauthentication_names_the_operation_and_its_record(): void
@@ -232,7 +232,7 @@ final class PipelineTest extends ApiTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame([[Reauthentication::Recent, 'changeSample', [$this->sample->id->value]]], $this->reauthentications->asked);
-        $this->assertSame(0, $this->book->runs);
+        $this->assertSame(0, $this->repository->runs);
     }
 
     public function test_a_success_runs_in_one_transaction_with_its_declared_status_and_commits(): void
@@ -243,7 +243,7 @@ final class PipelineTest extends ApiTestCase
         $response = $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $this->as('memberToken'));
 
         $response->assertStatus(201)->assertJsonPath('transactionLevel', 1)->assertJsonPath('sample', ['id' => $this->sample->id->value, 'name' => 'New Name']);
-        $this->assertSame(1, $this->book->committed);
+        $this->assertSame(1, $this->repository->committed);
     }
 
     public function test_a_refusal_from_the_operation_rolls_back(): void
@@ -254,8 +254,8 @@ final class PipelineTest extends ApiTestCase
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'refuse'], $this->as('memberToken'))
             ->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
 
-        $this->assertSame(1, $this->book->runs);
-        $this->assertSame(0, $this->book->committed);
+        $this->assertSame(1, $this->repository->runs);
+        $this->assertSame(0, $this->repository->committed);
     }
 
     public function test_a_repeated_idempotency_key_gives_the_first_answer(): void
@@ -272,7 +272,7 @@ final class PipelineTest extends ApiTestCase
         $repeat->assertStatus(201);
         $this->assertSame($first->getContent(), $repeat->getContent());
         $changed->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
-        $this->assertSame(1, $this->book->runs);
+        $this->assertSame(1, $this->repository->runs);
         $kept = $this->app->make(WorkingStore::class)->table(WorkingTable::IdempotencyKeys)->where('key', 'sample-key-0123456789')->value('body');
         $this->assertStringStartsWith('{enc:', (string) $kept);
     }
@@ -292,7 +292,7 @@ final class PipelineTest extends ApiTestCase
         $repeat->assertStatus(201);
         $this->assertSame($first->getContent(), $repeat->getContent());
         $this->assertSame([], $this->reauthentications->asked, 'No reauthentication is asked of a repeat that has a kept answer.');
-        $this->assertSame(1, $this->book->runs);
+        $this->assertSame(1, $this->repository->runs);
     }
 
     public function test_a_reauthentication_another_call_claimed_first_is_refused_at_the_start_of_the_transaction_and_the_operation_does_not_run(): void
@@ -304,8 +304,8 @@ final class PipelineTest extends ApiTestCase
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $this->as('memberToken'))
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
-        $this->assertSame(0, $this->book->runs);
-        $this->assertSame(0, $this->book->committed);
+        $this->assertSame(0, $this->repository->runs);
+        $this->assertSame(0, $this->repository->committed);
     }
 
     public function test_a_key_another_use_still_holds_is_refused_as_in_flight_and_the_operation_does_not_run(): void
@@ -370,7 +370,7 @@ final class PipelineTest extends ApiTestCase
 
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $headers)
             ->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyInFlight');
-        $this->assertSame(0, $this->book->runs);
+        $this->assertSame(0, $this->repository->runs);
     }
 
     public function test_an_answer_with_no_body_is_204(): void
@@ -393,7 +393,7 @@ final class PipelineTest extends ApiTestCase
         $this->callOperation('GET', '/api/v1/noSuchThing')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'fail'], $this->as('memberToken'))
             ->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
-        $this->assertSame(0, $this->book->committed);
+        $this->assertSame(0, $this->repository->committed);
     }
 
     public function test_a_refusal_the_operation_does_not_declare_is_logged_as_an_error(): void
@@ -449,9 +449,9 @@ final class PipelineTest extends ApiTestCase
      */
     private function mayChange(): void
     {
-        $this->permissions->hold($this->memberId, Permission::MembersPersonCreate);
-        $this->permissions->hold($this->memberId, Permission::MembersPersonalTokenDelete);
-        $this->permissions->reach($this->memberId, $this->sample->id);
+        $this->permissions->grant($this->memberId, Permission::MembersPersonCreate);
+        $this->permissions->grant($this->memberId, Permission::MembersPersonalTokenDelete);
+        $this->permissions->authorize($this->memberId, $this->sample->id);
         $this->permissions->see($this->memberId, $this->sample->id);
     }
 }

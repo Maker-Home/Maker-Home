@@ -19,7 +19,7 @@
 <x-layouts.portal :title="\App\Http\Controllers\Portal\SignInSecurity\ShowSignInAddressForm::TITLE" width="reading">
     @if ($passkey)
         <x-slot:scripts>
-            <script src="{{ $shell->addressOf('assets/passkey.js') }}" defer></script>
+            <script src="{{ $shell->urlOf('assets/passkey.js') }}" defer></script>
         </x-slot:scripts>
     @endif
     @if ($fromProfile)

@@ -31,7 +31,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
     {
         $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPlaces();
-        $this->api->answer('POST', '/api/v1/courses', 201, self::course());
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course());
 
         $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
 
@@ -58,7 +58,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->scriptPlaces();
         $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser engraver'], 'instructorFirst' => true, 'unlockSeconds' => null]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
-        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+        $this->api->respond('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
         $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
@@ -88,7 +88,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->scriptPlaces();
         $access = ['areas' => [], 'tools' => [['tool' => ['id' => A::id('laser'), 'etag' => '"rdd756efaa984ba3a8489174c25f83d28"', 'name' => 'Laser engraver'], 'instructorFirst' => false, 'unlockSeconds' => 5400]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
-        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+        $this->api->respond('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
         $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
@@ -109,7 +109,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->scriptPlaces();
         $access = ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 90, 'endsAfterSeconds' => 45, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
-        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+        $this->api->respond('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
         $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
@@ -144,8 +144,8 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptPlaces();
         $access = ['areas' => [['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop']], 'tools' => [], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access, 'lengthSeconds' => 5400]));
-        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access, 'lengthSeconds' => 5400]));
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
 
         $edit = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 
@@ -167,8 +167,8 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $shop = ['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop'];
         $access = ['areas' => [$shop], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => [['area' => $shop, 'unlockSeconds' => 7230]]];
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
-        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
-        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+        $this->api->respond('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+        $this->api->respond('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
 
         $html = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 

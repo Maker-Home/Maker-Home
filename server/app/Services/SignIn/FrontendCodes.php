@@ -68,7 +68,7 @@ final readonly class FrontendCodes
      * A code for the browser of this request, signed in to a live sign-in session.
      *
      * @param  Client  $client  The client the code is for.
-     * @param  string  $returnAddress  One of the client's return addresses, which the exchange names again.
+     * @param  string  $returnUrl  One of the client's return addresses, which the exchange names again.
      * @param  string  $codeChallenge  The challenge, made with S256 from the verifier the exchange sends.
      * @return IssuedSignInCode|Refusal A refusal with code `signInNeeded` when the browser is not signed in
      *                                  to a live sign-in session; `returnAddressRefused` when the client is
@@ -76,14 +76,14 @@ final readonly class FrontendCodes
      *                                  it registered; `invalidArgument` naming `codeChallenge` when the challenge
      *                                  is not one made with S256.
      */
-    public function issue(Client $client, string $returnAddress, string $codeChallenge): IssuedSignInCode|Refusal
+    public function issue(Client $client, string $returnUrl, string $codeChallenge): IssuedSignInCode|Refusal
     {
         $session = $this->signIns->current();
         if ($session === null) {
             return self::signInNeeded();
         }
 
-        return $this->issueFor($session, $client, $returnAddress, $codeChallenge);
+        return $this->issueFor($session, $client, $returnUrl, $codeChallenge);
     }
 
     /**
@@ -92,26 +92,26 @@ final readonly class FrontendCodes
      *
      * @param  SignInSession  $session  A browser's sign-in session.
      * @param  Client  $client  The client the code is for.
-     * @param  string  $returnAddress  One of the client's return addresses.
+     * @param  string  $returnUrl  One of the client's return addresses.
      * @param  string  $codeChallenge  The challenge, made with S256.
      * @return IssuedSignInCode|Refusal The refusals of {@see issue()}; `signInNeeded` when the session is
      *                                  not live now.
      *
      * @throws \LogicException When the library refuses a request this class judged good, or gives back no code.
      */
-    public function issueFor(SignInSession $session, Client $client, string $returnAddress, string $codeChallenge): IssuedSignInCode|Refusal
+    public function issueFor(SignInSession $session, Client $client, string $returnUrl, string $codeChallenge): IssuedSignInCode|Refusal
     {
         if (! $this->sessions->isLive($session)) {
             return self::signInNeeded();
         }
-        if ($client->revoked || ! $client->isRegistered() || ! in_array($returnAddress, $client->redirect_uris, true)) {
+        if ($client->revoked || ! $client->isRegistered() || ! in_array($returnUrl, $client->redirect_uris, true)) {
             return self::returnAddressRefused('The redirectUri is not exactly one of the addresses the key\'s client registered, or that client is removed.');
         }
         if (! self::isS256($codeChallenge)) {
             return StandardRefusals::invalidArgument(['codeChallenge' => 'A challenge is the SHA-256 digest of the verifier, base64url-encoded with no padding: 43 characters.']);
         }
 
-        $code = $this->code($session, $client, $returnAddress, $codeChallenge);
+        $code = $this->code($session, $client, $returnUrl, $codeChallenge);
         if ($code instanceof Refusal) {
             return $code;
         }
@@ -154,7 +154,7 @@ final readonly class FrontendCodes
      *
      * @param  SignInSession  $session  The live sign-in session.
      * @param  Client  $client  The client.
-     * @param  string  $returnAddress  The return address.
+     * @param  string  $returnUrl  The return address.
      * @param  string  $codeChallenge  The S256 challenge.
      * @return string|Refusal A refusal with code `returnAddressRefused` when the library finds the client
      *                        gone between the check above and its own.
@@ -162,12 +162,12 @@ final readonly class FrontendCodes
      * @throws \LogicException When the session has no public id, the library refuses for any other
      *                         reason, or it gives back no code.
      */
-    private function code(SignInSession $session, Client $client, string $returnAddress, string $codeChallenge): string|Refusal
+    private function code(SignInSession $session, Client $client, string $returnUrl, string $codeChallenge): string|Refusal
     {
         $request = (new ServerRequest('GET', '/oauth/authorize'))->withQueryParams([
             'response_type' => 'code',
             'client_id' => $client->public_id,
-            'redirect_uri' => $returnAddress,
+            'redirect_uri' => $returnUrl,
             'code_challenge' => $codeChallenge,
             'code_challenge_method' => self::METHOD,
             'scope' => self::scopes(),
@@ -199,12 +199,12 @@ final readonly class FrontendCodes
 
     /**
      * The scopes a code is asked for: those the authorization address accepts from a client, read from
-     * the one list of them ({@see TokenScope::grantedAtAuthorizationAddress()}), so a code issued here
+     * the one list of them ({@see TokenScope::grantedAtAuthorizationUrl()}), so a code issued here
      * grants what the authorization address would and no more.
      */
     private static function scopes(): string
     {
-        $granted = array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope->grantedAtAuthorizationAddress());
+        $granted = array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope->grantedAtAuthorizationUrl());
 
         return implode(' ', array_map(static fn (TokenScope $scope): string => $scope->value, $granted));
     }

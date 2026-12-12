@@ -22,7 +22,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view', 'access.area.view']);
         $id = A::id('saw');
         $wood = ['id' => A::id('wood'), 'etag' => '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'name' => 'Wood shop'];
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::lines(['notAtAll', 'withGuardian', 'alone'], [$wood, null, null], ['alone', 'withGuardian', 'alone']) + PlaceScreensTest::tool('saw', 'Track saw'));
+        $this->api->respond('GET', '/api/v1/tools/'.$id, 200, self::lines(['notAtAll', 'withGuardian', 'alone'], [$wood, null, null], ['alone', 'withGuardian', 'alone']) + PlaceScreensTest::tool('saw', 'Track saw'));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
 
         $html = (string) $this->get('/admin/tools/'.$id)->assertOk()->getContent();
@@ -36,7 +36,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $id = A::id('printer');
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::tool('printer', 'Printer'));
+        $this->api->respond('GET', '/api/v1/tools/'.$id, 200, self::lines(['alone', 'alone', 'alone']) + PlaceScreensTest::tool('printer', 'Printer'));
 
         $this->get('/admin/tools/'.$id)->assertOk()->assertSeeInOrder(['Age rules', 'Every age is let in by themselves.', 'Under 16', 'Alone: let in by themselves']);
     }
@@ -45,7 +45,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $id = A::id('saw');
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + self::lines(['notAtAll', 'withGuardian', 'alone']) + PlaceScreensTest::tool('saw', 'Track saw'));
+        $this->api->respond('GET', '/api/v1/tools/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + self::lines(['notAtAll', 'withGuardian', 'alone']) + PlaceScreensTest::tool('saw', 'Track saw'));
 
         $page = $this->get('/admin/tools/'.$id)->assertOk();
 

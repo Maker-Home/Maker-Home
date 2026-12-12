@@ -104,9 +104,9 @@ final readonly class RetireMoves
     {
         $permission = $declared->permission ?? throw new \LogicException('A move by hand is never public.');
         foreach ([...$moving, $moveTo] as $record) {
-            $answer = $this->permissions->checkRecord($caller, $permission, $record);
-            if ($answer instanceof Refusal) {
-                return $answer->code === RefusalCode::SecondFactorNeeded ? $answer : StandardRefusals::permissionMissing($permission);
+            $result = $this->permissions->checkRecord($caller, $permission, $record);
+            if ($result instanceof Refusal) {
+                return $result->code === RefusalCode::SecondFactorNeeded ? $result : StandardRefusals::permissionMissing($permission);
             }
         }
         $asked = $declared->reauthentication === Reauthentication::RecentForOthers ? Reauthentication::Recent : $declared->reauthentication;

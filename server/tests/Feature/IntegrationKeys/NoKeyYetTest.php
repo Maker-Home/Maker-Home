@@ -55,9 +55,9 @@ final class NoKeyYetTest extends IntegrationKeysTestCase
             // Each call a minute on, so no limit counted over the calls answers before the step does.
             $this->travel(1)->minutes();
 
-            $answer = $this->callOperation($method, $path, in_array($method, ['GET', 'DELETE'], true) ? null : [], $key);
+            $response = $this->callOperation($method, $path, in_array($method, ['GET', 'DELETE'], true) ? null : [], $key);
 
-            $this->assertSame([401, 'noCredential', 'A key can\'t do this yet. Sign in as a person to do it.'], [$answer->status(), $answer->json('error.code'), $answer->json('error.message')], $operationId);
+            $this->assertSame([401, 'noCredential', 'A key can\'t do this yet. Sign in as a person to do it.'], [$response->status(), $response->json('error.code'), $response->json('error.message')], $operationId);
         }
         $this->assertSame($written, DB::table('audit_entries')->count(), 'Nothing is written.');
     }

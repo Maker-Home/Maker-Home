@@ -48,7 +48,7 @@ final readonly class ShowReimbursementsToPay
      */
     public function __invoke(): Response
     {
-        $unopened = $this->pages->unlessRoleGives('listPersonPaymentsDue', ReimbursementsTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('listPersonPaymentsDue', ReimbursementsTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

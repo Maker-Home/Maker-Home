@@ -153,12 +153,12 @@ final class EventCheckoutUseTest extends WaitlistTestCase
      * What an event answered says of its seats' checkout: its use and whether it saves the card, null for
      * each left out.
      *
-     * @param  TestResponse<Response>  $answer  A read of the event.
+     * @param  TestResponse<Response>  $response  A read of the event.
      * @return array{0: mixed, 1: mixed}
      */
-    private function checkoutOf(TestResponse $answer): array
+    private function checkoutOf(TestResponse $response): array
     {
-        $event = (array) $answer->json();
+        $event = (array) $response->json();
 
         return [$event['checkoutUse'] ?? null, $event['savesMethod'] ?? null];
     }

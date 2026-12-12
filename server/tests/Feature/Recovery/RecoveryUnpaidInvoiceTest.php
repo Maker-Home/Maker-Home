@@ -80,7 +80,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
     public function test_nothing_is_charged_or_asked_of_the_payment_company_at_any_step(): void
     {
         ['payer' => $payer, 'membership' => $membership] = $this->renewedByInvoice();
-        $company = [count($this->company->charges), count($this->company->methods), count($this->company->checkouts)];
+        $atProvider = [count($this->provider->charges), count($this->provider->methods), count($this->provider->checkouts)];
 
         for ($day = 1; $day <= 9; $day++) {
             $this->travel(1)->days();
@@ -92,7 +92,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
 
         $this->assertCount(1, $this->casesOf($membership));
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'No charge is ordered, though a method that works is saved.');
-        $this->assertSame($company, [count($this->company->charges), count($this->company->methods), count($this->company->checkouts)], 'The payment company is asked nothing.');
+        $this->assertSame($atProvider, [count($this->provider->charges), count($this->provider->methods), count($this->provider->checkouts)], 'The payment company is asked nothing.');
         $this->assertCount(3, $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer), 'The sequence\'s three steps go, by email on the first day.');
     }
 

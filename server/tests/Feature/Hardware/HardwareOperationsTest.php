@@ -51,7 +51,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $keys = $this->app->make(IntegrationKeyService::class);
         $record = $keys->liveKeyOf($key);
         $this->assertInstanceOf(IntegrationKey::class, $record);
-        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], $keys->heldBy($record->publicId()), 'It holds the reader\'s preset.');
+        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], $keys->listGrantedPermissions($record->publicId()), 'It holds the reader\'s preset.');
         $this->assertSame([$admin['personId'], 120, ['buildingNetwork' => true, 'ranges' => []]], [$record->made_by_person, $record->heartbeat_interval_seconds, $record->allowedNetworks()?->toStored()]);
         $this->callOperation('GET', '/api/v1/hardware', headers: $this->withKey($key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $current = $this->current($key)->assertStatus(200);
@@ -76,7 +76,7 @@ final class HardwareOperationsTest extends HardwareTestCase
 
         $record = $keys->find($keyId);
         $this->assertInstanceOf(IntegrationKey::class, $record);
-        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::SystemJobView, Permission::SystemScheduledJobView], $keys->heldBy($record->publicId()), 'A reader\'s key given more than its preset holds what it was given.');
+        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd, Permission::SystemJobView, Permission::SystemScheduledJobView], $keys->listGrantedPermissions($record->publicId()), 'A reader\'s key given more than its preset holds what it was given.');
         $this->callOperationFromRead('PATCH', $path, ['name' => 'Renamed', 'heartbeatIntervalSeconds' => 90], $admin['headers'])->assertStatus(200)->assertJsonPath('name', 'Renamed')->assertJsonPath('heartbeatIntervalSeconds', 90);
         $replaced = $this->callOperation('POST', $path.'/replace', headers: $other['headers'])->assertStatus(201);
         $replaced->assertJsonPath('integrationKey.hardware.id', $added['id'])->assertJsonPath('integrationKey.allowedNetworks', ['buildingNetwork' => true, 'ranges' => []])

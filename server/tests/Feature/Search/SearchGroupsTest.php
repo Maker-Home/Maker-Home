@@ -39,7 +39,7 @@ final class SearchGroupsTest extends SearchTestCase
 
         $found = $this->search('quill', $admin)->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($found);
+        $this->assertRespondsAsDeclared($found);
         $found->assertHeader('Cache-Control', 'no-store');
         $this->assertSame(['people', 'events'], array_column((array) $found->json('items'), 'group'), 'People come before events.');
         $this->assertSame([
@@ -79,7 +79,7 @@ final class SearchGroupsTest extends SearchTestCase
 
         $nothing = $this->search('nowhere', $admin)->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($nothing);
+        $this->assertRespondsAsDeclared($nothing);
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($nothing->json()));
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('lathe', $admin, ['groups' => 'people'])->assertStatus(200)->json()));
         $this->assertSame(['events'], array_column((array) $this->search('lathe', $member)->assertStatus(200)->json('items'), 'group'), 'A member searches events.');
@@ -110,7 +110,7 @@ final class SearchGroupsTest extends SearchTestCase
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
         $sight = $this->app->make(PersonListVisibility::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
-        $this->useSources($this->app->make(PeopleTestSource::class, ['sight' => $sight]));
+        $this->useSources($this->app->make(PeopleTestSource::class, ['visibility' => $sight]));
         $suspended = $this->people->suspended();
         $this->peopleSource->offer($suspended);
         $this->rebuilt();
@@ -183,7 +183,7 @@ final class SearchGroupsTest extends SearchTestCase
         $cursor = $two->json('items.0.results.nextCursor');
         $this->assertIsString($cursor);
         $rest = $this->lines(SearchGroup::Events, 'saw', $member, ['cursor' => $cursor])->assertStatus(200);
-        $this->assertAnswersAsDeclared($rest);
+        $this->assertRespondsAsDeclared($rest);
         $rest->assertHeader('Cache-Control', 'no-store');
         $this->assertSame(['evtSaw3'], array_column((array) $rest->json('items'), 'id'));
         $this->assertNull($rest->json('nextCursor'));
@@ -266,14 +266,14 @@ final class SearchGroupsTest extends SearchTestCase
 
         $down = $this->search('lathe', $member)->assertStatus(503);
 
-        $this->assertAnswersAsDeclared($down);
+        $this->assertRespondsAsDeclared($down);
         $this->assertSame(['unavailable', SearchResources::NOT_WORKING], [$down->json('error.code'), $down->json('error.message')]);
         $this->lines(SearchGroup::Events, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->engine->mend();
         $calls = $this->engine->calls;
         $this->bindNoEngine();
         $notSetUp = $this->search('lathe', $member)->assertStatus(503);
-        $this->assertAnswersAsDeclared($notSetUp);
+        $this->assertRespondsAsDeclared($notSetUp);
         $this->assertSame(['unavailable', 'Search is not set up yet.'], [$notSetUp->json('error.code'), $notSetUp->json('error.message')]);
         $this->lines(SearchGroup::Events, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.message', 'Search is not set up yet.');
         $this->assertSame($calls, $this->engine->calls, 'Where search is not set up, no engine is asked.');

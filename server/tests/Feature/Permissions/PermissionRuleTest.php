@@ -163,7 +163,7 @@ final class PermissionRuleTest extends TestCase
     {
         foreach (Permission::cases() as $permission) {
             if ($permission->isMine()) {
-                $this->assertFalse($permission->roleMayHold(), $permission->value);
+                $this->assertFalse($permission->isGrantable(), $permission->value);
             }
         }
         foreach (HardwareType::cases() as $type) {
@@ -190,7 +190,7 @@ final class PermissionRuleTest extends TestCase
         }
         foreach ($catalogue['permissions'] as $key => $entry) {
             $permission = Permission::from($key);
-            if (! $permission->roleMayHold() || in_array($key, self::NOT_RESOURCE_AND_ACTION, true)) {
+            if (! $permission->isGrantable() || in_array($key, self::NOT_RESOURCE_AND_ACTION, true)) {
                 $this->assertArrayNotHasKey('row', $entry, $key.' is on no row.');
                 $this->assertArrayNotHasKey($key, $ticked, $key.' is on no tick.');
 

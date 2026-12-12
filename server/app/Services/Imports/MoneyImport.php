@@ -142,22 +142,22 @@ final readonly class MoneyImport
      * The import's key for an invoice of a source: the ledger's origin key of the invoice it brings.
      *
      * @param  string  $source  The public id of the source's plugin record.
-     * @param  string  $outsideId  The source's id for the invoice.
+     * @param  string  $externalId  The source's id for the invoice.
      */
-    public static function invoiceKey(string $source, string $outsideId): string
+    public static function invoiceKey(string $source, string $externalId): string
     {
-        return "import:{$source}:invoice:{$outsideId}";
+        return "import:{$source}:invoice:{$externalId}";
     }
 
     /**
      * The import's reference for a payment of a source: the ledger's reference of the payment it brings.
      *
      * @param  string  $source  The public id of the source's plugin record.
-     * @param  string  $outsideId  The source's id for the payment.
+     * @param  string  $externalId  The source's id for the payment.
      */
-    public static function paymentKey(string $source, string $outsideId): string
+    public static function paymentKey(string $source, string $externalId): string
     {
-        return "import:{$source}:payment:{$outsideId}";
+        return "import:{$source}:payment:{$externalId}";
     }
 
     /**
@@ -210,8 +210,8 @@ final readonly class MoneyImport
         $fromOutlines = $outlines !== null;
         $figures = new ImportedMoneyFigures($invoices !== null, $payments !== null, $paymentsWhole || $fromOutlines, $fromOutlines);
         $currency = $this->reader->currency();
-        /** @var \ArrayObject<string, string> $companies */
-        $companies = new \ArrayObject;
+        /** @var \ArrayObject<string, string> $providerReferences */
+        $providerReferences = new \ArrayObject;
         // From outlines, a voided invoice is handled from its outline alone, and the figures count only what the outlines give.
         $voided = $fromOutlines ? array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->externalId, array_filter($outlines->invoices, ImportedInvoice::voidedIn(...))), true) : [];
         $invoices = $invoices === null ? null : array_values(array_filter($invoices, static fn (ImportedRecord $record): bool => ! isset($voided[$record->externalId])));
@@ -222,12 +222,12 @@ final readonly class MoneyImport
         /** @var \ArrayObject<string, true> $measured */
         $measured = new \ArrayObject;
         foreach ($this->byPayer($pluginId, $invoices ?? [], $payments ?? []) as [$payer, $ofInvoices, $ofPayments]) {
-            $place = function () use ($pluginId, $source, $payer, $ofInvoices, $ofPayments, $currency, $tally, $figures, $companies, $fromOutlines, $outlined, $measured): void {
+            $place = function () use ($pluginId, $source, $payer, $ofInvoices, $ofPayments, $currency, $tally, $figures, $providerReferences, $fromOutlines, $outlined, $measured): void {
                 foreach ($ofInvoices as $record) {
                     $this->placeInvoice($source, $payer, $record, $currency, $tally, $figures, ! $fromOutlines);
                 }
                 foreach ($ofPayments as $record) {
-                    $this->placePayment($source, $payer, $record, $currency, $tally, $figures, $companies, ! $fromOutlines);
+                    $this->placePayment($source, $payer, $record, $currency, $tally, $figures, $providerReferences, ! $fromOutlines);
                 }
                 if (! $fromOutlines) {
                     $this->measure($source, $ofInvoices, $ofPayments, $figures);
@@ -587,7 +587,7 @@ final readonly class MoneyImport
             return;
         }
         if ($existing !== null) {
-            if ($this->invoiceFacts($existing) === self::sourceInvoiceFacts($payer, $imported)) {
+            if ($this->getInvoiceDetails($existing) === self::getSourceInvoiceDetails($payer, $imported)) {
                 $tally->count(ImportOutcome::Unchanged);
             } else {
                 $tally->refused($type, $reference, self::CHANGED_SINCE);
@@ -614,10 +614,10 @@ final readonly class MoneyImport
      * @param  string  $currency  The organization's currency.
      * @param  ImportTally  $tally  What the run has done.
      * @param  ImportedMoneyFigures  $figures  What the run read; added to.
-     * @param  \ArrayObject<string, string>  $companies  The payment company's ids of the payments this run brought, each with the source's id of its payment; added to.
+     * @param  \ArrayObject<string, string>  $providerReferences  The payment company's ids of the payments this run brought, each with the source's id of its payment; added to.
      * @param  bool  $countsSource  Whether it adds to the source's figures; false where outlines give them.
      */
-    private function placePayment(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, \ArrayObject $companies, bool $countsSource = true): void
+    private function placePayment(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, \ArrayObject $providerReferences, bool $countsSource = true): void
     {
         $type = ImportType::Payments->value;
         $reference = self::referenceOf($record->externalId);
@@ -650,7 +650,7 @@ final readonly class MoneyImport
         }
         if ($imported->providerReference !== null) {
             $prefix = self::paymentKey($source, '');
-            $other = $companies[$imported->providerReference] ?? self::sourceIdOf($this->details->otherWithCompanyReference($prefix, $imported->providerReference, $key), $prefix);
+            $other = $providerReferences[$imported->providerReference] ?? self::sourceIdOf($this->details->findOtherWithProviderReference($prefix, $imported->providerReference, $key), $prefix);
             if ($other !== null) {
                 $tally->refused($type, $reference, "The payment company's id for it is that of another payment brought from the source, {$other}: one payment may be held there under two ids. Decide which is the one, and record the other here manually if it is a payment of its own.");
 
@@ -699,7 +699,7 @@ final readonly class MoneyImport
             return;
         }
         if ($imported->providerReference !== null) {
-            $companies[$imported->providerReference] = $reference;
+            $providerReferences[$imported->providerReference] = $reference;
         }
         $this->bringRefunds($source, $brought, $imported, $tally);
         $tally->count(ImportOutcome::Made);
@@ -881,11 +881,11 @@ final readonly class MoneyImport
      * The source's id for a record as a line may name it: withheld where the id itself holds what could
      * be a card's number, read strictly, which is written nowhere.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private static function referenceOf(string $outsideId): string
+    private static function referenceOf(string $externalId): string
     {
-        return PaymentCardDigits::payerEntry()->holds($outsideId) ? self::WITHHELD_REFERENCE : $outsideId;
+        return PaymentCardDigits::payerEntry()->holds($externalId) ? self::WITHHELD_REFERENCE : $externalId;
     }
 
     /**
@@ -919,7 +919,7 @@ final readonly class MoneyImport
      * @param  Invoice  $invoice  The invoice.
      * @return array<array-key, mixed>
      */
-    private function invoiceFacts(Invoice $invoice): array
+    private function getInvoiceDetails(Invoice $invoice): array
     {
         $lines = $this->reader->linesOf($invoice);
         $taxes = [];
@@ -937,13 +937,13 @@ final readonly class MoneyImport
     }
 
     /**
-     * What the source gives of an invoice now, in the shape of {@see invoiceFacts()}.
+     * What the source gives of an invoice now, in the shape of {@see getInvoiceDetails()}.
      *
      * @param  Person  $payer  Its payer here.
      * @param  ImportedInvoice  $imported  The invoice as the source gives it.
      * @return array<array-key, mixed>
      */
-    private static function sourceInvoiceFacts(Person $payer, ImportedInvoice $imported): array
+    private static function getSourceInvoiceDetails(Person $payer, ImportedInvoice $imported): array
     {
         return [
             $payer->id,

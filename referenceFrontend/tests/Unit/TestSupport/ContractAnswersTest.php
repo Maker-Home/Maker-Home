@@ -64,7 +64,7 @@ final class ContractAnswersTest extends TestCase
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessage('readSetting does not answer 422');
 
-        (new ScriptedApiTransport)->answer('GET', '/api/v1/settings/organization.name', 422, ['error' => ['code' => 'invalidArgument', 'message' => 'No.', 'devMessage' => 'No.', 'fields' => new \stdClass]]);
+        (new ScriptedApiTransport)->respond('GET', '/api/v1/settings/organization.name', 422, ['error' => ['code' => 'invalidArgument', 'message' => 'No.', 'devMessage' => 'No.', 'fields' => new \stdClass]]);
     }
 
     /**

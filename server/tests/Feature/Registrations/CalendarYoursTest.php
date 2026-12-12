@@ -38,9 +38,9 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $event = $this->twoPriceClass();
         $start = CarbonImmutable::instance($this->at(10));
 
-        $answer = $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200);
 
-        $answer->assertJsonPath('terms.cancelHoursBefore', 24)->assertJsonPath('terms.refundPercentAfter', 0)
+        $response->assertJsonPath('terms.cancelHoursBefore', 24)->assertJsonPath('terms.refundPercentAfter', 0)
             ->assertJsonPath('terms.registrationClosesAt', $start->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('terms.fullRefundUntil', $start->subHours(24)->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('yours', null);

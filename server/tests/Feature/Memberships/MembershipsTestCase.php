@@ -159,7 +159,7 @@ abstract class MembershipsTestCase extends ApiTestCase
         $made = $this->callers->signedIn($person);
         if ($permissions !== []) {
             $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
-            $this->give($made['person'], $permissions);
+            $this->grantPermissionsTo($made['person'], $permissions);
         }
 
         return [$made['person'], $made['headers']];
@@ -179,7 +179,7 @@ abstract class MembershipsTestCase extends ApiTestCase
     {
         $made = $this->callers->withPersonalToken($person);
         if ($permissions !== []) {
-            $this->give($made['person'], $permissions);
+            $this->grantPermissionsTo($made['person'], $permissions);
         }
 
         return [$made['person'], $made['headers'], $made['session']->public_id];
@@ -206,7 +206,7 @@ abstract class MembershipsTestCase extends ApiTestCase
      * @param  Person  $person  The person.
      * @param  list<Permission>  $permissions  What the role gives.
      */
-    protected function give(Person $person, array $permissions): void
+    protected function grantPermissionsTo(Person $person, array $permissions): void
     {
         $this->grantPermissions($person, $permissions);
     }

@@ -43,7 +43,7 @@ final readonly class RenewRecurringItem
     /**
      * @param  RecurringItems  $holdings  Renews it.
      * @param  RecurringItemReader  $reader  The holding read whole.
-     * @param  RecurringItemResources  $answers  The answer.
+     * @param  RecurringItemResources  $resources  The answer.
      * @param  RenewalCharges  $charges  Whether the caller may order its charge.
      * @param  ActedByCaller  $actors  Who renews it.
      * @param  KeyColumns  $keyColumns  Whether a charge keeps the key yet.
@@ -51,7 +51,7 @@ final readonly class RenewRecurringItem
     public function __construct(
         private RecurringItems $holdings,
         private RecurringItemReader $reader,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
         private RenewalCharges $charges,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
@@ -89,6 +89,6 @@ final readonly class RenewRecurringItem
         // Who may charge is asked under the renewal's locks, of the payer read there.
         $renewed = $this->holdings->renew($recurringItemId, $actor, $shownPayerKey, fn (RecurringItemView $locked): ?Refusal => $this->charges->refusal($caller, $locked), $request->expectedTotal());
 
-        return $renewed instanceof Refusal ? $renewed : $this->answers->taken($renewed, $caller);
+        return $renewed instanceof Refusal ? $renewed : $this->resources->taken($renewed, $caller);
     }
 }

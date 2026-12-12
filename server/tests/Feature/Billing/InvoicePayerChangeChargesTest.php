@@ -52,7 +52,7 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
 
         $dropped = $ordered->refresh();
         $this->assertSame([PaymentsChargeState::Dropped, PaymentsDropReason::PayerChanged->value], [$dropped->state, $dropped->detail]);
-        $this->assertArrayNotHasKey($ordered->public_id, $this->company->taken, 'The former payer\'s method is not charged.');
+        $this->assertArrayNotHasKey($ordered->public_id, $this->provider->taken, 'The former payer\'s method is not charged.');
         $again = $this->stored(Charge::class)->where('person_id', $new->id)->sole();
         $this->assertSame([PaymentsChargeState::Succeeded, $newMethod->id, 2500], [$again->state, $again->payment_method_id, $again->amount]);
         $this->assertSame(0, $this->stored(Charge::class)->where('payment_method_id', $formerMethod->id)->where('state', PaymentsChargeState::Succeeded->value)->count());
@@ -71,7 +71,7 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
         $this->work();
 
         $this->assertSame(PaymentsDropReason::PayerChanged->value, $ordered->refresh()->detail);
-        $this->assertArrayNotHasKey($ordered->public_id, $this->company->taken);
+        $this->assertArrayNotHasKey($ordered->public_id, $this->provider->taken);
         $this->assertCount(1, $this->cases->opened);
         $opening = array_values($this->cases->opened)[0];
         $this->assertSame([$new->public_id, RecoveryCause::NoSavedMethod], [$opening->payerPersonId, $opening->cause]);
@@ -87,9 +87,9 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
         $this->changePayer($household, $first);
         $this->savedFake($first, $this->plugin);
         $sent = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
-        $this->assertSame([PaymentsChargeState::Sending, 1], [$sent->refresh()->state, $this->company->taken[$sent->public_id] ?? 0], 'Taken at the company, and the answer lost.');
+        $this->assertSame([PaymentsChargeState::Sending, 1], [$sent->refresh()->state, $this->provider->taken[$sent->public_id] ?? 0], 'Taken at the company, and the answer lost.');
 
         $this->changePayer($household, $third);
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
@@ -99,7 +99,7 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
         $this->assertSame(PaymentsChargeState::Succeeded, $sent->refresh()->state);
         $this->assertSame($first->id, $this->stored(Payment::class)->where('reference', $sent->public_id)->sole()->payer_person_id, 'The money a charge took is recorded for its payer, though the invoice was raised for another and is owed by a third.');
         $this->assertSame([0, $first->id], [$this->app->make(LedgerReader::class)->view($invoice)->owed(), $invoice->personKey()]);
-        $this->assertSame([1], array_values($this->company->taken), 'The money moved once.');
+        $this->assertSame([1], array_values($this->provider->taken), 'The money moved once.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $third->id)->count(), 'The new payer is charged nothing for it.');
     }
 
@@ -108,7 +108,7 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
         ['household' => $household, 'former' => $former, 'new' => $new, 'invoice' => $invoice] = $this->household();
         $this->savedFake($former, $this->plugin, 'neverWorks');
         $sent = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
 
         $this->changePayer($household, $new);

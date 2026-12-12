@@ -37,7 +37,7 @@ final readonly class ChangeCertification
      * @param  Certifications  $certifications  The certifications.
      * @param  NamedPlaces  $places  The area the body names.
      * @param  CertificationReferences  $references  The courses the body names.
-     * @param  CertificationResources  $answers  The answer.
+     * @param  CertificationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      * @param  AttachedDocuments  $documents  Checks the documents it is to carry.
      * @param  Requirements  $requirements  Checks the agreements it is to require.
@@ -46,7 +46,7 @@ final readonly class ChangeCertification
         private Certifications $certifications,
         private NamedPlaces $places,
         private CertificationReferences $references,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private ActedByCaller $actors,
         private AttachedDocuments $documents,
         private Requirements $requirements,
@@ -114,6 +114,6 @@ final readonly class ChangeCertification
             requirements: $requirements,
         ), $by);
 
-        return $changed instanceof Refusal ? $changed : $this->answers->certification($changed, Caller::of($request));
+        return $changed instanceof Refusal ? $changed : $this->resources->certification($changed, Caller::of($request));
     }
 }

@@ -12,10 +12,10 @@ final readonly class EventLinkInput
 {
     /**
      * @param  string  $title  What it is called, one line.
-     * @param  string  $address  The web address, read already as it is kept.
+     * @param  string  $url  The web address, read already as it is kept.
      */
     public function __construct(
         public string $title,
-        public string $address,
+        public string $url,
     ) {}
 }

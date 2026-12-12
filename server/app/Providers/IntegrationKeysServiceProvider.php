@@ -13,7 +13,7 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\IntegrationKeys\ReadIntegrationKey;
-use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyAnswer;
+use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyResource;
 use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
 use App\Jobs\IntegrationKeys\PurgeKeyAddresses;
 use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
@@ -36,7 +36,7 @@ use App\Services\IntegrationKeys\QuietKeyAnnouncements;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\IntegrationKeys\StoredKeyPermissions;
 use App\Services\IntegrationKeys\StoredKeyVerifier;
-use App\Services\Tasks\Facts\GoneQuiet;
+use App\Services\Tasks\Details\GoneQuiet;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
@@ -121,7 +121,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));
-        $paths->registerResource('integrationKeyId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'integrationKeyId', IntegrationKey::class, ReadIntegrationKey::class, fn (IntegrationKey $key, Caller $caller): IntegrationKeyAnswer => $this->app->make(KeyResources::class)->one($key, $caller)));
+        $paths->registerResource('integrationKeyId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'integrationKeyId', IntegrationKey::class, ReadIntegrationKey::class, fn (IntegrationKey $key, Caller $caller): IntegrationKeyResource => $this->app->make(KeyResources::class)->one($key, $caller)));
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceQuietKeys::class);
         $this->app->make(NotificationCatalogue::class)->declare(KeySummaries::notification());

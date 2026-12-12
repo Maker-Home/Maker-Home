@@ -51,7 +51,7 @@ final readonly class ShowLiftClosure
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  AnnouncementTransports  $transports  The transports, with their ticks.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
@@ -61,7 +61,7 @@ final readonly class ShowLiftClosure
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private AnnouncementTransports $transports,
         private IdempotencyKeys $keys,
         private ClosurePermission $permission,
@@ -99,7 +99,7 @@ final readonly class ShowLiftClosure
     {
         $closure = $this->pool->readClosure($closureId)->answer();
         if ($closure instanceof Refusal) {
-            return $this->answers->refusedPage($closure, 'readClosure', self::TITLE);
+            return $this->responses->refusedPage($closure, 'readClosure', self::TITLE);
         }
         $page = $this->urls->route('admin.closures.show', ['closureId' => $closureId, ...OpenedFrom::kept($request)]);
         if ($closure->state === ClosureState::Lifted) {

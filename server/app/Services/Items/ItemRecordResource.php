@@ -6,7 +6,7 @@ namespace App\Services\Items;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Items\ReadItem;
-use App\Http\Resources\Items\Item as ItemAnswer;
+use App\Http\Resources\Items\Item as ItemResource;
 use App\Models\Items\Item;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
@@ -25,11 +25,11 @@ final readonly class ItemRecordResource implements PathRecordResource
     public const string PARAMETER = 'itemId';
 
     /**
-     * @param  ItemResources  $answers  The read's answer, whole or not.
+     * @param  ItemResources  $resources  The read's answer, whole or not.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
-        private ItemResources $answers,
+        private ItemResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -40,18 +40,18 @@ final readonly class ItemRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof Item || ! $this->reads->holdsFor($caller, ReadItem::class, $named)) {
+        if (! $named instanceof Item || ! $this->reads->isGrantedFor($caller, ReadItem::class, $named)) {
             return null;
         }
         $locked = Item::query()->whereKey($named->id)->lockForUpdate()->first();
-        $whole = $this->answers->wholeFor($caller);
+        $whole = $this->resources->wholeFor($caller);
         if (! $locked instanceof Item || (! $whole && ! $locked->offered)) {
             return null;
         }
 
-        return $this->answers->item($locked, $whole, caller: $caller);
+        return $this->resources->item($locked, $whole, caller: $caller);
     }
 }

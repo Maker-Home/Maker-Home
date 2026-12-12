@@ -533,7 +533,7 @@ final readonly class HardwareService
             }
         }
         $seen = $this->health->of(array_values($chosen));
-        $facts = [];
+        $details = [];
         foreach ($hardware as $piece) {
             $key = $working[$piece->id] ?? $newest[$piece->id] ?? null;
             $keySeen = $key === null ? null : $seen[$key->id] ?? null;
@@ -543,10 +543,10 @@ final readonly class HardwareService
                 isset($newest[$piece->id]) => HardwareState::Revoked,
                 default => HardwareState::NotSetUp,
             };
-            $facts[$piece->id] = new HardwareDetails($state, $state->hasWorkingKey() ? $key : null, $keySeen);
+            $details[$piece->id] = new HardwareDetails($state, $state->hasWorkingKey() ? $key : null, $keySeen);
         }
 
-        return $facts;
+        return $details;
     }
 
     /**

@@ -70,7 +70,7 @@ final class AdminServiceProvider extends ServiceProvider
                     $person->allows(...),
                     app(Router::class)->currentRouteName(),
                 ),
-                'showsSwitch' => $person->holdsRolePermission(),
+                'showsSwitch' => $person->hasRolePermission(),
                 'accountName' => $person->name(),
                 'accountAddress' => $person->signInAddress(),
                 'accountPhoto' => $person->photo(),

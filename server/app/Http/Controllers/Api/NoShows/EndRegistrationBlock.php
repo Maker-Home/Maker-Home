@@ -25,13 +25,13 @@ final readonly class EndRegistrationBlock
 {
     /**
      * @param  RegistrationBlockDecisions  $decisions  Ends it.
-     * @param  RegistrationBlockResources  $answers  The answer.
+     * @param  RegistrationBlockResources  $resources  The answer.
      * @param  DecidingAdmin  $admin  Who ends it.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private RegistrationBlockDecisions $decisions,
-        private RegistrationBlockResources $answers,
+        private RegistrationBlockResources $resources,
         private DecidingAdmin $admin,
         private KeyColumns $keyColumns,
     ) {}
@@ -55,6 +55,6 @@ final readonly class EndRegistrationBlock
         }
         $ended = $this->decisions->end($registrationBlockId, $by, $request->reason());
 
-        return $ended instanceof Refusal ? $ended : $this->answers->of([$ended])[0];
+        return $ended instanceof Refusal ? $ended : $this->resources->of([$ended])[0];
     }
 }

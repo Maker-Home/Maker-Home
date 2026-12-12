@@ -61,7 +61,7 @@ final readonly class ShowRole
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PermissionCatalogue  $catalogue  The permissions, and the other roles that hold each.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  CurrentPerson  $person  What the signed-in person may do, which opens the fields.
      * @param  RoleNeedChoices  $needs  The certifications the form offers the role as what it needs.
@@ -71,7 +71,7 @@ final readonly class ShowRole
     public function __construct(
         private ApiPool $pool,
         private PermissionCatalogue $catalogue,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
         private CurrentPerson $person,
         private RoleNeedChoices $needs,
@@ -94,7 +94,7 @@ final readonly class ShowRole
         $this->person->token();
         $role = $this->pool->readRole($roleId)->answer();
         if ($role instanceof Refusal) {
-            return $this->answers->refusedPage($role, 'readRole', 'Role');
+            return $this->responses->refusedPage($role, 'readRole', 'Role');
         }
         // Once the role is given: the catalogue, the roles and the role's holders, together.
         $this->catalogue->askAll();
@@ -102,11 +102,11 @@ final readonly class ShowRole
         $askedHolders = $this->pool->listGivenRoles($roleId, limit: self::HOLDERS, returnTotalSize: true);
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', $role->name);
+            return $this->responses->refusedPage($grid, 'listPermissions', $role->name);
         }
         $roles = $this->catalogue->roles();
         if ($roles instanceof Refusal) {
-            return $this->answers->refusedPage($roles, 'listRoles', $role->name);
+            return $this->responses->refusedPage($roles, 'listRoles', $role->name);
         }
         try {
             $holders = $askedHolders->answer();
@@ -114,7 +114,7 @@ final readonly class ShowRole
             $holders = UnreadableResponse::of($failure);
         }
         if ($holders instanceof Refusal) {
-            return $this->answers->refusedPage($holders, 'listGivenRoles', $role->name);
+            return $this->responses->refusedPage($holders, 'listGivenRoles', $role->name);
         }
         $mayChange = $this->person->mayCall('changeRole');
 

@@ -20,14 +20,14 @@ final class EventListedItemsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventAreaView, PermissionKey::MembersItemCreate, PermissionKey::MembersItemEdit);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'itemIds' => [A::id('kit')]]));
-        $this->api->answer('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('kit', 'Starter kit'), ItemAnswers::item('blades', 'Spare blades', ['shownInStore' => false])]));
+        $this->api->respond('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('kit', 'Starter kit'), ItemAnswers::item('blades', 'Spare blades', ['shownInStore' => false])]));
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="listedItemsField".*value="'.A::id('kit').'" checked>.*value="'.A::id('blades').'"\s*>#s', $html);
         $this->assertStringContainsString('name="itemIdsListed" value="'.A::id('kit').'"', $html);
 
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null]));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null]));
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
             'private' => '0', 'registration' => 'none', 'agreementsAsked' => '1', 'note' => ''];
         $this->patch('/admin/events/'.self::EVENT, [...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => $drawn, 'etag' => self::EVENT_TAG,
@@ -41,7 +41,7 @@ final class EventListedItemsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventAreaView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'itemIds' => [A::id('kit')]]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null]));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null]));
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
             'private' => '0', 'registration' => 'none', 'agreementsAsked' => '1', 'note' => ''];
 

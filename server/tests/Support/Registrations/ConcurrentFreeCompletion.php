@@ -69,7 +69,7 @@ final class ConcurrentFreeCompletion
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $placing->completeFree($purchase);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'completed');
+        $result = $placing->completeFree($purchase);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'completed');
     }
 }

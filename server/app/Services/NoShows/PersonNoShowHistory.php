@@ -68,7 +68,7 @@ final readonly class PersonNoShowHistory
             return $sliced;
         }
 
-        return $sliced->withItems($this->answers($person, $sliced->items));
+        return $sliced->withItems($this->getResources($person, $sliced->items));
     }
 
     /**
@@ -82,7 +82,7 @@ final readonly class PersonNoShowHistory
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
         foreach ($this->noShows->getByPerson([$person])[$person->id] ?? [] as $noShow) {
             if ($noShow->registration->id === $registration->id) {
-                return $this->answers($person, [$noShow])[0];
+                return $this->getResources($person, [$noShow])[0];
             }
         }
 
@@ -96,7 +96,7 @@ final readonly class PersonNoShowHistory
      * @param  list<NoShow>  $noShows  Their no-shows.
      * @return list<PersonNoShow>
      */
-    private function answers(Person $person, array $noShows): array
+    private function getResources(Person $person, array $noShows): array
     {
         if ($noShows === []) {
             return [];

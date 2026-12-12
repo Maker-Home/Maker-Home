@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
-use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
+use App\Http\Resources\Announcements\Announcement as AnnouncementResource;
 use App\Jobs\Announcements\KeepPersistentPlaces;
 use App\Models\Announcements\Announcement;
 use App\Services\Announcements\AnnouncementList;
@@ -65,11 +65,11 @@ final class AnnouncementsServiceProvider extends ServiceProvider
             'announcementId',
             Announcement::class,
             ReadAnnouncement::class,
-            function (Announcement $announcement, Caller $caller): ?AnnouncementAnswer {
-                $answers = $this->app->make(AnnouncementResources::class);
-                $readsAll = $answers->readsAll($caller);
+            function (Announcement $announcement, Caller $caller): ?AnnouncementResource {
+                $resources = $this->app->make(AnnouncementResources::class);
+                $readsAll = $resources->readsAll($caller);
 
-                return $answers->reads($announcement, ! $caller->isNobody(), $readsAll) ? $answers->of([$announcement], $caller, $readsAll)[0] : null;
+                return $resources->reads($announcement, ! $caller->isNobody(), $readsAll) ? $resources->of([$announcement], $caller, $readsAll)[0] : null;
             },
         ));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AnnouncementReferenceHolder::class));

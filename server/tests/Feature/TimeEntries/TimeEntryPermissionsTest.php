@@ -39,10 +39,10 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         }
         $this->assertSame($before, $this->stored(EventTimeEntry::class)->count(), 'Nothing is recorded for another person.');
 
-        $answer = $this->start($meeting, $first, $asFirst)->assertStatus(200)
+        $response = $this->start($meeting, $first, $asFirst)->assertStatus(200)
             ->assertJsonPath('instructor.id', $first->public_id)->assertJsonPath('meetingId', $meeting->public_id)->assertJsonPath('eventId', $event->public_id)
             ->assertJsonPath('startedAt', self::iso($meeting->starts_at->subMinutes(5)))->assertJsonPath('stoppedAt', null)->assertJsonPath('correction', null);
-        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->travelBack();
     }
 

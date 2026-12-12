@@ -44,13 +44,13 @@ final readonly class ToolListReport implements ListReport, WholeReport
     /**
      * @param  Tools  $tools  The list's own query.
      * @param  Areas  $areas  The area a filter names, and the areas inside it.
-     * @param  PlaceResources  $answers  Each row, as the list answers it.
+     * @param  PlaceResources  $resources  Each row, as the list answers it.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      */
     public function __construct(
         private Tools $tools,
         private Areas $areas,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
         private ListFilters $filters,
     ) {}
 
@@ -246,7 +246,7 @@ final readonly class ToolListReport implements ListReport, WholeReport
         foreach ($tools->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Tool> $batch */
             $batch = array_values($chunk->all());
-            foreach ($this->answers->toolRows($batch) as $tool) {
+            foreach ($this->resources->toolRows($batch) as $tool) {
                 $rows[] = new ReportRowValues(null, [
                     'name' => $tool->name,
                     'area' => $tool->area?->name,

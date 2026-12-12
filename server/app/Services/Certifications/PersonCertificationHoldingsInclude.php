@@ -32,14 +32,14 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
      * @param  CertificationHoldings  $holdings  The holdings.
      * @param  Authorizer  $permissions  Whether the caller reaches every holding of the person.
      * @param  CertificationLimits  $limits  What a limited caller reaches.
-     * @param  CertificationResources  $answers  Each row.
+     * @param  CertificationResources  $resources  Each row.
      * @param  ListAuthorization  $rows  The rows the list's permission gives the caller.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private Authorizer $permissions,
         private CertificationLimits $limits,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private ListAuthorization $rows,
     ) {}
 
@@ -57,21 +57,21 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
     {
         $whole = $this->permissions->checkRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $person);
         $rows = $this->rows->getRowsAuthorization($caller, Permission::CertificationsCertificationHoldingView);
-        $reach = null;
+        $authorization = null;
         // Every holding of the person to a caller who reaches every row or the person by a relationship; to one
         // who reaches them by a limit, the holdings the list of holdings gives, as each is read by its id (PRM-5).
         if (! $rows->every && $this->permissions->checkRecord($caller, Permission::CertificationsCertificationHoldingMineView, $person) !== true) {
-            $reach = $this->limits->ofPerson($rows, $person);
-            if ($whole instanceof Refusal && $reach->areaKeys === [] && $reach->courseKeys === []) {
+            $authorization = $this->limits->ofPerson($rows, $person);
+            if ($whole instanceof Refusal && $authorization->areaKeys === [] && $authorization->courseKeys === []) {
                 return $whole;
             }
         }
-        $found = $this->holdings->pageOfPerson($person, $page, $reach);
+        $found = $this->holdings->pageOfPerson($person, $page, $authorization);
         if ($found instanceof Refusal) {
             return $found;
         }
 
-        return $found->withItems($this->answers->holdingAnswers($found->items, $caller));
+        return $found->withItems($this->resources->getHoldingResources($found->items, $caller));
     }
 
     /**

@@ -50,7 +50,7 @@
     $bar = $portalMenu->barFor($portalPerson);
     $accountEntries = $portalMenu->accountFor($portalPerson);
     $caller = app(\App\Services\Admin\CurrentPerson::class);
-    $hasAdminPages = $caller->holdsRolePermission();
+    $hasAdminPages = $caller->hasRolePermission();
 @endphp
 <x-layouts.page :title="$title" area="member" :width="$width" body-class="mh-portal" :site-name="$organization->name()" :home="route('portal.home')">
     <x-slot:head>
@@ -58,12 +58,12 @@
         {{ $head }}
     </x-slot:head>
     <x-slot:scripts>
-        <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
+        <script src="{{ $shell->urlOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerUrl(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
         <script src="/assets/search.js?v={{ (int) filemtime(public_path('assets/search.js')) }}" defer></script>
-        <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::INSTALL_SCRIPT) }}" defer></script>
+        <script src="{{ $shell->urlOf(\App\Support\Portal\PortalShell::INSTALL_SCRIPT) }}" defer></script>
         @if ($caller->id() !== null)
-            <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::ENCODER) }}" defer></script>
-            <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="portal" data-person-id="{{ $caller->id() }}" data-person-name="{{ $caller->name() }}" data-enroll-address="{{ route('portal.badge.enroll', [], false) }}" defer></script>
+            <script src="{{ $shell->urlOf(\App\Support\Portal\PortalShell::ENCODER) }}" defer></script>
+            <script src="{{ $shell->urlOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="portal" data-person-id="{{ $caller->id() }}" data-person-name="{{ $caller->name() }}" data-enroll-address="{{ route('portal.badge.enroll', [], false) }}" defer></script>
         @endif
         {{ $scripts }}
     </x-slot:scripts>

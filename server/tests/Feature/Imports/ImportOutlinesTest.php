@@ -380,14 +380,14 @@ final class ImportOutlinesTest extends ImportsTestCase
     /**
      * An invoice of one fee, as a source holds it in full, with its own total and nothing paid of it.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $personRef  The source's id for its payer.
      * @param  string  $raisedOn  The day it was raised.
      * @param  int  $amount  What its one line comes to, in minor units.
      */
-    private static function invoice(string $outsideId, string $personRef, string $raisedOn, int $amount): ImportedRecord
+    private static function invoice(string $externalId, string $personRef, string $raisedOn, int $amount): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Invoices, $outsideId, [
+        return new ImportedRecord(ImportType::Invoices, $externalId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::RAISED_ON => $raisedOn,
             ImportFields::TOTAL => $amount,
@@ -400,16 +400,16 @@ final class ImportOutlinesTest extends ImportsTestCase
     /**
      * A payment by cash of one invoice, as a source holds it in full.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  string  $personRef  The source's id for who paid.
      * @param  int  $amount  How much, in minor units.
      * @param  string  $receivedOn  The day it was received.
      * @param  string  $pays  The source's id of the invoice it pays.
      * @param  array<string, string|int|float|bool|null>  $more  Other fields.
      */
-    private static function payment(string $outsideId, string $personRef, int $amount, string $receivedOn, string $pays, array $more = []): ImportedRecord
+    private static function payment(string $externalId, string $personRef, int $amount, string $receivedOn, string $pays, array $more = []): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Payments, $outsideId, [
+        return new ImportedRecord(ImportType::Payments, $externalId, [
             ImportFields::PERSON_REFERENCE => $personRef,
             ImportFields::AMOUNT => $amount,
             ImportFields::RECEIVED_ON => $receivedOn,

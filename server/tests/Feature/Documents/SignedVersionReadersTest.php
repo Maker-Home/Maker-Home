@@ -94,7 +94,7 @@ final class SignedVersionReadersTest extends SignedDocumentsTestCase
     {
         $role = $this->role();
         [$signer, $asSigner] = $this->signedIn();
-        $grant = $this->app->make(RoleGrantService::class)->give($signer, $role, null, ActedBy::system());
+        $grant = $this->app->make(RoleGrantService::class)->grantRole($signer, $role, null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $grant);
         [$agreement, $file] = $this->agreementSignedBy(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id), $signer);
         $this->assertSame(self::PDF_GIVEN, $this->reads($agreement, 3, $file, $asSigner), 'While in the set, every version.');

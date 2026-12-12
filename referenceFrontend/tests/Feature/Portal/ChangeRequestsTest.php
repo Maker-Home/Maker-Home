@@ -58,10 +58,10 @@ final class ChangeRequestsTest extends PortalTestCase
     private function signInTeaching(bool $schedules = true, ?int $lengthSeconds = null): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'schedulesClasses' => $schedules] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/classScheduling', 200, [
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'schedulesClasses' => $schedules] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/classScheduling', 200, [
             'etag' => '"rc60e249a364dcc90e9d02eb069ec61d6"',
             'courses' => [['id' => A::id('course'), 'etag' => '"rbb18ece5cb4c19ccbefc1e8fefff6774"', 'name' => 'Sample course', 'lengthSeconds' => $lengthSeconds]],
             'areas' => [['id' => A::id('area'), 'etag' => '"r785b68806ef49f750e8c1839ef77edb1"', 'name' => 'Area one'], ['id' => A::id('lab'), 'etag' => '"rff21b36a6875f899f9c4e91ebacffa69"', 'name' => 'Laser lab']],
@@ -112,9 +112,9 @@ final class ChangeRequestsTest extends PortalTestCase
      */
     private function scriptCard(array $event): void
     {
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $event);
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 200, A::list([]));
     }
 
     /**
@@ -164,7 +164,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptCard($this->taught('cancel'));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
 
         $page = $this->get(self::card());
 
@@ -177,7 +177,7 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_withdraw_withdraws_the_request_and_the_card_says_so_once(): void
     {
         $this->signInTeaching();
-        $this->api->answer('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 200, $this->request('move', ['state' => 'withdrawn']));
+        $this->api->respond('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 200, $this->request('move', ['state' => 'withdrawn']));
 
         $this->from(self::card())->delete(self::card('/changeRequests/'.A::id(self::REQUEST_WORD)), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertRedirect(self::card());
 
@@ -191,7 +191,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
-        $this->api->answer('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 200, $this->request('move', ['state' => 'withdrawn']));
+        $this->api->respond('DELETE', '/api/v1/eventChangeRequests/'.A::id(self::REQUEST_WORD), 200, $this->request('move', ['state' => 'withdrawn']));
 
         $this->call('DELETE', self::card('/changeRequests/'.A::id(self::REQUEST_WORD)), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowTeachingCard::FOOT, $meetingCard))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
@@ -208,12 +208,12 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
 
         $this->call('POST', self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.'], [], [], InPlace::fromModal($meetingCard))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
         $this->scriptCard($this->taught('cancel'));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
         $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="changeRequestPending"', InPlace::part($html, 'cardFoot'));
@@ -223,7 +223,7 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_ask_to_move_draws_each_meeting_as_it_stands_and_the_areas_with_the_present_one_chosen(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
         $page = $this->get(self::card('/changeRequests/move'));
 
@@ -236,7 +236,7 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_ask_to_move_offers_only_the_areas_the_meetings_hold_where_no_read_gives_more_to_the_person(): void
     {
         $this->signInTeaching(false);
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
         $page = $this->get(self::card('/changeRequests/move'))->assertOk();
 
@@ -247,9 +247,9 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_send_request_sends_every_meeting_where_one_moved_and_lands_on_the_card_which_says_so_once(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move'));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move'));
         $this->scriptCard($this->taught('move'));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('move')]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('move')]));
         $sent = $this->moveSent();
         $sent['meetings'][1]['startTime'] = '17:00';
 
@@ -268,13 +268,13 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_where_the_course_states_its_length_ask_to_move_shows_each_end_and_sends_none(): void
     {
         $this->signInTeaching(lengthSeconds: 7200);
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
         $page = $this->get(self::card('/changeRequests/move'))->assertOk();
 
         $page->assertDontSee('name="meetings[0][endTime]"', false)->assertSee('data-testid="endShown"', false)->assertSeeTextInOrder(['Meeting 1', 'End time', '8:00 pm', 'Meeting 2', 'End time', '8:00 pm']);
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move'));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move'));
         $sent = $this->moveSent();
         $sent['meetings'][1]['startTime'] = '17:00';
         foreach ($sent['meetings'] as $index => $row) {
@@ -292,16 +292,16 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_where_the_length_cannot_be_known_end_time_is_a_field_and_the_servers_words_are_shown_at_it(): void
     {
         $this->signInTeaching(false);
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $words = 'A meeting of Sample course is 2 hours long.';
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.endsAt' => $words]));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.endsAt' => $words]));
         $sent = $this->moveSent();
         $sent['meetings'][1]['endTime'] = '21:00';
 
         $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $sent)->assertRedirect(self::card('/changeRequests/move'));
 
         $this->assertSame($this->now->addDays(8)->setTime(21, 0)->format(C::MOMENT), $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests')[0]['body']['meetings'][1]['endsAt'] ?? null);
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $page = $this->get(self::card('/changeRequests/move'))->assertOk();
         $page->assertDontSee('data-testid="endShown"', false)->assertSeeTextInOrder(['Meeting 2', 'End time', $words]);
         $page->assertSeeInOrder(['name="meetings[1][endTime]"', 'value="21:00"'], false);
@@ -310,8 +310,8 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_send_request_sends_every_meeting_whole_with_its_areas_where_only_the_areas_changed(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move'));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move'));
 
         $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(area: 'lab'))->assertRedirect(self::card());
 
@@ -324,8 +324,8 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_ask_to_cancel_asks_the_reason_and_sends_it(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
 
         $form = $this->get(self::card('/changeRequests/cancel'));
         self::assertPortalPage($form);
@@ -339,8 +339,8 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_a_refusal_comes_back_to_the_form_in_the_servers_words_at_its_field_with_what_was_typed(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.startsAt' => 'The start time must be in the future.']));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.1.startsAt' => 'The start time must be in the future.']));
         $sent = $this->moveSent();
         $sent['meetings'][1]['startTime'] = '07:00';
 
@@ -368,7 +368,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptCard($this->taught('cancel', true));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
 
         $page = $this->get(self::card());
 
@@ -378,8 +378,8 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_where_the_change_would_be_made_at_once_the_forms_read_move_this_class_and_cancel_this_class(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
 
         $move = $this->get(self::card('/changeRequests/move'));
         $cancel = $this->get(self::card('/changeRequests/cancel'));
@@ -395,8 +395,8 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_a_move_made_at_once_lands_on_the_card_which_says_class_moved_once(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move', ['automatic' => true, 'state' => 'approved']));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move', ['automatic' => true, 'state' => 'approved']));
         $this->scriptCard($this->taught(atOnce: true));
 
         $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['mayMoveOrCancel' => '1', 'mayMessage' => false, 'maySetLinks' => false], 'lab'))->assertRedirect(self::card());
@@ -412,25 +412,25 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_a_cancel_made_at_once_lands_on_classes_which_says_class_canceled_once(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel', ['automatic' => true, 'state' => 'approved']));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel', ['automatic' => true, 'state' => 'approved']));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1', 'mayMessage' => false, 'maySetLinks' => false])
             ->assertRedirect('http://localhost/portal/classes');
 
         $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class canceled');
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
         $this->get('/portal/classes')->assertOk()->assertDontSeeText('Class canceled');
     }
 
     public function test_where_someone_signed_up_meanwhile_the_card_says_the_request_went_to_an_admin_once(): void
     {
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
         $this->scriptCard($this->taught('cancel'));
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
 
         $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1', 'mayMessage' => false, 'maySetLinks' => false])
             ->assertRedirect(self::card());
@@ -443,18 +443,18 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $words = 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.';
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 409, A::refusal('areaClash', $words, ['meetings' => $words]));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move', ['automatic' => true, 'state' => 'approved']));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 409, A::refusal('areaClash', $words, ['meetings' => $words]));
+        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move', ['automatic' => true, 'state' => 'approved']));
         $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['mayMoveOrCancel' => '1', 'mayMessage' => false, 'maySetLinks' => false], 'lab'))->assertRedirect(self::card('/changeRequests/move'));
 
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
         $page = $this->get(self::card('/changeRequests/move'))->assertOk();
         $page->assertSee('data-testid="doubleBooking"', false)->assertSeeTextInOrder(['Double booking', $words])
             ->assertSee('name="allowDoubleBooking" value="1" data-testid="moveAnyway">Move anyway</button>', false)
             ->assertSee('<option value="'.A::id('lab').'" selected', false)->assertDontSee('data-testid="meetingsFault"', false);
 
-        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
         $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['mayMoveOrCancel' => '1', 'mayMessage' => false, 'maySetLinks' => false, 'allowDoubleBooking' => '1'], 'lab'))->assertRedirect(self::card());
 
         $this->assertSame(['type' => 'move', 'reason' => 'The saw is out for repair.', 'meetings' => [
@@ -466,8 +466,8 @@ final class ChangeRequestsTest extends PortalTestCase
     public function test_the_teaching_list_marks_a_class_with_a_request_waiting(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->taught('move')]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([$this->taught('move')]));
 
         $page = $this->get('/portal/classes');
 

@@ -69,7 +69,7 @@ final readonly class ListHardware
     public const string ORDER_PARTS = self::LIST.' '.self::HEAD;
 
     /** What Upload, Delete, Install update and Install all updates say, drawn disabled, to a person who may not manage hardware. */
-    public const string MANAGE_NOT_HELD = 'You need permission to manage this hardware';
+    public const string MANAGE_NOT_GRANTED = 'You need permission to manage this hardware';
 
     /** What Update all says, drawn disabled, where no piece states it runs any release on file. */
     public const string UPDATE_ONE_FIRST = 'Update one reader first';
@@ -77,7 +77,7 @@ final readonly class ListHardware
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  HardwareReads  $reads  The pieces and the releases.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the card says it.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's address that a row's link carries.
@@ -88,7 +88,7 @@ final readonly class ListHardware
     public function __construct(
         private ApiPool $pool,
         private HardwareReads $reads,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private RefusalsForPeople $refusals,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -115,7 +115,7 @@ final readonly class ListHardware
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $retired = $query->bool(ListFilter::RETIRED) === true;
         // The pieces, the releases and the setting of plain HTTP, together with the organization.
@@ -124,7 +124,7 @@ final readonly class ListHardware
         $askedPlainHttp = $this->access->mayCall('readSetting') ? $this->pool->readSetting(HardwareWords::PLAIN_HTTP_SETTING) : null;
         $read = $this->reads->hardware($askedHardware, $retired);
         if ($read instanceof Refusal) {
-            return $this->answers->refusedPage($read, 'listHardware', 'Hardware');
+            return $this->responses->refusedPage($read, 'listHardware', 'Hardware');
         }
         $hardware = $read['items'];
         $releases = $this->reads->releases(null, $askedReleases);

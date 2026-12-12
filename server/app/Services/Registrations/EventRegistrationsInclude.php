@@ -33,13 +33,13 @@ final readonly class EventRegistrationsInclude implements RecordInclude
 
     /**
      * @param  RegistrationReader  $reader  The registrations.
-     * @param  RegistrationResources  $answers  The answer for each.
-     * @param  RosterAuthorization  $reach  Whom the caller is given, and how much of each.
+     * @param  RegistrationResources  $resources  The answer for each.
+     * @param  RosterAuthorization  $authorization  Whom the caller is given, and how much of each.
      */
     public function __construct(
         private RegistrationReader $reader,
-        private RegistrationResources $answers,
-        private RosterAuthorization $reach,
+        private RegistrationResources $resources,
+        private RosterAuthorization $authorization,
     ) {}
 
     /**
@@ -52,12 +52,12 @@ final readonly class EventRegistrationsInclude implements RecordInclude
      */
     public function page(Event $event, PageRequest $page, Caller $caller): RegistrantList|Refusal
     {
-        $found = $this->reader->page(new RegistrationFilter(eventKey: $event->id), $page, fn (array $registrations): array => $this->reach->shown($caller, $event, $registrations));
+        $found = $this->reader->page(new RegistrationFilter(eventKey: $event->id), $page, fn (array $registrations): array => $this->authorization->shown($caller, $event, $registrations));
         if ($found instanceof Refusal) {
             return $found;
         }
 
-        return new RegistrantList($this->answers->registrants($event, $found->items, $this->reach->whole($caller), $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
+        return new RegistrantList($this->resources->registrants($event, $found->items, $this->authorization->whole($caller), $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
     }
 
     /**

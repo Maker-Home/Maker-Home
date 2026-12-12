@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Backups;
 
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\Backups\BackupState;
 use Psr\Log\LoggerInterface;
 

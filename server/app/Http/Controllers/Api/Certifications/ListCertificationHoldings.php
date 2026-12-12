@@ -36,7 +36,7 @@ final readonly class ListCertificationHoldings
      * @param  Certifications  $certifications  The certification a filter names.
      * @param  CertificationLimits  $limits  What a limited caller reaches.
      * @param  Authorizer  $permissions  Whether a caller with no limit holds the permission for every record.
-     * @param  CertificationResources  $answers  Each row.
+     * @param  CertificationResources  $resources  Each row.
      * @param  ListAuthorization  $rows  The holdings the caller reaches, a course limit's students among them.
      * @param  CertificationSources  $sources  Which certifications carry permissions.
      */
@@ -45,7 +45,7 @@ final readonly class ListCertificationHoldings
         private Certifications $certifications,
         private CertificationLimits $limits,
         private Authorizer $permissions,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private ListAuthorization $rows,
         private CertificationSources $sources,
     ) {}
@@ -63,8 +63,8 @@ final readonly class ListCertificationHoldings
     public function __invoke(ListCertificationHoldingsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        $reach = $this->limits->reach($caller, Permission::CertificationsCertificationHoldingView);
-        if ($reach !== null && $reach->areaKeys === [] && $reach->courseKeys === []) {
+        $authorization = $this->limits->getAuthorization($caller, Permission::CertificationsCertificationHoldingView);
+        if ($authorization !== null && $authorization->areaKeys === [] && $authorization->courseKeys === []) {
             $every = $this->permissions->checkAllRecords($caller, Permission::CertificationsCertificationHoldingView);
             if ($every instanceof Refusal) {
                 return $every;
@@ -84,11 +84,11 @@ final readonly class ListCertificationHoldings
         if ($request->certificationId() !== null && $certification === null) {
             return Page::empty($request->page());
         }
-        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), $reach === null ? RowsAuthorization::every() : $this->rows->getRowsAuthorization($caller, Permission::CertificationsCertificationHoldingView), $carries);
+        $page = $this->holdings->page($request->page(), $authorization, $certification, $request->state(), $authorization === null ? RowsAuthorization::every() : $this->rows->getRowsAuthorization($caller, Permission::CertificationsCertificationHoldingView), $carries);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return $page->withItems($this->answers->holdingAnswers($page->items, $caller));
+        return $page->withItems($this->resources->getHoldingResources($page->items, $caller));
     }
 }

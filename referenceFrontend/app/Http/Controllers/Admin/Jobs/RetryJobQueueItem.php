@@ -32,14 +32,14 @@ final readonly class RetryJobQueueItem implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenResponses  $answers  Sends the browser on.
+     * @param  SystemScreenResponses  $responses  Sends the browser on.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  ListRegistry  $lists  The registered lists, the background jobs among them.
      * @param  ListBars  $bars  The list's address.
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private ListRegistry $lists,
         private ListBars $bars,
@@ -58,9 +58,9 @@ final readonly class RetryJobQueueItem implements ProvenAction
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->request->all()));
         $asked = FormInput::text($request, ListDeclaration::VIEW);
         $view = $asked !== '' && $this->bars->namesView($list, $asked) ? $asked : null;
-        $page = $this->bars->address($list, $query, $view);
+        $page = $this->bars->url($list, $query, $view);
 
-        return $this->answers->carryOut($this, $request, 'retryJobQueueItem', ['jobQueueItemId' => $jobQueueItemId], ['jobQueueItemId' => $jobQueueItemId], [ListJobQueueItems::ITEM => $jobQueueItemId], $page, $page);
+        return $this->responses->carryOut($this, $request, 'retryJobQueueItem', ['jobQueueItemId' => $jobQueueItemId], ['jobQueueItemId' => $jobQueueItemId], [ListJobQueueItems::ITEM => $jobQueueItemId], $page, $page);
     }
 
     /**

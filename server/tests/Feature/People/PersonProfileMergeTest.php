@@ -99,11 +99,11 @@ final class PersonProfileMergeTest extends PersonProfileTestCase
     /**
      * The code of a refusal, or what was answered in its place.
      *
-     * @param  object|bool  $answer  The answer.
+     * @param  object|bool  $result  The answer.
      */
-    private function refusalCode(object|bool $answer): string
+    private function refusalCode(object|bool $result): string
     {
-        return $answer instanceof Refusal ? $answer->code->value : get_debug_type($answer);
+        return $result instanceof Refusal ? $result->code->value : get_debug_type($result);
     }
 
     /**
@@ -114,7 +114,7 @@ final class PersonProfileMergeTest extends PersonProfileTestCase
      */
     private function merged(Person $kept, Person $merged): void
     {
-        $answer = $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept);
-        $this->assertInstanceOf(Person::class, $answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $result = $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept);
+        $this->assertInstanceOf(Person::class, $result, $result instanceof Refusal ? $result->devMessage : '');
     }
 }

@@ -286,7 +286,7 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
         $this->assertCount(1, $this->harness->amazon->requestsTo('GET', '/v2/email/account'));
         $this->assertSame([], $this->harness->amazon->sends(), 'Its own test sends nothing.');
         $this->assertStringContainsString('signing certificate was fetched', $outcome->detail);
-        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'It fetches the certificate from the address set.');
+        $this->assertSame([SigningKey::URL], $this->harness->key->fetched(), 'It fetches the certificate from the address set.');
     }
 
     /**
@@ -298,7 +298,7 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
         $stale = 'https://sns.us-east-1.amazonaws.com/SimpleNotificationService-0000stale.pem';
 
         $missing = $this->harness->transport(['signingCertificateAddress' => $stale])->selfTest();
-        $this->harness->outbound->refuse(SigningKey::ADDRESS);
+        $this->harness->outbound->refuse(SigningKey::URL);
         $refused = $this->harness->transport()->selfTest();
 
         $this->assertInstanceOf(SelfTestOutcome::class, $missing);

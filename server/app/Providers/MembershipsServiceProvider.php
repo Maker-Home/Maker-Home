@@ -29,7 +29,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
-use App\Http\Resources\Memberships\Plan as PlanAnswer;
+use App\Http\Resources\Memberships\Plan as PlanResource;
 use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Jobs\Memberships\ApplyScheduledPlanChanges;
 use App\Jobs\Memberships\StartFirstTerms;
@@ -97,7 +97,7 @@ use App\Services\Memberships\StatusCandidates;
 use App\Services\Memberships\TermLineDays;
 use App\Services\Metrics\MetricSources;
 use App\Services\Scheduling\ScheduledJobEvents;
-use App\Services\Tasks\Facts\MembersWithoutAccessYet;
+use App\Services\Tasks\Details\MembersWithoutAccessYet;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
@@ -239,7 +239,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $paths->registerResource(MembershipInvitationRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(MembershipInvitationRecordResource::class));
         $paths->registerResource(FreeMonthGrantRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(FreeMonthGrantRecordResource::class));
         // A plan is answered as its read answers it: to a caller who may not view every plan, only one joined online.
-        $paths->registerResource('planId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'planId', Plan::class, ReadPlan::class, fn (Plan $plan, Caller $caller): ?PlanAnswer => MembershipJoins::joinsOnline($plan) || $this->app->make(Authorizer::class)->checkOperation($caller, Permission::MembersPlanView) === true ? $this->app->make(PlanResources::class)->one($plan) : null));
+        $paths->registerResource('planId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'planId', Plan::class, ReadPlan::class, fn (Plan $plan, Caller $caller): ?PlanResource => MembershipJoins::joinsOnline($plan) || $this->app->make(Authorizer::class)->checkOperation($caller, Permission::MembersPlanView) === true ? $this->app->make(PlanResources::class)->one($plan) : null));
 
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::MembershipInvitation, fn (string $id): ?LinkSubject => $this->app->make(MembershipInvitationLinks::class)->subject($id));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::MembershipInvitation, fn (string $id): bool => $this->app->make(MembershipInvitationLinks::class)->stands($id));

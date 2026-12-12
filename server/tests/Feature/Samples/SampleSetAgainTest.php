@@ -115,7 +115,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
 
         $states = [];
         foreach ($holdings as $holding) {
-            $states[] = $service->standingOf($holding, $holding->certification, $last[$holding->id], $service->today())->state;
+            $states[] = $service->getStatus($holding, $holding->certification, $last[$holding->id], $service->today())->state;
         }
 
         foreach (CertificationState::cases() as $state) {
@@ -157,13 +157,13 @@ final class SampleSetAgainTest extends SampleSetTestCase
             $cursor = null;
             do {
                 Once::flush();
-                $answer = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $signedIn['headers'])->assertStatus(200);
-                foreach ((array) $answer->json('items') as $item) {
+                $response = $this->callOperation('GET', $query.($cursor === null ? '' : '&cursor='.$cursor), headers: $signedIn['headers'])->assertStatus(200);
+                foreach ((array) $response->json('items') as $item) {
                     if ($item['whoCanCome']['audience'] === 'everyone' && $item['registration'] === 'here' && ($item['pricingLevels'][0]['memberPrice']['amount'] ?? null) === 0 && $item['yours']['mayRegister'] === true) {
                         $free[] = $item;
                     }
                 }
-                $cursor = $answer->json('nextCursor');
+                $cursor = $response->json('nextCursor');
             } while (is_string($cursor));
             $this->assertNotEmpty($free, 'The calendar says the sample member may register for a free public class.');
             $this->assertSame(0, $free[0]['pricingLevels'][0]['memberPrice']['amount']);
@@ -244,7 +244,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
     {
         $taskLists = [];
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
-            $taskLists[$declaration->key->value] = array_map(static fn (TaskDetails $fact): string => $fact->recordId->value.'@'.$fact->since->format('U.u'), $declaration->reader()->list());
+            $taskLists[$declaration->key->value] = array_map(static fn (TaskDetails $detail): string => $detail->recordId->value.'@'.$detail->since->format('U.u'), $declaration->reader()->list());
             sort($taskLists[$declaration->key->value]);
         }
 
@@ -262,9 +262,9 @@ final class SampleSetAgainTest extends SampleSetTestCase
     {
         $taskLists = [];
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
-            foreach ($declaration->reader()->list() as $fact) {
-                if ($fact->person?->id === $person->id) {
-                    $taskLists[] = $declaration->key->value.':'.$fact->recordId->value.'@'.$fact->since->format('U.u');
+            foreach ($declaration->reader()->list() as $detail) {
+                if ($detail->person?->id === $person->id) {
+                    $taskLists[] = $declaration->key->value.':'.$detail->recordId->value.'@'.$detail->since->format('U.u');
                 }
             }
         }

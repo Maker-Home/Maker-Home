@@ -63,17 +63,17 @@ final class ClassesTest extends PortalTestCase
     {
         $wood = C::category('wood', 'Woodshop');
         $laser = C::category('laser', 'Laser');
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([
             self::course('lathe', 'Wood lathe', ['categories' => [$wood], 'picture' => CourseAnswers::picture('lathePic', 'lathe'), 'description' => "Turning between centers.\nBring glasses.",
                 'nextClass' => self::next('latheClass', self::at(3))]),
             self::course('engrave', 'Engraving', ['categories' => [$laser, $wood]]),
         ], 'nextPage'));
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([
             ['id' => A::id('cnc'), 'etag' => CourseAnswers::ETAG, 'name' => 'Router sign-off', 'whole' => false, 'categories' => [$wood], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]],
             self::course('solder', 'Soldering'),
             self::course('tig', 'TIG welding', ['categories' => [$laser], 'needsMoreInstructors' => true]),
         ]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([
             C::event('latheClass', 'Wood lathe class', self::at(3), ['seats' => ['limit' => 6, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]),
         ]));
 
@@ -115,10 +115,10 @@ final class ClassesTest extends PortalTestCase
 
     public function test_a_course_page_draws_its_picture_facts_coming_classes_with_register_and_the_way_to_ask(): void
     {
-        $this->api->answer('GET', '/api/v1/courses/'.A::id('lathe'), 200, self::course('lathe', 'Wood lathe', [
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('lathe'), 200, self::course('lathe', 'Wood lathe', [
             'categories' => [C::category('wood', 'Woodshop')], 'picture' => CourseAnswers::picture('lathePic', 'lathe'), 'description' => "Turning between centers.\nBring glasses.",
         ]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([
             C::event('latheClass', 'Wood lathe class', self::at(4), ['seats' => ['limit' => 6, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]),
         ]));
 
@@ -138,8 +138,8 @@ final class ClassesTest extends PortalTestCase
 
     public function test_with_no_course_the_page_says_there_are_none(): void
     {
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $page = $this->get('/classes');
 
@@ -158,8 +158,8 @@ final class ClassesTest extends PortalTestCase
 
     public function test_the_public_menu_offers_classes_after_home_and_marks_it_on_its_page(): void
     {
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $html = (string) $this->get('/classes')->assertOk()->getContent();
 

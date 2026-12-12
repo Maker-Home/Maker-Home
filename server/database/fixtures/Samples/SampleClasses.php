@@ -28,18 +28,18 @@ final readonly class SampleClasses
         $forMembers = [];
         $free = [];
         foreach ($context->planned as $row => $events) {
-            $facts = SampleSetWords::EVENTS[$row];
-            $course = is_string($facts['course'] ?? null) ? SampleSetWords::COURSES[$facts['course']] : null;
+            $details = SampleSetWords::EVENTS[$row];
+            $course = is_string($details['course'] ?? null) ? SampleSetWords::COURSES[$details['course']] : null;
             if ($course === null) {
                 continue;
             }
             foreach ($events as $event) {
-                $state = EventPlan::stateOf($facts, $event->step);
+                $state = EventPlan::stateOf($details, $event->step);
                 if ($event->end() >= $context->now || ($state !== null && in_array($state[0], ['canceled', 'draft'], true)) || self::invoicedAt($context, $row.':'.$event->step) < $context->walkStart) {
                     continue;
                 }
                 $key = $row.':'.$event->step;
-                $audience = $facts['audience'] ?? 'everyone';
+                $audience = $details['audience'] ?? 'everyone';
                 if ($audience === 'everyone' && is_int($course[3]) && $course[3] > 0) {
                     $forEveryone[$key] = $event->start();
                 }

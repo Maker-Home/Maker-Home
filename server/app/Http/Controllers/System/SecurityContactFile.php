@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
 final readonly class SecurityContactFile
 {
     /** Where the file is served. */
-    public const string ADDRESS = '/.well-known/security.txt';
+    public const string URL = '/.well-known/security.txt';
 
     /** How far ahead of the moment it is read the file says it expires, in days: well inside the year the standard allows. */
     private const int EXPIRES_AFTER_DAYS = 30;

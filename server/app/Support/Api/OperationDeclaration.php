@@ -35,7 +35,7 @@ final readonly class OperationDeclaration
      * @param  list<TokenScope>  $scopes  The scopes of token that include it; none when it is public.
      * @param  bool  $takesIdempotencyKey  Whether it answers a repeated `Idempotency-Key` with the first answer.
      * @param  list<RefusalCode>  $refusals  The refusals its own code can answer, beyond the layer's.
-     * @param  ?int  $answerStatus  The status of its answer, when it is not 200 with a body or 204 without.
+     * @param  ?int  $responseStatus  The status of its answer, when it is not 200 with a body or 204 without.
      * @param  bool  $ownRecordsOnly  Whether it acts only on the caller's own records, so a path that names
      *                                no record is not asked about every record.
      * @param  bool  $namesPathPerson  Whether it addresses the person its path names, so a caller who does not
@@ -57,9 +57,9 @@ final readonly class OperationDeclaration
      * @param  ?CredentialChange  $credentialChange  What it changes of how its caller's own person signs in,
      *                                               or the credential it makes, which shuts out a personal
      *                                               token and a key alone (PRM-14); null for none.
-     * @param  bool  $countsMarkedAnswers  Whether its rate limit step also counts as a failure an ordinary
-     *                                     answer its code marks as one ({@see FailedResponse}), beside the
-     *                                     refusals of a type that fails (SEC-7).
+     * @param  bool  $countsMarkedResponses  Whether its rate limit step also counts as a failure an ordinary
+     *                                       answer its code marks as one ({@see FailedResponse}), beside the
+     *                                       refusals of a type that fails (SEC-7).
      * @param  ?string  $ifMatchOf  The name of the record whose version tag it takes in `If-Match`: a path
      *                              parameter, or the record's registered type; null where it takes none (API-26).
      * @param  ?NoIfMatch  $noIfMatch  Why a write takes no tag, where it declares that it takes none; null where
@@ -94,7 +94,7 @@ final readonly class OperationDeclaration
         public array $scopes,
         public bool $takesIdempotencyKey,
         public array $refusals,
-        public ?int $answerStatus,
+        public ?int $responseStatus,
         public bool $ownRecordsOnly = false,
         public bool $namesPathPerson = false,
         public array $pathPersonClasses = [],
@@ -104,7 +104,7 @@ final readonly class OperationDeclaration
         public bool $requiresIdempotencyKey = false,
         public bool $asksEachRecord = false,
         public ?CredentialChange $credentialChange = null,
-        public bool $countsMarkedAnswers = false,
+        public bool $countsMarkedResponses = false,
         public ?string $ifMatchOf = null,
         public ?NoIfMatch $noIfMatch = null,
         public ?string $permissionKey = null,

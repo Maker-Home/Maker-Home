@@ -153,7 +153,7 @@ func TestTheTwentyFirstEndKeptDropsTheOldest(t *testing.T) {
 }
 
 func TestAnEndTheServerWillNotTakeIsDroppedAndNotSentAgain(t *testing.T) {
-	for _, refusal := range []string{"404 notFound", "400 malformed"} {
+	for _, refusal := range []string{"404 notFound", "400 invalidArgument"} {
 		b := opened(t)
 		b.checker.endErrs = []error{fmt.Errorf("%w: the server answered %s", ErrEndNotTaken, refusal)}
 		b.done()

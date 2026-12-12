@@ -35,7 +35,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_each_entry_shows_who_through_what_from_where_and_each_change_as_its_class_allows(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()], 'nextEntries'));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()], 'nextEntries'));
 
         $response = $this->get('/admin/audit');
 
@@ -65,7 +65,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $renamed = ['record' => ['type' => 'databaseMigration', 'id' => null, 'etag' => '"re8097765d5d025c650b94dba0055f191"', 'name' => '0001_01_01_000000_rename_pages_to_documents'], 'actor' => ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => 'migration'], 'operationId' => null];
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$renamed, 'id' => A::id('renamed'), 'etag' => '"r48858f4a69855632fd5f79e26c75b465"'], self::entry()]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$renamed, 'id' => A::id('renamed'), 'etag' => '"r48858f4a69855632fd5f79e26c75b465"'], self::entry()]));
 
         $response = $this->get('/admin/audit');
 
@@ -78,7 +78,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $revoked = ['record' => ['type' => 'signInSession', 'id' => A::id('token'), 'etag' => '"rff378bfccf9af4cca5e8e405a184caa9"', 'name' => 'Calendar script'], 'operationId' => 'revokePersonalToken'];
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$revoked, 'id' => A::id('revoked'), 'etag' => '"r713aac221864712ace2cd8a26b21fefa"'], self::entry()]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$revoked, 'id' => A::id('revoked'), 'etag' => '"r713aac221864712ace2cd8a26b21fefa"'], self::entry()]));
 
         $response = $this->get('/admin/audit');
 
@@ -89,7 +89,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_entry_type_and_when_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([]));
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
@@ -122,7 +122,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_filter_added_under_add_filter_is_sent_by_apply_and_drawn_as_its_pill(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()], 'nextEntries'));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()], 'nextEntries'));
         $actor = A::id('actor');
 
         $html = (string) $this->get('/admin/audit?type=change&actorPersonId='.$actor)->assertOk()->getContent();
@@ -155,7 +155,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->signInHolding([self::VIEW, 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'], self::ZONE);
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([]));
 
         $html = (string) $this->get('/admin/audit?from=2030-01-01&to=2030-02-01')->assertOk()->getContent();
 
@@ -210,7 +210,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_refusal_of_the_list_is_shown_above_the_entries_in_the_apis_words_under_the_bar(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/auditEntries', 400, A::refusal('invalidArgument', 'Check the search.', ['recordType' => 'This is too long.']));
+        $this->api->respond('GET', '/api/v1/auditEntries', 400, A::refusal('invalidArgument', 'Check the search.', ['recordType' => 'This is too long.']));
 
         $response = $this->get('/admin/audit?recordType=person');
 
@@ -225,7 +225,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_person_the_api_refuses_sees_its_words_and_the_menu_entry_disabled(): void
     {
         $this->signInHolding(['system.job.view', 'system.scheduledJob.view']);
-        $this->api->answer('GET', '/api/v1/auditEntries', 403, A::refusal('permissionMissing', 'You may not read the audit trail.'));
+        $this->api->respond('GET', '/api/v1/auditEntries', 403, A::refusal('permissionMissing', 'You may not read the audit trail.'));
 
         $response = $this->get('/admin/audit');
 
@@ -237,14 +237,14 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_every_control_is_drawn_for_who_may_open_the_list_and_no_export(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([]));
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The audit trail is not exported from its page.');
         $this->assertMatchesRegularExpression('#<a class="dropdown-item" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
         $this->assertControlsDisabledNotLeftOut('/admin/audit', [PermissionKey::SystemAuditEntryView], function (): void {
-            $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
+            $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
         });
     }
 
@@ -262,8 +262,8 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_the_menu_offers_the_audit_trail_to_a_person_who_may_read_it(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->answer('GET', '/api/v1/taskLists', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/metrics', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/metrics', 200, A::list([]));
 
         self::assertMenuOffers($this->get('/admin')->assertOk(), 'Audit trail');
     }
@@ -283,10 +283,10 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, PermissionKey::ReportsReportView->value, PermissionKey::ReportsReportRunCreate->value, PermissionKey::ReportsReportRunView->value]);
         $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
         $target = ListBar::TARGET;
-        $address = 'http://localhost/admin/audit?requestId='.A::id('request');
+        $url = 'http://localhost/admin/audit?requestId='.A::id('request');
 
-        $this->get('/admin/audit')->assertOk()->assertSee('<a href="'.$address.'" data-mh-target="'.$target.'">Everything done in the same step</a>', false);
-        $parts = InPlace::parts((string) $this->get($address, InPlace::read($target))->assertOk()->getContent(), $target);
+        $this->get('/admin/audit')->assertOk()->assertSee('<a href="'.$url.'" data-mh-target="'.$target.'">Everything done in the same step</a>', false);
+        $parts = InPlace::parts((string) $this->get($url, InPlace::read($target))->assertOk()->getContent(), $target);
 
         $this->assertSame(['requestId' => A::id('request'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
         $this->assertMatchesRegularExpression('#data-testid="pill-requestId".*?>Request id: '.A::id('request').'<#s', $parts['listBar']);
@@ -303,7 +303,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record'), 'etag' => '"racdd92289ff88e98303d46577db84f06"', 'name' => null];
         $entry['operationId'] = null;
         $entry['changes'] = [['field' => 'active', 'auditClass' => 'ordinary', 'before' => true, 'after' => false]];
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
 
         $response = $this->get('/admin/audit')->assertOk();
 
@@ -319,14 +319,14 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW]);
         $entry = self::entry();
         $entry['credential'] = ['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => A::id('token'), 'etag' => '"rff378bfccf9af4cca5e8e405a184caa9"', 'name' => 'Calendar script']];
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
         $this->assertStringContainsString('<span data-testid="auditPersonalToken">with the token <a href="http://localhost/admin/audit?personalTokenId='.A::id('token').'" data-mh-target="listBar listResults">Calendar script</a></span>', $html);
         $this->assertStringNotContainsString('With a personal access token', $html, 'The token\'s name says it once.');
 
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
         $filtered = (string) $this->get('/admin/audit?personalTokenId='.A::id('token'))->assertOk()->getContent();
 
         $this->assertSame(['personalTokenId' => A::id('token'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
@@ -342,8 +342,8 @@ final class AuditScreenTest extends AdminScreenTestCase
         $limited = self::entry();
         $limited['id'] = A::id('limitedEntry');
         $limited['credential'] = ['type' => 'personalToken', 'scopes' => ['moneyRead', 'eventsChange', 'rolePowers'], 'personalToken' => ['id' => A::id('doorToken'), 'etag' => '"rfe8fe32499553e53c7ccbf92d9010e4a"', 'name' => 'Door script']];
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$whole, $limited]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes', 200, A::personalTokenScopes());
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$whole, $limited]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes', 200, A::personalTokenScopes());
 
         $response = $this->get('/admin/audit')->assertOk();
 

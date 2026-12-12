@@ -67,7 +67,7 @@ final class ChangeSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 3);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
 
         $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'notStructured');
@@ -109,7 +109,7 @@ final class ChangeSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Structured, $default);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
 
         return [$setting, $as];
     }

@@ -37,7 +37,7 @@ final readonly class PermissionsChangedToSystemAdmins implements NotificationRec
      * @param  CertificationPermissions  $permissions  How many hold it now.
      * @param  PersonRepository  $people  Finds the person who changed it.
      * @param  IntegrationKeyService  $keys  Finds the key that changed it.
-     * @param  RoleGrantReader  $holdings  Who holds the global admin permission.
+     * @param  RoleGrantReader  $grants  Who holds the global admin permission.
      * @param  NoticeValues  $values  The values every notice carries.
      */
     public function __construct(
@@ -45,7 +45,7 @@ final readonly class PermissionsChangedToSystemAdmins implements NotificationRec
         private CertificationPermissions $permissions,
         private PersonRepository $people,
         private IntegrationKeyService $keys,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private NoticeValues $values,
     ) {}
 
@@ -69,7 +69,7 @@ final readonly class PermissionsChangedToSystemAdmins implements NotificationRec
             self::HOLDERS => (string) $this->permissions->holdersNow($certification),
         ];
         $targets = [];
-        foreach ($this->holdings->holders(Permission::SystemGlobalAdmin) as $holding) {
+        foreach ($this->grants->listHolders(Permission::SystemGlobalAdmin) as $holding) {
             $targets[$holding->person->id] ??= new NotificationTarget(Recipient::person($holding->person), [...$this->values->of($holding->person, $hook), ...$values]);
         }
 

@@ -32,11 +32,11 @@ final readonly class ReadProfileFieldNeighbors
 {
     /**
      * @param  ProfileFields  $fields  The list.
-     * @param  ProfileFieldListVisibility  $sight  Whether the caller is given the admins' fields.
+     * @param  ProfileFieldListVisibility  $visibility  Whether the caller is given the admins' fields.
      */
     public function __construct(
         private ProfileFields $fields,
-        private ProfileFieldListVisibility $sight,
+        private ProfileFieldListVisibility $visibility,
     ) {}
 
     /**
@@ -49,7 +49,7 @@ final readonly class ReadProfileFieldNeighbors
      */
     public function __invoke(Request $request, ProfileField $profileFieldKey): ListNeighbors|Refusal
     {
-        $neighbors = $this->fields->neighbors($profileFieldKey, $this->sight->withAdminFields(Caller::of($request)));
+        $neighbors = $this->fields->neighbors($profileFieldKey, $this->visibility->withAdminFields(Caller::of($request)));
         if ($neighbors === false) {
             return StandardRefusals::notFound();
         }

@@ -89,12 +89,12 @@ final readonly class OpenLink
     /**
      * The answer, marked so that nothing between keeps it.
      *
-     * @param  RedirectResponse  $answer  The answer.
+     * @param  RedirectResponse  $response  The answer.
      */
-    private static function unstored(RedirectResponse $answer): RedirectResponse
+    private static function unstored(RedirectResponse $response): RedirectResponse
     {
-        $answer->headers->set('Cache-Control', 'no-store');
+        $response->headers->set('Cache-Control', 'no-store');
 
-        return $answer;
+        return $response;
     }
 }

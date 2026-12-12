@@ -243,17 +243,17 @@ final readonly class DirectorySyncRuns
         $absent = array_diff_key($new, $present);
         $people = array_flip($absent);
         foreach (array_chunk(array_values($absent), ChatChannelMembersAdded::MOST) as $accounts) {
-            $answer = $transport->addMembers($channel->place, $accounts);
-            if ($answer instanceof Refusal) {
+            $result = $transport->addMembers($channel->place, $accounts);
+            if ($result instanceof Refusal) {
                 return DirectorySyncProblem::Unavailable;
             }
             $added = [];
-            foreach ($answer->added as $account) {
+            foreach ($result->added as $account) {
                 $added[$people[$account]] = $account;
             }
             $this->marks->recordAdditions($channel->id, $added);
             $this->marks->forgetRefusals($channel->id, DirectorySyncChange::Add, array_keys($added));
-            foreach ($answer->notAllowed as $account) {
+            foreach ($result->notAllowed as $account) {
                 $this->refused($channel, $plugin, $people[$account], DirectorySyncChange::Add);
             }
         }
@@ -296,11 +296,11 @@ final readonly class DirectorySyncRuns
                 return DirectorySyncProblem::RemovalsLeftOver;
             }
             $calls++;
-            $answer = $transport->removeMember($channel->place, $account);
-            if ($answer instanceof Refusal) {
+            $result = $transport->removeMember($channel->place, $account);
+            if ($result instanceof Refusal) {
                 return DirectorySyncProblem::Unavailable;
             }
-            if ($answer === ChatChannelMemberChange::NotAllowed) {
+            if ($result === ChatChannelMemberChange::NotAllowed) {
                 $this->refused($channel, $plugin, $personKey, DirectorySyncChange::Remove);
 
                 continue;

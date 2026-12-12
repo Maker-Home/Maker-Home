@@ -59,7 +59,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
     public function test_the_waiting_tab_lists_the_requests_that_wait_with_their_receipts_and_offers_approve_and_decline(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
-        $this->api->answer('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
+        $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
 
         $page = $this->get('/admin/instructorPay');
 
@@ -77,14 +77,14 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
     public function test_approve_sends_no_amount_where_it_is_the_one_asked_and_the_amount_with_the_reason_where_it_differs(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
+        $this->api->respond('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
         $form = $this->get('/admin/reimbursements/'.A::id('asked').'/approve?from=instructorPay')->assertOk();
         $form->assertSeeInOrder(['Approve the reimbursement for Sample Instructor', 'Laser engraver basics', '$42.50', 'Plywood and glue', 'Paid out', 'Amount', 'Way', 'Reason', 'Approve']);
         $form->assertSee('name="from" value="instructorPay"', false);
         $form->assertSee('value="42.50"', false);
         $path = self::REQUESTS.'/'.A::id('asked').'/approve';
-        $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 4250, 'currency' => 'USD']]));
-        $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 2000, 'currency' => 'USD']]));
+        $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 4250, 'currency' => 'USD']]));
+        $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 2000, 'currency' => 'USD']]));
 
         $fields = ['etag' => self::TAG, 'currency' => 'USD', 'asked' => '4250', 'askedMethod' => 'paidOut', 'method' => 'paidOut', 'from' => 'instructorPay'];
         $this->post('/admin/reimbursements/'.A::id('asked').'/approve', [...$fields, 'amount' => '42.50', 'reason' => ''])->assertRedirect('/admin/instructorPay');
@@ -103,7 +103,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = self::REQUESTS.'/'.A::id('asked').'/decline';
-        $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'declined', 'reason' => 'A personal purchase.']));
+        $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'declined', 'reason' => 'A personal purchase.']));
 
         $this->post('/admin/reimbursements/'.A::id('asked').'/decline', ['etag' => self::TAG, 'reason' => 'A personal purchase.', 'from' => 'instructorPay', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/admin/instructorPay');
 
@@ -114,7 +114,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
     public function test_approve_and_decline_are_drawn_disabled_with_their_words_without_the_permission(): void
     {
         $this->signInHolding(['money.personEarning.view', 'money.personPayment.view', 'money.reimbursementRequest.view']);
-        $this->api->answer('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
+        $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
 
         $page = (string) $this->get('/admin/instructorPay')->getContent();
 
@@ -135,8 +135,8 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
             'type' => 'reimbursement', 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'facts' => null,
             'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
         ];
-        $this->api->answer('GET', '/api/v1/personPaymentsDue', 200, ['items' => [['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('instructor'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Instructor'], 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$line]]]]);
-        $this->api->answer('GET', self::REQUESTS, 200, A::list([self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 4250, 'currency' => 'USD'], 'earning' => A::id('back')])]));
+        $this->api->respond('GET', '/api/v1/personPaymentsDue', 200, ['items' => [['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('instructor'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Instructor'], 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$line]]]]);
+        $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 4250, 'currency' => 'USD'], 'earning' => A::id('back')])]));
 
         $page = $this->get('/admin/instructorPay/approved');
 
@@ -145,7 +145,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $asked = $this->api->callsTo('GET', self::REQUESTS)[0]['query'];
         $this->assertSame(['approved', 'true'], [$asked['state'] ?? null, $asked['onClass'] ?? null]);
         $path = self::REQUESTS.'/'.A::id('asked').'/void';
-        $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'voided', 'reason' => 'Wrong class.']));
+        $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'voided', 'reason' => 'Wrong class.']));
 
         $this->post('/admin/reimbursements/'.A::id('asked').'/void', ['etag' => self::TAG, 'reason' => 'Wrong class.', 'from' => 'instructorPay', 'idempotencyKey' => str_repeat('v', 32)])->assertRedirect('/admin/instructorPay/approved');
 

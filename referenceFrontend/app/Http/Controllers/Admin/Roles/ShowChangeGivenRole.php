@@ -39,7 +39,7 @@ final readonly class ShowChangeGivenRole
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  CurrentPerson  $caller  Who is calling, read first.
      * @param  OrganizationTime  $organization  The organization the frame draws, read with the rest.
-     * @param  AdminResponses  $answers  The page when the API refuses, or the holding is not found.
+     * @param  AdminResponses  $responses  The page when the API refuses, or the holding is not found.
      * @param  RoleLimitChoices  $limits  The records a holding may be limited to.
      * @param  Factory  $views  Blade.
      */
@@ -47,7 +47,7 @@ final readonly class ShowChangeGivenRole
         private ApiPool $pool,
         private CurrentPerson $caller,
         private OrganizationTime $organization,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private RoleLimitChoices $limits,
         private Factory $views,
     ) {}
@@ -72,11 +72,11 @@ final readonly class ShowChangeGivenRole
             $person = UnreadableResponse::of($failure);
         }
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
         $holding = array_find($person->roles ?? [], static fn (GivenRole $held): bool => $held->id === $givenRoleId);
         if (! $holding instanceof GivenRole) {
-            return $this->answers->shownRefusedPage(new ShownRefusal(RefusalCode::NotFound->value, 'There is no such role among their roles.'), self::TITLE);
+            return $this->responses->shownRefusedPage(new ShownRefusal(RefusalCode::NotFound->value, 'There is no such role among their roles.'), self::TITLE);
         }
 
         return new Response($this->views->make('admin.roles.change', [

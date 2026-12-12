@@ -26,7 +26,7 @@ final class PersonAffiliationsCardTest extends AdminTestCase
     public function test_the_card_lists_each_affiliation_and_record_and_end_open_their_forms(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAffiliationView, PermissionKey::MembersAffiliationCreate, PermissionKey::MembersAffiliationEnd);
-        $this->api->answer('GET', self::PERSON, 200, self::withAffiliations([self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true), self::affiliation('AffilEndedEndedEnded01', '2099-03-01', false, 'No longer enrolled')]));
+        $this->api->respond('GET', self::PERSON, 200, self::withAffiliations([self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true), self::affiliation('AffilEndedEndedEnded01', '2099-03-01', false, 'No longer enrolled')]));
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
@@ -41,13 +41,13 @@ final class PersonAffiliationsCardTest extends AdminTestCase
     public function test_without_the_permissions_record_and_end_are_drawn_disabled_and_on_ones_own_record_record_says_why(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAffiliationView);
-        $this->api->answer('GET', self::PERSON, 200, self::withAffiliations([self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true)]));
+        $this->api->respond('GET', self::PERSON, 200, self::withAffiliations([self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true)]));
         $page = $this->get(self::PAGE)->assertOk();
         self::assertControlDisabled($page, 'recordAffiliation');
         self::assertControlDisabled($page, 'endAffiliation');
 
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAffiliationView, PermissionKey::MembersAffiliationCreate);
-        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::withAffiliations([], self::ME));
+        $this->api->respond('GET', '/api/v1/people/'.self::ME, 200, self::withAffiliations([], self::ME));
         $this->answerOtherSections(self::ME);
         $card = self::card((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent());
         $this->assertStringContainsString('You can&#039;t record your own affiliation. Another person records it.', $card);
@@ -57,12 +57,12 @@ final class PersonAffiliationsCardTest extends AdminTestCase
     public function test_the_record_form_offers_the_types_and_sends_the_type_and_the_day_with_its_key(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAffiliationCreate, PermissionKey::MembersAffiliationTypeView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sam Sample']));
-        $this->api->answer('GET', '/api/v1/affiliationTypes', 200, self::page([['id' => 'TypeStudentStudentSt01', 'etag' => self::TAG, 'name' => 'Student', 'retiredAt' => null, 'createdAt' => self::at('-9 days'), 'updatedAt' => self::at('-9 days')]]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sam Sample']));
+        $this->api->respond('GET', '/api/v1/affiliationTypes', 200, self::page([['id' => 'TypeStudentStudentSt01', 'etag' => self::TAG, 'name' => 'Student', 'retiredAt' => null, 'createdAt' => self::at('-9 days'), 'updatedAt' => self::at('-9 days')]]));
 
         $this->get(self::PAGE.'/affiliations/new')->assertOk()->assertSee('Record an affiliation for Sam Sample')->assertSee('>Student</option>', false)->assertSee('name="expiresOn"', false);
 
-        $this->api->answer('POST', self::PERSON.'/affiliations', 201, self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true));
+        $this->api->respond('POST', self::PERSON.'/affiliations', 201, self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true));
         $key = str_repeat('a', 32);
         $this->post(self::PAGE.'/affiliations', ['affiliationTypeId' => 'TypeStudentStudentSt01', 'expiresOn' => '2099-06-14', 'idempotencyKey' => $key])
             ->assertRedirect('http://localhost'.self::PAGE)->assertSessionMissing('admin.done');
@@ -74,11 +74,11 @@ final class PersonAffiliationsCardTest extends AdminTestCase
     public function test_the_end_form_sends_the_reason_with_the_affiliations_tag(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAffiliationView, PermissionKey::MembersAffiliationEnd);
-        $this->api->answer('GET', self::PERSON.'/affiliations', 200, self::page([self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true)]));
+        $this->api->respond('GET', self::PERSON.'/affiliations', 200, self::page([self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', true)]));
 
         $this->get(self::PAGE.'/affiliations/AffilHoldsHoldsHolds01/end')->assertOk()->assertSee('End Student')->assertSee('name="reason"', false);
 
-        $this->api->answer('POST', self::PERSON.'/affiliations/AffilHoldsHoldsHolds01/end', 200, self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', false, 'Left the school'));
+        $this->api->respond('POST', self::PERSON.'/affiliations/AffilHoldsHoldsHolds01/end', 200, self::affiliation('AffilHoldsHoldsHolds01', '2099-06-14', false, 'Left the school'));
         $this->post(self::PAGE.'/affiliations/AffilHoldsHoldsHolds01/end', ['reason' => 'Left the school', 'etag' => self::TAG])
             ->assertRedirect('http://localhost'.self::PAGE)->assertSessionMissing('admin.done');
         $sent = $this->api->callsTo('POST', self::PERSON.'/affiliations/AffilHoldsHoldsHolds01/end');

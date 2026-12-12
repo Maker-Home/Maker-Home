@@ -128,7 +128,7 @@ final readonly class RecoverySamples implements SampleChapter
      * @param  RecoveryCaseNotes  $notes  Writes the admin's notes.
      * @param  RecoveryHolds  $holds  Holds a case.
      * @param  LedgerReader  $ledger  What each unpaid line still owes.
-     * @param  MembershipStatuses  $standings  The membership of a member found already.
+     * @param  MembershipStatuses  $statuses  The membership of a member found already.
      * @param  GraceExtensionWriter  $grace  Extends a membership's grace.
      * @param  Ledger  $money  Raises what the past month's cases are for, and takes their payments.
      * @param  RecoveryClosures  $closures  Closes the case left unpaid.
@@ -141,7 +141,7 @@ final readonly class RecoverySamples implements SampleChapter
         private RecoveryCaseNotes $notes,
         private RecoveryHolds $holds,
         private LedgerReader $ledger,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private GraceExtensionWriter $grace,
         private Ledger $money,
         private RecoveryClosures $closures,
@@ -452,7 +452,7 @@ final readonly class RecoverySamples implements SampleChapter
     {
         $person = $context->people[$sample->number] ?? null;
 
-        return $person === null ? null : ($context->memberships[$sample->number] ?? $this->standings->getStatusAt($person, $context->now)->membership);
+        return $person === null ? null : ($context->memberships[$sample->number] ?? $this->statuses->getStatusAt($person, $context->now)->membership);
     }
 
     /**

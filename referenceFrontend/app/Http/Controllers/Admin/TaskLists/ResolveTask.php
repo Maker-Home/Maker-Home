@@ -46,9 +46,9 @@ final readonly class ResolveTask
         if ($etag === null) {
             return $this->outcome->untagged($request, 'resolveTask', $form, $backTo);
         }
-        $answer = $this->api->resolveTask($taskList, $taskId, $etag);
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'resolveTask', $form, $backTo);
+        $result = $this->api->resolveTask($taskList, $taskId, $etag);
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, 'resolveTask', $form, $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, ShowTaskList::ITEMS);

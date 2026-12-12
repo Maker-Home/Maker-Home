@@ -211,7 +211,7 @@ final readonly class ShowInPlaceParts
             more: [],
             clear: $set > 0 ? $at(array_intersect_key($kept, [self::ORDER => true])) : null,
             from: [],
-            address: $at($kept),
+            url: $at($kept),
         );
 
         return [

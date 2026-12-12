@@ -31,14 +31,14 @@ final readonly class PausePublicCheckout
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  On to the public checkout page.
+     * @param  AdminResponses  $responses  On to the public checkout page.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  RefusalsForPeople  $refusals  The API's refusal as the page shows it.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
@@ -54,13 +54,13 @@ final readonly class PausePublicCheckout
         $backTo = $this->urls->route('admin.limits.pauseForm');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('pausePublicCheckout', $request, $backTo);
+            return $this->responses->untagged('pausePublicCheckout', $request, $backTo);
         }
         $paused = $this->api->pausePublicCheckout(new PausePublicCheckoutRequest(FormInput::text($request, 'reason')), $etag);
         if ($paused instanceof Refusal) {
             return $this->outcome->refusedShown($request, $this->refusals->forPerson($paused, 'pausePublicCheckout'), null, $this->urls->route('admin.limits.pauseForm'));
         }
 
-        return $this->answers->shown($this->urls->route('admin.limits.checkout'), ShowPublicCheckout::PARTS);
+        return $this->responses->shown($this->urls->route('admin.limits.checkout'), ShowPublicCheckout::PARTS);
     }
 }

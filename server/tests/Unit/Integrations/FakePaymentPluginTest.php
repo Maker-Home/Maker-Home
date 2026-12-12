@@ -39,13 +39,13 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     /** The secret its calls are signed with in the test. */
     protected const string SECRET = 'fake-signing-secret';
 
-    protected FakePaymentGateway $company;
+    protected FakePaymentGateway $provider;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->company = $this->company();
+        $this->provider = $this->createProvider();
     }
 
     public function test_a_pending_refund_asked_again_after_it_settled_answers_it_as_it_now_stands(): void
@@ -58,7 +58,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
         $refund = new PaymentRefundRequest($this->reference('refund-settles'), $this->reference('key-settles'), $request->referenceId, $charged->charge->providerReference, $request->amount, $request->amount);
         $pending = $plugin->refund($refund);
 
-        $this->company->settleRefund($refund->referenceId, new \DateTimeImmutable('@1800000060'));
+        $this->provider->settleRefund($refund->referenceId, new \DateTimeImmutable('@1800000060'));
         $settled = $plugin->refund($refund);
 
         $this->assertInstanceOf(PaymentRefund::class, $pending);
@@ -73,9 +73,9 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
      * @param  string  $call  The call.
      */
     #[\Override]
-    protected function losesNextAnswer(string $call): bool
+    protected function losesNextResponse(string $call): bool
     {
-        $this->company->actsWithoutAnswering[] = $call;
+        $this->provider->actsWithoutAnswering[] = $call;
 
         return true;
     }
@@ -83,7 +83,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     /**
      * The company the fake works over in this test.
      */
-    protected function company(): FakePaymentGateway
+    protected function createProvider(): FakePaymentGateway
     {
         return new FakePaymentGateway;
     }
@@ -96,7 +96,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     {
         return new FakePaymentPlugin(
             new PluginContext('FakePayments', new PluginSettings([FakePaymentPlugin::SECRET_SETTING => self::SECRET]), new MemoryPluginStore),
-            $this->company,
+            $this->provider,
             new PluginScript,
             new StoppedClock(new \DateTimeImmutable('@1800000000')),
         );
@@ -110,7 +110,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function abilities(): array
     {
-        return $this->company->declared;
+        return $this->provider->declared;
     }
 
     /**
@@ -119,11 +119,11 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function subscriptionPaymentsTaken(): ?PaymentPeriodRequest
     {
-        if (! $this->company->has(PaymentAbility::ReadsSubscriptionPayments)) {
+        if (! $this->provider->has(PaymentAbility::ReadsSubscriptionPayments)) {
             return null;
         }
         $at = new \DateTimeImmutable('@1800000000');
-        $this->company->subscriptionPayments = [
+        $this->provider->subscriptionPayments = [
             new PaymentSubscriptionPayment('fake-sub-running', 'fake-sub-payment-1', new Money(2500, self::CURRENCY), $at->modify('-40 days'), 'payer@example.org'),
             new PaymentSubscriptionPayment('fake-sub-running', 'fake-sub-payment-2', new Money(2500, self::CURRENCY), $at->modify('-10 days')),
             new PaymentSubscriptionPayment('fake-sub-running', 'fake-sub-payment-later', new Money(2500, self::CURRENCY), $at->modify('+1 day')),
@@ -140,7 +140,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function externalCharge(int $amount): ?string
     {
-        return $this->company->has(PaymentAbility::RefundsExternalCharges) ? $this->company->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000')) : null;
+        return $this->provider->has(PaymentAbility::RefundsExternalCharges) ? $this->provider->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000')) : null;
     }
 
     /**
@@ -152,12 +152,12 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function chargeMadeElsewhereAs(int $amount, string $as): ?string
     {
-        if (! $this->company->has(PaymentAbility::RefundsExternalCharges)) {
+        if (! $this->provider->has(PaymentAbility::RefundsExternalCharges)) {
             return null;
         }
-        $providerReference = $this->company->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000'), taken: $as !== 'notTaken');
+        $providerReference = $this->provider->chargedElsewhere($amount, self::CURRENCY, new \DateTimeImmutable('@1800000000'), taken: $as !== 'notTaken');
         if ($as === 'voided') {
-            $this->company->voidedElsewhere[$providerReference] = true;
+            $this->provider->voidedElsewhere[$providerReference] = true;
         }
 
         return $providerReference;
@@ -169,7 +169,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function presents(): PaymentPresentationType
     {
-        return $this->company->presents;
+        return $this->provider->presents;
     }
 
     /**
@@ -221,7 +221,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function timesTaken(string $reference): int
     {
-        return $this->company->taken[$reference] ?? 0;
+        return $this->provider->taken[$reference] ?? 0;
     }
 
     /**
@@ -232,7 +232,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function timesCaptured(string $reference): int
     {
-        return $this->company->captured[$reference] ?? 0;
+        return $this->provider->captured[$reference] ?? 0;
     }
 
     /**
@@ -243,7 +243,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function timesGivenBack(string $reference): int
     {
-        return $this->company->givenBack[$reference] ?? 0;
+        return $this->provider->givenBack[$reference] ?? 0;
     }
 
     /**
@@ -252,7 +252,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function runningSubscription(): ?string
     {
-        return $this->company->has(PaymentAbility::CancelsSubscriptions) ? $this->company->subscriptions[0] : null;
+        return $this->provider->has(PaymentAbility::CancelsSubscriptions) ? $this->provider->subscriptions[0] : null;
     }
 
     /**
@@ -306,7 +306,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     #[\Override]
     protected function methodsHeld(): int
     {
-        return count($this->company->methods);
+        return count($this->provider->methods);
     }
 
     /**

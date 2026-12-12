@@ -71,7 +71,7 @@ final readonly class SaveListView
             parameters: $parameters === [] ? Omitted::Field : $parameters,
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $list->address]));
+            return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $list->url]));
         }
 
         return $this->outcome->done($request, $this->forms->backWith($list, $made->id), 'View saved');

@@ -36,7 +36,7 @@ final readonly class ShowCheckId
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $responses  The page when the person cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The time zone a day is written in.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
@@ -45,7 +45,7 @@ final readonly class ShowCheckId
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private UrlGenerator $urls,
@@ -63,7 +63,7 @@ final readonly class ShowCheckId
         $this->access->token();
         $person = $this->pool->readPerson($personId, PersonInclude::IdentityChecks->value)->answer();
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
         $accepting = IdentityDocuments::accepting($person, $person->included?->identityChecks->items ?? []);
         $locked = $person->legalNameLocked === true;

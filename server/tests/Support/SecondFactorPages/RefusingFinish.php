@@ -97,12 +97,12 @@ final readonly class RefusingFinish implements SecondFactorStep
      * As the real step.
      *
      * @param  SignInSession  $session  The browser's session.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
     #[\Override]
-    public function storeSetUpReturn(SignInSession $session, string $address): void
+    public function storeSetUpReturn(SignInSession $session, string $url): void
     {
-        $this->real->storeSetUpReturn($session, $address);
+        $this->real->storeSetUpReturn($session, $url);
     }
 
     /**
@@ -111,10 +111,10 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  SignInInProgress  $signIn  The sign-in.
      * @param  SignInFactor  $secondFactor  The factor.
      * @param  string  $device  The device.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
     #[\Override]
-    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): Refusal
+    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $url): Refusal
     {
         return new Refusal(RefusalCode::NoCredential, 'That sign-in has expired. Sign in again.', 'Refused by the test.');
     }

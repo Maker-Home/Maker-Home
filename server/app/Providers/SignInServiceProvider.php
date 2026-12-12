@@ -26,7 +26,7 @@ use App\Http\Middleware\SignIn\LimitTokenAddress;
 use App\Http\Middleware\SignIn\RequireS256Challenge;
 use App\Http\Middleware\SignIn\RespondInOAuthTerms;
 use App\Http\Middleware\SignInPages\StartPagesSession;
-use App\Http\Resources\SignIn\Client as ClientAnswer;
+use App\Http\Resources\SignIn\Client as ClientResource;
 use App\Jobs\SignIn\PurgeOAuthRows;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
@@ -129,10 +129,10 @@ use League\OAuth2\Server\ResourceServer;
 final class SignInServiceProvider extends ServiceProvider
 {
     /** The authorization address of OAuth 2, which a client sends a person's browser to. */
-    public const string AUTHORIZATION_ADDRESS = 'oauth/authorize';
+    public const string AUTHORIZATION_URL = 'oauth/authorize';
 
     /** The token address of OAuth 2, where a client exchanges a code and renews a token. */
-    public const string TOKEN_ADDRESS = 'oauth/token';
+    public const string TOKEN_URL = 'oauth/token';
 
     /** Where the sealed signing pair is kept, under Laravel's storage folder. */
     private const string SIGNING_KEYS_FILE = 'signIn/tokenSigningKeys';
@@ -210,13 +210,13 @@ final class SignInServiceProvider extends ServiceProvider
         }
 
         $this->setUpPassport();
-        $this->registerAddresses();
+        $this->registerUrls();
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('signInSessionId', fn (): PathRecordResolver => $this->app->make(SignInSessionPathResolver::class));
         $paths->register('personalTokenId', fn (): PathRecordResolver => $this->app->make(PersonalTokenPathResolver::class));
         $paths->register('clientId', fn (): PathRecordResolver => $this->app->make(ClientPathResolver::class));
-        $paths->registerResource('clientId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'clientId', Client::class, ReadClient::class, static fn (Client $client): ClientAnswer => ClientAnswer::of($client)));
+        $paths->registerResource('clientId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'clientId', Client::class, ReadClient::class, static fn (Client $client): ClientResource => ClientResource::of($client)));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(SignInSession::class);
@@ -299,12 +299,12 @@ final class SignInServiceProvider extends ServiceProvider
      * transaction, as the system. Both answer in OAuth's
      * terms through the global step that comes first ({@see RespondInOAuthTerms}).
      */
-    private function registerAddresses(): void
+    private function registerUrls(): void
     {
-        Route::get(self::AUTHORIZATION_ADDRESS, [AuthorizationController::class, 'authorize'])
+        Route::get(self::AUTHORIZATION_URL, [AuthorizationController::class, 'authorize'])
             ->middleware([RateLimit::using(RateLimitClass::SignIn), StartPagesSession::class, RequireS256Challenge::class])
             ->name('passport.authorizations.authorize');
-        Route::post(self::TOKEN_ADDRESS, [AccessTokenController::class, 'issueToken'])
+        Route::post(self::TOKEN_URL, [AccessTokenController::class, 'issueToken'])
             ->middleware([LimitTokenAddress::class, ActAtTokenAddress::class, IssueInOneTransaction::class])
             ->name('passport.token');
     }

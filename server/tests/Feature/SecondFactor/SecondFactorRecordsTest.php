@@ -28,7 +28,7 @@ final class SecondFactorRecordsTest extends SecondFactorTestCase
         $person = $this->people->withSignIn();
         $new = $this->factors->newAuthenticator($person);
         $this->assertMatchesRegularExpression('/^[A-Z2-7]{32}$/', $new->secret);
-        $this->assertStringStartsWith('otpauth://totp/', $new->setUpAddress);
+        $this->assertStringStartsWith('otpauth://totp/', $new->setUpUrl);
 
         $wrong = $this->factors->setUpAuthenticator($person, 'Phone', $new->secret, $this->wrongCode($new->secret));
         $this->assertInstanceOf(Refusal::class, $wrong);

@@ -63,7 +63,7 @@ final class RecordedQuickBooks
     public function __construct()
     {
         $this->http = new Factory;
-        $this->http->fake(fn (Request $request): PromiseInterface => $this->answer($request));
+        $this->http->fake(fn (Request $request): PromiseInterface => $this->respond($request));
         foreach ([['35', 'Checking', 'Bank'], ['36', 'Undeposited Funds', 'Other Current Asset'], ['37', 'Square Clearing', 'Bank'], ['60', 'Bank Fees', 'Expense'], ['61', 'Chargebacks', 'Expense'], ['62', 'Instructor Pay', 'Expense'], ['63', 'Supplies', 'Expense'], ['64', 'Reimbursements', 'Expense'], ['70', 'Member Credit', 'Other Current Liability'], ['71', 'Sales Tax Payable', 'Other Current Liability'], ['80', 'Membership Income', 'Income']] as [$id, $name, $type]) {
             $this->objects['Account'][$id] = ['Id' => $id, 'Name' => $name, 'FullyQualifiedName' => $name, 'AccountType' => $type, 'Active' => true, 'CurrentBalance' => '0.00', 'CurrencyRef' => ['value' => 'USD'], 'SyncToken' => '0'];
         }
@@ -121,7 +121,7 @@ final class RecordedQuickBooks
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): PromiseInterface
+    private function respond(Request $request): PromiseInterface
     {
         $this->requests[] = $request;
         $url = $request->url();

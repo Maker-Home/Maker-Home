@@ -202,14 +202,14 @@ final class PayPalSubscriptionPaymentsTest extends TestCase
      */
     public function test_paypal_failing_on_its_side_is_unavailable_and_an_answer_not_in_json_is_nonsense(): void
     {
-        $this->harness->paypal->answersNextSearch(200, '<html><body>Maintenance</body></html>', 'text/html');
+        $this->harness->paypal->respondsNextSearch(200, '<html><body>Maintenance</body></html>', 'text/html');
         try {
             $this->harness->plugin()->listSubscriptionPayments($this->period());
             $this->fail('An answer not in JSON is not of the shape PayPal documents.');
         } catch (PluginNonsense $nonsense) {
             $this->assertSame('PayPal\'s transaction search did not answer in JSON.', $nonsense->getMessage());
         }
-        $this->harness->paypal->answersNextSearch(200, '{"transaction_details": "none"}', 'application/json');
+        $this->harness->paypal->respondsNextSearch(200, '{"transaction_details": "none"}', 'application/json');
         try {
             $this->harness->plugin()->listSubscriptionPayments($this->period());
             $this->fail('An answer without its list is not of the shape PayPal documents.');

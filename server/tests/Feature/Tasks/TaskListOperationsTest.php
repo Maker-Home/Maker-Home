@@ -31,7 +31,7 @@ final class TaskListOperationsTest extends TasksTestCase
         $secondSees = $this->callOperation('GET', '/api/v1/taskLists', headers: $second['headers']);
 
         $firstSees->assertStatus(200);
-        $this->assertAnswersAsDeclared($firstSees);
+        $this->assertRespondsAsDeclared($firstSees);
         $this->assertSame('no-store', $firstSees->headers->get('Cache-Control'));
         $this->assertSame(['guardianMissing', 'goneQuiet'], array_column((array) $firstSees->json('items'), 'key'));
         $this->assertGreaterThanOrEqual(1, $firstSees->json('items.0.count'));
@@ -117,10 +117,10 @@ final class TaskListOperationsTest extends TasksTestCase
         $read = $this->callOperation('GET', '/api/v1/taskLists/goneQuiet', headers: $manager['headers']);
 
         $changed->assertStatus(200);
-        $this->assertAnswersAsDeclared($changed);
+        $this->assertRespondsAsDeclared($changed);
         $this->assertSame('no-store', $changed->headers->get('Cache-Control'));
         $read->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
         $this->assertSame($changed->json(), $read->json());
         $this->assertSame([$worker['role']->public_id], $read->json('roleIds'));

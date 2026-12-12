@@ -78,7 +78,7 @@ final readonly class ShowRecordPersonPayment
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('recordPersonPayment', InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('recordPersonPayment', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

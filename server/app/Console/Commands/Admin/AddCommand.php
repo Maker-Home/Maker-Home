@@ -125,7 +125,7 @@ final class AddCommand extends Command
     {
         $this->info("{$name} ({$personId}) is a system admin.");
         $this->line('Give them this link. It works once, until '.$link->link->expires_at->toIso8601String().', and lets them choose their password:');
-        $this->line($link->address);
+        $this->line($link->url);
 
         return self::SUCCESS;
     }

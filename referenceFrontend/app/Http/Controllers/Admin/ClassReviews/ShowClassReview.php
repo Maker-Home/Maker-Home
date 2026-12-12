@@ -34,7 +34,7 @@ final readonly class ShowClassReview
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  OrganizationTime  $organization  The organization's time zone.
      * @param  UrlGenerator  $urls  The list, which Close leads to.
      * @param  Factory  $views  Blade.
@@ -43,7 +43,7 @@ final readonly class ShowClassReview
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private OrganizationTime $organization,
         private UrlGenerator $urls,
         private Factory $views,
@@ -60,7 +60,7 @@ final readonly class ShowClassReview
         $this->access->token();
         $review = $this->pool->readClassReview($classReviewId)->answer();
         if ($review instanceof Refusal) {
-            return $this->answers->refusedPage($review, 'readClassReview', ListClassReviews::TITLE);
+            return $this->responses->refusedPage($review, 'readClassReview', ListClassReviews::TITLE);
         }
 
         return new Response($this->views->make('admin.classReviews.show', [

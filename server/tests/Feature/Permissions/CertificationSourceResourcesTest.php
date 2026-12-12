@@ -48,7 +48,7 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
         $this->assertSame([['type' => 'course', 'recordId' => $course->public_id]], ApiTestCase::withoutTags($within['limitedTo']), 'The course it is given within is in the limits.');
 
         $this->powers->live = true;
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
         $used = $this->rowsOf($this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions?limit=200', headers: $own)->assertStatus(200));
         $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s'), substr((string) $used[Permission::MembersPersonIdentify->value]['certifications'][0]['lastUsedAt'], 0, 19), 'A use stamps the holding that gave it.');
     }
@@ -96,7 +96,7 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
         $this->grantTo($holder, $carrying);
         $this->grantTo($holder, $nothing);
         $this->powers->live = true;
-        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
 
         $carriers = $this->holdingsOf($holder, '&carriesPermissions=true', $as);
         $this->assertSame([$carrying->public_id], array_column(array_column($carriers, 'certification'), 'id'));
@@ -137,11 +137,11 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
                 if ($i % 3 === 0) {
                     $this->courseTaughtBy($pages[$count][$i]->certification);
                 }
-                $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), $permission));
+                $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), $permission));
             }
         }
-        $answers = $this->app->make(CertificationResources::class);
-        $answers->holdingAnswers($pages[2], $caller);
+        $resources = $this->app->make(CertificationResources::class);
+        $resources->getHoldingResources($pages[2], $caller);
 
         $statements = 0;
         DB::listen(static function () use (&$statements): void {
@@ -152,7 +152,7 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
             $read = $this->stored(CertificationHolding::class)->whereIn('id', array_map(static fn (CertificationHolding $holding): int => $holding->id, $holdings))->orderBy('id')->get()->all();
             $read = array_values($read);
             $statements = 0;
-            $this->assertCount($count, $answers->holdingAnswers($read, $caller));
+            $this->assertCount($count, $resources->getHoldingResources($read, $caller));
             $counts[$count] = $statements;
         }
         $this->assertSame($counts[2], $counts[6], 'The same statements for two holdings as for six.');

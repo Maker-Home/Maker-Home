@@ -83,10 +83,10 @@ final class EventsSearchSourceTest extends RealSourcesTestCase
         $this->assertEqualsCanonicalizing([$draft->public_id, $open->public_id], array_keys($details));
         $this->assertStringContainsString($area->name, (string) ($details[$draft->public_id]['text'] ?? ''), 'The admin is shown the place of an event for members.');
         $this->assertSame([$open->public_id], array_column((array) $forMember->json('items'), 'id'));
-        foreach ([$forAdmin, $forMember] as $answer) {
-            foreach ((array) $answer->json('items') as $line) {
-                foreach (['state', 'private', 'onlineLink', 'createdAt', 'publishedAt', 'access', 'payArrangement', 'taxClasses', 'listings', 'mayTakeAttendance'] as $fact) {
-                    $this->assertArrayNotHasKey($fact, (array) $line);
+        foreach ([$forAdmin, $forMember] as $response) {
+            foreach ((array) $response->json('items') as $line) {
+                foreach (['state', 'private', 'onlineLink', 'createdAt', 'publishedAt', 'access', 'payArrangement', 'taxClasses', 'listings', 'mayTakeAttendance'] as $detail) {
+                    $this->assertArrayNotHasKey($detail, (array) $line);
                 }
             }
         }

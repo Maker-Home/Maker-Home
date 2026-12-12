@@ -107,7 +107,7 @@ final readonly class PasskeyPage extends SignInPageController
         }
         $firstFactor = WaitingSetUp::begunWithoutSecondFactor($form->session(), $session, $this->now());
         $outcome = $this->setUps->registered($form, $session, $form->name(), $form->answer(), $form->setUpId());
-        $setUp = $outcome->answer;
+        $setUp = $outcome->result;
         if ($setUp instanceof Refusal) {
             return $this->refused($form, $session, $outcome, $setUp);
         }

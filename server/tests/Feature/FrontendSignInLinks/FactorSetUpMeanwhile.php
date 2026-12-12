@@ -104,12 +104,12 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * The real step's.
      *
      * @param  SignInSession  $session  The session.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
     #[\Override]
-    public function storeSetUpReturn(SignInSession $session, string $address): void
+    public function storeSetUpReturn(SignInSession $session, string $url): void
     {
-        $this->step->storeSetUpReturn($session, $address);
+        $this->step->storeSetUpReturn($session, $url);
     }
 
     /**
@@ -118,12 +118,12 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  SignInInProgress  $signIn  The sign-in.
      * @param  SignInFactor  $secondFactor  The factor.
      * @param  string  $device  The device.
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
     #[\Override]
-    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): SignInSession|Refusal
+    public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $url): SignInSession|Refusal
     {
-        return $this->step->finishSignIn($signIn, $secondFactor, $device, $address);
+        return $this->step->finishSignIn($signIn, $secondFactor, $device, $url);
     }
 
     /**

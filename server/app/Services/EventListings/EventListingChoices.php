@@ -26,12 +26,12 @@ final readonly class EventListingChoices
 {
     /**
      * @param  EventListingPlaces  $places  The places an event can be posted to now.
-     * @param  EventListingRepository  $book  The listings, their one writer.
+     * @param  EventListingRepository  $repository  The listings, their one writer.
      * @param  Dispatcher  $jobs  Pushes the job of a listing whose choice changed.
      */
     public function __construct(
         private EventListingPlaces $places,
-        private EventListingRepository $book,
+        private EventListingRepository $repository,
         private Dispatcher $jobs,
     ) {}
 
@@ -80,7 +80,7 @@ final readonly class EventListingChoices
         $wanted = [];
         if ($event->published_at === null) {
             // A choice kept for a place that is no place now is taken away with the rest.
-            foreach ($this->book->listingsOf($event) as $listing) {
+            foreach ($this->repository->listingsOf($event) as $listing) {
                 $wanted[$listing->plugin_id] = null;
             }
         }
@@ -91,7 +91,7 @@ final readonly class EventListingChoices
         foreach ($choices as $choice) {
             $wanted[$options[$choice->publisherId]] = $choice->posted;
         }
-        foreach ($this->book->choose($event, $wanted) as $listing) {
+        foreach ($this->repository->choose($event, $wanted) as $listing) {
             $this->jobs->dispatch(new PostEventListing($listing->public_id));
         }
     }
@@ -107,12 +107,12 @@ final readonly class EventListingChoices
     {
         $options = array_flip($this->options($event));
         $wanted = [];
-        foreach ($this->book->listingsOf($from) as $listing) {
+        foreach ($this->repository->listingsOf($from) as $listing) {
             if ($listing->chosen_posted !== null && array_key_exists($listing->plugin_id, $options)) {
                 $wanted[$listing->plugin_id] = $listing->chosen_posted;
             }
         }
-        $this->book->choose($event, $wanted);
+        $this->repository->choose($event, $wanted);
     }
 
     /**
@@ -126,7 +126,7 @@ final readonly class EventListingChoices
     {
         $options = [];
         if ($event !== null && $event->published_at !== null) {
-            foreach ($this->book->listingsOf($event) as $listing) {
+            foreach ($this->repository->listingsOf($event) as $listing) {
                 $place = $this->places->ofRecord($listing->plugin_id);
                 if ($place !== null) {
                     $options[$place->id()->value] = $listing->plugin_id;

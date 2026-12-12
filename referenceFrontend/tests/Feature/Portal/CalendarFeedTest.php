@@ -23,7 +23,7 @@ use Tests\Support\MemoryLogger;
 final class CalendarFeedTest extends PortalTestCase
 {
     /** The address the server answers, holding its secret. */
-    private const string ADDRESS = 'https://server.example.org/api/v1/people/somePerson/calendarFeed?secret=mhf_theSecretShownOnceAndNeverAgain0123456789';
+    private const string URL = 'https://server.example.org/api/v1/people/somePerson/calendarFeed?secret=mhf_theSecretShownOnceAndNeverAgain0123456789';
 
     /** The public feed's address as the organization's read gives it, unlike any the frontend could build. */
     private const string FEED = 'https://feeds.example.org/public/calendar.ics';
@@ -66,14 +66,14 @@ final class CalendarFeedTest extends PortalTestCase
     {
         $this->signInAsMember();
 
-        $made = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 201, ['address' => self::ADDRESS, 'createdAt' => A::MOMENT],
+        $made = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 201, ['address' => self::URL, 'createdAt' => A::MOMENT],
             '/portal/registrations', 'POST', '/portal/registrations/calendarFeedAddress', [], 'makeCalendarFeedAddress', ['personId' => $this->personId]);
 
         self::assertPortalPage($made, 201);
         $made->assertSeeInOrder([
             'My registrations', 'Past and canceled',
             'data-testid="calendarFeedShownOnce"', 'Your calendar address',
-            'value="'.e(self::ADDRESS).'" readonly',
+            'value="'.e(self::URL).'" readonly',
             '<button type="button" class="btn" data-mh-copy="calendarFeedAddress" hidden>Copy</button>',
             'This address is shown once. A new one stops the old one.',
             'src="/assets/copy.js?v=',
@@ -92,8 +92,8 @@ final class CalendarFeedTest extends PortalTestCase
     public function test_the_dialog_is_drawn_on_the_registrations_page_before_any_address_is_made(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $this->from('/portal/registrations')->post('/portal/registrations/calendarFeedAddress')->assertRedirect('/portal/registrations');
         $page = $this->get('/portal/registrations');
@@ -108,7 +108,7 @@ final class CalendarFeedTest extends PortalTestCase
     public function test_a_refused_address_comes_back_to_the_card_in_the_servers_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 403, A::refusal('permissionMissing', 'You may not make a calendar address.'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetAddress', 403, A::refusal('permissionMissing', 'You may not make a calendar address.'));
 
         $this->from('/portal/registrations')->post('/portal/registrations/calendarFeedAddress')->assertRedirect();
         $page = $this->get('/portal/registrations');

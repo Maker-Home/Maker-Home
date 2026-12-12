@@ -31,7 +31,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('h1', 'Hidden Sample'), self::personRecord('h2', 'Second Sample'));
         $run = $this->importFrom($source);
         $hidden = $this->linked($source, 'h1');
-        $this->permissions->reach($adminId, $hidden->public_id);
+        $this->permissions->authorize($adminId, $hidden->public_id);
         $hiding = new HidingAuthorizer($this->permissions);
         $hiding->hide($hidden->publicId());
         $this->swap(Authorizer::class, $hiding);
@@ -67,7 +67,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('r1', 'Refreshed Sample'));
         $this->importFrom($source);
         $refreshed = $this->linked($source, 'r1');
-        $this->permissions->reach($adminId, $refreshed->public_id);
+        $this->permissions->authorize($adminId, $refreshed->public_id);
         $runId = (string) $this->callOperation('POST', '/api/v1/people/'.$refreshed->public_id.'/importRefreshes', null, $as)->assertStatus(202)->json('id');
         $hiding = new HidingAuthorizer($this->permissions);
         $hiding->hide($refreshed->publicId());
@@ -87,11 +87,11 @@ final class ImportHiddenPersonTest extends ImportsTestCase
      * The person an import made from a source's record.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      */
-    private function linked(InstalledPlugin $source, string $outsideId): Person
+    private function linked(InstalledPlugin $source, string $externalId): Person
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Person::class)->whereKey($link->localId())->sole();
     }

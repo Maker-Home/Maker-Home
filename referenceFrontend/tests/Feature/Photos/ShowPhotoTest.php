@@ -25,17 +25,17 @@ final class ShowPhotoTest extends PortalTestCase
     public function test_a_visitor_is_given_an_instructors_photo_with_its_type_kept_by_their_own_browser(): void
     {
         $api = '/api/v1/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo';
-        $this->api->answerFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
-        $address = PictureAddress::of('https://server.example.org'.$api.'?v=3f9a1c2b7d4e5f60');
-        $this->assertSame('/photos/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo?v=3f9a1c2b7d4e5f60', $address, 'The page draws it from the frontend\'s address, with the API\'s path and version.');
+        $this->api->respondWithFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
+        $url = PictureAddress::of('https://server.example.org'.$api.'?v=3f9a1c2b7d4e5f60');
+        $this->assertSame('/photos/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo?v=3f9a1c2b7d4e5f60', $url, 'The page draws it from the frontend\'s address, with the API\'s path and version.');
 
-        $answer = $this->get((string) $address)->assertOk();
+        $response = $this->get((string) $url)->assertOk();
 
-        $this->assertSame(self::PICTURE, $answer->getContent());
-        $this->assertSame('image/png', $answer->headers->get('Content-Type'));
-        $this->assertSame('inline', $answer->headers->get('Content-Disposition'));
-        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $answer->headers->get('Cache-Control')));
-        $this->assertSame('nosniff', $answer->headers->get('X-Content-Type-Options'));
+        $this->assertSame(self::PICTURE, $response->getContent());
+        $this->assertSame('image/png', $response->headers->get('Content-Type'));
+        $this->assertSame('inline', $response->headers->get('Content-Disposition'));
+        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $response->headers->get('Cache-Control')));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $this->assertCount(1, $this->api->callsTo('GET', $api));
     }
 
@@ -43,8 +43,8 @@ final class ShowPhotoTest extends PortalTestCase
     {
         $this->signInAsMember();
         $api = '/api/v1/people/'.A::id('blake').'/photo';
-        $this->api->answerFile('GET', $api, self::PICTURE, 'image/webp', 'photo.webp');
-        $this->api->answer('GET', $api, 403, A::refusal('permissionMissing', 'You may not see this photo.'));
+        $this->api->respondWithFile('GET', $api, self::PICTURE, 'image/webp', 'photo.webp');
+        $this->api->respond('GET', $api, 403, A::refusal('permissionMissing', 'You may not see this photo.'));
 
         $given = $this->get('/photos/people/'.A::id('blake').'/photo?v=0123456789abcdef')->assertOk();
         $this->assertSame('image/webp', $given->headers->get('Content-Type'));
@@ -61,23 +61,23 @@ final class ShowPhotoTest extends PortalTestCase
     {
         $this->signInAsMember();
         $api = '/api/v1/presencePhotos/'.A::id('presencePhoto');
-        $this->api->answerFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
 
-        $answer = $this->withHeader('Referer', 'http://localhost/admin/presences')->get('/photos/presencePhotos/'.A::id('presencePhoto'))->assertOk();
+        $response = $this->withHeader('Referer', 'http://localhost/admin/presences')->get('/photos/presencePhotos/'.A::id('presencePhoto'))->assertOk();
 
-        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $answer->headers->get('Cache-Control')));
+        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $response->headers->get('Cache-Control')));
     }
 
     public function test_a_rosters_photo_is_kept_by_no_one(): void
     {
         $this->signInAsMember();
         $api = '/api/v1/eventRegistrations/'.A::id('registration').'/photo';
-        $this->api->answerFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
 
-        $answer = $this->get('/photos/eventRegistrations/'.A::id('registration').'/photo?v=0123456789abcdef')->assertOk();
+        $response = $this->get('/photos/eventRegistrations/'.A::id('registration').'/photo?v=0123456789abcdef')->assertOk();
 
-        $this->assertTrue($answer->headers->hasCacheControlDirective('no-store'), 'The private photo is kept by no one, wherever it is drawn.');
-        $this->assertFalse($answer->headers->hasCacheControlDirective('max-age'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'), 'The private photo is kept by no one, wherever it is drawn.');
+        $this->assertFalse($response->headers->hasCacheControlDirective('max-age'));
     }
 
     /**
@@ -98,19 +98,19 @@ final class ShowPhotoTest extends PortalTestCase
     public function test_an_events_a_courses_and_an_items_picture_is_passed_on_with_the_callers_credentials_and_kept_a_year(string $path): void
     {
         $this->signInAsMember();
-        $this->api->answerFile('GET', '/api/v1/'.$path, self::PICTURE, 'image/png', 'picture.png');
+        $this->api->respondWithFile('GET', '/api/v1/'.$path, self::PICTURE, 'image/png', 'picture.png');
 
-        $answer = $this->get('/photos/'.$path)->assertOk();
+        $response = $this->get('/photos/'.$path)->assertOk();
 
-        $this->assertSame(self::PICTURE, $answer->getContent());
-        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $answer->headers->get('Cache-Control')));
+        $this->assertSame(self::PICTURE, $response->getContent());
+        $this->assertEqualsCanonicalizing(explode(', ', ShowPhoto::KEPT), explode(', ', (string) $response->headers->get('Cache-Control')));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/'.$path));
     }
 
     public function test_a_file_that_is_no_picture_is_not_found(): void
     {
         $api = '/api/v1/eventRegistrations/'.A::id('registration').'/photo';
-        $this->api->answerFile('GET', $api, '<svg></svg>', 'image/svg+xml', 'photo.svg');
+        $this->api->respondWithFile('GET', $api, '<svg></svg>', 'image/svg+xml', 'photo.svg');
 
         $this->assertSame('', $this->get('/photos/eventRegistrations/'.A::id('registration').'/photo')->assertNotFound()->getContent());
     }
@@ -119,8 +119,8 @@ final class ShowPhotoTest extends PortalTestCase
     {
         $this->signInAsMember();
 
-        foreach (['/photos/people/'.A::id('blake'), '/photos/people/'.A::id('blake').'/calendarFeed', '/photos/invoices/'.A::id('invoice').'/document', '/photos/people/..%2Fhealth/photo'] as $address) {
-            $this->get($address)->assertNotFound();
+        foreach (['/photos/people/'.A::id('blake'), '/photos/people/'.A::id('blake').'/calendarFeed', '/photos/invoices/'.A::id('invoice').'/document', '/photos/people/..%2Fhealth/photo'] as $url) {
+            $this->get($url)->assertNotFound();
         }
         foreach (['/api/v1/people/'.A::id('blake'), '/api/v1/people/'.A::id('blake').'/calendarFeed', '/api/v1/invoices/'.A::id('invoice').'/document'] as $api) {
             $this->assertSame([], $this->api->callsTo('GET', $api), 'Nothing was asked of the API.');

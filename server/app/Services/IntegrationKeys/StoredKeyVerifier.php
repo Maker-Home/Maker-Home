@@ -131,11 +131,11 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
     private function counted(IntegrationKey $key, string $calledFrom): VerifiedIntegrationKey
     {
         $seen = $this->addresses->count($key, $calledFrom);
-        if (IntegrationKeyType::marked($key->givenPermissions())) {
+        if (IntegrationKeyType::marked($key->listGrantedPermissions())) {
             $this->watchMarked($key, $seen, KeyAddresses::countedAs($calledFrom));
         }
 
-        return new VerifiedIntegrationKey($key->publicId(), IntegrationKeyType::of($key->givenPermissions()));
+        return new VerifiedIntegrationKey($key->publicId(), IntegrationKeyType::of($key->listGrantedPermissions()));
     }
 
     /**
@@ -156,7 +156,7 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
             ]);
         }
         $claim = $key->public_id.' '.$key->made_by_person;
-        if (! $this->keys->standingOf($key)->outlivesMaker) {
+        if (! $this->keys->getStatus($key)->outlivesMaker) {
             $this->events->forget(SecurityEventType::MarkedKeyOutlivesMaker, $claim);
 
             return;

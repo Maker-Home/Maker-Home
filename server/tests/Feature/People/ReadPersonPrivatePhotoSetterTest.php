@@ -21,7 +21,7 @@ final class ReadPersonPrivatePhotoSetterTest extends PeopleOperationsTestCase
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
 
         $before = (array) $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200)->json();
-        $this->give($payer, $this->role([Permission::MembersPrivatePhotoEdit]));
+        $this->grantRoleTo($payer, $this->role([Permission::MembersPrivatePhotoEdit]));
         $after = (array) $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200)->json();
 
         $this->assertArrayNotHasKey('privatePhoto', $before, 'A payer alone is not given it.');
@@ -33,7 +33,7 @@ final class ReadPersonPrivatePhotoSetterTest extends PeopleOperationsTestCase
     public function test_the_read_leaves_the_last_use_of_the_role_that_gives_the_set_as_it_was(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $this->give($payer, $this->role([Permission::MembersPrivatePhotoEdit]));
+        $this->grantRoleTo($payer, $this->role([Permission::MembersPrivatePhotoEdit]));
         $grant = (int) DB::table('role_grants')->where('person_id', $payer->id)->max('id');
         $lastUse = static fn (): mixed => DB::table('role_grant_uses')->where('role_grant_id', $grant)->value('last_used_at');
         $before = $lastUse();

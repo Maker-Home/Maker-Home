@@ -39,7 +39,7 @@ final readonly class ContactDetailsHidden implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is asked.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->real->checkOperation($caller, $permission);
     }
@@ -52,7 +52,7 @@ final readonly class ContactDetailsHidden implements AnswersOneKey, Authorizer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return $this->real->checkRecord($caller, $permission, $record);
     }
@@ -66,7 +66,7 @@ final readonly class ContactDetailsHidden implements AnswersOneKey, Authorizer
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        if ($permission === VisibilityClass::Profile->seenWith() && $caller->personId?->value === $this->personId->value) {
+        if ($permission === VisibilityClass::Profile->getVisibilityPermission() && $caller->personId?->value === $this->personId->value) {
             return StandardRefusals::permissionMissing($permission);
         }
 

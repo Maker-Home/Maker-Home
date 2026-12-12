@@ -169,7 +169,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     {
         $event = $this->membersClass(price: self::PRICE);
         [$registration] = $this->paidMember($event);
-        $this->company->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
+        $this->provider->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
         $this->cancelEvent($event);
         $this->travel(5)->minutes();
         $this->work();
@@ -191,7 +191,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     {
         $event = $this->membersClass(price: self::PRICE);
         [$registration] = $this->paidMember($event);
-        $this->company->refundsEnd[$this->chargeOf($registration)->public_id] = 'pending';
+        $this->provider->refundsEnd[$this->chargeOf($registration)->public_id] = 'pending';
         $this->cancelEvent($event);
         $this->work();
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
@@ -529,7 +529,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     #[Group('slow')]
     public function test_a_page_of_the_roster_costs_as_many_statements_for_one_owed_back_and_for_four(): void
     {
-        $answers = $this->app->make(RegistrationResources::class);
+        $resources = $this->app->make(RegistrationResources::class);
         $pages = [];
         foreach ([1, 4] as $paid) {
             $event = $this->membersClass(seats: 5, price: self::PRICE);
@@ -544,13 +544,13 @@ final class RefundNotMadeTest extends OnItsWayTestCase
             $this->cancelEvent($event);
             $pages[] = [$event, array_values($this->stored(Registration::class)->whereKey(array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all())];
         }
-        $answers->registrants(...$pages[0]);
+        $resources->registrants(...$pages[0]);
 
         $this->assertSame(
-            count($this->queriesOf(static fn (): mixed => $answers->registrants(...$pages[0]))),
-            count($this->queriesOf(static fn (): mixed => $answers->registrants(...$pages[1]))),
+            count($this->queriesOf(static fn (): mixed => $resources->registrants(...$pages[0]))),
+            count($this->queriesOf(static fn (): mixed => $resources->registrants(...$pages[1]))),
         );
-        $this->assertCount(4, array_filter($answers->registrants(...$pages[1]), static fn (mixed $row): bool => $row->money?->refundOwed !== null));
+        $this->assertCount(4, array_filter($resources->registrants(...$pages[1]), static fn (mixed $row): bool => $row->money?->refundOwed !== null));
     }
 
     #[Group('slow')]
@@ -872,7 +872,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     private function itemFor(array $as, Payment $payment): ?array
     {
         $response = $this->callOperation('GET', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value.'/tasks?limit=200', headers: $as)->assertStatus(200);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         foreach ((array) $response->json('items') as $item) {
             if (is_array($item) && ($item['id'] ?? null) === $payment->public_id) {
                 return $item;

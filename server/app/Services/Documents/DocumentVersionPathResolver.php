@@ -21,9 +21,9 @@ final readonly class DocumentVersionPathResolver implements PathRecordResolver
     public const string NUMBER_PATTERN = '^[1-9][0-9]{0,8}$';
 
     /**
-     * @param  DocumentRepository  $book  The documents and their versions.
+     * @param  DocumentRepository  $repository  The documents and their versions.
      */
-    public function __construct(private DocumentRepository $book) {}
+    public function __construct(private DocumentRepository $repository) {}
 
     /**
      * The version a number names.
@@ -41,7 +41,7 @@ final readonly class DocumentVersionPathResolver implements PathRecordResolver
 
         $document = DocumentForAudience::documentOf($named);
 
-        return $this->book->findVersion($document, (int) $value)?->namedOn($document->mustBeSigned(), $document);
+        return $this->repository->findVersion($document, (int) $value)?->namedOn($document->mustBeSigned(), $document);
     }
 
     /**

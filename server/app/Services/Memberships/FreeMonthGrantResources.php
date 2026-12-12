@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Http\Resources\Memberships\FreeMonthGrant as Answer;
+use App\Http\Resources\Memberships\FreeMonthGrant as FreeMonthGrantResource;
 use App\Models\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -41,7 +41,7 @@ final readonly class FreeMonthGrantResources
      *
      * @param  Membership  $membership  The membership.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<Answer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<FreeMonthGrantResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Membership $membership, PageRequest $page): Page|Refusal
     {
@@ -53,7 +53,7 @@ final readonly class FreeMonthGrantResources
             return $grants;
         }
 
-        return $grants->withItems($this->answers($membership, $grants->items));
+        return $grants->withItems($this->getResources($membership, $grants->items));
     }
 
     /**
@@ -61,11 +61,11 @@ final readonly class FreeMonthGrantResources
      *
      * @param  FreeMonthGrant  $grant  The grant.
      */
-    public function one(FreeMonthGrant $grant): Answer
+    public function one(FreeMonthGrant $grant): FreeMonthGrantResource
     {
         $membership = Membership::query()->whereKey($grant->membership_id)->firstOrFail();
 
-        return $this->answers($membership, [$grant])[0];
+        return $this->getResources($membership, [$grant])[0];
     }
 
     /**
@@ -73,9 +73,9 @@ final readonly class FreeMonthGrantResources
      *
      * @param  Membership  $membership  The membership.
      * @param  list<FreeMonthGrant>  $grants  Its grants.
-     * @return list<Answer>
+     * @return list<FreeMonthGrantResource>
      */
-    private function answers(Membership $membership, array $grants): array
+    private function getResources(Membership $membership, array $grants): array
     {
         $memberKey = $membership->personKey();
         $personKeys = [$memberKey];
@@ -92,6 +92,6 @@ final readonly class FreeMonthGrantResources
         $used = $this->counts->usedByGrant($membership, $grants);
         $member = ($people[$memberKey] ?? throw new \LogicException('A membership\'s person is always on file.'))->publicId();
 
-        return array_map(static fn (FreeMonthGrant $grant): Answer => Answer::of($grant, $membership->publicId(), $used[$grant->id] ?? 0, $people, $keys, $member), $grants);
+        return array_map(static fn (FreeMonthGrant $grant): FreeMonthGrantResource => FreeMonthGrantResource::of($grant, $membership->publicId(), $used[$grant->id] ?? 0, $people, $keys, $member), $grants);
     }
 }

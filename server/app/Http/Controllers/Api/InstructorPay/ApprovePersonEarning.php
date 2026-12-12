@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\InstructorPay;
 
-use App\Http\Resources\InstructorPay\PersonEarning as Answer;
+use App\Http\Resources\InstructorPay\PersonEarning as PersonEarningResource;
 use App\Models\InstructorPay\PersonEarning;
 use App\Services\InstructorPay\PersonEarningResources;
 use App\Services\InstructorPay\PersonEarnings;
@@ -27,13 +27,13 @@ final readonly class ApprovePersonEarning
 {
     /**
      * @param  PersonEarnings  $earnings  Records the approval.
-     * @param  PersonEarningResources  $answers  The answer.
+     * @param  PersonEarningResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who acts: the person signed in, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records the act writes keep the key yet.
      */
     public function __construct(
         private PersonEarnings $earnings,
-        private PersonEarningResources $answers,
+        private PersonEarningResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -43,10 +43,10 @@ final readonly class ApprovePersonEarning
      *
      * @param  Request  $request  The call, which carries nothing.
      * @param  PersonEarning  $personEarningId  The line the path names.
-     * @return Answer|Refusal A refusal: `noCredential` for a caller who is neither a person on record
-     *                        nor an integration key; `unavailable` for a key while the update that keeps it has not run.
+     * @return PersonEarningResource|Refusal A refusal: `noCredential` for a caller who is neither a person on record
+     *                                       nor an integration key; `unavailable` for a key while the update that keeps it has not run.
      */
-    public function __invoke(Request $request, PersonEarning $personEarningId): Answer|Refusal
+    public function __invoke(Request $request, PersonEarning $personEarningId): PersonEarningResource|Refusal
     {
         $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
@@ -57,6 +57,6 @@ final readonly class ApprovePersonEarning
             return $pending;
         }
 
-        return $this->answers->one($this->earnings->approve($personEarningId, $by));
+        return $this->resources->one($this->earnings->approve($personEarningId, $by));
     }
 }

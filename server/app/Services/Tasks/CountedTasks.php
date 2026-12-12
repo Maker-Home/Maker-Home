@@ -44,11 +44,11 @@ final readonly class CountedTasks
      * grouped task's id, which a replacement of the master key changes, so no task is posted again for it.
      *
      * @param  TaskListKey  $taskList  The task list.
-     * @param  TaskDetails  $fact  The task.
+     * @param  TaskDetails  $detail  The task.
      */
-    public static function itemOrigin(TaskListKey $taskList, TaskDetails $fact): string
+    public static function itemOrigin(TaskListKey $taskList, TaskDetails $detail): string
     {
-        return 'task.'.$taskList->value.'.'.$fact->type->value.'.'.$fact->reference().'.'.$fact->since->getTimestamp();
+        return 'task.'.$taskList->value.'.'.$detail->type->value.'.'.$detail->reference().'.'.$detail->since->getTimestamp();
     }
 
     /**

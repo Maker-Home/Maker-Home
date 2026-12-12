@@ -25,7 +25,7 @@ use Tests\TestCase;
  */
 final class RegisterPanelTest extends TestCase
 {
-    private const string TOKEN_ADDRESS = 'https://api.mh.test/oauth/token';
+    private const string TOKEN_URL = 'https://api.mh.test/oauth/token';
 
     private const string PASSWORDS = '/api/v1/frontendSignIns/passwords';
 
@@ -100,9 +100,9 @@ final class RegisterPanelTest extends TestCase
 
     public function test_a_sign_in_from_the_panel_comes_back_to_the_page_it_was_on(): void
     {
-        $this->fakeTokenAddress();
-        $this->api->answerWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
-        $this->api->answer('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
+        $this->fakeTokenUrl();
+        $this->api->respondWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
+        $this->api->respond('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
         $signedIn = $this->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => self::BACK]);
 
@@ -114,9 +114,9 @@ final class RegisterPanelTest extends TestCase
 
     public function test_a_sign_in_from_the_panel_with_a_second_factor_comes_back_to_the_page_after_its_step(): void
     {
-        $this->fakeTokenAddress();
-        $this->api->answerWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'secondFactorNeeded'], ['MH-Browser-Session' => self::NEW_HANDLE]);
-        $this->api->answer('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
+        $this->fakeTokenUrl();
+        $this->api->respondWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'secondFactorNeeded'], ['MH-Browser-Session' => self::NEW_HANDLE]);
+        $this->api->respond('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
         $this->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => self::BACK])
             ->assertStatus(303)->assertRedirect('/signIn/secondFactor?step=signIn');
@@ -127,7 +127,7 @@ final class RegisterPanelTest extends TestCase
 
     public function test_a_refusal_comes_back_to_the_page_with_the_servers_words_above_an_empty_form_and_nothing_typed_kept(): void
     {
-        $this->api->answer('POST', self::PASSWORDS, 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
+        $this->api->respond('POST', self::PASSWORDS, 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
 
         $refused = $this->withCookie(BrowserHandle::COOKIE, 'aBrowserHandleOfFortyLettersAndDigits123')
             ->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => self::BACK]);
@@ -157,10 +157,10 @@ final class RegisterPanelTest extends TestCase
 
     public function test_a_page_to_come_back_to_that_is_not_a_path_here_is_not_used(): void
     {
-        $this->api->answer('POST', self::PASSWORDS, 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
-        $this->fakeTokenAddress();
-        $this->api->answerWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
-        $this->api->answer('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
+        $this->api->respond('POST', self::PASSWORDS, 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
+        $this->fakeTokenUrl();
+        $this->api->respondWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
+        $this->api->respond('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
         $refused = $this->post('/signIn/password', ['address' => self::ADDRESS, 'password' => 'wrong', 'returnTo' => '//elsewhere.example/aPage']);
         $refused->assertStatus(422)->assertSee('data-testid="signInForm"', false)->assertSee('data-code="signInRefused"', false);
@@ -227,9 +227,9 @@ final class RegisterPanelTest extends TestCase
     /**
      * Answer an exchange at the token address with a token.
      */
-    private function fakeTokenAddress(): void
+    private function fakeTokenUrl(): void
     {
-        Http::fake([self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
+        Http::fake([self::TOKEN_URL => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
     }
 
     /**

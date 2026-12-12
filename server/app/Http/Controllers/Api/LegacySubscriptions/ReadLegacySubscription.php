@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\LegacySubscriptions;
 
-use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
+use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use Illuminate\Http\Request;
@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ReadLegacySubscription
 {
     /**
-     * @param  LegacySubscriptionResources  $answers  The subscription as it stands.
+     * @param  LegacySubscriptionResources  $resources  The subscription as it stands.
      */
-    public function __construct(private LegacySubscriptionResources $answers) {}
+    public function __construct(private LegacySubscriptionResources $resources) {}
 
     /**
      * The subscription.
@@ -30,8 +30,8 @@ final readonly class ReadLegacySubscription
      * @param  Request  $request  The call, which takes no input.
      * @param  LegacySubscription  $legacySubscriptionId  The subscription the path named.
      */
-    public function __invoke(Request $request, LegacySubscription $legacySubscriptionId): LegacySubscriptionAnswer
+    public function __invoke(Request $request, LegacySubscription $legacySubscriptionId): LegacySubscriptionResource
     {
-        return $this->answers->of($legacySubscriptionId);
+        return $this->resources->of($legacySubscriptionId);
     }
 }

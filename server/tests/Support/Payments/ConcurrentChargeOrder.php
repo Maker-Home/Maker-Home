@@ -84,7 +84,7 @@ final class ConcurrentChargeOrder
         }
         $locks->releaseForSession($gate);
         $charger = $app->make(Charger::class);
-        $answer = $app->make(ConnectionInterface::class)->transaction(static fn (): Charge|Refusal => $charger->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : $answer->public_id);
+        $result = $app->make(ConnectionInterface::class)->transaction(static fn (): Charge|Refusal => $charger->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : $result->public_id);
     }
 }

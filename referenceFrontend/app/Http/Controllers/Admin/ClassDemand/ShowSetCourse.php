@@ -46,7 +46,7 @@ final readonly class ShowSetCourse
      */
     public function __invoke(string $classRequestId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('changeClassRequest', self::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('changeClassRequest', self::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

@@ -24,11 +24,11 @@ final readonly class AppealNoShow
 {
     /**
      * @param  NoShowAppeals  $appeals  Makes it.
-     * @param  NoShowAppealResources  $answers  The answer.
+     * @param  NoShowAppealResources  $resources  The answer.
      */
     public function __construct(
         private NoShowAppeals $appeals,
-        private NoShowAppealResources $answers,
+        private NoShowAppealResources $resources,
     ) {}
 
     /**
@@ -47,6 +47,6 @@ final readonly class AppealNoShow
         }
         $appealed = $this->appeals->appeal($eventRegistrationId, $request->reason());
 
-        return $appealed instanceof Refusal ? $appealed : $this->answers->of($appealed);
+        return $appealed instanceof Refusal ? $appealed : $this->resources->of($appealed);
     }
 }

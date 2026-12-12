@@ -105,7 +105,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
 
         $holding = $this->stored(RecurringItem::class)->where('holder_person_id', $person->id)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);
-        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
+        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->nextDueOn();
         $this->travelTo(CarbonImmutable::parse($next.' 12:00:00', 'UTC'));
         $run = $this->actors->actingAs(FakeActorContext::job('queuedJob:billing'), fn (): mixed => $this->app->make(BillingSchedule::class)->run($person, $next));
         $this->assertNotInstanceOf(Refusal::class, $run);
@@ -313,7 +313,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
 
         $holding = $this->stored(RecurringItem::class)->where('holder_person_id', $person->id)->sole();
         $this->assertInstanceOf(RecurringItem::class, $holding);
-        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
+        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->nextDueOn();
         $this->travelTo(CarbonImmutable::parse($next.' 12:00:00', 'UTC'));
         $run = $this->actors->actingAs(FakeActorContext::job('queuedJob:billing'), fn (): mixed => $this->app->make(BillingSchedule::class)->run($person, $next));
         $this->assertNotInstanceOf(Refusal::class, $run);

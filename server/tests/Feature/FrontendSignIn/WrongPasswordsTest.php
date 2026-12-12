@@ -99,14 +99,14 @@ final class WrongPasswordsTest extends FrontendSignInTestCase
         $this->givePassword($person);
         $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
         $this->freezeTime();
-        $answers = [];
+        $responses = [];
         foreach ([$this->addressOf($person), 'nobody-'.Str::lower(Str::random(10)).'@example.org'] as $address) {
             $this->signIn($address, self::WRONG);
             $this->signIn($address, self::WRONG);
-            $answers[] = $this->seen($this->signIn($address, self::WRONG));
+            $responses[] = $this->seen($this->signIn($address, self::WRONG));
         }
 
-        $this->assertSame($answers[0], $answers[1]);
-        $this->assertSame(429, $answers[0]['status']);
+        $this->assertSame($responses[0], $responses[1]);
+        $this->assertSame(429, $responses[0]['status']);
     }
 }

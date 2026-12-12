@@ -99,7 +99,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
         }
         $last = $this->writes->lastOf(array_keys($entries));
 
-        return array_values(array_map(static fn (SourceRollEntry $entry): TaskDetails => self::factOf($entry, $last[$entry->person->id] ?? null), $entries));
+        return array_values(array_map(static fn (SourceRollEntry $entry): TaskDetails => self::getTaskDetails($entry, $last[$entry->person->id] ?? null), $entries));
     }
 
     /**
@@ -108,8 +108,8 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
      * @param  SourceRollEntry  $entry  Where they stand against the roll.
      * @param  ?SourceRollWriteDetails  $lastWrite  What the hourly write of the roll last did for them; null for nothing.
      */
-    private static function factOf(SourceRollEntry $entry, ?SourceRollWriteDetails $lastWrite): TaskDetails
+    private static function getTaskDetails(SourceRollEntry $entry, ?SourceRollWriteDetails $lastWrite): TaskDetails
     {
-        return new TaskDetails(TaskRecordType::Person, $entry->person->publicId(), $entry->person, $entry->since, sourceRoll: $entry->facts->withLastWrite($lastWrite));
+        return new TaskDetails(TaskRecordType::Person, $entry->person->publicId(), $entry->person, $entry->since, sourceRoll: $entry->details->withLastWrite($lastWrite));
     }
 }

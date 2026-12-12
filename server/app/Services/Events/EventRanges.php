@@ -71,7 +71,7 @@ final readonly class EventRanges
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the range is changed in. Its default connection is asked at each call.
-     * @param  EventRepository  $book  Each event's own cancel and move, and the check of the area.
+     * @param  EventRepository  $repository  Each event's own cancel and move, and the check of the area.
      * @param  EventDays  $days  The time now, and a moment's day where the organization is.
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so their events are left as they are.
      * @param  AreaRepository  $areas  The areas a move names.
@@ -81,7 +81,7 @@ final readonly class EventRanges
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventDays $days,
         private MeetingAttendance $attendance,
         private AreaRepository $areas,
@@ -102,14 +102,14 @@ final readonly class EventRanges
     public function cancel(Event $event, EventRange $range, string $reason): Event|Refusal
     {
         if ($range === EventRange::ThisEvent) {
-            return $this->book->cancel($event, $reason);
+            return $this->repository->cancel($event, $reason);
         }
 
         try {
             return $this->connections->connection()->transaction(function () use ($event, $range, $reason): Event {
                 [$run, $reached] = $this->lockedRange($event, $range);
                 foreach ($reached as $one) {
-                    $canceled = $this->book->cancel($one, $reason);
+                    $canceled = $this->repository->cancel($one, $reason);
                     if ($canceled instanceof Refusal) {
                         throw new EventRangeRefused($canceled);
                     }
@@ -145,7 +145,7 @@ final readonly class EventRanges
     public function schedule(Event $event, EventRange $range, EventSchedule $schedule, bool $allowDoubleBooking = false): Event|Refusal
     {
         if ($range === EventRange::ThisEvent) {
-            return $this->book->schedule($event, $schedule, $allowDoubleBooking);
+            return $this->repository->schedule($event, $schedule, $allowDoubleBooking);
         }
 
         try {
@@ -153,12 +153,12 @@ final readonly class EventRanges
                 [$run, $reached] = $this->lockedRange($event, $range);
                 if (! in_array($event->id, array_map(static fn (Event $one): int => $one->id, $reached), true)) {
                     // Left as it is, the event named would keep its old times, from which the others are moved.
-                    $alone = $this->book->wouldSchedule($event, $schedule);
+                    $alone = $this->repository->wouldSchedule($event, $schedule);
                     throw new EventRangeRefused($alone instanceof Refusal ? $alone : self::namedLeft());
                 }
-                $meetings = $this->book->meetingsOf([$event, ...$reached]);
+                $meetings = $this->repository->meetingsOf([$event, ...$reached]);
                 $oldFirst = ($meetings[$event->id] ?? [])[0] ?? null;
-                $lengthSeconds = $this->book->rulesOf($event)->lengthSeconds;
+                $lengthSeconds = $this->repository->rulesOf($event)->lengthSeconds;
                 $sent = $schedule->meetings;
                 usort($sent, static fn (MeetingInput $one, MeetingInput $other): int => $one->startsAt <=> $other->startsAt);
                 $rule = $oldFirst === null || $sent === [] ? null : $this->movedRule($event, $run, $oldFirst, $sent[0]->startsAt, $reached);
@@ -188,14 +188,14 @@ final readonly class EventRanges
                     $wanted = $this->withSpans($wanted, $inputs, $lengthSeconds, $one->id);
                 }
                 if ($plans !== []) {
-                    $clash = $this->book->areaClashes($wanted, array_map(static fn (array $plan): int => $plan[0]->id, $plans), 'meetings');
+                    $clash = $this->repository->areaClashes($wanted, array_map(static fn (array $plan): int => $plan[0]->id, $plans), 'meetings');
                     if ($clash !== null && ! $allowDoubleBooking) {
                         throw new EventRangeRefused($clash);
                     }
                 }
                 foreach ($plans as [$one, $own]) {
                     // The range's one check of the area answered above: each event's own is the caller's to allow.
-                    $moved = $this->book->schedule($one, $own, true);
+                    $moved = $this->repository->schedule($one, $own, true);
                     if ($moved instanceof Refusal) {
                         throw new EventRangeRefused($moved);
                     }
@@ -241,13 +241,13 @@ final readonly class EventRanges
     public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $reaches = null, ?EventAccess $access = null, ?\Closure $keep = null): Event|Refusal
     {
         $change = function (Event $one) use ($input, $reaches, $access, $keep): Event|Refusal {
-            if ($access !== null && $input->sendsNoFact()) {
+            if ($access !== null && $input->hasNoDetail()) {
                 // The access alone: the facts, as they stand, are not judged again.
-                return $this->book->setAccess($one, $access, $keep);
+                return $this->repository->setAccess($one, $access, $keep);
             }
-            $changed = $this->book->change($one, $input, $reaches);
+            $changed = $this->repository->change($one, $input, $reaches);
 
-            return $changed instanceof Refusal || $access === null ? $changed : $this->book->setAccess($one, $access, $keep);
+            return $changed instanceof Refusal || $access === null ? $changed : $this->repository->setAccess($one, $access, $keep);
         };
         if ($range !== EventRange::ThisEvent) {
             return $this->eachOf($event, $range, $change);
@@ -371,10 +371,10 @@ final readonly class EventRanges
             }
         }
         $held = $this->holdingAttendance(array_values(array_unique(array_merge([], ...array_values($ranges)))));
-        $meetings = $this->book->meetingsOf($events);
+        $meetings = $this->repository->meetingsOf($events);
         $sets = [];
         foreach ($events as $event) {
-            $alone = $event->canceled_at === null && ! $this->book->isOver($meetings[$event->id] ?? []);
+            $alone = $event->canceled_at === null && ! $this->repository->isOver($meetings[$event->id] ?? []);
             $sets["{$event->id}.".EventRange::ThisEvent->value] = $alone ? [$event->id] : [];
         }
         foreach ($ranges as $name => $keys) {

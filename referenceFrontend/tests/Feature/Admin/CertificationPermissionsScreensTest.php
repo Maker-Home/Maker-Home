@@ -49,7 +49,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'system.role.view', self::ADMIN]);
         $id = A::id('guide');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
+        $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
             'permissions' => ['members.courseField.edit', 'members.identityCheck.create', 'members.identityCheck.view'], 'permissionsWithin' => 'course',
             'requiredBy' => ['tools' => [['id' => A::id('laser'), 'etag' => self::SAMPLE_TAG, 'name' => 'Laser engraver']], 'areas' => [['id' => A::id('wood'), 'etag' => self::SAMPLE_TAG, 'name' => 'Wood shop']], 'courses' => []],
         ]));
@@ -72,11 +72,11 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view']);
         $id = A::id('guide');
         $course = static fn (string $word, string $name): array => ['id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name];
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
+        $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
             'requiredBy' => ['tools' => [], 'areas' => [], 'courses' => [$course('advanced', 'Advanced laser'), $course('engrave', 'Engraving')]],
             'instructorCourses' => [$course('orientation', 'Orientation')],
         ]));
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
+        $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
             'requiredBy' => ['tools' => [], 'areas' => [], 'courses' => []], 'instructorCourses' => null,
         ]));
 
@@ -93,7 +93,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create', 'system.role.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
+        $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
 
         $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
 
@@ -130,13 +130,13 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'certifications.certification.view', 'certifications.certificationHolding.create']);
         $personId = A::id('ada');
         $words = 'You can\'t grant Orientation instructor: it carries permissions you don\'t hold by a role. A person who holds them by a role, or a system admin, can grant it.';
-        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, A::refusal('permissionNotHeld', $words));
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('guide', 'Orientation instructor')]));
+        $this->api->respond('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, A::refusal('permissionNotHeld', $words));
+        $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([self::certification('guide', 'Orientation instructor')]));
 
-        $answer = $this->call('POST', '/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('guide'), 'note' => 'Checked.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost/admin/people/'.$personId.'/access'));
+        $response = $this->call('POST', '/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('guide'), 'note' => 'Checked.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost/admin/people/'.$personId.'/access'));
 
-        $this->assertBackWithRefusal($answer, '/admin/people/'.$personId.'/certifications/new', $words);
+        $this->assertBackWithRefusal($response, '/admin/people/'.$personId.'/certifications/new', $words);
     }
 
     public function test_a_persons_permissions_page_and_a_permissions_holders_page_name_a_certification_beside_the_roles(): void
@@ -146,8 +146,8 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
         $certification = ['certificationId' => A::id('guide'), 'name' => 'Orientation instructor', 'within' => 'course', 'countsUntil' => $until, 'lastUsedAt' => null];
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('eli', 'Eli Sample'));
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('eli', 'Eli Sample'));
+        $this->api->respond('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([
             ['certifications' => [$certification], 'roles' => [], 'limitedTo' => []] + A::personPermission('members.personList.view'),
         ]));
 
@@ -155,7 +155,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
         $person->assertSee('data-testid="personHeld-members-personList-viewAside">From Orientation instructor (certification, counts until '.MembershipWords::day($until).'), within its course<', false);
 
-        $this->api->answer('GET', '/api/v1/permissions/members.personList.view/holders', 200, A::list([
+        $this->api->respond('GET', '/api/v1/permissions/members.personList.view/holders', 200, A::list([
             ['etag' => self::SAMPLE_TAG, 'person' => A::personSummary('eli', 'Eli Sample'), 'roles' => [A::roleSummary('front', 'Front desk')], 'certifications' => [['countsUntil' => null, 'within' => 'everywhere'] + $certification], 'limitedTo' => []],
         ]));
 
@@ -170,11 +170,11 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'certifications.certificationHolding.view']);
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/certificationHoldings', 200, A::list([
             self::holding('eliGuide', 'eli', 'Eli Sample', 'guide', 'Orientation instructor', $until, A::MOMENT),
             self::holding('rayGuide', 'ray', 'Ray Sample', 'guide', 'Orientation instructor', null, null),
         ], 'nextPage'));
-        $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([self::holding('zoeGuide', 'zoe', 'Zoe Sample', 'guide', 'Orientation instructor', null, null)]));
+        $this->api->respond('GET', '/api/v1/certificationHoldings', 200, A::list([self::holding('zoeGuide', 'zoe', 'Zoe Sample', 'guide', 'Orientation instructor', null, null)]));
 
         $page = $this->get('/admin/roles/holdings')->assertOk();
 

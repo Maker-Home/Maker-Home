@@ -42,21 +42,21 @@ final class FrontendOriginTest extends TestCase
 
     public function test_an_address_that_names_a_user_or_a_password_has_no_origin(): void
     {
-        $this->assertNull(FrontendOrigin::ofAddress('https://someone@frontend.example.org/signIn/return'));
-        $this->assertNull(FrontendOrigin::ofAddress('https://someone:secret@frontend.example.org/signIn/return'));
+        $this->assertNull(FrontendOrigin::ofUrl('https://someone@frontend.example.org/signIn/return'));
+        $this->assertNull(FrontendOrigin::ofUrl('https://someone:secret@frontend.example.org/signIn/return'));
         $this->assertFalse(FrontendOrigin::ofStated('https://frontend.example.org')?->isOriginOfOneOf(['https://someone@frontend.example.org/signIn/return']), 'Where the passkeys\' reading refused a user, the one function does too.');
     }
 
     public function test_an_address_with_a_space_about_it_is_not_trimmed_into_an_origin(): void
     {
-        $this->assertNull(FrontendOrigin::ofAddress(' https://frontend.example.org/'));
+        $this->assertNull(FrontendOrigin::ofUrl(' https://frontend.example.org/'));
         $this->assertNull(FrontendOrigin::ofStated("https://frontend.example.org\n"));
     }
 
     public function test_a_host_of_other_characters_than_a_name_or_a_number_address_has_no_origin(): void
     {
-        foreach (['https://[2001:db8::1]/signIn', 'https://front_end.example.org/signIn', 'https://fr%C3%B6nt.example.org/'] as $address) {
-            $this->assertNull(FrontendOrigin::ofAddress($address), "'{$address}' has no origin this compares.");
+        foreach (['https://[2001:db8::1]/signIn', 'https://front_end.example.org/signIn', 'https://fr%C3%B6nt.example.org/'] as $url) {
+            $this->assertNull(FrontendOrigin::ofUrl($url), "'{$url}' has no origin this compares.");
         }
     }
 }

@@ -210,7 +210,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $person = $this->person();
         $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/legalName', ['legalName' => 'Read By Few', 'reason' => 'Only for the profile.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($this->staff(self::CHECKER))))->assertStatus(200);
         $auditor = $this->person();
-        $this->give($auditor, $this->role([Permission::SystemAuditEntryView]));
+        $this->grantRoleTo($auditor, $this->role([Permission::SystemAuditEntryView]));
 
         $response = $this->callOperation('GET', '/api/v1/auditEntries?recordType=person&recordId='.$person->public_id, headers: $this->signedIn($auditor))->assertStatus(200);
 

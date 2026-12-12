@@ -73,7 +73,7 @@ final readonly class ShowSetting
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  AdminFeedback  $feedback  Whether a later call of the last save was refused after an earlier one saved.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
@@ -82,7 +82,7 @@ final readonly class ShowSetting
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private AdminFeedback $feedback,
         private CurrentPerson $access,
         private Stepping $stepping,
@@ -105,7 +105,7 @@ final readonly class ShowSetting
         $this->access->token();
         $setting = $this->pool->readSetting($settingKey)->answer();
         if ($setting instanceof Refusal) {
-            return $this->answers->refusedPage($setting, 'readSetting', self::BACK_TO);
+            return $this->responses->refusedPage($setting, 'readSetting', self::BACK_TO);
         }
         $type = self::typeOf($setting);
         $wholeValue = ! $setting->keyed;

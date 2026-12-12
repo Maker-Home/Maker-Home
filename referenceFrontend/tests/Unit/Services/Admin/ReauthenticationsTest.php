@@ -38,9 +38,9 @@ final class ReauthenticationsTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()]]);
 
-        $answer = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'createRole', [], self::form());
+        $response = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'createRole', [], self::form());
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
+        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendReauthentications'], array_column($transport->calls, 'path'));
         $kept = PendingReauthentication::fromStored(array_values((array) $this->session->get(Reauthentications::SESSION_KEY))[0]);
         $this->assertSame([ReauthenticationType::Reauthentication, Harness::REAUTHENTICATION_ID, [ReauthenticationType::SecondFactor]], [$kept?->type, $kept?->reauthenticationId, $kept?->madeBefore]);
@@ -50,9 +50,9 @@ final class ReauthenticationsTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, Harness::token()], [200, (string) json_encode(['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false])]]);
 
-        $answer = Harness::reauthentications($this->session, $transport, signedIn: true, askReauthentication: false)->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'createRole', [], self::form());
+        $response = Harness::reauthentications($this->session, $transport, signedIn: true, askReauthentication: false)->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'createRole', [], self::form());
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
+        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendReauthentications/secondFactorAgainSteps'], array_column($transport->calls, 'path'), 'createRole declares a reauthentication, which is not asked.');
         $kept = PendingReauthentication::fromStored(array_values((array) $this->session->get(Reauthentications::SESSION_KEY))[0]);
         $this->assertSame([ReauthenticationType::SecondFactor, []], [$kept?->type, $kept?->madeBefore]);
@@ -63,9 +63,9 @@ final class ReauthenticationsTest extends TestCase
         $transport = new FakeApiTransport([[200, Harness::token()], [200, (string) json_encode(['state' => 'ask', 'ways' => ['authenticatorCode', 'emailedLink'], 'passkeyOptions' => null, 'elsewhere' => false])]]);
         $refusal = new ShownRefusal('secondFactorNeeded', 'Give it again.');
 
-        $answer = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip($refusal, 'readPage', [], Request::create('https://frontend.mh.test/admin/roles?cursor=next'));
+        $response = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip($refusal, 'readPage', [], Request::create('https://frontend.mh.test/admin/roles?cursor=next'));
 
-        $this->assertSame($refusal, $answer);
+        $this->assertSame($refusal, $response);
         $this->assertSame('/api/v1/frontendReauthentications/secondFactorAgainSteps', $transport->calls[1]['path']);
         $dialog = $this->session->get(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
@@ -79,14 +79,14 @@ final class ReauthenticationsTest extends TestCase
         $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
         $state = $this->session->get(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state);
-        $answer = self::form([Reauthentications::STATE_FIELD => $state, 'way' => 'recoveryCode', 'answer' => 'abcd-efgh']);
+        $response = self::form([Reauthentications::STATE_FIELD => $state, 'way' => 'recoveryCode', 'answer' => 'abcd-efgh']);
 
-        $given = $reauthentications->answer($state, $answer);
+        $given = $reauthentications->answer($state, $response);
 
         $this->assertInstanceOf(PendingReauthentication::class, $given);
-        $this->assertSame(['a' => '1'], $answer->request->all(), 'Only the kept fields reach the screen.');
-        $this->assertTrue($answer->attributes->get(Reauthentications::RESUMED));
-        $this->assertSame('/page?tab=a', Reauthentications::resumedFrom($answer));
+        $this->assertSame(['a' => '1'], $response->request->all(), 'Only the kept fields reach the screen.');
+        $this->assertTrue($response->attributes->get(Reauthentications::RESUMED));
+        $this->assertSame('/page?tab=a', Reauthentications::resumedFrom($response));
         $this->assertSame(['way' => 'recoveryCode', 'answer' => 'abcd-efgh'], $transport->sent[2]['body']);
         $this->assertSame('/api/v1/frontendReauthentications/'.Harness::REAUTHENTICATION_ID.'/answers', $transport->calls[2]['path']);
         $this->assertSame(ConfirmOutcome::AlreadySent, $reauthentications->answer($state, self::form([Reauthentications::STATE_FIELD => $state, 'way' => 'recoveryCode', 'answer' => 'abcd-efgh'])));
@@ -119,10 +119,10 @@ final class ReauthenticationsTest extends TestCase
         $transport = new FakeApiTransport([[200, Harness::token()], [401, $refused], [204, ''], [200, Harness::begun()]]);
         $reauthentications = Harness::reauthentications($this->session, $transport, signedIn: true);
 
-        $answer = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
+        $response = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $answer->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $response->getTargetUrl());
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendReauthentications', '/api/v1/frontendSignIns/signOuts'], array_column($transport->calls, 'path'));
         $kept = PendingReauthentication::fromStored((array) $this->session->get(Reauthentications::AFTER_SIGN_IN_KEY));
         $this->assertSame([ReauthenticationType::Reauthentication, null, [], '/page?tab=a'], [$kept?->type, $kept?->reauthenticationId, $kept?->input, $kept?->from]);
@@ -141,10 +141,10 @@ final class ReauthenticationsTest extends TestCase
         $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()]]);
         $reauthentications = Harness::reauthentications($this->session, $transport, signedIn: true, cameFrom: 'https://frontend.mh.test/form/review');
 
-        $answer = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
+        $response = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('/form', $answer->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('/form', $response->getTargetUrl());
         $this->assertSame('/form', $this->session->get(Reauthentications::DIALOG_KEY.'.shownAt'));
     }
 
@@ -153,10 +153,10 @@ final class ReauthenticationsTest extends TestCase
         $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()]]);
         $reauthentications = Harness::reauthentications($this->session, $transport, signedIn: true, cameFrom: 'https://frontend.mh.test/nowhere?tab=a');
 
-        $answer = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], Request::create('https://frontend.mh.test/form/review', 'POST', ['a' => '1']));
+        $response = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], Request::create('https://frontend.mh.test/form/review', 'POST', ['a' => '1']));
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('/', $answer->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('/', $response->getTargetUrl());
     }
 
     public function test_an_answer_with_nobody_signed_in_finds_nothing_and_one_the_api_cannot_place_leaves_the_form_waiting(): void
@@ -175,9 +175,9 @@ final class ReauthenticationsTest extends TestCase
         $transport = new FakeApiTransport;
         $refusal = new ShownRefusal('reauthenticationNeeded', 'Prove it.');
 
-        $answer = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip($refusal, 'changeOwnPassword', ['personId' => 'P'], self::form(['password' => 'aNewOne']));
+        $response = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip($refusal, 'changeOwnPassword', ['personId' => 'P'], self::form(['password' => 'aNewOne']));
 
-        $this->assertSame($refusal, $answer);
+        $this->assertSame($refusal, $response);
         $this->assertSame([], $transport->calls);
         $this->assertNull($this->session->get(Reauthentications::SESSION_KEY));
     }
@@ -260,10 +260,10 @@ final class ReauthenticationsTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, Harness::token()], [401, Harness::refused('signInNeeded')], [204, '']]);
 
-        $answer = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'readRole', [], self::form());
+        $response = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'readRole', [], self::form());
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $answer->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $response->getTargetUrl());
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendReauthentications/secondFactorAgainSteps', '/api/v1/frontendSignIns/signOuts'], array_column($transport->calls, 'path'));
         $this->assertSame(['secondFactor', '/form'], [$this->session->get(Reauthentications::AFTER_SIGN_IN_KEY.'.type'), $this->session->get(Reauthentications::AFTER_SIGN_IN_KEY.'.path')]);
     }
@@ -272,10 +272,10 @@ final class ReauthenticationsTest extends TestCase
     {
         $transport = new FakeApiTransport([[503, Harness::refused('unavailable')]]);
 
-        $answer = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
+        $response = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
 
-        $this->assertInstanceOf(ShownRefusal::class, $answer);
-        $this->assertSame('unexpected', $answer->code);
+        $this->assertInstanceOf(ShownRefusal::class, $response);
+        $this->assertSame('unexpected', $response->code);
         $this->assertSame(['/api/v1/tokens/current'], array_column($transport->calls, 'path'), 'No reauthentication is begun.');
         $this->assertNull($this->session->get(Reauthentications::SESSION_KEY));
         $this->assertNull($this->session->get(Reauthentications::DIALOG_KEY));
@@ -286,10 +286,10 @@ final class ReauthenticationsTest extends TestCase
         $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun()]]);
         $reauthentications = Harness::reauthentications($this->session, $transport, signedIn: true, cameFrom: 'https://frontend.mh.test/page?tab=a\\b');
 
-        $answer = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
+        $response = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('/page', $answer->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('/page', $response->getTargetUrl());
         $reauthentications->prune();
         $state = (string) $this->session->get(Reauthentications::DIALOG_KEY.'.state');
         $this->assertSame('/page', $reauthentications->waitingUnder($state)?->from, 'It is not dropped as run out at the next request.');
@@ -337,10 +337,10 @@ final class ReauthenticationsTest extends TestCase
         $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
         $state = (string) $this->session->get(Reauthentications::DIALOG_KEY.'.state');
 
-        $answer = $reauthentications->answer($state, self::answer($state));
+        $response = $reauthentications->answer($state, self::answer($state));
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $answer->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $response->getTargetUrl());
         $this->assertSame('/form', $this->session->get(Reauthentications::AFTER_SIGN_IN_KEY.'.path'));
     }
 
@@ -384,9 +384,9 @@ final class ReauthenticationsTest extends TestCase
         $transport = new FakeApiTransport([[200, Harness::token()], [200, Harness::begun(ways: ['password'])], [200, $setUpDue]]);
         $reauthentications = Harness::reauthentications($this->session, $transport, signedIn: true);
 
-        $answer = $reauthentications->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'createRole', [], self::form());
+        $response = $reauthentications->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'createRole', [], self::form());
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
+        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendReauthentications', '/api/v1/frontendReauthentications/secondFactorAgainSteps'], array_column($transport->calls, 'path'));
         $this->assertSame([], $this->session->get(Reauthentications::SESSION_KEY) ?? [], 'Nothing is kept: the password would bring no powers back.');
         $this->assertTrue($this->session->get(Reauthentications::SET_UP_KEY.'.setUpDue'));

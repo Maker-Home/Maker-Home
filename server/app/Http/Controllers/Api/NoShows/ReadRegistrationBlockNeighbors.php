@@ -29,12 +29,12 @@ final readonly class ReadRegistrationBlockNeighbors
 {
     /**
      * @param  RegistrationBlockRecords  $records  The list.
-     * @param  RegistrationBlockResources  $answers  A neighbor as the list's row reads it.
+     * @param  RegistrationBlockResources  $resources  A neighbor as the list's row reads it.
      * @param  RegistrationBlockTerms  $terms  The moment the statuses are read at.
      */
     public function __construct(
         private RegistrationBlockRecords $records,
-        private RegistrationBlockResources $answers,
+        private RegistrationBlockResources $resources,
         private RegistrationBlockTerms $terms,
     ) {}
 
@@ -50,7 +50,7 @@ final readonly class ReadRegistrationBlockNeighbors
         // The two neighbors are read as the list's rows are, together.
         $names = [];
         $beside = array_values(array_filter([$neighbors->previous, $neighbors->next]));
-        foreach (array_map(null, $beside, $this->answers->of($beside)) as [$block, $answer]) {
+        foreach (array_map(null, $beside, $this->resources->of($beside)) as [$block, $answer]) {
             if ($block instanceof RegistrationBlock && $answer !== null) {
                 $names[$block->id] = $answer->person->name.', '.$answer->registration->event->name;
             }

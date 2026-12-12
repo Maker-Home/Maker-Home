@@ -29,7 +29,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $local = self::dayOfMonth(10);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::startingAt($local));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::startingAt($local));
 
         $page = $this->get('/admin/events/'.self::EVENT);
 
@@ -59,7 +59,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $last = self::dayOfMonth(25);
         $fifth = self::dayOfMonth(29);
         foreach ([$last, $fifth] as $local) {
-            $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::startingAt($local));
+            $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::startingAt($local));
         }
 
         $pages = array_map(fn (): string => (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent(), [1, 2]);
@@ -109,7 +109,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $own = strtoupper(substr($local->format('D'), 0, 2));
         $until = $local->modify('+150 days')->format('Y-m-d');
         $event = self::startingAt($local);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
         $fill = static function (mixed $value) use (&$fill, $own, $until, $local): mixed {
             return match (true) {
                 is_array($value) => array_map($fill, $value),
@@ -146,8 +146,8 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::startingAt(self::dayOfMonth(10), ['state' => 'published', 'publishedAt' => self::at('-1 day')]);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed(), self::managed()]]);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed(), self::managed()]]);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'repeat' => 'weekly', 'recurrence' => ['count' => '4'], 'ends' => 'after'])
             ->assertSessionHas('admin.done', 'Event saved');
@@ -166,8 +166,8 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $local = self::dayOfMonth(10);
         $event = self::startingAt($local);
         $later = $local->modify('+1 day');
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
         $sent = self::unchangedEdit($event);
         $sent['meetings'][0]['startsAt'] = $later->format('Y-m-d\TH:i');
 
@@ -185,7 +185,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $local = self::dayOfMonth(10);
         $event = self::startingAt($local);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['meetings.0.startsAt' => 'An event starts before it ends.']));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['meetings.0.startsAt' => 'An event starts before it ends.']));
         $sent = self::unchangedEdit($event);
         $sent['meetings'][0]['startsAt'] = $local->modify('+1 day')->format('Y-m-d\TH:i');
 
@@ -207,9 +207,9 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $event = self::startingAt($local);
         $saved = [...$event, 'etag' => '"r00000000000000000000000000000001"'];
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $saved);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $saved);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 409, self::refused('eventCanceled', 'You can\'t repeat a canceled event.'));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $saved);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 409, self::refused('eventCanceled', 'You can\'t repeat a canceled event.'));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
         $sent = self::unchangedEdit($event);
         $moved = $local->modify('+1 day')->format('Y-m-d\TH:i');
         $sent['meetings'][0]['startsAt'] = $moved;
@@ -236,8 +236,8 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::startingAt(self::dayOfMonth(10));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['recurrence.count' => 'A repeat makes at most 366 events.']));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['recurrence.byDay' => 'The days include the event\'s own day.']));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['recurrence.count' => 'A repeat makes at most 366 events.']));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['recurrence.byDay' => 'The days include the event\'s own day.']));
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'repeat' => 'custom', 'recurrence' => ['frequency' => 'daily', 'interval' => '1', 'count' => '400'], 'ends' => 'after'])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
@@ -257,8 +257,8 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
         $local = self::dayOfMonth(10);
-        $this->api->answer('POST', '/api/v1/events', 201, self::managed());
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed(), self::managed()]]);
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed(), self::managed()]]);
 
         $page = $this->get('/admin/events/new')->assertOk();
         $html = (string) $page->getContent();
@@ -297,10 +297,10 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $local = self::dayOfMonth(10);
-        $this->api->answer('POST', '/api/v1/events', 201, self::startingAt($local));
+        $this->api->respond('POST', '/api/v1/events', 201, self::startingAt($local));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::startingAt($local));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 503, self::refused('unavailable', 'The system is busy. Try again in a minute.'));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::startingAt($local)]]);
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 503, self::refused('unavailable', 'The system is busy. Try again in a minute.'));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::startingAt($local)]]);
 
         $this->post('/admin/events', [...self::newEvent($local), 'repeat' => 'weekly', 'ends' => 'after', 'recurrence' => ['count' => '6']])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
@@ -326,9 +326,9 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $ends = substr(self::at('+60 days'), 0, 10);
         $rule = ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU', 'TH'], 'byMonthDay' => [], 'count' => 10, 'until' => null];
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['runEndsOn' => $ends, 'firstOfRunId' => self::FIRST, 'recurrence' => $rule]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['runEndsOn' => null, 'firstOfRunId' => null, 'recurrence' => [...$rule, 'count' => null]]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['runEndsOn' => $ends, 'firstOfRunId' => self::FIRST, 'recurrence' => $rule]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['runEndsOn' => null, 'firstOfRunId' => null, 'recurrence' => [...$rule, 'count' => null]]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
 
         $counted = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $endless = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -348,9 +348,9 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
         $row = self::managed(['firstOfRunId' => self::FIRST], ['title' => 'The third night']);
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([$row]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([$row]));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $row);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => self::FIRST, 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'The first night'], 'next' => null,
             'place' => 2, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
@@ -372,8 +372,8 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::ofRun(['thisEvent' => [1, 1], 'thisAndFollowing' => [3, 4], 'allEvents' => [0, 0]]));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled']));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled']));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled']));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/cancel', 200, self::managed(['state' => 'canceled']));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'The shop is closed.', 'range' => 'thisAndFollowing'])
@@ -401,7 +401,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::ofRun(['thisEvent' => [1, 0], 'thisAndFollowing' => [2, 0], 'allEvents' => [5, 2]]));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/cancel', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['range' => 'You can\'t cancel more than 400 events at once.']));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/cancel', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['range' => 'You can\'t cancel more than 400 events at once.']));
 
         $this->post('/admin/events/'.self::EVENT.'/cancellation', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'reason' => 'Closed.', 'range' => 'allEvents'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -415,7 +415,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
     public function test_cancel_of_an_event_of_no_run_asks_no_choice(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['ranges' => ['thisEvent' => ['events' => 1, 'people' => 2], 'thisAndFollowing' => null, 'allEvents' => null]]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['ranges' => ['thisEvent' => ['events' => 1, 'people' => 2], 'thisAndFollowing' => null, 'allEvents' => null]]));
 
         $box = self::between((string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent(), 'data-testid="cancelBox"', '</details>');
 
@@ -430,7 +430,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::ofRun(['thisEvent' => [1, 2], 'thisAndFollowing' => [0, 0], 'allEvents' => [6, 9]], ['recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU', 'TH'], 'byMonthDay' => [], 'count' => 10, 'until' => null]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
         $meeting = $event['meetings'][0];
 
         $moved = self::unchangedEdit($event);

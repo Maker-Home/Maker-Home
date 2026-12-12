@@ -44,14 +44,14 @@ final readonly class RoleAnnouncements
      * @param  ConnectionResolverInterface  $connections  The transaction of each announcement the job makes. Its default connection is asked at each call.
      * @param  WorkingStore  $store  Writes the claims.
      * @param  HookAnnouncer  $hooks  Announces.
-     * @param  RoleGrantReader  $holdings  What a role gives.
+     * @param  RoleGrantReader  $grants  What a role gives.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private ClockInterface $clock,
     ) {}
 
@@ -135,7 +135,7 @@ final readonly class RoleAnnouncements
             'personId' => $person->public_id,
             'roleId' => $role->public_id,
             'givenRoleId' => $grant->public_id,
-            'carriesGlobalAdmin' => in_array(Permission::SystemGlobalAdmin, $this->holdings->gives($role), true),
+            'carriesGlobalAdmin' => in_array(Permission::SystemGlobalAdmin, $this->grants->listGrantedPermissions($role), true),
         ];
     }
 }

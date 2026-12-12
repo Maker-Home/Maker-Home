@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\Areas\ReadArea;
 use App\Http\Controllers\Api\Areas\RetireArea;
 use App\Http\Controllers\Api\Tools\ReadTool;
 use App\Http\Resources\Areas\AccessArea;
-use App\Http\Resources\Tools\Tool as ToolAnswer;
+use App\Http\Resources\Tools\Tool as ToolResource;
 use App\Models\Areas\Area;
 use App\Models\Tools\Tool;
 use App\Services\Areas\Areas;
@@ -38,14 +38,14 @@ final readonly class PlaceRecordResource implements PathRecordResource
     public const string AREA = 'areaId';
 
     /**
-     * @param  PlaceResources  $answers  The reads' answers.
+     * @param  PlaceResources  $resources  The reads' answers.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the place's read declares.
      * @param  string  $parameter  Which of the two it answers: {@see self::TOOL} or {@see self::AREA}.
      * @param  Areas  $areas  The lock of the tree of areas.
      * @param  Request  $request  The write's request, whose route says whether it may move areas.
      */
     public function __construct(
-        private PlaceResources $answers,
+        private PlaceResources $resources,
         private ReadPermission $reads,
         private string $parameter,
         private Areas $areas,
@@ -62,19 +62,19 @@ final readonly class PlaceRecordResource implements PathRecordResource
      * @throws \RuntimeException When another change of the areas holds their tree past the wait.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ToolAnswer|AccessArea|null
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ToolResource|AccessArea|null
     {
         $named = $path->records[$this->parameter] ?? null;
         if ($named instanceof Tool) {
-            if (! $this->reads->holds($caller, ReadTool::class)) {
+            if (! $this->reads->isGranted($caller, ReadTool::class)) {
                 return null;
             }
             $locked = Tool::query()->whereKey($named->id)->lockForUpdate()->first();
 
-            return $locked === null ? null : $this->answers->tool($locked, $caller);
+            return $locked === null ? null : $this->resources->tool($locked, $caller);
         }
         if ($named instanceof Area) {
-            if (! $this->reads->holds($caller, ReadArea::class)) {
+            if (! $this->reads->isGranted($caller, ReadArea::class)) {
                 return null;
             }
             $route = $this->request->route();
@@ -83,7 +83,7 @@ final readonly class PlaceRecordResource implements PathRecordResource
             }
             $locked = Area::query()->whereKey($named->id)->lockForUpdate()->first();
 
-            return $locked === null ? null : $this->answers->area($locked, $caller);
+            return $locked === null ? null : $this->resources->area($locked, $caller);
         }
 
         return null;

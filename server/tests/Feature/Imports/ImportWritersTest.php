@@ -108,8 +108,8 @@ final class ImportWritersTest extends ImportsTestCase
 
         $this->importFrom($source, false, $this->linked($source, 'f2'));
 
-        $standing = $this->app->make(MembershipStatusService::class)->getStatusOnDate($this->linked($source, 'f2'), $this->day(40));
-        $this->assertSame(Standing::Good, $standing->standing, 'The shared membership is brought up to date from the payer\'s record.');
+        $status = $this->app->make(MembershipStatusService::class)->getStatusOnDate($this->linked($source, 'f2'), $this->day(40));
+        $this->assertSame(Standing::Good, $status->standing, 'The shared membership is brought up to date from the payer\'s record.');
     }
 
     public function test_a_source_that_moves_both_days_earlier_corrects_every_span_that_reads_later(): void
@@ -136,19 +136,19 @@ final class ImportWritersTest extends ImportsTestCase
         $holder = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
         $aside = 'membership_period_corrections_aside_'.strtolower($this->ids->next()->value);
         $window = $this->app->make(MigrationWindow::class);
-        $standings = $this->app->make(MembershipStatusService::class);
+        $statuses = $this->app->make(MembershipStatusService::class);
         $memberships = $this->app->make(MembershipRepository::class);
         $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->firstOrFail();
 
-        [$standing, $paidThrough, $listed] = DB::transaction(static function () use ($window, $aside, $standings, $memberships, $holder, $period): array {
+        [$status, $paidThrough, $listed] = DB::transaction(static function () use ($window, $aside, $statuses, $memberships, $holder, $period): array {
             $window->during(static fn (): bool => DB::statement('ALTER TABLE membership_period_corrections RENAME TO '.$aside));
-            $answer = [$standings->getStatusNow($holder)->standing, $memberships->getPaidThrough($period), DB::table('people')->where('id', $holder->id)->count()];
+            $answer = [$statuses->getStatusNow($holder)->standing, $memberships->getPaidThrough($period), DB::table('people')->where('id', $holder->id)->count()];
             $window->during(static fn (): bool => DB::statement('ALTER TABLE '.$aside.' RENAME TO membership_period_corrections'));
 
             return $answer;
         });
 
-        $this->assertSame(Standing::Good, $standing);
+        $this->assertSame(Standing::Good, $status);
         $this->assertSame($period->paid_through, $paidThrough);
         $this->assertSame(1, $listed, 'The transaction around the reads is still usable.');
     }
@@ -274,11 +274,11 @@ final class ImportWritersTest extends ImportsTestCase
      * The person a source's record is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function linked(InstalledPlugin $source, string $outsideId): Person
+    private function linked(InstalledPlugin $source, string $externalId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $outsideId)->sole()->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', $externalId)->sole()->localId())->sole();
     }
 
     /**

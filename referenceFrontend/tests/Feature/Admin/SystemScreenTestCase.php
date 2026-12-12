@@ -36,7 +36,7 @@ abstract class SystemScreenTestCase extends TestCase
     protected const string PERSON_ID = 'Person0000000000000000001';
 
     /** @var array<string, list<array{0: int, 1: string}>> The answers scripted, by method and path. */
-    private array $answers = [];
+    private array $responses = [];
 
     /** @var list<string> The calls nothing was scripted for. */
     private array $unscripted = [];
@@ -45,7 +45,7 @@ abstract class SystemScreenTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Http::fake(fn (SentRequest $request): PromiseInterface => $this->answerTo($request));
+        Http::fake(fn (SentRequest $request): PromiseInterface => $this->respondTo($request));
     }
 
     /**
@@ -65,11 +65,11 @@ abstract class SystemScreenTestCase extends TestCase
      * @param  int  $status  The status.
      * @param  array<array-key, mixed>|null  $body  The JSON body; null for none.
      */
-    protected function answer(string $method, string $path, int $status, ?array $body = null): void
+    protected function respond(string $method, string $path, int $status, ?array $body = null): void
     {
         $json = $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR);
         ContractAnswers::assertGiven($method, $path, $status, $json);
-        $this->answers[$method.' '.$path][] = [$status, $json];
+        $this->responses[$method.' '.$path][] = [$status, $json];
     }
 
     /**
@@ -84,7 +84,7 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function refuse(string $method, string $path, int $status, string $code, string $message = 'That was refused.', array $fields = []): void
     {
-        $this->answer($method, $path, $status, ['error' => [
+        $this->respond($method, $path, $status, ['error' => [
             'code' => $code,
             'message' => $message,
             'devMessage' => 'For the developer only: never shown.',
@@ -100,7 +100,7 @@ abstract class SystemScreenTestCase extends TestCase
     protected function signInHolding(PermissionKey ...$permissions): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('theAccessToken', 'theRefreshToken', time() + 600))->toArray()]);
-        $this->answer('GET', '/api/v1/tokens/current', 200, [
+        $this->respond('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"r7f90d22a7da949ea890c14d0aee0e0fc"',
             'person' => ['id' => self::PERSON_ID, 'etag' => '"rd9f7cffb0ede7f154af3180ef5dfb137"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
@@ -129,23 +129,23 @@ abstract class SystemScreenTestCase extends TestCase
      * first drawing names by its `data-testid` is in the second too, but those that go with a record or a
      * field the person is not shown (SEC-10).
      *
-     * @param  string  $address  The page's address.
+     * @param  string  $url  The page's address.
      * @param  list<PermissionKey>  $viewPermissions  The permissions that open the page.
      * @param  \Closure(): void  $script  Scripts the API's answers for one drawing of the page.
      * @param  list<string>  $leftOutWithTheirRecord  The `data-testid`s of the controls left out with their record or field.
      */
-    protected function assertControlsDisabledNotLeftOut(string $address, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
+    protected function assertControlsDisabledNotLeftOut(string $url, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
     {
         $pages = [];
         foreach ([PermissionKey::cases(), $viewPermissions] as $permissions) {
-            $this->answers = [];
+            $this->responses = [];
             $this->app->forgetScopedInstances();
             foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
                 $route->flushController();
             }
             $this->signInHolding(...$permissions);
             $script();
-            $pages[] = (string) $this->get($address)->assertOk()->getContent();
+            $pages[] = (string) $this->get($url)->assertOk()->getContent();
         }
 
         self::assertSame([], AdminScreenTestCase::controlsLeftOut($pages[0], $pages[1], $leftOutWithTheirRecord), 'Each of these is left out for want of a permission, where it should be drawn disabled.');
@@ -156,8 +156,8 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function homeWithNoTaskLists(): void
     {
-        $this->answer('GET', '/api/v1/taskLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->answer('GET', '/api/v1/metrics', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/taskLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/metrics', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
     }
 
     /**
@@ -167,7 +167,7 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function organizationIn(string $timeZone = 'America/New_York'): void
     {
-        $this->answer('GET', '/api/v1/organization', 200, ['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->respond('GET', '/api/v1/organization', 200, ['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
     }
 
     /**
@@ -180,7 +180,7 @@ abstract class SystemScreenTestCase extends TestCase
     protected function reauthenticationNeededFor(string $method, string $path): void
     {
         $this->refuse($method, $path, 403, 'reauthenticationNeeded', 'Please prove it is you again before doing this.');
-        $this->answer('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->respond('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => 'Proof0000000000000000001',
             'etag' => '"racf35e76ee9da46fcc7d550ed624c2c5"',
             'action' => 'Change a setting.',
@@ -191,7 +191,7 @@ abstract class SystemScreenTestCase extends TestCase
             'elsewhere' => false,
             'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 300),
         ]);
-        $this->answer('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers', 204);
+        $this->respond('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers', 204);
     }
 
     /**
@@ -292,18 +292,18 @@ abstract class SystemScreenTestCase extends TestCase
      *
      * @param  SentRequest  $request  The call.
      */
-    private function answerTo(SentRequest $request): PromiseInterface
+    private function respondTo(SentRequest $request): PromiseInterface
     {
         $key = $request->method().' '.parse_url($request->url(), PHP_URL_PATH);
-        if ($key === 'GET /api/v1/organization' && ! isset($this->answers[$key])) {
+        if ($key === 'GET /api/v1/organization' && ! isset($this->responses[$key])) {
             return Http::response(['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization'], 200);
         }
-        if (! str_starts_with($request->url(), self::API.'/') || ! isset($this->answers[$key])) {
+        if (! str_starts_with($request->url(), self::API.'/') || ! isset($this->responses[$key])) {
             $this->unscripted[] = $key;
 
             return Http::response(['error' => ['code' => 'notFound', 'message' => 'Not scripted.', 'devMessage' => 'Not scripted.', 'fields' => new \stdClass]], 404);
         }
-        $answer = count($this->answers[$key]) > 1 ? array_shift($this->answers[$key]) : $this->answers[$key][0];
+        $answer = count($this->responses[$key]) > 1 ? array_shift($this->responses[$key]) : $this->responses[$key][0];
 
         return Http::response($answer[1], $answer[0], ['Content-Type' => 'application/json']);
     }

@@ -134,7 +134,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_the_press_holds_the_seats_sending_what_was_typed_and_the_held_step_says_until_when(): void
     {
         $this->scriptEvent(['agreementsAsked' => true, 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['agreements' => [self::agreement(0)], 'price' => self::price(0)]));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['agreements' => [self::agreement(0)], 'price' => self::price(0)]));
         $key = $this->keyOf($this->side());
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => $key, 'name' => 'Sample Visitor', 'email' => ' visitor@example.org ', 'emailConfirmation' => ' visitor@example.org ', 'childRows' => '0'])
@@ -171,8 +171,8 @@ final class NonmemberRegisterTest extends PortalTestCase
             'name="idempotencyKey"', 'name="shownTotal" value="3500 USD"', '>Pay $35.00</button>', NonmemberSide::LET_GO_BUTTON]);
         $this->assertStringNotContainsString('next page', $side);
         $checkoutId = A::id('checkout');
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r65ab542e0a7e53491ed2f307772c2087"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted($checkoutId));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r65ab542e0a7e53491ed2f307772c2087"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted($checkoutId));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => $this->keyOf($side), 'shownTotal' => '3500 USD'])->assertStatus(303)->assertRedirect('/checkout/'.$checkoutId);
 
@@ -191,14 +191,14 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_while_a_check_is_asked_the_paying_form_draws_it_with_its_button_disabled_in_the_panel_and_the_press_sends_its_answer(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"r9f7a33622f652ca94c6c670888c430a1"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"r9f7a33622f652ca94c6c670888c430a1"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
         $this->scriptEvent();
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc4a84557cacfa2b1d98dc2f8874f5228"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc4a84557cacfa2b1d98dc2f8874f5228"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
         $page = $this->get($this->path())->assertOk();
         $html = (string) $page->getContent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
         $checkoutId = $this->scriptCheckout();
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => $this->keyOf(self::part($html, 'eventRegisterNonmember')), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'challengeAnswer' => 'aChallengeId.aToken'])
@@ -215,7 +215,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
         $key = $this->keyOf($this->side());
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
         $checkoutId = $this->scriptCheckout();
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => $key, 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])
@@ -240,10 +240,10 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_refused_start_of_the_checkout_after_the_press_draws_the_held_step_in_the_servers_words(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
         $this->scriptPurchase();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r65ab542e0a7e53491ed2f307772c2087"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 409, A::refusal('paymentUnderWay', 'A payment for this is going through already.'));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r65ab542e0a7e53491ed2f307772c2087"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 409, A::refusal('paymentUnderWay', 'A payment for this is going through already.'));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertRedirect('http://localhost'.$this->path());
 
@@ -264,8 +264,8 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptEvent();
         $this->hold(0);
         $this->scriptPurchase();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r65ab542e0a7e53491ed2f307772c2087"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 409, A::refusal('paymentUnderWay', 'A payment for this is going through already.'));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r65ab542e0a7e53491ed2f307772c2087"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 409, A::refusal('paymentUnderWay', 'A payment for this is going through already.'));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/checkouts', ['idempotencyKey' => str_repeat('f', 32), 'shownTotal' => '3500 USD'])->assertRedirect($this->path());
 
@@ -284,7 +284,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_parent_registers_themselves_and_their_children_with_their_date_of_birth_and_empty_rows_left_out(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['quantity' => 2]));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['quantity' => 2]));
         $this->scriptCheckout();
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
@@ -297,7 +297,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_parent_registers_only_their_child(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
         $this->scriptCheckout();
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
@@ -339,7 +339,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_the_rows_left_after_a_child_is_removed_in_place_are_sent_in_order_so_a_refused_field_marks_its_row(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['children.1.dateOfBirth' => 'Give a day of birth under 18 years ago.']));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['children.1.dateOfBirth' => 'Give a day of birth under 18 years ago.']));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
             'attends' => '1', 'childRows' => '1', 'children' => [0 => ['name' => 'First Child', 'dateOfBirth' => '2014-01-01'], 2 => ['name' => '', 'dateOfBirth' => ''], 3 => ['name' => 'Second Child', 'dateOfBirth' => '1990-01-01']]])->assertStatus(303);
@@ -352,7 +352,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_refusal_is_drawn_in_the_servers_words_with_the_field_marked_and_what_was_typed_put_back(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['email' => 'Give an email address that can receive mail.']));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['email' => 'Give an email address that can receive mail.']));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'not an address', 'emailConfirmation' => 'not an address'])->assertStatus(303);
         $side = $this->side();
@@ -365,7 +365,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
         $words = "We can't register this address online. Please contact us.";
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 422, A::refusal('emailRefused', $words, ['email' => $words]));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 422, A::refusal('emailRefused', $words, ['email' => $words]));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303);
         $side = $this->side();
@@ -377,7 +377,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_full_event_is_refused_in_the_servers_words(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('eventFull', 'This event is full.'));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('eventFull', 'This event is full.'));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303);
 
@@ -392,8 +392,8 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $this->assertInOrder($side, ['People you are bringing', '<option value="3"', 'Each takes a seat. We do not need their names.']);
         $this->assertStringNotContainsString('guest', strtolower(strip_tags($side)), 'A nonmember\'s side never says guest.');
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['price' => self::price(0), 'quantity' => 3]));
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['price' => self::price(0), 'quantity' => 3]));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', 'guestCount' => '2'])->assertStatus(303);
 
         $this->assertSame(2, $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']['guestCount'] ?? null);
@@ -402,8 +402,8 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_free_event_with_nothing_to_sign_is_completed_by_the_press_with_nothing_between(): void
     {
         $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['price' => self::price(0)]));
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['price' => self::price(0)]));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
@@ -423,7 +423,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $side = $this->side();
         $this->assertInOrder($side, [NonmemberSide::HELD_TITLE, e('We will send your confirmation to visitor@example.org.'), NonmemberSide::FINISH]);
         $this->assertStringNotContainsString('This address is right', $side);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
 
@@ -438,7 +438,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptPurchase(['price' => self::price(0)]);
         $tag = $this->purchase(['price' => self::price(0)])['etag'];
         $side = $this->side();
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 412, A::refusal('changedSinceRead', $changed));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 412, A::refusal('changedSinceRead', $changed));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => $tag, 'idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
         $again = $this->side();
@@ -469,7 +469,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_two_email_addresses_that_match_after_trimming_and_the_domains_case_go_on_to_payment(): void
     {
         $this->scriptEvent();
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
         $checkoutId = $this->scriptCheckout();
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => ' Visitor@Example.org', 'emailConfirmation' => 'Visitor@example.ORG '])
@@ -517,7 +517,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
         $this->withSession([HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']]]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancel', 200, $this->purchase(['state' => 'canceled', 'canceledAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancel', 200, $this->purchase(['state' => 'canceled', 'canceledAt' => A::MOMENT]));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/address', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$this->path());
 
@@ -541,7 +541,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
         $this->hold(0);
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
+        $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started());
         $this->scriptCheckout();
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303);
@@ -562,12 +562,12 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(1);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# not a heading\n- not a list\n*not emphasis*"));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# A heading\n- An item\n*emphasis*", 'marks'));
-        $address = $this->path().'/purchases/'.$this->purchaseId.'/agreements/'.A::id('liabilityWaiver').'/versions/3/attendees/0';
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# not a heading\n- not a list\n*not emphasis*"));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# A heading\n- An item\n*emphasis*", 'marks'));
+        $url = $this->path().'/purchases/'.$this->purchaseId.'/agreements/'.A::id('liabilityWaiver').'/versions/3/attendees/0';
 
-        $plain = (string) $this->get($address)->assertOk()->getContent();
-        $marks = (string) $this->get($address)->assertOk()->getContent();
+        $plain = (string) $this->get($url)->assertOk()->getContent();
+        $marks = (string) $this->get($url)->assertOk()->getContent();
 
         $this->assertInOrder($plain, ['<p class=""># not a heading</p>', '<p class="">- not a list</p>', '<p class="mb-0">*not emphasis*</p>']);
         $this->assertStringNotContainsString('<em>', $plain, 'A version kept as typed reads no mark.');
@@ -579,7 +579,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(1);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
 
         $html = (string) $this->get($this->path().'/purchases/'.$this->purchaseId.'/agreements/'.A::id('liabilityWaiver').'/versions/3/attendees/0')->assertOk()->getContent();
 
@@ -592,7 +592,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(1);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::version());
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::version());
 
         $page = $this->get($this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/1');
 
@@ -603,7 +603,7 @@ final class NonmemberRegisterTest extends PortalTestCase
             'name="nameAsSigned"', '>Sign</button>']);
         $this->assertStringNotContainsString(self::SECRET, $html);
 
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 200, $this->purchase(['agreements' => [self::agreement(0), self::agreement(1, true)]]));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 200, $this->purchase(['agreements' => [self::agreement(0), self::agreement(1, true)]]));
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/1/signature', ['idempotencyKey' => str_repeat('b', 32), 'nameAsSigned' => 'Sample Parent'])
             ->assertRedirect('http://localhost'.$this->path());
 
@@ -620,12 +620,12 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(0);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement is out. Sign that one.'));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement is out. Sign that one.'));
         $path = $this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/0';
 
         $this->post($path.'/signature', ['idempotencyKey' => str_repeat('b', 32), 'nameAsSigned' => 'Sample Visitor'])->assertRedirect('http://localhost'.$path);
         $this->scriptPurchase(['agreements' => [self::agreement(0)]]);
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::version());
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::version());
 
         $this->get($path)->assertOk()->assertSeeInOrder(['You sign this for you.', 'A newer version of this agreement is out. Sign that one.', 'value="Sample Visitor"'], false);
     }
@@ -650,7 +650,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->scriptPurchase(['agreements' => [self::agreement(0)], 'price' => self::price(0)]);
         $side = $this->side();
         $this->assertInOrder($side, ['Free', 'Sign it now', e(NonmemberSide::SIGN_LATER_WORDS), 'action="http://localhost/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/completion"', '>'.NonmemberSide::FINISH.'</button>']);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed']));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(['state' => 'completed']));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => $this->keyOf($side)])->assertRedirect('http://localhost'.$this->path());
 
@@ -708,7 +708,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]);
         $this->hold(0);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 409, A::refusal('registrationClosed', 'Registration for this event has closed.'));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 409, A::refusal('registrationClosed', 'Registration for this event has closed.'));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
         $this->scriptPurchase(['agreements' => [self::agreement(0)], 'price' => self::price(0)]);
@@ -720,7 +720,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
         $this->hold(0);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancel', 200, $this->purchase(['state' => 'canceled', 'canceledAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancel', 200, $this->purchase(['state' => 'canceled', 'canceledAt' => A::MOMENT]));
 
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/cancellation', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$this->path());
 
@@ -805,7 +805,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent();
         $this->hold(0);
-        $this->api->answer('GET', '/api/v1/purchases/'.$this->purchaseId, 404, A::refusal('notFound', 'There is no such purchase.'));
+        $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 404, A::refusal('notFound', 'There is no such purchase.'));
 
         $this->assertStringContainsString('name="email"', $this->side());
         $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId));
@@ -855,8 +855,8 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $checkoutId = A::id('checkout');
         $this->scriptPurchase();
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r65ab542e0a7e53491ed2f307772c2087"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
-        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted($checkoutId));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r65ab542e0a7e53491ed2f307772c2087"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts', 201, $this->checkoutStarted($checkoutId));
 
         return $checkoutId;
     }

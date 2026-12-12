@@ -29,7 +29,7 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
     public function test_no_discovery_document_is_served(): void
     {
         $this->settings->set(SystemSettings::SECURITY_CONTACT, 'security@example.org');
-        $this->get(SecurityContactFile::ADDRESS)->assertStatus(200);
+        $this->get(SecurityContactFile::URL)->assertStatus(200);
 
         $this->get('/.well-known/openid-configuration')->assertStatus(404);
         $this->get('/.well-known/oauth-authorization-server')->assertStatus(404);
@@ -43,8 +43,8 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
         $codesBefore = DB::table('oauth_auth_codes')->where('user_id', $session->public_id)->count();
         $browser = $this->actingAs($session, 'signIn');
 
-        $openid = $browser->get($this->authorizeAddress($client, $challenge, 'openid'));
-        $alongside = $browser->get($this->authorizeAddress($client, $challenge, 'openid everything'));
+        $openid = $browser->get($this->authorizeUrl($client, $challenge, 'openid'));
+        $alongside = $browser->get($this->authorizeUrl($client, $challenge, 'openid everything'));
 
         $openid->assertStatus(400)->assertJsonPath('error', 'invalid_scope');
         $alongside->assertStatus(400)->assertJsonPath('error', 'invalid_scope');
@@ -59,7 +59,7 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
         [$verifier, $challenge] = $this->pkce();
         $state = 'state-'.Str::random(16);
 
-        $authorized = $this->actingAs($session, 'signIn')->get($this->authorizeAddress($client, $challenge, 'everything', $state));
+        $authorized = $this->actingAs($session, 'signIn')->get($this->authorizeUrl($client, $challenge, 'everything', $state));
         $authorized->assertStatus(302);
         parse_str((string) parse_url((string) $authorized->headers->get('Location'), PHP_URL_QUERY), $query);
         $this->assertIsString($query['code'] ?? null);
@@ -135,7 +135,7 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
      * @param  string  $scope  The scope asked for, scopes apart by a space.
      * @param  ?string  $state  The client's state; null for a fresh one.
      */
-    private function authorizeAddress(array $client, string $challenge, string $scope, ?string $state = null): string
+    private function authorizeUrl(array $client, string $challenge, string $scope, ?string $state = null): string
     {
         return '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',

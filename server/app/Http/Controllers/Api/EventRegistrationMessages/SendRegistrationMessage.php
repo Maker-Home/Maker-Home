@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Http\Requests\EventRegistrationMessages\SendRegistrationMessageRequest;
-use App\Http\Resources\Registrations\RegistrationMessage as MessageAnswer;
+use App\Http\Resources\Registrations\RegistrationMessage as MessageResource;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -40,13 +40,13 @@ final readonly class SendRegistrationMessage
      * @param  RegistrationMessages  $messages  Writes it.
      * @param  RegistrationMessagesInclude  $answers  The answer.
      * @param  ActedByCaller  $actors  Who writes it: the caller's person, or an integration key.
-     * @param  RecordAuthorization  $reach  What the caller is to the registration.
+     * @param  RecordAuthorization  $authorization  What the caller is to the registration.
      */
     public function __construct(
         private RegistrationMessages $messages,
         private RegistrationMessagesInclude $answers,
         private ActedByCaller $actors,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
     ) {}
 
     /**
@@ -54,14 +54,14 @@ final readonly class SendRegistrationMessage
      *
      * @param  SendRegistrationMessageRequest  $request  What to say.
      * @param  Registration  $eventRegistrationId  The registration the path names.
-     * @return MessageAnswer|Refusal|RefusalResponse The message written. A refusal: `noCredential` for a caller who
-     *                                               is neither a person on file nor a key; `registrationNotValid`
-     *                                               for a registration not confirmed; `messagingClosed` for a
-     *                                               general event, a class with no instructor, or one whose time
-     *                                               for messages has passed; `overLimit` past the writer's or the
-     *                                               class's number in the hour.
+     * @return MessageResource|Refusal|RefusalResponse The message written. A refusal: `noCredential` for a caller who
+     *                                                 is neither a person on file nor a key; `registrationNotValid`
+     *                                                 for a registration not confirmed; `messagingClosed` for a
+     *                                                 general event, a class with no instructor, or one whose time
+     *                                                 for messages has passed; `overLimit` past the writer's or the
+     *                                                 class's number in the hour.
      */
-    public function __invoke(SendRegistrationMessageRequest $request, Registration $eventRegistrationId): MessageAnswer|Refusal|RefusalResponse
+    public function __invoke(SendRegistrationMessageRequest $request, Registration $eventRegistrationId): MessageResource|Refusal|RefusalResponse
     {
         $caller = Caller::of($request);
         $by = $this->actors->of($caller);
@@ -69,7 +69,7 @@ final readonly class SendRegistrationMessage
             return StandardRefusals::noCredential();
         }
         // A key reaches no registration through a relationship, so it writes as an admin.
-        $through = $by->isKey() ? [] : $this->reach->listGrantingRelationships($caller, [Permission::EventsEventRegistrationMessageCreate, Permission::EventsEventRegistrationMessageMineCreate], $eventRegistrationId);
+        $through = $by->isKey() ? [] : $this->authorization->listGrantingRelationships($caller, [Permission::EventsEventRegistrationMessageCreate, Permission::EventsEventRegistrationMessageMineCreate], $eventRegistrationId);
         $written = $this->messages->write($eventRegistrationId, $by, self::writtenAs($through), $request->text());
 
         return $written instanceof RegistrationMessage ? $this->answers->one($eventRegistrationId, $written, $caller) : $written;

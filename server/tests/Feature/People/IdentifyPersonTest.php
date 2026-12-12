@@ -73,11 +73,11 @@ final class IdentifyPersonTest extends AttendanceTestCase
     {
         foreach ([StartingRoles::MEMBERSHIP, 'Employee', StartingRoles::SYSTEM_ADMIN] as $role) {
             $person = $this->member(null);
-            $answer = $this->identify($this->codeOf($this->phoneOf($person), $person), $this->holding($role));
-            $answer->assertStatus(200);
+            $response = $this->identify($this->codeOf($this->phoneOf($person), $person), $this->holding($role));
+            $response->assertStatus(200);
 
-            $answer->assertJsonPath('id', $person->public_id)->assertJsonPath('displayName', $person->display_name);
-            $this->assertSame('no-store', $answer->headers->get('Cache-Control'), "The answer to {$role} is not stored.");
+            $response->assertJsonPath('id', $person->public_id)->assertJsonPath('displayName', $person->display_name);
+            $this->assertSame('no-store', $response->headers->get('Cache-Control'), "The answer to {$role} is not stored.");
         }
     }
 
@@ -90,11 +90,11 @@ final class IdentifyPersonTest extends AttendanceTestCase
             $this->assertArrayHasKey($field, (array) $whole->json(), "The person's own read gives {$field} to this caller.");
         }
 
-        $answer = $this->identify($this->codeOf($this->phoneOf($person), $person), $as)->assertStatus(200);
+        $response = $this->identify($this->codeOf($this->phoneOf($person), $person), $as)->assertStatus(200);
 
-        $answer->assertJsonPath('id', $person->public_id)->assertJsonPath('legalName', $person->legal_name);
+        $response->assertJsonPath('id', $person->public_id)->assertJsonPath('legalName', $person->legal_name);
         foreach (self::READ_ALONE as $field) {
-            $this->assertArrayNotHasKey($field, (array) $answer->json(), "A row holds no {$field}.");
+            $this->assertArrayNotHasKey($field, (array) $response->json(), "A row holds no {$field}.");
         }
     }
 
@@ -116,9 +116,9 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept));
         $as = $this->holding(StartingRoles::MEMBERSHIP);
 
-        $answer = $this->refused($this->identify($this->codeOf($phone, $merged), $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.');
+        $response = $this->refused($this->identify($this->codeOf($phone, $merged), $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.');
 
-        $this->assertStringNotContainsString($kept->public_id, (string) $answer->getContent());
+        $this->assertStringNotContainsString($kept->public_id, (string) $response->getContent());
     }
 
     public function test_a_key_that_may_list_people_is_answered_and_past_the_failure_number_it_is_held_while_another_caller_goes_on(): void
@@ -160,17 +160,17 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $as = $this->holding(StartingRoles::MEMBERSHIP);
 
         $this->identify($code, $as)->assertStatus(200)->assertJsonPath('id', $person->public_id);
-        $answers = [
+        $responses = [
             $this->refused($this->identify($code, $as), 'badgeReplayed', 'This badge code was used already. Ask them to show the new code on their badge.'),
             $this->refused($this->identify($this->codeOf($phone, $person, 16), $as), 'badgeExpired', 'This badge code has run out. Ask them to open their badge again.'),
             $this->refused($this->identify($this->codeOf($old, $revoked), $as), 'enrollmentRevoked', 'This badge is from a phone that is no longer set up. Find them by name.'),
             $this->refused($this->identify('not a code at all', $as), 'credentialUnknown', 'This code is not known. Ask them to open their badge and show it again, or find them by name.'),
         ];
 
-        foreach ($answers as $answer) {
+        foreach ($responses as $response) {
             foreach ([$person, $revoked] as $named) {
-                $this->assertStringNotContainsString($named->display_name, (string) $answer->getContent(), 'A refusal names nobody.');
-                $this->assertStringNotContainsString($named->public_id, (string) $answer->getContent());
+                $this->assertStringNotContainsString($named->display_name, (string) $response->getContent(), 'A refusal names nobody.');
+                $this->assertStringNotContainsString($named->public_id, (string) $response->getContent());
             }
         }
     }
@@ -222,12 +222,12 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $unknown = 'mhp_'.bin2hex(random_bytes(16));
         $as = $this->holding(StartingRoles::MEMBERSHIP);
 
-        $answers = [];
+        $responses = [];
         $statuses = [];
         foreach ([$badge, $badge, $expired, $unknown] as $text) {
-            $answer = $this->identify($text, $as);
-            $answers[] = (string) $answer->getContent();
-            $statuses[] = $answer->getStatusCode().' '.($answer->json('error.reason') ?? '');
+            $response = $this->identify($text, $as);
+            $responses[] = (string) $response->getContent();
+            $statuses[] = $response->getStatusCode().' '.($response->json('error.reason') ?? '');
         }
 
         $this->assertSame(['200 ', '422 badgeReplayed', '422 badgeExpired', '422 credentialUnknown'], $statuses, 'Every answer the operation gives is searched.');
@@ -239,8 +239,8 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $this->assertContains('jobs', $tables);
         foreach ([$badge, $expired, $unknown] as $text) {
             $this->assertStringNotContainsString($text, $logged, 'No log line holds it.');
-            foreach ($answers as $answer) {
-                $this->assertStringNotContainsString($text, $answer, 'No answer holds it.');
+            foreach ($responses as $response) {
+                $this->assertStringNotContainsString($text, $response, 'No answer holds it.');
             }
             foreach ($tables as $table) {
                 $this->assertFalse(TableText::anyHolds([$table], $text), "Nothing in {$table} holds it.");
@@ -263,14 +263,14 @@ final class IdentifyPersonTest extends AttendanceTestCase
     /**
      * Hold that a scan was refused as a code not accepted, with its reason and words.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  string  $reason  The reason it carries.
      * @param  string  $words  What the admin is told.
      * @return TestResponse<Response>
      */
-    private function refused(TestResponse $answer, string $reason, string $words): TestResponse
+    private function refused(TestResponse $response, string $reason, string $words): TestResponse
     {
-        return $answer->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', $reason)->assertJsonPath('error.message', $words);
+        return $response->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', $reason)->assertJsonPath('error.message', $words);
     }
 
     /**
@@ -284,7 +284,7 @@ final class IdentifyPersonTest extends AttendanceTestCase
     {
         $person = $this->people->withSignIn();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 

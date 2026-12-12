@@ -38,7 +38,7 @@ final readonly class ShowTeachingMessages
     /**
      * @param  CurrentPerson  $access  Who is calling, read first, and whether they may write.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the class or the thread cannot be read.
+     * @param  PortalResponses  $responses  The page when the class or the thread cannot be read.
      * @param  PortalPerson  $person  Who is signed in, whose own messages read "You".
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
@@ -49,7 +49,7 @@ final readonly class ShowTeachingMessages
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private PortalPerson $person,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
@@ -72,11 +72,11 @@ final readonly class ShowTeachingMessages
         $threadCall = $this->pool->listEventRegistrationMessages($eventRegistrationId);
         $event = $eventCall->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', 'Messages');
+            return $this->responses->refusedPage($event, 'readEvent', 'Messages');
         }
         $thread = $threadCall->answer();
         if ($thread instanceof Refusal) {
-            return $this->answers->refusedPage($thread, 'listEventRegistrationMessages', ShowRegistrationMessages::TITLE.$event->title);
+            return $this->responses->refusedPage($thread, 'listEventRegistrationMessages', ShowRegistrationMessages::TITLE.$event->title);
         }
         $zone = $this->organization->zone();
         $first = $event->meetings[0] ?? null;

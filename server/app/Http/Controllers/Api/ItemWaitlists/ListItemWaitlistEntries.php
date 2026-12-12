@@ -55,7 +55,7 @@ final readonly class ListItemWaitlistEntries
     {
         $caller = Caller::of($request);
         if ($request->state() !== null) {
-            $everyone = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->seenWith());
+            $everyone = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->getVisibilityPermission());
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->countPermissionRefusal($caller->logName());

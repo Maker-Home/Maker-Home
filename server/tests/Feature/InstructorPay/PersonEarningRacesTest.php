@@ -37,9 +37,9 @@ final class PersonEarningRacesTest extends EarningsTestCase
         [$treasurer] = $this->treasurer();
         $gate = 'test.gate:approval-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [ConcurrentApproval::command($line->public_id, $treasurer->public_id, $gate), ConcurrentApproval::command($line->public_id, $treasurer->public_id, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentApproval::command($line->public_id, $treasurer->public_id, $gate), ConcurrentApproval::command($line->public_id, $treasurer->public_id, $gate)]);
 
-        $this->assertSame(['approved', 'approved'], $answers);
+        $this->assertSame(['approved', 'approved'], $responses);
         $this->assertSame(1, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->count(), 'Approved once.');
     }
 
@@ -52,9 +52,9 @@ final class PersonEarningRacesTest extends EarningsTestCase
         [$treasurer] = $this->treasurer();
         $gate = 'test.gate:set-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1000, $gate), ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1000, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1000, $gate), ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1000, $gate)]);
 
-        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame(['done', 'done'], $responses);
         $this->assertSame([$teacher->id => 1000], $this->totalsOf($event));
         $lines = $this->earningsOf($event)[$teacher->id];
         $this->assertSame([5000, -4000, 0], array_map(static fn (PersonEarning $line): int => $line->amount, $lines), 'The class\'s lock lets one write the difference and the other find the total set, kept as its own line of nothing.');
@@ -71,9 +71,9 @@ final class PersonEarningRacesTest extends EarningsTestCase
         $this->refund($this->paymentOf($seat), 1000);
         $gate = 'test.gate:jobs-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [ConcurrentEarningChange::workingOut($event->public_id, $gate), ConcurrentEarningChange::workingOut($event->public_id, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentEarningChange::workingOut($event->public_id, $gate), ConcurrentEarningChange::workingOut($event->public_id, $gate)]);
 
-        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame(['done', 'done'], $responses);
         $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
         $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'One correction.');
     }
@@ -87,9 +87,9 @@ final class PersonEarningRacesTest extends EarningsTestCase
         [$treasurer] = $this->treasurer();
         $gate = 'test.gate:set-and-job-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1500, $gate), ConcurrentEarningChange::workingOut($event->public_id, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1500, $gate), ConcurrentEarningChange::workingOut($event->public_id, $gate)]);
 
-        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame(['done', 'done'], $responses);
         $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
         $nothing = array_values(array_map(static fn (PersonEarning $line): int => $line->id, array_filter($this->earningsOf($event)[$teacher->id], static fn (PersonEarning $line): bool => $line->amount === 0 && $line->made_by_person_id === null)));
         $this->assertSame(count($nothing), $this->stored(PersonEarningApproval::class)->whereIn('person_earning_id', $nothing)->count(), 'No line of nothing waits to say the refund came after.');
@@ -110,9 +110,9 @@ final class PersonEarningRacesTest extends EarningsTestCase
             $this->assertSame([0, null], [$waiting->amount, $waiting->made_by_person_id], 'A line of nothing waits.');
             $gate = 'test.gate:approve-and-set-'.bin2hex(random_bytes(4));
 
-            $answers = $this->runTogether($gate, [ConcurrentApproval::command($waiting->public_id, $treasurer->public_id, $gate), ConcurrentEarningChange::setting($waiting->public_id, $treasurer->public_id, $round * 10, $gate)]);
+            $responses = $this->runTogether($gate, [ConcurrentApproval::command($waiting->public_id, $treasurer->public_id, $gate), ConcurrentEarningChange::setting($waiting->public_id, $treasurer->public_id, $round * 10, $gate)]);
 
-            $this->assertSame(['approved', 'done'], $answers, "Neither fails, round {$round}.");
+            $this->assertSame(['approved', 'done'], $responses, "Neither fails, round {$round}.");
             $this->assertSame(1, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $waiting->id)->count(), "Approved once, round {$round}.");
             $this->assertSame([$teacher->id => $round * 10], $this->totalsOf($event), "The figure set stands, round {$round}.");
         }
@@ -146,7 +146,7 @@ final class PersonEarningRacesTest extends EarningsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -154,9 +154,9 @@ final class PersonEarningRacesTest extends EarningsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -18,9 +18,9 @@ use App\Support\Documents\DocumentForAudience;
 final readonly class DocumentPathResolver implements PathRecordResolver
 {
     /**
-     * @param  DocumentRepository  $book  The documents.
+     * @param  DocumentRepository  $repository  The documents.
      */
-    public function __construct(private DocumentRepository $book) {}
+    public function __construct(private DocumentRepository $repository) {}
 
     /**
      * The document an id names.
@@ -31,9 +31,9 @@ final readonly class DocumentPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): Document|DocumentForAudience|null
     {
-        $document = $this->book->find($value);
+        $document = $this->repository->find($value);
 
-        return $document === null ? null : $this->book->inPath($document);
+        return $document === null ? null : $this->repository->inPath($document);
     }
 
     /**

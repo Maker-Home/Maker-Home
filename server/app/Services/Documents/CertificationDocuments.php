@@ -25,12 +25,12 @@ final readonly class CertificationDocuments
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction it is made in. Its default connection is asked at each call.
-     * @param  DocumentRepository  $book  Makes the document.
+     * @param  DocumentRepository  $repository  Makes the document.
      * @param  AttachedDocuments  $attached  Adds it to the certification's documents.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private DocumentRepository $book,
+        private DocumentRepository $repository,
         private AttachedDocuments $attached,
     ) {}
 
@@ -62,7 +62,7 @@ final readonly class CertificationDocuments
         }
 
         return $this->connections->connection()->transaction(function () use ($certification, $writing, $audience, $by): Document|Refusal {
-            $document = $this->book->create($writing, $audience, false, $by);
+            $document = $this->repository->create($writing, $audience, false, $by);
             if ($document instanceof Refusal) {
                 return $document;
             }

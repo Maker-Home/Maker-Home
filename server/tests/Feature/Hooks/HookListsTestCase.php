@@ -87,9 +87,9 @@ abstract class HookListsTestCase extends ApiTestCase
      */
     protected function subscription(array $hooks): WebhookSubscription
     {
-        $address = 'https://listener.example.org/hooks/'.$this->ids->next()->value;
+        $url = 'https://listener.example.org/hooks/'.$this->ids->next()->value;
 
-        return DB::transaction(fn (): WebhookSubscription => $this->app->make(WebhookSubscriptions::class)->add($address, $hooks)->subscription);
+        return DB::transaction(fn (): WebhookSubscription => $this->app->make(WebhookSubscriptions::class)->add($url, $hooks)->subscription);
     }
 
     /**

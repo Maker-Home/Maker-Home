@@ -172,12 +172,12 @@ final readonly class QuickBooksApi
      */
     public function call(QuickBooksCompany $company, string $method, string $path, array $query = [], ?array $body = null): array|QuickBooksFault
     {
-        $address = $company->base().'/v3/company/'.rawurlencode($company->realmId).'/'.$path.'?'.http_build_query([...$query, 'minorversion' => self::MINOR_VERSION]);
+        $url = $company->base().'/v3/company/'.rawurlencode($company->realmId).'/'.$path.'?'.http_build_query([...$query, 'minorversion' => self::MINOR_VERSION]);
         $response = $this->send($path, fn (PendingRequest $request): Response => $method === 'GET'
-            ? $request->withToken($company->accessToken)->acceptJson()->get($address)
-            : $request->withToken($company->accessToken)->acceptJson()->withBody(self::encode($body ?? []), 'application/json')->post($address));
+            ? $request->withToken($company->accessToken)->acceptJson()->get($url)
+            : $request->withToken($company->accessToken)->acceptJson()->withBody(self::encode($body ?? []), 'application/json')->post($url));
 
-        return $this->answerOf($response, $path);
+        return $this->readResponse($response, $path);
     }
 
     /**
@@ -195,13 +195,13 @@ final readonly class QuickBooksApi
      */
     public function upload(QuickBooksCompany $company, array $metadata, string $fileName, string $contentType, #[\SensitiveParameter] string $bytes, string $requestId): array|QuickBooksFault
     {
-        $address = $company->base().'/v3/company/'.rawurlencode($company->realmId).'/upload?'.http_build_query(['requestid' => $requestId, 'minorversion' => self::MINOR_VERSION]);
+        $url = $company->base().'/v3/company/'.rawurlencode($company->realmId).'/upload?'.http_build_query(['requestid' => $requestId, 'minorversion' => self::MINOR_VERSION]);
         $response = $this->send('upload', fn (PendingRequest $request): Response => $request->withToken($company->accessToken)->acceptJson()
             ->attach('file_metadata_01', self::encode($metadata), 'metadata.json', ['Content-Type' => 'application/json'])
             ->attach('file_content_01', $bytes, $fileName, ['Content-Type' => $contentType])
-            ->post($address));
+            ->post($url));
 
-        return $this->answerOf($response, 'upload');
+        return $this->readResponse($response, 'upload');
     }
 
     /**
@@ -278,7 +278,7 @@ final readonly class QuickBooksApi
      * @param  string  $what  What was asked.
      * @return array<array-key, mixed>|QuickBooksFault
      */
-    private function answerOf(Response $response, string $what): array|QuickBooksFault
+    private function readResponse(Response $response, string $what): array|QuickBooksFault
     {
         $body = self::decode($response->body());
         $tid = $response->header('intuit_tid') ?: null;

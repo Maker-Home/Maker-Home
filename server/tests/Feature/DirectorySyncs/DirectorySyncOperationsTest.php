@@ -134,7 +134,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView]);
         [, $nobody] = $this->signedIn();
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $chat = $this->keeper();
         $role = $this->role();
         $channel = $this->synced($chat, $this->place(), $role);
@@ -167,11 +167,11 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesChatChannelView, Permission::MessagesDirectorySyncCreate, Permission::MessagesDirectorySyncDelete]);
         [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $chat = $this->keeper();
         $role = $this->role();
         $person = $this->people->person();
-        $grant = $this->give($person, $role);
+        $grant = $this->grantRoleTo($person, $role);
         $account = $this->tieChat($person, $chat);
         $place = $this->place();
         $channel = $this->synced($chat, $place, $role);

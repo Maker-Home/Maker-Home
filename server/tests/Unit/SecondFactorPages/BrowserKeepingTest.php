@@ -67,9 +67,9 @@ final class BrowserKeepingTest extends TestCase
         $this->assertNull(ChangeReauthentication::asked($this->browser, $session, $this->now->addSeconds(ChangeReauthentication::ASKED_SECONDS)));
         $this->assertSame('Remove the passkey or security key you chose', ChangeReauthentication::describe($removal));
         $this->assertSame('Change your password', ChangeReauthentication::describe('/signIn/security/password'));
-        $this->assertSame('/signIn/security/secondFactor', ChangeReauthentication::returnAddress($removal));
-        $this->assertSame('/signIn/security', ChangeReauthentication::returnAddress('/signIn/security/password'));
-        $this->assertSame('/signIn/security', ChangeReauthentication::returnAddress('https://elsewhere.example.org/signIn/security/secondFactor/x'));
+        $this->assertSame('/signIn/security/secondFactor', ChangeReauthentication::returnUrl($removal));
+        $this->assertSame('/signIn/security', ChangeReauthentication::returnUrl('/signIn/security/password'));
+        $this->assertSame('/signIn/security', ChangeReauthentication::returnUrl('https://elsewhere.example.org/signIn/security/secondFactor/x'));
     }
 
     public function test_a_set_up_waits_for_its_own_session_and_type_within_its_time(): void

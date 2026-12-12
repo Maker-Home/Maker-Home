@@ -85,7 +85,7 @@ final class SignAgreementTest extends AgreementsTestCase
     public function test_a_version_that_is_not_current_an_unknown_agreement_and_an_undeclared_field_are_refused_and_sign_nothing(): void
     {
         $agreement = $this->agreement();
-        $this->book->publish($agreement, 'The second text.');
+        $this->repository->publish($agreement, 'The second text.');
         [$person, $as] = $this->signedIn();
         $path = "/api/v1/people/{$person->public_id}/agreementSignatures";
 
@@ -190,9 +190,9 @@ final class SignAgreementTest extends AgreementsTestCase
         $version = $this->currentOf($agreement);
 
         foreach ([[$adult, $guardian], [$otherChild, $guardian]] as [$for, $by]) {
-            $answer = DB::transaction(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($version, $for, 'Sample Name', AgreementSigningPlace::Portal, $by)));
-            $this->assertNotInstanceOf(AgreementSignature::class, $answer);
-            $this->assertSame('guardianNeeded', $answer->code->value);
+            $result = DB::transaction(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($version, $for, 'Sample Name', AgreementSigningPlace::Portal, $by)));
+            $this->assertNotInstanceOf(AgreementSignature::class, $result);
+            $this->assertSame('guardianNeeded', $result->code->value);
         }
         $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('person_id', [$adult->id, $otherChild->id])->count());
     }
@@ -221,7 +221,7 @@ final class SignAgreementTest extends AgreementsTestCase
             $this->assertThrows(fn (): object => DB::transaction(function () use ($agreement): object {
                 DB::statement("SET LOCAL lock_timeout = '1s'");
 
-                return $this->book->publish($agreement, 'The second text.');
+                return $this->repository->publish($agreement, 'The second text.');
             }), QueryException::class);
         } finally {
             $other->rollBack();
@@ -383,13 +383,13 @@ final class SignAgreementTest extends AgreementsTestCase
     /**
      * The code of a refusal a signature was answered with.
      *
-     * @param  object  $answer  What recording a signature answered.
+     * @param  object  $result  What recording a signature answered.
      */
-    private function refusalCodeOf(object $answer): string
+    private function refusalCodeOf(object $result): string
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->code->value;
+        return $result->code->value;
     }
 
     /**

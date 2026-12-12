@@ -89,7 +89,7 @@ final readonly class ShowPay
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in.
-     * @param  PortalResponses  $answers  The page when who is calling cannot be read.
+     * @param  PortalResponses  $responses  The page when who is calling cannot be read.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  OrganizationTime  $time  The organization's time zone.
      * @param  ClockInterface  $clock  Now, for this year.
@@ -99,7 +99,7 @@ final readonly class ShowPay
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private OrganizationTime $time,
         private ClockInterface $clock,
@@ -116,7 +116,7 @@ final readonly class ShowPay
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $personId = $token->person->id;
         $zone = $this->time->zone();

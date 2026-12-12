@@ -46,7 +46,7 @@ final class RecordedAmazon
      */
     public function handler(): \Closure
     {
-        return fn (RequestInterface $request, array $options): PromiseInterface => $this->answer($request);
+        return fn (RequestInterface $request, array $options): PromiseInterface => $this->respond($request);
     }
 
     /**
@@ -83,7 +83,7 @@ final class RecordedAmazon
      *
      * @param  RequestInterface  $request  The request.
      */
-    private function answer(RequestInterface $request): PromiseInterface
+    private function respond(RequestInterface $request): PromiseInterface
     {
         $this->requests[] = $request;
         $failsNext = array_shift($this->failsNext);

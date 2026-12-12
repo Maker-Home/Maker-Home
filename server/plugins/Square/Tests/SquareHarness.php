@@ -180,12 +180,12 @@ final class SquareHarness
      * @param  string  $body  The body.
      * @param  \DateTimeImmutable  $arrivedAt  When it arrives.
      * @param  ?string  $key  The key it is signed with; the subscription's when null.
-     * @param  ?string  $address  The address it is signed for; the subscription's when null.
+     * @param  ?string  $url  The address it is signed for; the subscription's when null.
      */
-    public static function call(string $body, \DateTimeImmutable $arrivedAt, ?string $key = null, ?string $address = null): IncomingWebhook
+    public static function call(string $body, \DateTimeImmutable $arrivedAt, ?string $key = null, ?string $url = null): IncomingWebhook
     {
         return new IncomingWebhook($body, 'application/json', [
-            NotificationProof::HEADER => NotificationProof::signature($key ?? self::SIGNATURE_KEY, $address ?? self::NOTIFICATION_URL, $body),
+            NotificationProof::HEADER => NotificationProof::signature($key ?? self::SIGNATURE_KEY, $url ?? self::NOTIFICATION_URL, $body),
             'user-agent' => 'Square Connect v2',
         ], $arrivedAt);
     }

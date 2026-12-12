@@ -56,10 +56,10 @@ final class ChannelGuardTest extends DirectorySyncsTestCase
         $transport = $this->transported($chat);
         $this->kept->fake = null;
 
-        $answer = $transport->listMembers('C1', null);
+        $result = $transport->listMembers('C1', null);
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::Unavailable, $result->code);
         $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.listMembers')->where('plugin_id', $chat->recordId)->count());
     }
 

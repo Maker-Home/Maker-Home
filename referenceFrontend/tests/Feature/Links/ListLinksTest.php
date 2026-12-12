@@ -82,7 +82,7 @@ final class ListLinksTest extends AdminScreenTestCase
 
     public function test_the_confirming_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, self::exchanged('confirmSubscription', $this->requestId));
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, self::exchanged('confirmSubscription', $this->requestId));
 
         $landed = $this->get('/lists/confirm?secret='.self::LINK_SECRET);
 
@@ -96,14 +96,14 @@ final class ListLinksTest extends AdminScreenTestCase
 
     public function test_the_managing_landing_goes_on_to_the_addresss_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, self::exchanged('manageSubscriptions', $this->addressId));
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, self::exchanged('manageSubscriptions', $this->addressId));
 
         $this->get('/lists/manage?secret='.self::LINK_SECRET)->assertRedirect('/lists/addresses/'.$this->addressId);
     }
 
     public function test_a_link_that_has_run_out_says_so_in_the_servers_words(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/lists/confirm?secret='.self::LINK_SECRET)->assertRedirect('/lists/notWorking');
 
@@ -113,7 +113,7 @@ final class ListLinksTest extends AdminScreenTestCase
 
     public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_lead_to_the_same_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, self::exchanged('manageSubscriptions', $this->addressId));
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, self::exchanged('manageSubscriptions', $this->addressId));
 
         $this->get('/lists/confirm?secret='.self::LINK_SECRET)->assertRedirect('/lists/notWorking');
         $this->get('/lists/manage')->assertRedirect('/lists/notWorking');
@@ -127,7 +127,7 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->get('/lists/confirmations/'.$this->requestId)->assertOk()->assertSee('Confirm my sign-up')->assertHeader('Referrer-Policy', 'no-referrer');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/addressSubscriptions/confirm'), 'The page asks nothing before the press.');
 
-        $this->api->answer('POST', '/api/v1/addressSubscriptions/confirm', 200, ['mailingListId' => A::id('news'), 'name' => 'Sample news', 'subscribedAt' => A::MOMENT]);
+        $this->api->respond('POST', '/api/v1/addressSubscriptions/confirm', 200, ['mailingListId' => A::id('news'), 'name' => 'Sample news', 'subscribedAt' => A::MOMENT]);
         $this->post('/lists/confirmations/'.$this->requestId)->assertRedirect('/lists/confirmations/'.$this->requestId);
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/addressSubscriptions/confirm'));
@@ -138,7 +138,7 @@ final class ListLinksTest extends AdminScreenTestCase
     public function test_a_press_the_server_refuses_shows_its_words(): void
     {
         $this->holdToken($this->requestId, 'confirmSubscription');
-        $this->api->answer('POST', '/api/v1/addressSubscriptions/confirm', 401, A::refusal('noCredential', 'This link has run out. Sign up again for a new one.'));
+        $this->api->respond('POST', '/api/v1/addressSubscriptions/confirm', 401, A::refusal('noCredential', 'This link has run out. Sign up again for a new one.'));
 
         $this->post('/lists/confirmations/'.$this->requestId)->assertRedirect('/lists/confirmations/'.$this->requestId);
 
@@ -158,7 +158,7 @@ final class ListLinksTest extends AdminScreenTestCase
     public function test_the_addresss_page_shows_its_lists_from_one_call_and_nothing_of_any_person(): void
     {
         $this->holdToken($this->addressId, 'manageSubscriptions');
-        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
+        $this->api->respond('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
 
         $page = $this->get('/lists/addresses/'.$this->addressId);
 
@@ -170,7 +170,7 @@ final class ListLinksTest extends AdminScreenTestCase
     public function test_saving_the_choices_sends_the_boxes_ticked(): void
     {
         $this->holdToken($this->addressId, 'manageSubscriptions');
-        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, self::addressLists());
+        $this->api->respond('PUT', '/api/v1/addressSubscriptions', 200, self::addressLists());
 
         $this->put('/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'lists' => [A::id('classes'), 'not an id']])->assertRedirect('/lists/addresses/'.$this->addressId);
 
@@ -180,12 +180,12 @@ final class ListLinksTest extends AdminScreenTestCase
     public function test_leaving_every_list_is_one_press(): void
     {
         $this->holdToken($this->addressId, 'manageSubscriptions');
-        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
+        $this->api->respond('PUT', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
 
         $this->put('/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'leaveAll' => '1'])->assertRedirect('/lists/addresses/'.$this->addressId);
 
         $this->assertSame(['subscribed' => [], 'unsubscribedFromEveryList' => true], $this->api->callsTo('PUT', '/api/v1/addressSubscriptions')[0]['body']);
-        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
+        $this->api->respond('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
         $this->get('/lists/addresses/'.$this->addressId)->assertSeeText('Subscriptions saved');
     }
 
@@ -193,11 +193,11 @@ final class ListLinksTest extends AdminScreenTestCase
     {
         $this->holdToken($this->addressId, 'manageSubscriptions');
         $page = url('/lists/addresses/'.$this->addressId);
-        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, self::addressLists());
+        $this->api->respond('PUT', '/api/v1/addressSubscriptions', 200, self::addressLists());
 
         $this->call('PUT', '/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'lists' => [A::id('news'), A::id('classes')]], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/lists/addresses/'.$this->addressId);
-        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
+        $this->api->respond('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r22344530271854d9e79be55caa618ee1"', 'address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
             MailingListsTest::option('news', 'Sample news', true),
             MailingListsTest::option('classes', 'Sample classes', true),
         ]]);
@@ -213,11 +213,11 @@ final class ListLinksTest extends AdminScreenTestCase
     public function test_a_refusal_of_leaving_every_list_in_place_is_drawn_inside_the_card(): void
     {
         $this->holdToken($this->addressId, 'manageSubscriptions');
-        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 503, A::refusal('unavailable', 'Your lists could not be changed. Try again in a minute.'));
+        $this->api->respond('PUT', '/api/v1/addressSubscriptions', 503, A::refusal('unavailable', 'Your lists could not be changed. Try again in a minute.'));
 
         $this->call('PUT', '/lists/addresses/'.$this->addressId, ['etag' => self::TAG, 'leaveAll' => '1'], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, url('/lists/addresses/'.$this->addressId)))
             ->assertRedirect('/lists/addresses/'.$this->addressId);
-        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
+        $this->api->respond('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
         $html = (string) $this->get('/lists/addresses/'.$this->addressId, InPlace::read(ShowAddressSubscriptions::PART))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="addressListsRefused">.*Your lists could not be changed\. Try again in a minute\..*data-testid="addressListsForm"#s', InPlace::part($html, ShowAddressSubscriptions::PART));
@@ -228,9 +228,9 @@ final class ListLinksTest extends AdminScreenTestCase
         $drawn = '"r22344530271854d9e79be55caa618ee1"';
         $page = url('/lists/addresses/'.$this->addressId);
         $this->holdToken($this->addressId, 'manageSubscriptions');
-        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
-        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::addressLists());
+        $this->api->respond('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
+        $this->api->respond('PUT', '/api/v1/addressSubscriptions', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', '/api/v1/addressSubscriptions', 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::addressLists());
 
         $first = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowAddressSubscriptions::PART);
         $this->call('PUT', '/lists/addresses/'.$this->addressId, ['etag' => $drawn, 'lists' => [A::id('news')]], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, $page))->assertRedirect('/lists/addresses/'.$this->addressId);

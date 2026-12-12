@@ -38,7 +38,7 @@ final readonly class RecordOutsidePayment
      * @param  ActedByCaller  $actors  Who records it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      * @param  EndedTerms  $endedTerms  Whether what a line still owed on is for has ended.
-     * @param  PaymentResources  $answers  The payment as answered.
+     * @param  PaymentResources  $resources  The payment as answered.
      */
     public function __construct(
         private Ledger $ledger,
@@ -46,7 +46,7 @@ final readonly class RecordOutsidePayment
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private EndedTerms $endedTerms,
-        private PaymentResources $answers,
+        private PaymentResources $resources,
     ) {}
 
     /**
@@ -81,6 +81,6 @@ final readonly class RecordOutsidePayment
             return $payment;
         }
 
-        return $this->answers->read($payment);
+        return $this->resources->read($payment);
     }
 }

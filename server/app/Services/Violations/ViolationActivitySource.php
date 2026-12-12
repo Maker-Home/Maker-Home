@@ -78,10 +78,10 @@ final readonly class ViolationActivitySource implements ActivitySource
         $bound->keep($withdrawn, 'violations.withdrawn_at', 'violations.public_id');
         $lines = [];
         foreach ($bound->ordered($recorded, 'violations.recorded_at', 'violations.public_id')->limit($limit)->get() as $violation) {
-            $lines[] = new ActivityLine(ViolationActivity::Recorded, $violation->recorded_at->toDateTimeImmutable(), $violation->publicId(), self::facts($violation));
+            $lines[] = new ActivityLine(ViolationActivity::Recorded, $violation->recorded_at->toDateTimeImmutable(), $violation->publicId(), self::getDetails($violation));
         }
         foreach ($bound->ordered($withdrawn, 'violations.withdrawn_at', 'violations.public_id')->limit($limit)->get() as $violation) {
-            $lines[] = new ActivityLine(ViolationActivity::Withdrawn, ($violation->withdrawn_at ?? throw new \LogicException('A withdrawal has its moment.'))->toDateTimeImmutable(), $violation->publicId(), self::facts($violation));
+            $lines[] = new ActivityLine(ViolationActivity::Withdrawn, ($violation->withdrawn_at ?? throw new \LogicException('A withdrawal has its moment.'))->toDateTimeImmutable(), $violation->publicId(), self::getDetails($violation));
         }
         usort($lines, static fn (ActivityLine $one, ActivityLine $other): int => $bound->compare($one->at, $one->recordId->value, $other->at, $other->recordId->value));
 
@@ -116,7 +116,7 @@ final readonly class ViolationActivitySource implements ActivitySource
      * @param  Violation  $violation  The violation, with its type's id and name selected.
      * @return array<string, string>
      */
-    private static function facts(Violation $violation): array
+    private static function getDetails(Violation $violation): array
     {
         return ['violationTypeId' => (string) $violation->getAttribute('type_public_id'), 'violationType' => (string) $violation->getAttribute('type_name')];
     }

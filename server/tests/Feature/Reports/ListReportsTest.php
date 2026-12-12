@@ -183,7 +183,7 @@ final class ListReportsTest extends ReportsTestCase
 
         // The caller's own views alone: the views other tests of the run share are listed to anyone without it.
         $listed = $this->callOperation('GET', '/api/v1/savedViews?reportKey=invoiceList&mine=true', null, $owner)->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $this->assertSame([$invoices], array_column((array) $listed->json('items'), 'id'));
         $this->assertSame([$people, $invoices], array_column((array) $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $owner)->assertStatus(200)->json('items'), 'id'));
         $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews?reportKey=noSuchReport', null, $owner)->assertStatus(200)->json('items'), 'A key of no report answers an empty page.');
@@ -222,7 +222,7 @@ final class ListReportsTest extends ReportsTestCase
     private function runReport(string $key, array $filters, array $headers): TestResponse
     {
         $response = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $filters === [] ? [] : ['parameters' => $filters], $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

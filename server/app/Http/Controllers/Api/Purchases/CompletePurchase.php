@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Purchases;
 
 use App\Http\Requests\Purchases\CompletePurchaseRequest;
-use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
+use App\Http\Resources\Purchases\Purchase as PurchaseResource;
 use App\Models\Purchases\Purchase;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\PurchasePlacing;
@@ -42,16 +42,16 @@ final readonly class CompletePurchase
      *
      * @param  CompletePurchaseRequest  $request  The secret.
      * @param  Purchase  $purchaseId  The purchase the path named.
-     * @return PurchaseAnswer|Refusal A refusal with code `notFound` for a wrong secret, or a buyer merged
-     *                                into another person; `paymentNeeded` where something is due once the
-     *                                buyer's credit comes off; `purchaseExpired` for one no longer open;
-     *                                `paymentUnderWay` while a charge for it is not settled;
-     *                                `agreementNeeded` naming each agreement still to sign;
-     *                                `priceUnavailable` or `currencyRefused` where it cannot be priced
-     *                                without a code that no longer holds; `unavailable` where what it buys cannot be given now; and what its type
-     *                                refuses now.
+     * @return PurchaseResource|Refusal A refusal with code `notFound` for a wrong secret, or a buyer merged
+     *                                  into another person; `paymentNeeded` where something is due once the
+     *                                  buyer's credit comes off; `purchaseExpired` for one no longer open;
+     *                                  `paymentUnderWay` while a charge for it is not settled;
+     *                                  `agreementNeeded` naming each agreement still to sign;
+     *                                  `priceUnavailable` or `currencyRefused` where it cannot be priced
+     *                                  without a code that no longer holds; `unavailable` where what it buys cannot be given now; and what its type
+     *                                  refuses now.
      */
-    public function __invoke(CompletePurchaseRequest $request, Purchase $purchaseId): PurchaseAnswer|Refusal
+    public function __invoke(CompletePurchaseRequest $request, Purchase $purchaseId): PurchaseResource|Refusal
     {
         $proven = $this->callers->proven($request, $purchaseId, $request->secret());
         if ($proven instanceof Refusal) {
@@ -59,6 +59,6 @@ final readonly class CompletePurchase
         }
         $completed = $this->placing->completeFree($purchaseId);
 
-        return $completed instanceof Refusal ? $completed : PurchaseAnswer::of($completed);
+        return $completed instanceof Refusal ? $completed : PurchaseResource::of($completed);
     }
 }

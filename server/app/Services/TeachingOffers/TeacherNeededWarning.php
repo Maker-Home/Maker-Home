@@ -107,11 +107,11 @@ final readonly class TeacherNeededWarning
         }
         $entry = $this->catalogue->find(self::KEY) ?? throw new \LogicException('The notice of a class with no instructor close to its start is declared.');
         $first = $this->needs->firstStart($event);
-        $address = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
         $values = [
             'class' => $this->rules->one($event)->title,
             'start' => $first === null ? 'at a time still to be set' : $this->days->local($first)->format('l j F \a\t g:i a'),
-            'link' => $address === '' ? '' : $address.self::EVENT_PAGE_PATH.$event->public_id,
+            'link' => $url === '' ? '' : $url.self::EVENT_PAGE_PATH.$event->public_id,
         ];
         $origin = self::KEY.'.'.$event->public_id;
         [$told, $reached] = RoleHoldersOfEntry::told($this->roles->holdersOf($entry), $this->roles->systemAdmins(...), null, fn (Person $holder): bool => $this->reaches($entry, $holder));

@@ -6,7 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Registrations\ListEventCheckIns;
-use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
+use App\Http\Resources\Registrations\EventCheckIn as CheckInResource;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Support\Api\Caller;
@@ -26,13 +26,13 @@ final readonly class CheckInRecordResource implements PathRecordResource
     public const string PARAMETER = 'eventCheckInId';
 
     /**
-     * @param  RegistrationResources  $answers  The list's row.
-     * @param  RosterAuthorization  $reach  Whether the roster gives the caller the person registered.
+     * @param  RegistrationResources  $resources  The list's row.
+     * @param  RosterAuthorization  $authorization  Whether the roster gives the caller the person registered.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares for the event.
      */
     public function __construct(
-        private RegistrationResources $answers,
-        private RosterAuthorization $reach,
+        private RegistrationResources $resources,
+        private RosterAuthorization $authorization,
         private ReadPermission $reads,
     ) {}
 
@@ -44,22 +44,22 @@ final readonly class CheckInRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?CheckInAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?CheckInResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof EventCheckIn) {
             return null;
         }
         $event = CheckIns::lockedEvent($named->instructedEventKey());
-        if (! $this->reads->holdsFor($caller, ListEventCheckIns::class, $event)) {
+        if (! $this->reads->isGrantedFor($caller, ListEventCheckIns::class, $event)) {
             return null;
         }
         $registration = Registration::query()->whereKey($named->event_registration_id)->lockForUpdate()->first();
         $locked = EventCheckIn::query()->whereKey($named->id)->lockForUpdate()->first();
-        if ($registration === null || $locked === null || $this->reach->shown($caller, $event, [$registration]) === []) {
+        if ($registration === null || $locked === null || $this->authorization->shown($caller, $event, [$registration]) === []) {
             return null;
         }
 
-        return $this->answers->checkIns($event, [$locked])[0];
+        return $this->resources->checkIns($event, [$locked])[0];
     }
 }

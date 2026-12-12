@@ -19,7 +19,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_the_catalogue_is_listed_and_paged_on(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
-        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => 'nextNotifications']);
+        $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => 'nextNotifications']);
 
         $response = $this->get('/admin/notifications');
 
@@ -34,8 +34,8 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_the_catalogue_asks_its_total_on_every_page_and_says_it_beside_the_links(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
-        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => 'nextNotifications', 'totalSize' => 1204, 'totalSizeIsMore' => false]);
-        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => null, 'totalSize' => 1204, 'totalSizeIsMore' => false]);
+        $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => 'nextNotifications', 'totalSize' => 1204, 'totalSizeIsMore' => false]);
+        $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => null, 'totalSize' => 1204, 'totalSizeIsMore' => false]);
 
         $first = $this->get('/admin/notifications')->assertOk();
         $last = $this->get('/admin/notifications?cursor=nextNotifications')->assertOk();
@@ -49,7 +49,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_a_notification_and_its_trigger_are_named_in_words_and_never_by_their_keys(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
-        $this->api->answer('GET', '/api/v1/notifications', 200, ['items' => [
+        $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [
             self::notification(['key' => 'security.passwordChanged', 'hook' => 'password.changed']),
             self::notification(['key' => 'signIn.link', 'hook' => null]),
         ], 'previousCursor' => null, 'nextCursor' => null]);
@@ -63,7 +63,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_a_person_without_the_permission_is_not_offered_the_screen(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/notifications', 403, self::refusal('permissionMissing', 'You may not read the catalogue.'));
+        $this->api->respond('GET', '/api/v1/notifications', 403, self::refusal('permissionMissing', 'You may not read the catalogue.'));
 
         $response = $this->get('/admin/notifications');
 

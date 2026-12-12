@@ -47,8 +47,8 @@ final class CheckInTabletTypeTest extends TestCase
         $permission = Permission::EventsSignatureRequestCreate;
 
         $this->assertSame('events.signatureRequest.create', $permission->value);
-        $this->assertSame([Area::Events, true, []], [$permission->area(), $permission->roleMayHold(), TokenChoice::builtInRelationshipsOf($permission)]);
-        $this->assertSame([false, false, []], [$permission->heldInGoodStanding(), $permission->givenOnlyWithinLimit(), $permission->mayBeLimitedTo()]);
+        $this->assertSame([Area::Events, true, []], [$permission->area(), $permission->isGrantable(), TokenChoice::builtInRelationshipsOf($permission)]);
+        $this->assertSame([false, false, []], [$permission->heldInGoodStanding(), $permission->isGrantedOnlyWithinLimit(), $permission->mayBeLimitedTo()]);
         $this->assertSame('Make a tablet\'s signature request', $permission->words());
         $this->assertStringStartsWith('Make a signature request for the person who shows a badge or a class pass at a check-in tablet', $permission->meaning());
         $this->assertNotContains(Permission::EventsSignatureRequestCreate, HardwareType::Reader->givenAtMaking());
@@ -69,9 +69,9 @@ final class CheckInTabletTypeTest extends TestCase
         $working = KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
         $revoked = KeyStatus::of(IntegrationKeyState::Revoked, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
 
-        $this->assertSame($given, $working->held);
+        $this->assertSame($given, $working->granted);
         $this->assertSame(HardwareType::CheckInTablet, $working->hardwareType);
-        $this->assertSame([], $revoked->held);
+        $this->assertSame([], $revoked->granted);
     }
 
     public function test_a_holding_says_where_it_holds(): void

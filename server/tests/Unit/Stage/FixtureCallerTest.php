@@ -15,24 +15,24 @@ final class FixtureCallerTest extends TestCase
 {
     public function test_a_fixture_named_in_lower_camel_case_runs_with_named_arguments_and_answers_plain_values(): void
     {
-        $answer = $this->caller()->call('sample', 'made', ['name' => 'ab', 'count' => 2]);
+        $result = $this->caller()->call('sample', 'made', ['name' => 'ab', 'count' => 2]);
 
-        $this->assertInstanceOf(FixtureResult::class, $answer);
+        $this->assertInstanceOf(FixtureResult::class, $result);
         $this->assertSame([
             'record' => ['type' => 'SampleRecord', 'publicId' => str_pad('abab', 22, 'x')],
             'at' => (new \DateTimeImmutable('@2'))->format(DATE_ATOM),
             'environment' => 'testing',
             'count' => 2,
-        ], $answer->made);
+        ], $result->made);
     }
 
     public function test_a_default_argument_may_be_left_out(): void
     {
-        $answer = $this->caller()->call('sample', 'made', ['name' => 'a']);
+        $result = $this->caller()->call('sample', 'made', ['name' => 'a']);
 
-        $this->assertInstanceOf(FixtureResult::class, $answer);
-        $this->assertIsArray($answer->made);
-        $this->assertSame(1, $answer->made['count']);
+        $this->assertInstanceOf(FixtureResult::class, $result);
+        $this->assertIsArray($result->made);
+        $this->assertSame(1, $result->made['count']);
     }
 
     public function test_a_fixture_that_does_not_exist_is_not_found(): void
@@ -50,11 +50,11 @@ final class FixtureCallerTest extends TestCase
 
     public function test_arguments_the_method_does_not_take_are_malformed_and_named(): void
     {
-        $answer = $this->caller()->call('sample', 'made', ['name' => 'a', 'colour' => 'red', 0 => 'positional']);
+        $result = $this->caller()->call('sample', 'made', ['name' => 'a', 'colour' => 'red', 0 => 'positional']);
 
-        $this->assertRefused(RefusalCode::InvalidArgument, $answer);
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(['colour', '0'], array_map('strval', array_keys($answer->fields)));
+        $this->assertRefused(RefusalCode::InvalidArgument, $result);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(['colour', '0'], array_map('strval', array_keys($result->fields)));
     }
 
     public function test_an_argument_of_the_wrong_type_or_a_missing_one_is_malformed(): void
@@ -99,13 +99,13 @@ final class FixtureCallerTest extends TestCase
      * Assert that an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  FixtureResult|Refusal  $answer  The answer.
+     * @param  FixtureResult|Refusal  $result  The answer.
      * @param  string  $why  What the case is, for the failure message.
      */
-    private function assertRefused(RefusalCode $code, FixtureResult|Refusal $answer, string $why = ''): void
+    private function assertRefused(RefusalCode $code, FixtureResult|Refusal $result, string $why = ''): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer, $why);
-        $this->assertSame($code, $answer->code, $why);
+        $this->assertInstanceOf(Refusal::class, $result, $why);
+        $this->assertSame($code, $result->code, $why);
     }
 
     /**

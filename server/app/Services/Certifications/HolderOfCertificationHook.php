@@ -73,7 +73,7 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
             return [];
         }
         $last = $this->holdings->lastGrants([$holding])[$holding->id] ?? null;
-        $until = $last === null ? null : $this->holdings->standingOf($holding, $holding->certification, $last, $this->holdings->today())->validUntil;
+        $until = $last === null ? null : $this->holdings->getStatus($holding, $holding->certification, $last, $this->holdings->today())->validUntil;
 
         return [new NotificationTarget(Recipient::person($person), [
             ...$this->values->of($person, $hook),

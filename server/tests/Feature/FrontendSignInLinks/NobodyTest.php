@@ -25,11 +25,11 @@ final class NobodyTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $address = $this->addressOf($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
         $this->suspend($person);
 
         $this->press($handle)->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
-        $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)])->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
+        $this->pass('openedLinks', ['secret' => self::secretOf($issued->url)])->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
         $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn'])->assertStatus(202);
         $this->workQueue();
 
@@ -42,7 +42,7 @@ final class NobodyTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
         $kept = $this->people->withSignIn();
         DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $person, $kept));
 

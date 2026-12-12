@@ -82,11 +82,11 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         foreach ([$first, $second] as $output) {
             $this->assertSame(1, substr_count($output, AccessBenchFixture::KEY));
             foreach (AccessBenchFixture::CARDS as $key => $number) {
-                [$name, $standing] = AccessBenchFixture::PEOPLE[$key];
-                $this->assertSame(1, substr_count($output, AccessBenchFixture::CARD_NAME." for {$name}, {$standing}: {$number}"));
+                [$name, $status] = AccessBenchFixture::PEOPLE[$key];
+                $this->assertSame(1, substr_count($output, AccessBenchFixture::CARD_NAME." for {$name}, {$status}: {$number}"));
             }
-            [$name, $standing] = AccessBenchFixture::PEOPLE[AccessBenchFixture::UNDER_16];
-            $this->assertSame(1, substr_count($output, "{$name}, {$standing}, holds no sample card and is reached by a badge."));
+            [$name, $status] = AccessBenchFixture::PEOPLE[AccessBenchFixture::UNDER_16];
+            $this->assertSame(1, substr_count($output, "{$name}, {$status}, holds no sample card and is reached by a badge."));
             $this->assertStringNotContainsString('mhc_', $output, 'No printed code is made or printed.');
             $this->assertSame(1, substr_count($output, 'Anyone who can reach this server can use this key and these cards, since they are in the repository.'));
         }
@@ -120,17 +120,17 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
     public function test_each_sample_card_resolves_to_a_person_who_stands_as_the_lines_say_now_and_years_on(): void
     {
         $this->runCommand('mh:db:load-samples');
-        $standings = $this->app->make(MembershipStatuses::class);
+        $statuses = $this->app->make(MembershipStatuses::class);
         $bench = $this->app->make(AccessBenchFixture::class);
 
         foreach ([0, 5 * 365] as $daysOn) {
             $this->travel($daysOn)->days();
-            foreach (self::STANDINGS as $key => $standing) {
+            foreach (self::STANDINGS as $key => $status) {
                 $holder = $this->app->make(CredentialResolvers::class)->resolve(AccessBenchFixture::CARDS[$key], now()->toDateTimeImmutable())?->personId->value;
                 $this->assertNotNull($holder, "The card of {$key} resolves.");
                 $person = $this->stored(Person::class)->where('public_id', $holder)->sole();
                 $this->assertSame([AccessBenchFixture::PEOPLE[$key][0], $bench->personOf($key)?->id], [$person->display_name, $person->id]);
-                $this->assertSame($standing, $standings->getStatusAt($person, now()->toDateTimeImmutable())->standing, AccessBenchFixture::PEOPLE[$key][1]." stands so {$daysOn} days on.");
+                $this->assertSame($status, $statuses->getStatusAt($person, now()->toDateTimeImmutable())->standing, AccessBenchFixture::PEOPLE[$key][1]." stands so {$daysOn} days on.");
             }
             $this->travelBack();
         }
@@ -148,7 +148,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         $this->assertSame(['buildingNetwork' => true, 'ranges' => []], $key->allowedNetworks()?->toStored(), 'The building\'s network.');
         $this->assertNull($key->expires_at);
         $this->assertSame($this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id, $key->made_by_person);
-        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], $keys->heldBy($key->publicId()));
+        $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], $keys->listGrantedPermissions($key->publicId()));
         $reader = $this->app->make(HardwareService::class)->ofKey($key);
         $this->assertInstanceOf(Hardware::class, $reader, 'The bench reader is hardware, and its key stands for it.');
         $this->assertSame([AccessBenchFixture::KEY_NAME, HardwareType::Reader, AccessBenchFixture::SCREEN_LAYOUT], [$reader->name, $reader->typeOf(), $reader->screen()->layout]);

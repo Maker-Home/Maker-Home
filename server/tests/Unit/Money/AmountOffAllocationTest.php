@@ -65,11 +65,11 @@ final class AmountOffAllocationTest extends TestCase
      *
      * @param  int  $amount  The amount off, in minor units.
      * @param  array<int, int>  $prices  Each line's price by position.
-     * @param  array<int, string>  $facts  Each line's facts by position; an empty text where none is given.
+     * @param  array<int, string>  $details  Each line's facts by position; an empty text where none is given.
      * @return array<int, int> Each line's share by position.
      */
-    private function shared(int $amount, array $prices, array $facts): array
+    private function shared(int $amount, array $prices, array $details): array
     {
-        return array_map(static fn (Money $share): int => $share->amount, DiscountCodeRule::shares(new Money($amount, 'USD'), $prices, $facts + array_fill_keys(array_keys($prices), '')));
+        return array_map(static fn (Money $share): int => $share->amount, DiscountCodeRule::shares(new Money($amount, 'USD'), $prices, $details + array_fill_keys(array_keys($prices), '')));
     }
 }

@@ -51,7 +51,7 @@ final class ReportResultsTest extends ReportsTestCase
         ), Permission::MoneyAccountView, personal: false);
 
         $cut = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
-        $this->assertAnswersAsDeclared($cut);
+        $this->assertRespondsAsDeclared($cut);
         $this->assertSame([true, 3], [$cut->json('result.truncated'), $cut->json('result.rowCount')]);
         $this->assertSame(6, $cut->json('result.totals.0.value'));
         $this->callOperation('POST', '/api/v1/reportRuns/'.(string) $cut->json('id').'/exportPersonalData', null, $caller)
@@ -79,11 +79,11 @@ final class ReportResultsTest extends ReportsTestCase
         $rows = (array) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $admin)->assertStatus(202)->json('result.rows');
         $expected = [];
         foreach ($rows as $row) {
-            $standing = (string) array_column($row['cells'], 'value', 'column')['standing'];
-            $expected[$standing] = ($expected[$standing] ?? 0) + 1;
+            $status = (string) array_column($row['cells'], 'value', 'column')['standing'];
+            $expected[$status] = ($expected[$status] ?? 0) + 1;
         }
         $grouped = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['groupBy' => 'standing'], $admin)->assertStatus(202);
-        $this->assertAnswersAsDeclared($grouped);
+        $this->assertRespondsAsDeclared($grouped);
 
         $counts = [];
         foreach ((array) $grouped->json('result.rows') as $row) {
@@ -115,7 +115,7 @@ final class ReportResultsTest extends ReportsTestCase
         ], Permission::MoneyAccountView, moneyTotals: $totals);
 
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame(['column' => 'amount', 'value' => 200, 'currency' => 'USD'], ApiTestCase::withoutTags($response->json('result.rows.0.cells.4')));
         $this->assertSame([
             ['column' => 'count', 'value' => 3, 'currency' => null],
@@ -143,7 +143,7 @@ final class ReportResultsTest extends ReportsTestCase
         $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
         $without = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $this->key($held))->assertStatus(202);
-        $this->assertAnswersAsDeclared($without);
+        $this->assertRespondsAsDeclared($without);
         $this->assertTrue($without->json('result.truncated'));
         $this->assertSame([], array_values(array_filter((array) $without->json('result.totals'), static fn (array $total): bool => $total['column'] === 'amount')), 'No money total is given of a cut run past which a row may ask what the reader lacks.');
 
@@ -197,10 +197,10 @@ final class ReportResultsTest extends ReportsTestCase
         // Forty-one more people may begin at most one more batch of the roll's, wherever the run's roll
         // stands against a batch's size; a read for each of them would cost more than forty.
         $this->assertLessThan(self::MOST_GROWTH, $after - $before, 'Forty-one more people on the roll take no read of their own.');
-        $standings = $this->app->make(MembershipStatuses::class);
+        $statuses = $this->app->make(MembershipStatuses::class);
         foreach ($rows as $row) {
             $person = $this->stored(Person::class)->where('public_id', $row->personId?->value)->firstOrFail();
-            $this->assertSame($standings->getStatusAt($person, $query->at)->standing->value ?? 'none', $row->cells['standing'], 'A batch gives each person the standing one asked alone gives.');
+            $this->assertSame($statuses->getStatusAt($person, $query->at)->standing->value ?? 'none', $row->cells['standing'], 'A batch gives each person the standing one asked alone gives.');
         }
     }
 

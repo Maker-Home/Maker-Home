@@ -271,7 +271,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: self::everyList());
-        $this->api->answer('GET', '/api/v1/memberships/'.A::id('membership'), 200, ['freeMonthsLeft' => 2] + B::membership());
+        $this->api->respond('GET', '/api/v1/memberships/'.A::id('membership'), 200, ['freeMonthsLeft' => 2] + B::membership());
         $this->api->fallback('GET', '/api/v1/plans/'.A::id('plan'), 200, I::plan('plan', 'Sample Plan'));
 
         $this->tab()->assertOk();
@@ -312,7 +312,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: self::everyList());
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', $status, A::refusal($code, 'The account could not be read.'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', $status, A::refusal($code, 'The account could not be read.'));
 
         $html = (string) $this->tab()->assertOk()->getContent();
 

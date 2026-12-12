@@ -33,8 +33,8 @@ final class InstructorGrantRequirementsTest extends StudentsTestCase
     public function test_with_the_id_check_on_an_area_alone_an_instructors_grant_is_refused_naming_it_and_nothing_is_written(): void
     {
         [$event, $course, $orientation] = $this->scopedClass(RosterScope::NotCompleted);
-        $facts = $this->app->make(AreaFixture::class)->area('Requirements area '.$this->ids->next()->value);
-        $area = $this->stored(Area::class)->where('public_id', $facts->id)->sole();
+        $details = $this->app->make(AreaFixture::class)->area('Requirements area '.$this->ids->next()->value);
+        $area = $this->stored(Area::class)->where('public_id', $details->id)->sole();
         $set = $this->app->make(PlaceRequirements::class)->setForArea($area, [['certificationId' => $orientation->public_id, 'required' => true]], [['type' => RequirementType::IdentityCheck, 'documentId' => null, 'accepts' => null]]);
         $this->assertNotInstanceOf(Refusal::class, $set);
         $guide = $this->member(null);

@@ -48,7 +48,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     public function test_a_guardian_reads_their_childs_profile_values(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
-        $this->give($guardian, $this->auditReader());
+        $this->grantRoleTo($guardian, $this->auditReader());
         $this->changedBySomeoneElse($minor, '+15550100'.random_int(10, 99));
 
         $values = $this->valuesAbout($minor, $this->signedIn($guardian));
@@ -61,7 +61,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     public function test_a_person_reads_their_own_values(): void
     {
         $person = $this->person(30);
-        $this->give($person, $this->auditReader());
+        $this->grantRoleTo($person, $this->auditReader());
 
         $values = $this->valuesAbout($person, $this->signedIn($person));
 
@@ -73,7 +73,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     public function test_a_payer_reads_what_the_household_lets_them(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $this->give($payer, $this->auditReader());
+        $this->grantRoleTo($payer, $this->auditReader());
 
         $values = $this->valuesAbout($adult, $this->signedIn($payer));
 
@@ -85,8 +85,8 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     public function test_a_payer_who_also_holds_an_admin_role_reads_more_than_the_household_shows(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $this->give($payer, $this->auditReader());
-        $this->give($payer, $this->role(self::everyPermissionOf([Area::Members])));
+        $this->grantRoleTo($payer, $this->auditReader());
+        $this->grantRoleTo($payer, $this->role(self::everyPermissionOf([Area::Members])));
 
         $values = $this->valuesAbout($adult, $this->signedIn($payer));
 
@@ -96,7 +96,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
     public function test_a_role_reads_another_persons_values(): void
     {
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->give($reader, $this->auditReader());
+        $this->grantRoleTo($reader, $this->auditReader());
         $other = $this->person(41);
         $as = $this->signedIn($reader);
 
@@ -136,7 +136,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertInstanceOf(MembershipPeriodCorrection::class, $correction);
         $this->assertInstanceOf(MembershipPeriod::class, $renewal);
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->give($reader, $this->auditReader());
+        $this->grantRoleTo($reader, $this->auditReader());
 
         $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$holder->public_id, headers: $this->signedIn($reader))->assertStatus(200);
 
@@ -159,7 +159,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $changed = $this->app->make(ActorContext::class)->actingAs($someoneElse, fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(HouseholdService::class)->changePayer($household, $adult)));
         $this->assertTrue($changed);
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->give($reader, $this->auditReader());
+        $this->grantRoleTo($reader, $this->auditReader());
 
         $adultsHistory = $this->recordsAbout($adult, $reader);
         $payersHistory = $this->recordsAbout($payer, $reader);
@@ -179,7 +179,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $period = (new MembershipPeriod)->newQuery()->where('membership_id', $membership->id)->firstOrFail();
         $this->assertInstanceOf(MembershipPeriod::class, $period);
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->give($reader, $this->auditReader());
+        $this->grantRoleTo($reader, $this->auditReader());
         $as = $this->signedIn($reader);
 
         // Past a ceiling of one, the membership the person's id names is followed no further, to its period.
@@ -202,7 +202,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
             $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($holder->public_id), fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails($holder, new UpdateDetailsRequest(displayName: $name)));
         }
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->give($reader, $this->auditReader());
+        $this->grantRoleTo($reader, $this->auditReader());
         $as = $this->signedIn($reader);
 
         $seen = [];
@@ -231,7 +231,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $membership = $this->asSomeone(fn (): Membership => $memberships->inGoodStanding(null, $holder));
         $this->changedBySomeoneElse($holder, '+15550111'.random_int(10, 99));
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->give($reader, $this->auditReader());
+        $this->grantRoleTo($reader, $this->auditReader());
         $as = $this->signedIn($reader);
         // Changes alone: each read records a reading on the person, which would be the next page's newest entry.
         $whole = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&type=change&aboutPersonId='.$holder->public_id, headers: $as)->assertStatus(200);
@@ -267,7 +267,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $guardianship = $this->stored(Guardianship::class)->where('guardian_person_id', $guardian->id)->where('person_id', $minor->id)->firstOrFail();
         $this->assertInstanceOf(Guardianship::class, $guardianship);
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->give($reader, $this->auditReader());
+        $this->grantRoleTo($reader, $this->auditReader());
 
         $this->assertContains($guardianship->getAuditRecordType().' '.$guardianship->public_id, $this->recordsAbout($guardian, $reader));
         $this->assertContains($guardianship->getAuditRecordType().' '.$guardianship->public_id, $this->recordsAbout($minor, $reader));
@@ -280,7 +280,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $done = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
         $this->assertInstanceOf(Person::class, $done);
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->give($reader, $this->auditReader());
+        $this->grantRoleTo($reader, $this->auditReader());
 
         $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$kept->public_id, headers: $this->signedIn($reader))->assertStatus(200);
 

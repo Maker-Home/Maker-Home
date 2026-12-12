@@ -78,7 +78,7 @@ final readonly class PracticeAnswerer
 
     /**
      * @param  PracticeState  $states  What each person pressed.
-     * @param  PracticeResources  $answers  The records as the API answers them.
+     * @param  PracticeResources  $resources  The records as the API answers them.
      * @param  PracticeWriter  $writer  The check-in a refusal of a second check-in carries.
      * @param  PersonRepository  $people  The person who calls, whom the class names as its instructor.
      * @param  EventDays  $days  Now, and the organization's days.
@@ -88,7 +88,7 @@ final readonly class PracticeAnswerer
      */
     public function __construct(
         private PracticeState $states,
-        private PracticeResources $answers,
+        private PracticeResources $resources,
         private PracticeWriter $writer,
         private PersonRepository $people,
         private EventDays $days,
@@ -118,18 +118,18 @@ final readonly class PracticeAnswerer
         }
 
         return match ($operationId) {
-            'readEvent' => $this->answers->event($this->states->read($instructor->publicId()), $instructor, $this->days->now()),
+            'readEvent' => $this->resources->event($this->states->read($instructor->publicId()), $instructor, $this->days->now()),
             'resetPracticeClass' => $this->reset($instructor, ($input['forTour'] ?? false) === true),
             'listEventRegistrations' => $this->registrants($instructor, $input),
             'listEventCheckIns' => $this->checkInList($instructor, $input),
-            'listEventWalkInCodes' => $this->listed(EventWalkInCodeList::class, $this->answers->walkInCodes($this->states->read($instructor->publicId()), $instructor), $input),
-            'listEventSignatureRequests' => $this->listed(SignatureRequestList::class, $this->answers->signatureRequests($this->states->read($instructor->publicId()), $instructor), $input),
-            'listEventChangeRequests' => $this->listed(EventChangeRequestList::class, $this->answers->changeRequests($this->states->read($instructor->publicId()), $instructor), $input),
+            'listEventWalkInCodes' => $this->listed(EventWalkInCodeList::class, $this->resources->walkInCodes($this->states->read($instructor->publicId()), $instructor), $input),
+            'listEventSignatureRequests' => $this->listed(SignatureRequestList::class, $this->resources->signatureRequests($this->states->read($instructor->publicId()), $instructor), $input),
+            'listEventChangeRequests' => $this->listed(EventChangeRequestList::class, $this->resources->changeRequests($this->states->read($instructor->publicId()), $instructor), $input),
             'listEventTimeEntries' => $this->timeEntries($instructor, $input),
             'listEventCheckInTablets' => new CheckInTabletList([]),
             'listEventRegistrationMessages' => $this->messages($instructor, $id('eventRegistrationId'), $input),
-            'listPersonReimbursementRequests' => $this->listed(ReimbursementRequestList::class, $this->answers->reimbursements($this->states->read($instructor->publicId()), $instructor), $input),
-            'readCourse' => $this->answers->course($this->states->read($instructor->publicId())),
+            'listPersonReimbursementRequests' => $this->listed(ReimbursementRequestList::class, $this->resources->reimbursements($this->states->read($instructor->publicId()), $instructor), $input),
+            'readCourse' => $this->resources->course($this->states->read($instructor->publicId())),
             'readEventRegistrationPhoto' => $this->photo($id('eventRegistrationId')),
             'checkInRegistration' => $this->checkIn($instructor, $caller, $input),
             'changeEventCheckIn' => $this->changeCheckIn($instructor, $id('eventCheckInId'), $input),
@@ -149,7 +149,7 @@ final readonly class PracticeAnswerer
             'sendRegistrationMessage' => $this->reply($instructor, $id('eventRegistrationId'), $input),
             'setEventLinks' => $this->links($instructor, $input),
             'changeCourseText' => $this->courseText($instructor, $input),
-            'setCoursePicture' => $this->answers->course($this->pressed($instructor, static fn (array $state): array => $state)),
+            'setCoursePicture' => $this->resources->course($this->pressed($instructor, static fn (array $state): array => $state)),
             'createReimbursementRequest' => $this->reimburse($instructor, $input),
             'withdrawReimbursementRequest' => $this->withdrawReimbursement($instructor, $id('reimbursementRequestId')),
             default => null,
@@ -177,12 +177,12 @@ final readonly class PracticeAnswerer
         $reimbursement = PracticeIds::numberOf('Reimburse', $id);
 
         return match (true) {
-            $parameter === 'eventId' && $id === PracticeIds::EVENT => $this->answers->event($state, $instructor, $this->days->now()),
-            $parameter === 'courseId' && $id === PracticeIds::COURSE => $this->answers->course($state),
-            $parameter === 'eventRegistrationId' && $registration !== null && in_array($registration, PracticeResources::onRoster($state), true) => $this->answers->registrant($state, $registration),
-            $parameter === 'eventCheckInId' && $checkIn !== null && PracticeResources::arrived($state, $checkIn) !== null => $this->answers->checkIn($state, $checkIn),
-            $parameter === 'eventChangeRequestId' && $change !== null && isset($state['changes'][$change]) => $this->answers->changeRequest($state, $instructor, $change),
-            $parameter === 'reimbursementRequestId' && $reimbursement !== null && isset($state['reimbursements'][$reimbursement]) => $this->answers->reimbursement($state, $instructor, $reimbursement),
+            $parameter === 'eventId' && $id === PracticeIds::EVENT => $this->resources->event($state, $instructor, $this->days->now()),
+            $parameter === 'courseId' && $id === PracticeIds::COURSE => $this->resources->course($state),
+            $parameter === 'eventRegistrationId' && $registration !== null && in_array($registration, PracticeResources::onRoster($state), true) => $this->resources->registrant($state, $registration),
+            $parameter === 'eventCheckInId' && $checkIn !== null && PracticeResources::arrived($state, $checkIn) !== null => $this->resources->checkIn($state, $checkIn),
+            $parameter === 'eventChangeRequestId' && $change !== null && isset($state['changes'][$change]) => $this->resources->changeRequest($state, $instructor, $change),
+            $parameter === 'reimbursementRequestId' && $reimbursement !== null && isset($state['reimbursements'][$reimbursement]) => $this->resources->reimbursement($state, $instructor, $reimbursement),
             default => null,
         };
     }
@@ -213,7 +213,7 @@ final readonly class PracticeAnswerer
         }
         $this->states->put($instructor->publicId(), $state);
 
-        return $this->answers->event($state, $instructor, $now);
+        return $this->resources->event($state, $instructor, $now);
     }
 
     /**
@@ -275,7 +275,7 @@ final readonly class PracticeAnswerer
      */
     private function registrants(Person $instructor, array $input): RegistrantList
     {
-        $items = $this->answers->registrants($this->states->read($instructor->publicId()));
+        $items = $this->resources->registrants($this->states->read($instructor->publicId()));
 
         return new RegistrantList($items, null, null, ...self::total($items, $input));
     }
@@ -289,7 +289,7 @@ final readonly class PracticeAnswerer
     private function checkInList(Person $instructor, array $input): EventCheckInList
     {
         $meeting = $input['meetingId'] ?? null;
-        $items = $meeting !== null && $meeting !== PracticeIds::MEETING ? [] : $this->answers->checkIns($this->states->read($instructor->publicId()));
+        $items = $meeting !== null && $meeting !== PracticeIds::MEETING ? [] : $this->resources->checkIns($this->states->read($instructor->publicId()));
 
         return new EventCheckInList($items, null, null, ...self::total($items, $input));
     }
@@ -302,7 +302,7 @@ final readonly class PracticeAnswerer
      */
     private function timeEntries(Person $instructor, array $input): TimeEntryList
     {
-        $items = [$this->answers->timeEntry($this->states->read($instructor->publicId()), $instructor)];
+        $items = [$this->resources->timeEntry($this->states->read($instructor->publicId()), $instructor)];
 
         return new TimeEntryList($items, null, null, ...self::total($items, $input));
     }
@@ -322,7 +322,7 @@ final readonly class PracticeAnswerer
         if ($key === null) {
             return null;
         }
-        $items = $this->answers->messages($state, $key, $instructor);
+        $items = $this->resources->messages($state, $key, $instructor);
 
         return new Page($items, null, null, ...self::total($items, $input));
     }
@@ -501,13 +501,13 @@ final readonly class PracticeAnswerer
     private function checkInOutcome(array $state, Caller $caller, ?string $key, ?Refusal $refusal): object
     {
         if ($refusal === null) {
-            return $key === null ? throw new \LogicException('A check-in of the practice class names its person.') : $this->answers->checkIn($state, $key);
+            return $key === null ? throw new \LogicException('A check-in of the practice class names its person.') : $this->resources->checkIn($state, $key);
         }
         if ($refusal->code !== RefusalCode::AlreadyCheckedIn || $key === null) {
             return $refusal;
         }
 
-        return new Refusal($refusal->code, $refusal->message, $refusal->devMessage, checkIn: $this->writer->fields($this->answers->checkIn($state, $key), $caller));
+        return new Refusal($refusal->code, $refusal->message, $refusal->devMessage, checkIn: $this->writer->fields($this->resources->checkIn($state, $key), $caller));
     }
 
     /**
@@ -545,7 +545,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return is_string($outcome) ? $this->answers->checkIn($state, $outcome) : $outcome;
+        return is_string($outcome) ? $this->resources->checkIn($state, $outcome) : $outcome;
     }
 
     /**
@@ -617,7 +617,7 @@ final readonly class PracticeAnswerer
             return $this->checkInOutcome($state, $caller, $key, $refusal);
         }
 
-        return $key === null ? null : $this->answers->registrant($state, $key);
+        return $key === null ? null : $this->resources->registrant($state, $key);
     }
 
     /**
@@ -662,7 +662,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return is_string($outcome) ? $this->answers->registrant($state, $outcome) : $outcome;
+        return is_string($outcome) ? $this->resources->registrant($state, $outcome) : $outcome;
     }
 
     /**
@@ -721,7 +721,7 @@ final readonly class PracticeAnswerer
             return $state;
         }, keepsSigning: true);
 
-        return is_int($outcome) ? $this->answers->signatureRequest($state, $instructor, $outcome, withSecret: true) : $outcome;
+        return is_int($outcome) ? $this->resources->signatureRequest($state, $instructor, $outcome, withSecret: true) : $outcome;
     }
 
     /**
@@ -808,7 +808,7 @@ final readonly class PracticeAnswerer
         // Counted against the instructor's codes made, as a real code is, once made (EVT-40).
         $this->made->countMade(RateLimitClass::EventWalkInCode, $instructor->publicId());
 
-        return $this->answers->walkInCode($state, $instructor, $number, listed: false);
+        return $this->resources->walkInCode($state, $instructor, $number, listed: false);
     }
 
     /**
@@ -829,7 +829,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return $this->answers->timeEntry($state, $instructor);
+        return $this->resources->timeEntry($state, $instructor);
     }
 
     /**
@@ -848,7 +848,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return $this->answers->event($state, $instructor, $this->days->now());
+        return $this->resources->event($state, $instructor, $this->days->now());
     }
 
     /**
@@ -883,7 +883,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return is_int($outcome) ? $this->answers->changeRequest($state, $instructor, $outcome) : ($outcome ?? throw new \LogicException('A change request answers a request or a refusal.'));
+        return is_int($outcome) ? $this->resources->changeRequest($state, $instructor, $outcome) : ($outcome ?? throw new \LogicException('A change request answers a request or a refusal.'));
     }
 
     /**
@@ -910,7 +910,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return $found && $number !== null ? $this->answers->changeRequest($state, $instructor, $number) : null;
+        return $found && $number !== null ? $this->resources->changeRequest($state, $instructor, $number) : null;
     }
 
     /**
@@ -960,7 +960,7 @@ final readonly class PracticeAnswerer
         }
         // Counted against the instructor's messages written, as a real one is, once written (EVT-46).
         $this->made->countMade(RateLimitClass::RegistrationMessage, $instructor->publicId());
-        foreach ($this->answers->messages($state, (string) $state['messages'][$number]['person'], $instructor) as $message) {
+        foreach ($this->resources->messages($state, (string) $state['messages'][$number]['person'], $instructor) as $message) {
             if ($message->id->value === PracticeIds::numbered('Message', $number)) {
                 return $message;
             }
@@ -1006,7 +1006,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return $this->answers->event($state, $instructor, $this->days->now());
+        return $this->resources->event($state, $instructor, $this->days->now());
     }
 
     /**
@@ -1024,7 +1024,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return $this->answers->course($state);
+        return $this->resources->course($state);
     }
 
     /**
@@ -1058,7 +1058,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return $this->answers->reimbursement($state, $instructor, $number);
+        return $this->resources->reimbursement($state, $instructor, $number);
     }
 
     /**
@@ -1082,7 +1082,7 @@ final readonly class PracticeAnswerer
             return $state;
         });
 
-        return $found && $number !== null ? $this->answers->reimbursement($state, $instructor, $number) : null;
+        return $found && $number !== null ? $this->resources->reimbursement($state, $instructor, $number) : null;
     }
 
     /**

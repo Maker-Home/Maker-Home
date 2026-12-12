@@ -37,7 +37,7 @@ final readonly class JoinReferralService implements JoinReferrals
     /**
      * @param  ReferralCodes  $codes  The code typed, as a code on file.
      * @param  SettingsReader  $settings  Whether referrals are offered, who counts as new, and whether one household may refer itself.
-     * @param  MembershipStatuses  $standings  Whether the holder is in good standing or grace, and the last day each earlier membership covered the joiner.
+     * @param  MembershipStatuses  $statuses  Whether the holder is in good standing or grace, and the last day each earlier membership covered the joiner.
      * @param  HouseholdRepository  $households  The household each is in.
      * @param  MembershipCoverage  $coverage  Whether the holder gains from a membership that covers the joiner.
      * @param  MembershipDays  $days  Today.
@@ -46,7 +46,7 @@ final readonly class JoinReferralService implements JoinReferrals
     public function __construct(
         private ReferralCodes $codes,
         private SettingsReader $settings,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private HouseholdRepository $households,
         private MembershipCoverage $coverage,
         private MembershipDays $days,
@@ -85,7 +85,7 @@ final readonly class JoinReferralService implements JoinReferrals
 
             return;
         }
-        if (! ($this->standings->getStatusNow($holder)->standing?->isMember() ?? false)) {
+        if (! ($this->statuses->getStatusNow($holder)->standing?->isMember() ?? false)) {
             $this->notRecorded($purchaseId, 'the code\'s holder is not in good standing or grace');
 
             return;
@@ -142,13 +142,13 @@ final readonly class JoinReferralService implements JoinReferrals
     {
         $today = $this->days->today();
         $last = null;
-        foreach ($earlier === [] ? [] : $this->standings->getFactsByMembership($earlier) as $facts) {
-            if ($facts->spans === []) {
+        foreach ($earlier === [] ? [] : $this->statuses->getDetailsByMembership($earlier) as $details) {
+            if ($details->spans === []) {
                 continue;
             }
-            $day = $facts->paidThrough() ?? $today;
-            if ($facts->endsOn !== null && $facts->endsOn < $day) {
-                $day = $facts->endsOn;
+            $day = $details->paidThrough() ?? $today;
+            if ($details->endsOn !== null && $details->endsOn < $day) {
+                $day = $details->endsOn;
             }
             $last = $last === null || $day > $last ? $day : $last;
         }

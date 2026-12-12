@@ -79,7 +79,7 @@ final readonly class AdminHardwareScreensFixture
         $signIn = $this->signIns->withPassword($password);
         $permissions = $manage ? AreaPermissions::every(Area::Access) : AreaPermissions::viewing(Area::Access);
         $role = $this->roles->create(new RoleDefinition('Hardware screens '.($manage ? 'manage' : 'view').' '.$signIn['person']->public_id, $permissions));
-        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
+        if ($this->grants->grantRole($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }
         $app = $this->secondFactors->authenticatorFor($signIn['person']);

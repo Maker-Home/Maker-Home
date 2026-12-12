@@ -29,13 +29,13 @@ final readonly class ClearSetting
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenResponses  $answers  Sends the browser on, through a reauthentication when one is needed.
+     * @param  SystemScreenResponses  $responses  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The setting's page.
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -53,7 +53,7 @@ final readonly class ClearSetting
         $etag = RecordTags::sent($request);
         $outcome = $etag === null ? $this->refusals->untagged('clearSetting') : $this->unsetValue(['settingKey' => $settingKey], $etag);
 
-        return $this->answers->settle($outcome, $request, 'clearSetting', ['settingKey' => $settingKey], ['etag' => $etag ?? ''], $page, $page);
+        return $this->responses->settle($outcome, $request, 'clearSetting', ['settingKey' => $settingKey], ['etag' => $etag ?? ''], $page, $page);
     }
 
     /**

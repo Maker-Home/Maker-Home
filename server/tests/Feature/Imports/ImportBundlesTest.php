@@ -218,22 +218,22 @@ final class ImportBundlesTest extends ImportsTestCase
      * The person a source's record is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function person(InstalledPlugin $source, string $outsideId): Person
+    private function person(InstalledPlugin $source, string $externalId): Person
     {
-        return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkType::Person, $outsideId)->localId())->sole();
+        return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkType::Person, $externalId)->localId())->sole();
     }
 
     /**
      * The membership a source's membership record is linked to.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function membershipOf(InstalledPlugin $source, string $outsideId): Membership
+    private function membershipOf(InstalledPlugin $source, string $externalId): Membership
     {
-        return $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkType::Membership, $outsideId)->localId())->sole();
+        return $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkType::Membership, $externalId)->localId())->sole();
     }
 
     /**
@@ -241,10 +241,10 @@ final class ImportBundlesTest extends ImportsTestCase
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  ImportLinkType  $type  The type.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      */
-    private function link(InstalledPlugin $source, ImportLinkType $type, string $outsideId): ImportLink
+    private function link(InstalledPlugin $source, ImportLinkType $type, string $externalId): ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $outsideId)->sole();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', $type->value)->where('source_reference', $externalId)->sole();
     }
 }

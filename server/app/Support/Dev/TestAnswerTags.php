@@ -93,10 +93,10 @@ final class TestAnswerTags
     private const int DEPTH = 6;
 
     /** The methods of a test's response that read its answer. */
-    private const array ANSWER_READS = ['json', 'getContent', 'decodeResponseJson'];
+    private const array RESPONSE_READS = ['json', 'getContent', 'decodeResponseJson'];
 
     /** How many variables back an answer is followed from what a test compares. */
-    private const int ANSWER_DEPTH = 3;
+    private const int RESPONSE_DEPTH = 3;
 
     /** The server's test case that has `withoutTags()`. */
     private const string API_TEST_CASE = 'Tests\\ApiTestCase';
@@ -270,7 +270,7 @@ final class TestAnswerTags
                             $this->nameTag($names, $file);
                         }
                     }
-                } elseif (str_contains($file, '/tests/Feature/') && ! self::calls($actual, 'withoutTags') && $this->namesFields($expected) && $this->readsAnswer($actual, $file, 0)) {
+                } elseif (str_contains($file, '/tests/Feature/') && ! self::calls($actual, 'withoutTags') && $this->namesFields($expected) && $this->readsResponse($actual, $file, 0)) {
                     $this->edits[$file][] = [$actual->getStartFilePos(), $this->withoutTagsClass($actual, $file).'::withoutTags('];
                     $this->edits[$file][] = [$actual->getEndFilePos() + 1, ')'];
                     $this->tagged[$file][self::place($actual)] = true;
@@ -549,7 +549,7 @@ final class TestAnswerTags
             return;
         }
         $path = $this->pathOf($args[1]->value, $file);
-        $schema = $path === null ? null : $this->answerSchema(strtolower($method->value), $path, $status->value);
+        $schema = $path === null ? null : $this->getResponseSchema(strtolower($method->value), $path, $status->value);
         if ($schema !== null) {
             $this->walk($args[3]->value, $schema, $file, [], 0);
         }
@@ -1099,7 +1099,7 @@ final class TestAnswerTags
      * @param  int  $status  The status.
      * @return ?array<array-key, mixed>
      */
-    private function answerSchema(string $method, string $path, int $status): ?array
+    private function getResponseSchema(string $method, string $path, int $status): ?array
     {
         $paths = is_array($this->contract['paths'] ?? null) ? $this->contract['paths'] : [];
         $found = null;
@@ -1163,14 +1163,14 @@ final class TestAnswerTags
      * @param  string  $file  The file it is written in.
      * @param  int  $depth  How many variables back this is from the comparison.
      */
-    private function readsAnswer(Expr $actual, string $file, int $depth): bool
+    private function readsResponse(Expr $actual, string $file, int $depth): bool
     {
-        foreach (self::ANSWER_READS as $read) {
+        foreach (self::RESPONSE_READS as $read) {
             if (self::calls($actual, $read)) {
                 return true;
             }
         }
-        if ($depth >= self::ANSWER_DEPTH) {
+        if ($depth >= self::RESPONSE_DEPTH) {
             return false;
         }
         foreach (self::compared($actual) as $variable) {
@@ -1186,7 +1186,7 @@ final class TestAnswerTags
                 }
             }
             foreach ($values as $value) {
-                if ($this->readsAnswer($value, $file, $depth + 1)) {
+                if ($this->readsResponse($value, $file, $depth + 1)) {
                     return true;
                 }
             }

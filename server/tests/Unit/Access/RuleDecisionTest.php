@@ -52,7 +52,7 @@ final class RuleDecisionTest extends TestCase
 
     private \DateTimeImmutable $at;
 
-    private ScriptedStatuses $standings;
+    private ScriptedStatuses $statuses;
 
     private ScriptedAccessRegistrations $registrations;
 
@@ -83,12 +83,12 @@ final class RuleDecisionTest extends TestCase
     private function fresh(): void
     {
         $this->at = new \DateTimeImmutable('@2000000000');
-        $this->standings = new ScriptedStatuses;
-        $this->standings->standing = Standing::Good;
+        $this->statuses = new ScriptedStatuses;
+        $this->statuses->standing = Standing::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
         $this->steps = new ScriptedStepsFiveAndSix;
-        $this->decision = new AccessDecision($this->standings, $this->registrations, new ScriptedAccessDoors, $this->certifications, ...$this->steps->parts());
+        $this->decision = new AccessDecision($this->statuses, $this->registrations, new ScriptedAccessDoors, $this->certifications, ...$this->steps->parts());
         $this->person = new Person;
         $this->person->id = 1;
         $this->person->public_id = 'personPublicId';
@@ -102,20 +102,20 @@ final class RuleDecisionTest extends TestCase
 
     public function test_with_no_rule_nothing_is_asked_and_the_answer_is_as_before(): void
     {
-        $answer = $this->badge();
+        $result = $this->badge();
 
-        $this->assertTrue($answer->allowed);
-        $this->assertSame([], $answer->ruleRefusals);
+        $this->assertTrue($result->allowed);
+        $this->assertSame([], $result->ruleRefusals);
         $this->assertSame([], $this->steps->rules->asked, 'No request is built where no rule may be asked.');
     }
 
     public function test_an_allow_and_no_opinion_change_neither_an_answer_that_allowed_nor_one_that_refused(): void
     {
-        $this->steps->rules->answer('First', AccessRuleVerdict::allow());
-        $this->steps->rules->answer('Second', AccessRuleVerdict::noOpinion());
+        $this->steps->rules->respond('First', AccessRuleVerdict::allow());
+        $this->steps->rules->respond('Second', AccessRuleVerdict::noOpinion());
 
         $allowed = $this->badge();
-        $this->standings->standing = Standing::Lapsed;
+        $this->statuses->standing = Standing::Lapsed;
         $refused = $this->badge();
 
         $this->assertSame([true, [], null, []], [$allowed->allowed, $allowed->reasons, $allowed->notice, $allowed->ruleRefusals]);
@@ -125,31 +125,31 @@ final class RuleDecisionTest extends TestCase
 
     public function test_an_allow_keeps_what_an_answer_that_allowed_also_tells(): void
     {
-        $this->steps->rules->answer('First', AccessRuleVerdict::allow());
-        $this->standings->standing = Standing::Grace;
+        $this->steps->rules->respond('First', AccessRuleVerdict::allow());
+        $this->statuses->standing = Standing::Grace;
 
         $this->assertSame(AccessNotice::PaymentOverdue, $this->badge()->notice);
     }
 
     public function test_a_denial_refuses_an_answer_that_allowed_with_its_plugin_and_code_and_tells_nothing_more(): void
     {
-        $this->steps->rules->answer('Counting', AccessRuleVerdict::deny('tooManyToday', 'Three entries today already.'));
-        $this->standings->standing = Standing::Grace;
+        $this->steps->rules->respond('Counting', AccessRuleVerdict::deny('tooManyToday', 'Three entries today already.'));
+        $this->statuses->standing = Standing::Grace;
 
-        $answer = $this->badge();
+        $result = $this->badge();
 
-        $this->assertSame([false, [AccessReason::RuleDenied], null], [$answer->allowed, $answer->reasons, $answer->notice]);
-        $this->assertCount(1, $answer->ruleRefusals);
-        $this->assertSame(['Counting', 'tooManyToday', 'Three entries today already.'], [$answer->ruleRefusals[0]->plugin, $answer->ruleRefusals[0]->code(), $answer->ruleRefusals[0]->words()]);
-        $this->assertSame($answer->ruleRefusals[0], $answer->firstRuleRefusal());
-        $this->assertSame(['Not allowed now', 'Ask an admin'], self::lines($answer));
+        $this->assertSame([false, [AccessReason::RuleDenied], null], [$result->allowed, $result->reasons, $result->notice]);
+        $this->assertCount(1, $result->ruleRefusals);
+        $this->assertSame(['Counting', 'tooManyToday', 'Three entries today already.'], [$result->ruleRefusals[0]->plugin, $result->ruleRefusals[0]->code(), $result->ruleRefusals[0]->words()]);
+        $this->assertSame($result->ruleRefusals[0], $result->firstRuleRefusal());
+        $this->assertSame(['Not allowed now', 'Ask an admin'], self::lines($result));
     }
 
     public function test_a_denial_takes_away_the_notice_of_a_certification_due_and_of_agreements_not_asked(): void
     {
-        $this->steps->rules->answer('Counting', AccessRuleVerdict::deny('tooManyToday', 'Three entries today.'));
+        $this->steps->rules->respond('Counting', AccessRuleVerdict::deny('tooManyToday', 'Three entries today.'));
         $this->certifications->asked = new PlaceCertifications([$this->certification(5)], []);
-        $this->certifications->standings = [5 => CertificationState::DueForRenewal];
+        $this->certifications->statuses = [5 => CertificationState::DueForRenewal];
 
         $due = $this->badge();
 
@@ -158,26 +158,26 @@ final class RuleDecisionTest extends TestCase
 
     public function test_a_failure_refuses_with_its_own_reason_and_no_code(): void
     {
-        $this->steps->rules->answer('Broken', AccessRuleVerdict::failed('The access rule of the Broken plugin failed, so it counts as a denial.'));
+        $this->steps->rules->respond('Broken', AccessRuleVerdict::failed('The access rule of the Broken plugin failed, so it counts as a denial.'));
 
-        $answer = $this->badge();
+        $result = $this->badge();
 
-        $this->assertSame([false, [AccessReason::RuleFailed]], [$answer->allowed, $answer->reasons]);
-        $this->assertSame(['Broken', null], [$answer->ruleRefusals[0]->plugin, $answer->ruleRefusals[0]->code()]);
-        $this->assertSame(["Can't check now", 'Ask an admin'], self::lines($answer));
+        $this->assertSame([false, [AccessReason::RuleFailed]], [$result->allowed, $result->reasons]);
+        $this->assertSame(['Broken', null], [$result->ruleRefusals[0]->plugin, $result->ruleRefusals[0]->code()]);
+        $this->assertSame(["Can't check now", 'Ask an admin'], self::lines($result));
     }
 
     public function test_each_rule_that_refuses_adds_its_reason_in_the_rules_order_and_one_that_allows_between_takes_nothing_away(): void
     {
-        $this->steps->rules->answer('Alpha', AccessRuleVerdict::deny('first', 'The first refuses.'));
-        $this->steps->rules->answer('Beta', AccessRuleVerdict::allow());
-        $this->steps->rules->answer('Gamma', AccessRuleVerdict::failed('The access rule of the Gamma plugin failed, so it counts as a denial.'));
+        $this->steps->rules->respond('Alpha', AccessRuleVerdict::deny('first', 'The first refuses.'));
+        $this->steps->rules->respond('Beta', AccessRuleVerdict::allow());
+        $this->steps->rules->respond('Gamma', AccessRuleVerdict::failed('The access rule of the Gamma plugin failed, so it counts as a denial.'));
 
-        $answer = $this->badge();
+        $result = $this->badge();
 
-        $this->assertSame([AccessReason::RuleDenied, AccessReason::RuleFailed], $answer->reasons);
-        $this->assertSame(['Alpha', 'Gamma'], array_map(static fn (RuleVerdict $refusal): string => $refusal->plugin, $answer->ruleRefusals));
-        $this->assertSame('Alpha', $answer->firstRuleRefusal()?->plugin);
+        $this->assertSame([AccessReason::RuleDenied, AccessReason::RuleFailed], $result->reasons);
+        $this->assertSame(['Alpha', 'Gamma'], array_map(static fn (RuleVerdict $refusal): string => $refusal->plugin, $result->ruleRefusals));
+        $this->assertSame('Alpha', $result->firstRuleRefusal()?->plugin);
     }
 
     public function test_a_rule_never_lets_in_an_answer_refused_at_any_earlier_step(): void
@@ -186,12 +186,12 @@ final class RuleDecisionTest extends TestCase
             'out of service' => [fn (): AccessResult => $this->badge(inService: false), [AccessReason::OutOfService]],
             'in use' => [fn (): AccessResult => $this->badge(inUse: true), [AccessReason::InUse]],
             'no membership' => [function (): AccessResult {
-                $this->standings->standing = null;
+                $this->statuses->standing = null;
 
                 return $this->badge();
             }, [AccessReason::NoMembership]],
             'pending' => [function (): AccessResult {
-                $this->standings->standing = Standing::Pending;
+                $this->statuses->standing = Standing::Pending;
 
                 return $this->badge();
             }, [AccessReason::MembershipPending]],
@@ -225,41 +225,41 @@ final class RuleDecisionTest extends TestCase
 
         foreach ($cases as $case => [$ask, $before]) {
             $this->fresh();
-            $this->steps->rules->answer('Lenient', AccessRuleVerdict::allow());
+            $this->steps->rules->respond('Lenient', AccessRuleVerdict::allow());
             $this->assertSame([false, $before], [$ask()->allowed, $ask()->reasons], "Allowed by a rule, {$case} still refuses with its own reasons alone.");
 
             $this->fresh();
-            $this->steps->rules->answer('Lenient', AccessRuleVerdict::allow());
-            $this->steps->rules->answer('Strict', AccessRuleVerdict::deny('closed', 'Closed.'));
-            $answer = $ask();
-            $this->assertSame([false, [...$before, AccessReason::RuleDenied]], [$answer->allowed, $answer->reasons], "Denied by a rule, {$case} keeps its own reasons first.");
-            $this->assertSame(['Strict'], array_map(static fn (RuleVerdict $refusal): string => $refusal->plugin, $answer->ruleRefusals));
+            $this->steps->rules->respond('Lenient', AccessRuleVerdict::allow());
+            $this->steps->rules->respond('Strict', AccessRuleVerdict::deny('closed', 'Closed.'));
+            $result = $ask();
+            $this->assertSame([false, [...$before, AccessReason::RuleDenied]], [$result->allowed, $result->reasons], "Denied by a rule, {$case} keeps its own reasons first.");
+            $this->assertSame(['Strict'], array_map(static fn (RuleVerdict $refusal): string => $refusal->plugin, $result->ruleRefusals));
             $this->assertNotSame([], $this->steps->rules->asked, "The rules are asked after {$case}.");
         }
     }
 
     public function test_the_reasons_come_in_order_with_the_rules_last(): void
     {
-        $this->standings->standing = Standing::Lapsed;
+        $this->statuses->standing = Standing::Lapsed;
         $this->steps->agreements->notCurrentInOne();
         $this->linesInForce(AgeLine::NotAtAll);
         $this->certifications->asked = new PlaceCertifications([$this->certification(5)], []);
-        $this->steps->rules->answer('Alpha', AccessRuleVerdict::failed('The access rule of the Alpha plugin failed, so it counts as a denial.'));
-        $this->steps->rules->answer('Beta', AccessRuleVerdict::deny('closed', 'Closed.'));
+        $this->steps->rules->respond('Alpha', AccessRuleVerdict::failed('The access rule of the Alpha plugin failed, so it counts as a denial.'));
+        $this->steps->rules->respond('Beta', AccessRuleVerdict::deny('closed', 'Closed.'));
 
-        $answer = $this->badge(inService: false, inUse: true);
+        $result = $this->badge(inService: false, inUse: true);
 
         $this->assertSame([
             AccessReason::OutOfService, AccessReason::InUse, AccessReason::MembershipLapsed, AccessReason::AgreementMissing,
             AccessReason::AgeLimit, AccessReason::CertificationMissing, AccessReason::RuleFailed, AccessReason::RuleDenied,
-        ], $answer->reasons);
-        $this->assertCount(1, $answer->shortfalls);
-        $this->assertSame(['Out of service', 'Ask an admin'], self::lines($answer), 'A reader shows the first.');
+        ], $result->reasons);
+        $this->assertCount(1, $result->shortfalls);
+        $this->assertSame(['Out of service', 'Ask an admin'], self::lines($result), 'A reader shows the first.');
     }
 
     public function test_an_hour_and_a_pass_window_keep_when_the_place_opens_after_a_rule(): void
     {
-        $this->steps->rules->answer('Strict', AccessRuleVerdict::deny('closed', 'Closed.'));
+        $this->steps->rules->respond('Strict', AccessRuleVerdict::deny('closed', 'Closed.'));
         $this->registrations->passes[self::PASS] = $this->registration([2]);
 
         $early = $this->pass($this->room, $this->at->modify('-1 hour'));
@@ -270,7 +270,7 @@ final class RuleDecisionTest extends TestCase
 
     public function test_no_rule_is_asked_where_the_answer_ended_before_it(): void
     {
-        $this->steps->rules->answer('Strict', AccessRuleVerdict::deny('closed', 'Closed.'));
+        $this->steps->rules->respond('Strict', AccessRuleVerdict::deny('closed', 'Closed.'));
         $this->registrations->passes[self::PASS] = $this->registration([2]);
         $cases = [
             'unknown' => [new AccessQuestion(null, $this->at, true, null, AccessCredentialType::Badge, 1, $this->lathe), AccessReason::CredentialUnknown],
@@ -283,7 +283,7 @@ final class RuleDecisionTest extends TestCase
         foreach ($cases as $case => [$question, $reason]) {
             $this->assertSame([$reason], $this->decision->decide($question)->reasons, $case);
         }
-        $this->standings->standing = Standing::Suspended;
+        $this->statuses->standing = Standing::Suspended;
         $this->assertSame([AccessReason::Suspended], $this->badge()->reasons);
         $this->assertSame([AccessReason::Suspended], $this->pass($this->room)->reasons, 'A suspension ends a pass\'s answer too.');
         $this->assertSame([], $this->steps->rules->asked);
@@ -291,7 +291,7 @@ final class RuleDecisionTest extends TestCase
 
     public function test_a_rule_is_asked_with_public_ids_alone_the_chain_nearest_first_and_the_moment_in_utc(): void
     {
-        $this->steps->rules->answer('Reading', AccessRuleVerdict::noOpinion());
+        $this->steps->rules->respond('Reading', AccessRuleVerdict::noOpinion());
         $local = $this->at->setTimezone(new \DateTimeZone('Pacific/Honolulu'));
 
         $this->decision->decide(new AccessQuestion($this->person, $local, true, null, AccessCredentialType::Badge, 1, $this->lathe, new AreaChain([$this->room, $this->building])));
@@ -396,12 +396,12 @@ final class RuleDecisionTest extends TestCase
     /**
      * The two lines of an answer, for a person of no name.
      *
-     * @param  AccessResult  $answer  The answer.
+     * @param  AccessResult  $result  The answer.
      * @return list<string>
      */
-    private static function lines(AccessResult $answer): array
+    private static function lines(AccessResult $result): array
     {
-        $lines = AccessWords::of($answer, '');
+        $lines = AccessWords::of($result, '');
 
         return [$lines->line1, $lines->line2];
     }

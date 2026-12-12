@@ -116,7 +116,7 @@ final readonly class ChangeReauthentication
      *
      * @param  string  $change  The address of the form that makes the change.
      */
-    public static function returnAddress(string $change): string
+    public static function returnUrl(string $change): string
     {
         return str_starts_with($change, self::FACTORS.'/') ? self::FACTORS : self::SECURITY;
     }

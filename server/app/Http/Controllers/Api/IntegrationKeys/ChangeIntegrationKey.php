@@ -24,11 +24,11 @@ final readonly class ChangeIntegrationKey
 {
     /**
      * @param  IntegrationKeyService  $keys  Changes the key.
-     * @param  KeyResources  $answers  The key's answer.
+     * @param  KeyResources  $resources  The key's answer.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private KeyResources $answers,
+        private KeyResources $resources,
     ) {}
 
     /**
@@ -45,6 +45,6 @@ final readonly class ChangeIntegrationKey
             return $key;
         }
 
-        return $this->answers->one($key, Caller::of($request));
+        return $this->resources->one($key, Caller::of($request));
     }
 }

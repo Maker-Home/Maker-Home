@@ -94,7 +94,7 @@ final class ChangeEventRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [...EventFields::factRules(), ...ListedItemFields::rules(), ...EventFields::listingChoiceRules(), ...EventAccessFields::rules(true), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
+        return [...EventFields::detailRules(), ...ListedItemFields::rules(), ...EventFields::listingChoiceRules(), ...EventAccessFields::rules(true), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
     }
 
     /**
@@ -149,7 +149,7 @@ final class ChangeEventRequest extends ApiRequest
     /**
      * The facts sent.
      */
-    public function facts(): EventInput
+    public function getDetails(): EventInput
     {
         return EventFields::input($this);
     }

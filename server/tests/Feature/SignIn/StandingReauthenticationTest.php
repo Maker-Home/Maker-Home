@@ -108,6 +108,6 @@ final class StandingReauthenticationTest extends SignInTestCase
     private function mayAlsoSuspend(Person $person): void
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Suspends people', [Permission::MembersPersonView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
     }
 }

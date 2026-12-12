@@ -24,7 +24,7 @@ final class CheckoutLimitsTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         [$payer, $as] = $this->signedIn();
         $expiresAt = CarbonImmutable::now()->addMinutes(10)->startOfSecond();
-        $this->company->checkoutsExpireAt = $expiresAt;
+        $this->provider->checkoutsExpireAt = $expiresAt;
         $started = $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201);
         $id = (string) $started->json('checkout.id');
         $secret = (string) $started->json('secret');
@@ -43,13 +43,13 @@ final class CheckoutLimitsTest extends CheckoutsTestCase
         $plugin = $this->fakePlugin();
         [$payer, $as] = $this->signedIn();
         $expiresAt = CarbonImmutable::now()->addMinutes(10)->startOfSecond();
-        $this->company->checkoutsExpireAt = $expiresAt;
+        $this->provider->checkoutsExpireAt = $expiresAt;
         $started = $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201);
         $id = (string) $started->json('checkout.id');
         $secret = (string) $started->json('secret');
         $this->complete($id, $secret, 'payerMustAct')->assertStatus(202);
         $this->work();
-        $this->company->checkoutsExpireAt = $expiresAt->addHour();
+        $this->provider->checkoutsExpireAt = $expiresAt->addHour();
 
         $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$id.'/retry', ['secret' => $secret])->assertStatus(200);
         $kept = $this->checkoutOf($id)->expires_at;

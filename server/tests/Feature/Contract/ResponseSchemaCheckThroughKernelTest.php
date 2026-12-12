@@ -51,7 +51,7 @@ final class ResponseSchemaCheckThroughKernelTest extends ApiTestCase
         $reauthentications->given = true;
         $this->swap(CallerIdentifier::class, $callers);
         $this->swap(Authorizer::class, $this->permissions);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
         $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $book = SampleOperations::register($this->app);
         $ids = $this->app->make(PublicIdGenerator::class);
@@ -59,9 +59,9 @@ final class ResponseSchemaCheckThroughKernelTest extends ApiTestCase
         $this->sample = $book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
         $callers->accept('memberToken', new Caller(CredentialType::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
         foreach ([Permission::MembersPersonView, Permission::MembersPersonCreate, Permission::MembersPersonalTokenDelete] as $permission) {
-            $this->permissions->hold($this->memberId, $permission);
+            $this->permissions->grant($this->memberId, $permission);
         }
-        $this->permissions->reach($this->memberId, $this->sample->id);
+        $this->permissions->authorize($this->memberId, $this->sample->id);
     }
 
     public function test_a_persons_record_as_the_layer_writes_it_is_its_schema(): void

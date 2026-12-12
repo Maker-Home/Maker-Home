@@ -181,9 +181,9 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
     private function steward(string $areaId): array
     {
         $signedIn = $this->callers->admin();
-        $access = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access && $permission->roleMayHold()));
+        $access = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access && $permission->isGrantable()));
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Steward '.bin2hex(random_bytes(4)), $access));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($signedIn['person'], $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $areaId)));
 
         return $signedIn['headers'];
     }

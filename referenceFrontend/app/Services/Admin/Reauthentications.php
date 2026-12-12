@@ -357,7 +357,7 @@ final readonly class Reauthentications
         }
         $this->markSent($state);
         try {
-            $outcome = $this->give($pending, $way, $given, $passwordInUse);
+            $outcome = $this->grant($pending, $way, $given, $passwordInUse);
         } catch (\Throwable $failure) {
             $this->unmarkSent($state);
 
@@ -377,7 +377,7 @@ final readonly class Reauthentications
             return ConfirmOutcome::SignInAgain;
         }
 
-        return $this->given($state, $pending, $request);
+        return $this->granted($state, $pending, $request);
     }
 
     /**
@@ -542,7 +542,7 @@ final readonly class Reauthentications
         if ($pending->isPage()) {
             $this->forgetAcrossSignIn();
 
-            return new RedirectResponse($pending->pageAddress(), 303);
+            return new RedirectResponse($pending->pageUrl(), 303);
         }
         $pending = $pending->holding($fields);
         $state = $this->wait($pending, $pending->type, $pending->madeBefore);
@@ -668,7 +668,7 @@ final readonly class Reauthentications
         }
         $pending = $this->waitingUnder($dialog->state);
 
-        return $pending !== null && (! $pending->isPage() || $pending->pageAddress() === $this->draft('readPage', [], $request)->pageAddress());
+        return $pending !== null && (! $pending->isPage() || $pending->pageUrl() === $this->draft('readPage', [], $request)->pageUrl());
     }
 
     /**
@@ -787,7 +787,7 @@ final readonly class Reauthentications
      * @param  ?string  $passwordInUse  The password in use, where the dialog asked it.
      * @return true|ShownRefusal Given, or the refusal in the server's words.
      */
-    private function give(PendingReauthentication $pending, string $way, #[\SensitiveParameter] string $answer, #[\SensitiveParameter] ?string $passwordInUse): true|ShownRefusal
+    private function grant(PendingReauthentication $pending, string $way, #[\SensitiveParameter] string $answer, #[\SensitiveParameter] ?string $passwordInUse): true|ShownRefusal
     {
         if ($pending->type === ReauthenticationType::Reauthentication && $way === AuthenticationWay::EmailedLink->value) {
             $landing = $this->links->landing();
@@ -827,7 +827,7 @@ final readonly class Reauthentications
      * @param  PendingReauthentication  $pending  The form or page.
      * @param  Request  $request  The answer, which becomes the form's sending.
      */
-    private function given(string $state, PendingReauthentication $pending, Request $request): PendingReauthentication|RedirectResponse
+    private function granted(string $state, PendingReauthentication $pending, Request $request): PendingReauthentication|RedirectResponse
     {
         $this->take($state);
         if ($pending->isPage()) {
@@ -839,7 +839,7 @@ final readonly class Reauthentications
         $forgerySecret = $this->session->token();
         $this->leaveBehind(self::newSessionId($this->session), $forgerySecret, $state);
         if ($pending->isPage()) {
-            return new RedirectResponse($pending->pageAddress(), 303);
+            return new RedirectResponse($pending->pageUrl(), 303);
         }
         $request->request->replace($pending->input);
         $request->attributes->set(self::RESUMED, true);
@@ -1085,7 +1085,7 @@ final readonly class Reauthentications
     private function drawnAt(PendingReauthentication $pending): string
     {
         if ($pending->isPage()) {
-            return $pending->pageAddress();
+            return $pending->pageUrl();
         }
 
         return $pending->from ?? $this->urls->route(Face::of($pending->path)->homeRoute(), [], false);
@@ -1173,11 +1173,11 @@ final readonly class Reauthentications
     /**
      * The path of an address on the frontend, without its query.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    private static function pathOf(string $address): string
+    private static function pathOf(string $url): string
     {
-        $path = parse_url($address, PHP_URL_PATH);
+        $path = parse_url($url, PHP_URL_PATH);
 
         return is_string($path) && $path !== '' ? $path : '/';
     }

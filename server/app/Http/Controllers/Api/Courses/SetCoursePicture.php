@@ -26,11 +26,11 @@ final readonly class SetCoursePicture
 {
     /**
      * @param  CoursePictures  $pictures  Keeps the picture.
-     * @param  CourseResources  $answers  The course as its read gives it to the caller.
+     * @param  CourseResources  $resources  The course as its read gives it to the caller.
      */
     public function __construct(
         private CoursePictures $pictures,
-        private CourseResources $answers,
+        private CourseResources $resources,
     ) {}
 
     /**
@@ -55,6 +55,6 @@ final readonly class SetCoursePicture
             return $kept->refusal();
         }
 
-        return $kept instanceof Refusal ? $kept : $this->answers->course($course->refresh(), Caller::of($request));
+        return $kept instanceof Refusal ? $kept : $this->resources->course($course->refresh(), Caller::of($request));
     }
 }

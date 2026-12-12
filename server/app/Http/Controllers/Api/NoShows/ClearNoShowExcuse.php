@@ -20,11 +20,11 @@ final readonly class ClearNoShowExcuse
 {
     /**
      * @param  NoShowExcuses  $excuses  Clears it.
-     * @param  RegistrationResources  $answers  The answer.
+     * @param  RegistrationResources  $resources  The answer.
      */
     public function __construct(
         private NoShowExcuses $excuses,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
     ) {}
 
     /**
@@ -35,6 +35,6 @@ final readonly class ClearNoShowExcuse
      */
     public function __invoke(Request $request, RegistrationRecord $eventRegistrationId): Registration
     {
-        return $this->answers->read($this->excuses->clear($eventRegistrationId), Caller::of($request));
+        return $this->resources->read($this->excuses->clear($eventRegistrationId), Caller::of($request));
     }
 }

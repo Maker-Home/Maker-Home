@@ -110,11 +110,11 @@ final readonly class SecurityPage extends SignInPageController
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
         $client = $form->client();
-        $returnAddress = $form->returnAddress();
-        if ($client !== null || $returnAddress !== null) {
+        $returnUrl = $form->returnAddress();
+        if ($client !== null || $returnUrl !== null) {
             $found = $client === null ? null : $this->clients->find($client);
-            $back = $found !== null && $found->isRegistered() && in_array($returnAddress, $found->redirect_uris, true)
-                ? ['client' => $found->name, 'address' => (string) $returnAddress]
+            $back = $found !== null && $found->isRegistered() && in_array($returnUrl, $found->redirect_uris, true)
+                ? ['client' => $found->name, 'address' => (string) $returnUrl]
                 : null;
             $form->session()->put(self::RETURN_KEY, $back);
         }
@@ -184,7 +184,7 @@ final readonly class SecurityPage extends SignInPageController
             return $refused;
         }
         $back = $this->backOf($form->session());
-        $asked = $this->addressRequests->askOwn($person, $form->address(), $session, statedOrigin: $back === null ? null : FrontendOrigin::ofAddress($back['address'])?->text());
+        $asked = $this->addressRequests->askOwn($person, $form->address(), $session, statedOrigin: $back === null ? null : FrontendOrigin::ofUrl($back['address'])?->text());
         if ($asked !== true) {
             return $this->backTo(SignInPagesAddresses::SECURITY, ['address' => $asked instanceof Refusal ? $asked->message : $asked->refusal->message]);
         }

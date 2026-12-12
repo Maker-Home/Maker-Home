@@ -36,14 +36,14 @@ final readonly class ListEvents
      * @param  EventList  $events  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private EventList $events,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -54,7 +54,7 @@ final readonly class ListEvents
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', 'Events');
+        $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', 'Events');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -70,11 +70,11 @@ final readonly class ListEvents
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $events = $this->events->page($query);
         if ($events instanceof Refusal) {
-            return $this->answers->refusedPage($events, 'listEvents', 'Events');
+            return $this->responses->refusedPage($events, 'listEvents', 'Events');
         }
         $filters = $query->withoutPage();
 

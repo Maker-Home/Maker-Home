@@ -34,7 +34,7 @@ final readonly class ShowDateOfBirthForm
 
     /**
      * @param  PortalPerson  $person  Whose date of birth it is.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  UrlGenerator  $urls  The profile and where the form is sent.
      * @param  Factory  $views  Blade.
@@ -43,7 +43,7 @@ final readonly class ShowDateOfBirthForm
      */
     public function __construct(
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,
@@ -60,7 +60,7 @@ final readonly class ShowDateOfBirthForm
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
-            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $back = $this->urls->route('portal.profile');
         if ($record->dateOfBirth !== null || $record->inChargeElsewhere === true) {

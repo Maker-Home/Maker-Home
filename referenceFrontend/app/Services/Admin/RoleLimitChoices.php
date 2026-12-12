@@ -84,12 +84,12 @@ final class RoleLimitChoices implements PooledReader
     /**
      * The records the holdings are limited to, read only for the types they name, together.
      *
-     * @param  list<GivenRole>  $holdings  The holdings a page draws.
+     * @param  list<GivenRole>  $grants  The holdings a page draws.
      */
-    public function forHoldings(array $holdings): LimitChoices
+    public function readForGrants(array $grants): LimitChoices
     {
         $types = [];
-        foreach ($holdings as $holding) {
+        foreach ($grants as $holding) {
             if ($holding->limit !== null && $holding->limit->type instanceof HoldingLimitType) {
                 $types[$holding->limit->type->value] = true;
             }
@@ -133,15 +133,15 @@ final class RoleLimitChoices implements PooledReader
     private static function named(PendingCall $asked): ?array
     {
         try {
-            $answer = $asked->answer();
+            $result = $asked->answer();
         } catch (UnexpectedAnswer) {
             return null;
         }
-        if ($answer instanceof Refusal) {
+        if ($result instanceof Refusal) {
             return null;
         }
         $names = [];
-        foreach ($answer->items as $one) {
+        foreach ($result->items as $one) {
             $names[$one->id] = $one->name;
         }
 

@@ -52,7 +52,7 @@ final readonly class AgreementSignatures implements AgreementRepository
 
     /**
      * @param  ConnectionResolverInterface  $connections  Whether the caller's transaction is open. Its default connection is asked at each call.
-     * @param  AgreementDocuments  $book  The agreements, their versions and their lock.
+     * @param  AgreementDocuments  $repository  The agreements, their versions and their lock.
      * @param  GuardianshipRepository  $guardianships  Who answers for a child.
      * @param  Minors  $minors  Whether a person is under 18 at a moment, the one place it is decided.
      * @param  MembershipDays  $days  The time now and the organization's days.
@@ -65,7 +65,7 @@ final readonly class AgreementSignatures implements AgreementRepository
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private GuardianshipRepository $guardianships,
         private Minors $minors,
         private MembershipDays $days,
@@ -92,7 +92,7 @@ final readonly class AgreementSignatures implements AgreementRepository
         $heldTo = $this->holds->heldTo($this->days->dayOf($at));
         /** @var list<Document> $held */
         $held = $heldTo === [] ? [] : $this->asked->of($person, array_values(Document::query()->whereKey($heldTo)->orderBy('id')->get()->all()), $at);
-        $current = $this->book->currentVersions($held);
+        $current = $this->repository->currentVersions($held);
         usort($held, static fn (Document $one, Document $other): int => [$current[$one->id]->title, $one->id] <=> [$current[$other->id]->title, $other->id]);
         $currentIn = $person === null ? [] : $this->currentIn($person, $held, $at);
         $toSign = [];
@@ -441,7 +441,7 @@ final readonly class AgreementSignatures implements AgreementRepository
             throw new \LogicException('A signature is recorded inside the transaction of the change it belongs to.');
         }
         $this->standing->hold($signature->person, ...($signature->guardian === null ? [] : [$signature->guardian]));
-        $agreement = $this->book->lockToSign($this->book->agreementOf($signature->version));
+        $agreement = $this->repository->lockToSign($this->repository->agreementOf($signature->version));
         if (! $agreement->mustBeSigned() || $agreement->retired_at !== null) {
             // Signing was cleared, or the document retired, while the signer waited on the lock.
             return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'The document is no longer one that must be signed, or it is retired.', ['documentId' => 'No agreement has this id.']);
@@ -449,7 +449,7 @@ final readonly class AgreementSignatures implements AgreementRepository
         $current = match (true) {
             // The paper, or the source an import read, is the evidence of what was signed, so either is held to no version (AGR-7, MIG-2).
             $signature->place === AgreementSigningPlace::Paper, $signature->place === AgreementSigningPlace::Imported => $signature->version,
-            $signature->signedAt === null => $this->book->currentVersions([$agreement])[$agreement->id],
+            $signature->signedAt === null => $this->repository->currentVersions([$agreement])[$agreement->id],
             default => $this->currentAt($signature->version, $signature->signedAt),
         };
         if ($current->id !== $signature->version->id) {
@@ -518,7 +518,7 @@ final readonly class AgreementSignatures implements AgreementRepository
      */
     public function alreadySigned(RecordSignatureRequest $signature): ?Refusal
     {
-        $agreement = $this->book->agreementOf($signature->version);
+        $agreement = $this->repository->agreementOf($signature->version);
         if ($agreement->signing_lifetime_days !== null) {
             return null;
         }
@@ -558,7 +558,7 @@ final readonly class AgreementSignatures implements AgreementRepository
     public function statesOf(Person $person, array $agreements, \DateTimeImmutable $at, ?array $asked = null): array
     {
         $asked = array_flip($asked ?? array_map(static fn (Document $agreement): int => $agreement->id, $this->asked->of($person, array_values(array_filter($agreements, static fn (Document $agreement): bool => $agreement->retired_at === null)), $at)));
-        $current = $this->book->currentVersions($agreements);
+        $current = $this->repository->currentVersions($agreements);
         $signatures = $this->signaturesOf($person, $agreements, $at);
         $voided = $signatures['voided'];
         $age = $this->minors->getAgeOnRecord($person);

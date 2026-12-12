@@ -54,7 +54,7 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
     {
         $role = $this->role();
         [$holder, $holderHeaders] = $this->signedIn();
-        $this->hold($holder, $role);
+        $this->grantRole($holder, $role);
         [, $outsider] = $this->signedIn();
         $word = $this->word('Bramble');
         $public = $this->document('Visiting '.$word, 'Anyone may come.');
@@ -94,9 +94,9 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
         $before = $this->role();
         $role = $this->role();
         [$holder, $holderHeaders] = $this->signedIn();
-        $this->hold($holder, $role);
+        $this->grantRole($holder, $role);
         [$member, $memberHeaders] = $this->signedIn();
-        $this->hold($member, $before);
+        $this->grantRole($member, $before);
         [, $admin] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $word = $this->word('Corbel');
         $document = $this->document('Stewards '.$word, 'For one role.', new PeopleSetChoice(PeopleSetKey::RoleHolders, $before->public_id));
@@ -142,8 +142,8 @@ final class DocumentsSearchTest extends SearchedRecordsTestCase
      * @param  Person  $person  The person.
      * @param  Role  $role  The role.
      */
-    private function hold(Person $person, Role $role): void
+    private function grantRole(Person $person, Role $role): void
     {
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
     }
 }

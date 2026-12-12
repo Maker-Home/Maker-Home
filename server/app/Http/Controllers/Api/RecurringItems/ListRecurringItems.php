@@ -28,11 +28,11 @@ final readonly class ListRecurringItems
 {
     /**
      * @param  RecurringItemList  $list  The list as the caller is given it.
-     * @param  RecurringItemResources  $answers  The answer for each.
+     * @param  RecurringItemResources  $resources  The answer for each.
      */
     public function __construct(
         private RecurringItemList $list,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
     ) {}
 
     /**
@@ -52,6 +52,6 @@ final readonly class ListRecurringItems
             return $page;
         }
 
-        return $page->withItems($this->answers->holdings($page->items));
+        return $page->withItems($this->resources->holdings($page->items));
     }
 }

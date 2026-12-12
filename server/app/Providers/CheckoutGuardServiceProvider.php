@@ -28,7 +28,7 @@ use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
 
 /**
- * The checkout guard part (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the seam
+ * The checkout guard part (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the contract
  * {@see CheckoutGuard} with {@see CountingCheckoutGuard}, which replaces the default that pauses every
  * checkout, and declares the guard's settings, among them the challenge plugin checkouts are asked
  * through, which is not switched off while it names one ({@see PluginDependents::namedBySetting()}) and is
@@ -37,7 +37,7 @@ use Psr\Clock\ClockInterface;
 final class CheckoutGuardServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the guard in the seam's place, and the pauses it keeps.
+     * Bind the guard in the stub's place, and the pauses it keeps.
      */
     #[\Override]
     public function register(): void

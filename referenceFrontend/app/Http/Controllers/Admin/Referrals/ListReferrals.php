@@ -81,7 +81,7 @@ final readonly class ListReferrals
         $this->program->ask();
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $referrals = $this->referrals->page($query);
         if ($referrals instanceof Refusal) {

@@ -220,11 +220,11 @@ final class ClientGenerator
         $this->files['PendingCall'] = $this->pendingCall();
         $this->files['ApiTransport'] = $this->transport();
         $this->files['Decode'] = $this->decoder();
-        $this->files['FileAnswer'] = $this->fileAnswer();
+        $this->files['FileAnswer'] = $this->fileResponse();
         $this->files['OperationPermissions'] = $this->operationPermissions();
         $this->files['OperationReauthentications'] = $this->operationReauthentications();
         $this->files['Omitted'] = $this->omitted();
-        $this->files['UnexpectedAnswer'] = $this->unexpectedAnswer();
+        $this->files['UnexpectedAnswer'] = $this->unexpectedResponse();
         ksort($this->files, SORT_STRING);
         $written = [];
         foreach ($this->files as $class => $text) {
@@ -1863,7 +1863,7 @@ PHP);
     /**
      * A stored file as an answer.
      */
-    private function fileAnswer(): string
+    private function fileResponse(): string
     {
         return $this->fixed($this->head("use Illuminate\\Http\\Client\\Response;\n\n").<<<'PHP'
 /**
@@ -1911,7 +1911,7 @@ PHP);
     /**
      * The failure of an answer that is not what the contract says.
      */
-    private function unexpectedAnswer(): string
+    private function unexpectedResponse(): string
     {
         return $this->fixed($this->head().<<<'PHP'
 /**

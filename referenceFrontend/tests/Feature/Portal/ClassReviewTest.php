@@ -42,7 +42,7 @@ final class ClassReviewTest extends PortalTestCase
     public function test_my_registrations_offers_write_a_review_while_open_your_review_once_sent_and_nothing_once_closed(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('RegistrationReviewed001', 'An open review', R::onRegistration()),
             self::registration('RegistrationReviewed002', 'A sent review', R::onRegistration('answered', true)),
             self::registration('RegistrationReviewed003', 'A closed review', R::onRegistration('closed')),
@@ -64,7 +64,7 @@ final class ClassReviewTest extends PortalTestCase
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->assertStringContainsString(e(ClassReviewForm::confidential('Sample organization')), $page);
         $this->assertStringContainsString('data-mh-target="'.ShowClassReview::CARD.'"', InPlace::part($page, ShowClassReview::CARD));
-        $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/submit', 200, R::answered());
+        $this->api->respond('POST', '/api/v1/classReviews/'.R::REVIEW.'/submit', 200, R::answered());
 
         $this->call('POST', self::PAGE.'/'.R::REVIEW, ['etag' => R::TAG, 'questions' => ['overall' => 'scale', 'recommend' => 'yesNo', 'comments' => 'text'], 'answers' => ['overall' => '4', 'recommend' => 'yes', 'comments' => ''], 'quotable' => 'no'],
             [], [], InPlace::pressed(ShowClassReview::CARD, url(self::PAGE)))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url(self::PAGE));
@@ -89,7 +89,7 @@ final class ClassReviewTest extends PortalTestCase
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowClassReview::CARD);
         $this->assertStringContainsString('Withdraw permission to quote', $card);
         $this->assertStringContainsString(ShowClassReview::WITHDRAW_WORDS, $card);
-        $this->api->answer('PATCH', '/api/v1/classReviews/'.R::REVIEW, 200, R::answered(['quotable' => false]));
+        $this->api->respond('PATCH', '/api/v1/classReviews/'.R::REVIEW, 200, R::answered(['quotable' => false]));
 
         $this->call('PATCH', self::PAGE.'/'.R::REVIEW, ['etag' => R::TAG], [], [], InPlace::pressed(ShowClassReview::CARD, url(self::PAGE)))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url(self::PAGE));
 
@@ -117,11 +117,11 @@ final class ClassReviewTest extends PortalTestCase
         $this->assertStringContainsString('src="/photos/classReviewPictures/'.A::id('firstPicture').'"', $card);
         $key = str_repeat('ab', 16);
         $bytes = "\x89PNG\r\n\x1a\nsample";
-        $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 201, R::picture('secondPicture'));
+        $this->api->respond('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 201, R::picture('secondPicture'));
 
         $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => $key], [], ['picture' => UploadedFile::fake()->createWithContent('class.png', $bytes)], InPlace::fromModal(url(self::PAGE)))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url(self::PAGE));
-        $this->api->answer('DELETE', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), 204, null);
+        $this->api->respond('DELETE', '/api/v1/classReviews/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), 204, null);
         $this->call('DELETE', self::PAGE.'/'.R::REVIEW.'/pictures/'.A::id('firstPicture'), [], [], [], InPlace::pressed(ShowClassReview::PICTURES, url(self::PAGE)))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url(self::PAGE));
 
@@ -141,7 +141,7 @@ final class ClassReviewTest extends PortalTestCase
     public function test_a_picture_refused_comes_back_to_its_form_in_the_servers_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 422, A::refusal('classReviewPictureLimitReached', 'A review takes five pictures at most. Remove one before adding another.'));
+        $this->api->respond('POST', '/api/v1/classReviews/'.R::REVIEW.'/pictures', 422, A::refusal('classReviewPictureLimitReached', 'A review takes five pictures at most. Remove one before adding another.'));
         $form = url(self::PAGE.'/'.R::REVIEW.'/pictures/new');
 
         $this->call('POST', self::PAGE.'/'.R::REVIEW.'/pictures', ['idempotencyKey' => str_repeat('cd', 16)], [], ['picture' => UploadedFile::fake()->createWithContent('a.png', "\x89PNG\r\n\x1a\nsixth")], InPlace::fromModal(url(self::PAGE)))
@@ -157,8 +157,8 @@ final class ClassReviewTest extends PortalTestCase
      */
     private function scriptPage(array $review): void
     {
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.self::REGISTRATION, 200, self::registration(self::REGISTRATION, 'Laser basics', R::onRegistration($review['state'], $review['quotable'])));
-        $this->api->answer('GET', '/api/v1/classReviews/'.R::REVIEW, 200, $review);
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.self::REGISTRATION, 200, self::registration(self::REGISTRATION, 'Laser basics', R::onRegistration($review['state'], $review['quotable'])));
+        $this->api->respond('GET', '/api/v1/classReviews/'.R::REVIEW, 200, $review);
     }
 
     /**

@@ -123,10 +123,10 @@ final readonly class CalendarFileWriter
     /**
      * An address as a URI value (RFC 5545 section 3.3.13), which is not escaped and may hold no control character.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    private static function uri(string $address): string
+    private static function uri(string $url): string
     {
-        return (string) preg_replace('/[\x00-\x20\x7F]/', '', $address);
+        return (string) preg_replace('/[\x00-\x20\x7F]/', '', $url);
     }
 }

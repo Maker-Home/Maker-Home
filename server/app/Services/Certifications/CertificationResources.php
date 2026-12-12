@@ -15,15 +15,15 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Permissions\GivenWithin;
 use App\Enums\Permissions\GrantType;
 use App\Http\Resources\Certifications\CarriedPermission;
-use App\Http\Resources\Certifications\Certification as CertificationAnswer;
-use App\Http\Resources\Certifications\CertificationGrant as GrantAnswer;
-use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
+use App\Http\Resources\Certifications\Certification as CertificationResource;
+use App\Http\Resources\Certifications\CertificationGrant as GrantResource;
+use App\Http\Resources\Certifications\CertificationHolding as HoldingResource;
 use App\Http\Resources\Certifications\CertificationNeededBy;
 use App\Http\Resources\Certifications\CertificationRequiredBy;
 use App\Http\Resources\Certifications\CertificationRevocation;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Reference;
-use App\Http\Resources\Requirements\Requirement as RequirementAnswer;
+use App\Http\Resources\Requirements\Requirement as RequirementResource;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
@@ -84,7 +84,7 @@ final readonly class CertificationResources
      * @param  CertificationRequirements  $requirements  What each certification requires.
      * @param  Requirements  $lists  The agreements the requirements name.
      * @param  DocumentVersions  $versions  The version each agreement required stands at.
-     * @param  RecordAuthorization  $reach  Whether a caller may grant a certification, asked without counting as a use.
+     * @param  RecordAuthorization  $authorization  Whether a caller may grant a certification, asked without counting as a use.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -102,7 +102,7 @@ final readonly class CertificationResources
         private CertificationRequirements $requirements,
         private Requirements $lists,
         private DocumentVersions $versions,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
     ) {}
 
     /**
@@ -114,12 +114,12 @@ final readonly class CertificationResources
      * @param  Caller  $caller  Who is answered.
      * @param  bool  $read  Whether it is the read's answer, which alone names the courses whose instructors hold it.
      */
-    public function certification(Certification $certification, Caller $caller, bool $read = false): CertificationAnswer
+    public function certification(Certification $certification, Caller $caller, bool $read = false): CertificationResource
     {
         (new Certification)->newCollection([$certification])->load(['area', 'course', 'refresherCourse']);
         $everyCourse = $this->readsEveryCourse($caller);
 
-        return $this->answerOf($certification, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyCourse), $read && $everyCourse ? $this->instructorCourses($certification) : null);
+        return $this->getResource($certification, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyCourse), $read && $everyCourse ? $this->instructorCourses($certification) : null);
     }
 
     /**
@@ -127,7 +127,7 @@ final readonly class CertificationResources
      *
      * @param  list<Certification>  $certifications  The certifications, saved.
      * @param  Caller  $caller  Who is answered, who is given the documents they may read.
-     * @return list<CertificationAnswer>
+     * @return list<CertificationResource>
      */
     public function certifications(array $certifications, Caller $caller): array
     {
@@ -138,7 +138,7 @@ final readonly class CertificationResources
         $documents = $this->documentsOf($certifications, $caller);
         $requirements = $this->requirementsOf($keys);
 
-        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $held[$certification->id] ?? [], $documents[$certification->id] ?? [], $requirements[$certification->id] ?? []), $certifications);
+        return array_map(fn (Certification $certification): CertificationResource => $this->getResource($certification, $held[$certification->id] ?? [], $documents[$certification->id] ?? [], $requirements[$certification->id] ?? []), $certifications);
     }
 
     /**
@@ -147,7 +147,7 @@ final readonly class CertificationResources
      * their areas, courses and permissions read at once, in the same statements for any number.
      *
      * @param  list<Certification>  $certifications  The certifications, saved.
-     * @return list<CertificationAnswer>
+     * @return list<CertificationResource>
      */
     public function rows(array $certifications): array
     {
@@ -156,7 +156,7 @@ final readonly class CertificationResources
         $held = $this->sources->heldOfEach($keys);
         $requirements = $this->requirementsOf($keys);
 
-        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $held[$certification->id] ?? [], [], $requirements[$certification->id] ?? []), $certifications);
+        return array_map(fn (Certification $certification): CertificationResource => $this->getResource($certification, $held[$certification->id] ?? [], [], $requirements[$certification->id] ?? []), $certifications);
     }
 
     /**
@@ -188,11 +188,11 @@ final readonly class CertificationResources
      * @param  Certification  $certification  The certification, saved.
      * @param  list<Permission>  $held  The permissions it holds.
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
-     * @param  list<RequirementAnswer>  $requirements  What it requires, in order.
+     * @param  list<RequirementResource>  $requirements  What it requires, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      * @param  ?list<Reference>  $instructorCourses  The courses whose instructors hold it; null for a row, and for a caller who does not read every course.
      */
-    private function answerOf(Certification $certification, array $held, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationAnswer
+    private function getResource(Certification $certification, array $held, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationResource
     {
         $withReach = array_key_exists('permissions_within', $certification->getAttributes());
         $within = match ($withReach ? $certification->permissionsWithin() : null) {
@@ -202,7 +202,7 @@ final readonly class CertificationResources
             false => null,
         };
 
-        return CertificationAnswer::of($certification, $held, $within, $documents, $requirements, $requiredBy, $instructorCourses);
+        return CertificationResource::of($certification, $held, $within, $documents, $requirements, $requiredBy, $instructorCourses);
     }
 
     /**
@@ -211,11 +211,11 @@ final readonly class CertificationResources
      * organization's and every member signs it, so each is named to whoever is given the certification.
      *
      * @param  list<int>  $certificationKeys  The certifications' row keys.
-     * @return array<int, list<RequirementAnswer>> By the certification's row key; one that requires nothing is left out.
+     * @return array<int, list<RequirementResource>> By the certification's row key; one that requires nothing is left out.
      */
     public function requirementsOf(array $certificationKeys): array
     {
-        return array_map(array_values(...), $this->answersOfLists($this->requirements->of($certificationKeys)));
+        return array_map(array_values(...), $this->getResourcesByList($this->requirements->of($certificationKeys)));
     }
 
     /**
@@ -223,22 +223,22 @@ final readonly class CertificationResources
      * version it stands at: two statements however many, the agreements and their versions.
      *
      * @param  array<int, list<Requirement>>  $lists  Each list, in its order, by its holder's row key.
-     * @return array<int, array<int, RequirementAnswer>> By the holder's row key, then the requirement's, in the list's order.
+     * @return array<int, array<int, RequirementResource>> By the holder's row key, then the requirement's, in the list's order.
      */
-    public function answersOfLists(array $lists): array
+    public function getResourcesByList(array $lists): array
     {
         $agreements = $this->lists->agreementsOf($lists === [] ? [] : array_merge(...array_values($lists)));
         $current = $this->versions->currentOf(array_values($agreements));
-        $answers = [];
+        $resources = [];
         foreach ($lists as $holderKey => $requirements) {
             foreach ($requirements as $requirement) {
                 $agreement = $requirement->document_id === null ? null : $agreements[$requirement->document_id];
                 // A requirement names an agreement, never a link, so there is no address to give.
-                $answers[$holderKey][$requirement->id] = new RequirementAnswer($requirement->type, $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id], false), $requirement->accepts);
+                $resources[$holderKey][$requirement->id] = new RequirementResource($requirement->type, $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id], false), $requirement->accepts);
             }
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -247,9 +247,9 @@ final readonly class CertificationResources
      * @param  CertificationHolding  $holding  The holding, saved.
      * @param  Caller  $caller  Who is answered.
      */
-    public function holding(CertificationHolding $holding, Caller $caller): HoldingAnswer
+    public function holding(CertificationHolding $holding, Caller $caller): HoldingResource
     {
-        return $this->holdingAnswers([$holding], $caller)[0];
+        return $this->getHoldingResources([$holding], $caller)[0];
     }
 
     /**
@@ -258,9 +258,9 @@ final readonly class CertificationResources
      *
      * @param  list<CertificationHolding>  $holdings  The holdings, saved.
      * @param  Caller  $caller  Who is answered.
-     * @return list<HoldingAnswer>
+     * @return list<HoldingResource>
      */
-    public function holdingAnswers(array $holdings, Caller $caller): array
+    public function getHoldingResources(array $holdings, Caller $caller): array
     {
         if ($holdings === []) {
             return [];
@@ -286,8 +286,8 @@ final readonly class CertificationResources
         }
         $refreshers = $this->refreshers->of(array_values($certifications));
         $carries = [];
-        foreach ($this->sources->givingsOfEach(array_values($certifications)) as $certificationKey => $givings) {
-            $carried = array_map(static fn (PermissionGrant $giving): string => $giving->permission->value, $givings);
+        foreach ($this->sources->listGrantsByCertification(array_values($certifications)) as $certificationKey => $permissionGrants) {
+            $carried = array_map(static fn (PermissionGrant $permissionGrant): string => $permissionGrant->permission->value, $permissionGrants);
             $carries[$certificationKey] = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission->value, $carried, true)));
         }
         $carrying = array_values(array_filter($holdings, static fn (CertificationHolding $holding): bool => ($carries[$holding->certification_id] ?? []) !== []));
@@ -296,20 +296,20 @@ final readonly class CertificationResources
         $documents = $this->documents->ofCertifications(array_keys($certifications), $caller);
         $needing = $this->roles->listRolesRequiring(array_map(static fn (CertificationHolding $holding): int => $holding->person_id, $holdings), array_keys($certifications));
         $unmetShown = $this->unmetShown($caller, array_map(static fn (CertificationHolding $holding): array => [$last[$holding->id] ?? throw new \LogicException('A holding has a grant.'), $holding], $holdings));
-        $answers = [];
+        $resources = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
-            $standing = $this->holdings->standingOf($holding, $holding->certification, $grant, $today);
-            $answers[] = new HoldingAnswer(
+            $status = $this->holdings->getStatus($holding, $holding->certification, $grant, $today);
+            $resources[] = new HoldingResource(
                 $holding->publicId(),
                 Reference::of($holding->person),
                 Reference::of($holding->certification),
-                $standing->state,
-                $standing->validFrom,
-                $standing->validUntil,
-                $standing->renewableFrom,
-                $standing->renewableUntil,
-                GrantAnswer::of($grant, $named($grant->granted_by_person_id), $keyed($grant->granted_by_integration_key_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id])),
+                $status->state,
+                $status->validFrom,
+                $status->validUntil,
+                $status->renewableFrom,
+                $status->renewableUntil,
+                GrantResource::of($grant, $named($grant->granted_by_person_id), $keyed($grant->granted_by_integration_key_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id])),
                 $refreshers[$holding->certification_id] ?? null,
                 $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), $keyed($holding->revoked_by_integration_key_id), (string) $holding->revocation_reason),
                 array_map(CertificationNeededBy::of(...), $needing[$holding->person_id][$holding->certification_id] ?? []),
@@ -318,12 +318,12 @@ final readonly class CertificationResources
                 $used[$holding->id] ?? null,
                 $carries[$holding->certification_id] ?? [],
                 array_map(CarriedPermission::of(...), $carries[$holding->certification_id] ?? []),
-                $standing->state->renewable() ? $documents[$holding->certification_id] ?? [] : [],
+                $status->state->renewable() ? $documents[$holding->certification_id] ?? [] : [],
                 $holding->person,
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -332,7 +332,7 @@ final readonly class CertificationResources
      * @param  list<CertificationGrant>  $grants  The grants.
      * @param  CertificationHolding  $holding  The holding they are under.
      * @param  Caller  $caller  Who is answered.
-     * @return list<GrantAnswer>
+     * @return list<GrantResource>
      */
     public function grants(array $grants, CertificationHolding $holding, Caller $caller): array
     {
@@ -342,10 +342,10 @@ final readonly class CertificationResources
         $shown = $this->mentions->givenTo($caller);
         $sources = $this->sources($grants);
 
-        return array_map(static function (CertificationGrant $grant) use ($people, $keys, $shown, $sources, $unmetShown): GrantAnswer {
+        return array_map(static function (CertificationGrant $grant) use ($people, $keys, $shown, $sources, $unmetShown): GrantResource {
             $by = $grant->granted_by_person_id === null ? null : $people[$grant->granted_by_person_id] ?? null;
 
-            return GrantAnswer::of($grant, $by !== null && $shown($by) ? Reference::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id]));
+            return GrantResource::of($grant, $by !== null && $shown($by) ? Reference::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id]));
         }, $grants);
     }
 
@@ -384,7 +384,7 @@ final readonly class CertificationResources
         }
 
         // A token its person narrowed away from the events area is given no course, as its choice keeps it.
-        $audiences = ! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView) ? [] : ($everyCourse ? null : $this->audiencesOf($caller));
+        $audiences = ! TokenChoice::isGrantedInAreaOf($caller, Permission::EventsCourseView) ? [] : ($everyCourse ? null : $this->audiencesOf($caller));
         $courses = [];
         if ($audiences !== []) {
             $query = Course::query()->whereNull('retired_at')->whereIn('id', CourseRequiredCertification::query()->where('certification_id', $certification->id)->select('course_id'));
@@ -423,7 +423,7 @@ final readonly class CertificationResources
      */
     private function readsEveryCourse(Caller $caller): bool
     {
-        if (! TokenChoice::givesAreaOf($caller, Permission::EventsCourseView)) {
+        if (! TokenChoice::isGrantedInAreaOf($caller, Permission::EventsCourseView)) {
             return false;
         }
 
@@ -481,7 +481,7 @@ final readonly class CertificationResources
 
                 continue;
             }
-            $mayGrant[$holding->certification_id] ??= $this->reach->checkRecordUnstamped($caller, Permission::CertificationsCertificationHoldingCreate, $holding->certification) === true;
+            $mayGrant[$holding->certification_id] ??= $this->authorization->checkRecordUnstamped($caller, Permission::CertificationsCertificationHoldingCreate, $holding->certification) === true;
             if ($mayGrant[$holding->certification_id]) {
                 $shown[$grant->id] = true;
             }

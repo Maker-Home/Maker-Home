@@ -26,8 +26,8 @@ final class ViolationsTaskListTest extends ViolationsTestCase
         $this->violationOf($this->person(), $this->violationType(1, 365));
         $newest = $this->violationOf($person, $type);
         $this->assertSame([$newest->public_id], $this->tasksOf($person));
-        $fact = $this->app->make(ViolationsTaskList::class)->find($newest->publicId());
-        $this->assertSame([2, 'suspend', $type->name], [$fact?->violationReview?->points, $fact?->violationReview?->threshold->value, $fact?->violationReview?->typeName]);
+        $detail = $this->app->make(ViolationsTaskList::class)->find($newest->publicId());
+        $this->assertSame([2, 'suspend', $type->name], [$detail?->violationReview?->points, $detail?->violationReview?->threshold->value, $detail?->violationReview?->typeName]);
 
         $this->asSomeone(fn (): mixed => $this->app->make(Violations::class)->review($newest, 'Warned.', ActedBy::system()));
         $this->assertSame([], $this->tasksOf($person));
@@ -96,9 +96,9 @@ final class ViolationsTaskListTest extends ViolationsTestCase
     private function tasksOf(Person $person): array
     {
         $ids = [];
-        foreach ($this->app->make(ViolationsTaskList::class)->list() as $fact) {
-            if ($fact->person?->id === $person->id) {
-                $ids[] = $fact->recordId->value;
+        foreach ($this->app->make(ViolationsTaskList::class)->list() as $detail) {
+            if ($detail->person?->id === $person->id) {
+                $ids[] = $detail->recordId->value;
             }
         }
 

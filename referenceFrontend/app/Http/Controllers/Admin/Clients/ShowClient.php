@@ -53,7 +53,7 @@ final readonly class ShowClient
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  CurrentPerson  $person  The token in use, which names this site's own client, and whether the person may change apps.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The path of this site's return address, and the list of apps.
@@ -62,7 +62,7 @@ final readonly class ShowClient
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private CurrentPerson $person,
         private Stepping $stepping,
         private UrlGenerator $urls,
@@ -85,7 +85,7 @@ final readonly class ShowClient
         $this->person->token();
         $client = $this->pool->readClient($clientId)->answer();
         if ($client instanceof Refusal) {
-            return $this->answers->refusedPage($client, 'readClient', 'App');
+            return $this->responses->refusedPage($client, 'readClient', 'App');
         }
 
         $token = $this->person->token();
@@ -95,7 +95,7 @@ final readonly class ShowClient
         return new Response($this->views->make('admin.clients.show', [
             'client' => $client,
             'ownClient' => $token instanceof CurrentToken && $token->clientId === $client->id,
-            'ownAddresses' => array_map(static fn (string $address): string => $address.$returnPath, $this->wiring->frontendAddresses()),
+            'ownAddresses' => array_map(static fn (string $url): string => $url.$returnPath, $this->wiring->frontendUrls()),
             'fieldsOpen' => $mayChange,
             'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
             'etag' => RecordTags::forForm($request, ChangeClient::FORM, $client->etag),

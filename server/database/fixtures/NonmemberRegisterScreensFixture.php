@@ -74,7 +74,7 @@ final readonly class NonmemberRegisterScreensFixture
     public function confirmationLinks(): array
     {
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+3 days');
-        $course = $this->facts($this->courses->withTwoPrices(0, 0, 0, 8));
+        $course = $this->getDetails($this->courses->withTwoPrices(0, 0, 0, 8));
         $event = $this->events->event('Free class for anyone', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->id, 'agreementsAsked' => false]);
         $email = 'visitor-'.bin2hex($this->random->bytes(4)).'@example.org';
         $started = $this->purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Visitor', $email, null, [], self::CALLER_ADDRESS));
@@ -118,7 +118,7 @@ final readonly class NonmemberRegisterScreensFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseDetails
+    private function getDetails(Course $course): CourseDetails
     {
         return $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

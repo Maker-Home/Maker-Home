@@ -54,8 +54,8 @@ final class NewPassTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = ['registration' => [...C::yoursRegistration(A::id('coming'), mayCancel: false), 'passIssuedAt' => A::MOMENT], 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'nonmember'])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('old', 'An old class', 'confirmed', false)]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'nonmember'])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('old', 'An old class', 'confirmed', false)]));
 
         $coming = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
 
@@ -67,7 +67,7 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 202, self::registration('coming', 'Coming class', 'confirmed', true));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 202, self::registration('coming', 'Coming class', 'confirmed', true));
 
         $this->call('POST', '/portal/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
@@ -98,7 +98,7 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', $status, A::refusal($code, $words));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', $status, A::refusal($code, $words));
         $this->call('POST', '/portal/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
 
         $this->scriptPage();
@@ -112,7 +112,7 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $key = str_repeat('ef', 16);
         $this->post('/portal/registrations/'.$id.'/passes', ['idempotencyKey' => $key])->assertStatus(303);
 
@@ -131,11 +131,11 @@ final class NewPassTest extends PortalTestCase
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = static fn (string $word): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false], 'priceFor' => 'nonmember'];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, $yours('coming')),
             C::event('nopassEvent', 'No pass class', $starts->modify('+1 day'), $yours('nopass')),
         ]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed', true),
             self::registration('nopass', 'No pass class', 'confirmed', false),
             self::registration('old', 'An old class', 'confirmed', true),

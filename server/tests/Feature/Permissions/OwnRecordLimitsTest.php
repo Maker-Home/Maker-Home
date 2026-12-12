@@ -39,7 +39,7 @@ final class OwnRecordLimitsTest extends MembershipsTestCase
     {
         [$admin, $as] = $this->systemAdmin();
         $other = $this->people->withSignIn();
-        $this->givePermissions($other, self::everyPermissionOf([Area::Events]));
+        $this->grantRoleWithPermissions($other, self::everyPermissionOf([Area::Events]));
         $plain = $this->people->person();
 
         $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/mergeWithSignIn', ['mergedPersonId' => $other->public_id, 'keepSignInOfPersonId' => $admin->public_id], $this->withTagOf('/api/v1/people/'.$admin->public_id, $as))

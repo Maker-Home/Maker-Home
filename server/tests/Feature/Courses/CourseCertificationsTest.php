@@ -126,9 +126,9 @@ final class CourseCertificationsTest extends CoursesTestCase
         $certification = $this->certification($admin, ['courseId' => $course, 'refresherCourseId' => $course]);
 
         // A certification a course names is a reference, given with the course whatever the caller reads of certifications (SEC-10).
-        $answer = $this->callOperation('GET', '/api/v1/courses/'.$course, headers: $as)->assertStatus(200);
-        $this->assertSame([$certification], array_column((array) $answer->json('grantedCertifications'), 'id'));
-        $this->assertSame([$certification], array_column((array) $answer->json('refreshedCertifications'), 'id'));
+        $response = $this->callOperation('GET', '/api/v1/courses/'.$course, headers: $as)->assertStatus(200);
+        $this->assertSame([$certification], array_column((array) $response->json('grantedCertifications'), 'id'));
+        $this->assertSame([$certification], array_column((array) $response->json('refreshedCertifications'), 'id'));
     }
 
     /**

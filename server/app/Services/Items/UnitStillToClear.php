@@ -37,6 +37,6 @@ final readonly class UnitStillToClear implements NotificationReason
         $holdingId = $target->parameters['recurringItemId'] ?? null;
         $holding = is_string($holdingId) ? $this->reader->find($holdingId) : null;
 
-        return $holding !== null && $this->reader->view($holding)->facts->clearBy($this->days->today()) !== null;
+        return $holding !== null && $this->reader->view($holding)->details->clearBy($this->days->today()) !== null;
     }
 }

@@ -53,11 +53,11 @@ final readonly class FrontendOrigin
     /**
      * The origin of a return address, or null where it has none this compares.
      *
-     * @param  string  $address  An absolute address.
+     * @param  string  $url  An absolute address.
      */
-    public static function ofAddress(string $address): ?self
+    public static function ofUrl(string $url): ?self
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
 
         return is_array($parts) ? self::of($parts) : null;
     }
@@ -66,12 +66,12 @@ final readonly class FrontendOrigin
      * Whether any of some return addresses has an origin this compares: a marked key for a client none
      * of whose addresses has one could never be matched by the first-party step.
      *
-     * @param  list<string>  $addresses  The return addresses.
+     * @param  list<string>  $urls  The return addresses.
      */
-    public static function anyIn(array $addresses): bool
+    public static function anyIn(array $urls): bool
     {
-        foreach ($addresses as $address) {
-            if (self::ofAddress($address) !== null) {
+        foreach ($urls as $url) {
+            if (self::ofUrl($url) !== null) {
                 return true;
             }
         }
@@ -82,12 +82,12 @@ final readonly class FrontendOrigin
     /**
      * Whether this is the origin of one of some return addresses.
      *
-     * @param  list<string>  $addresses  The return addresses.
+     * @param  list<string>  $urls  The return addresses.
      */
-    public function isOriginOfOneOf(array $addresses): bool
+    public function isOriginOfOneOf(array $urls): bool
     {
-        foreach ($addresses as $address) {
-            $origin = self::ofAddress($address);
+        foreach ($urls as $url) {
+            $origin = self::ofUrl($url);
             if ($origin !== null && $origin->text() === $this->text()) {
                 return true;
             }

@@ -237,8 +237,8 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
             foreach (['bytes' => substr($bytes, 1000, 48), 'base64' => substr(base64_encode($bytes), 1200, 64)] as $form => $run) {
                 $this->assertFalse(TableText::anyHolds(['audit_entries', 'audit_sensitive_values', 'idempotency_keys', 'hook_outbox', 'jobs', 'document_versions', 'stored_files'], $run), "No table holds a run of the {$form} {$which}.");
                 $this->assertFalse(str_contains($logged, $run), "The log holds no run of the {$form} {$which}.");
-                foreach ($answers as $answer) {
-                    $this->assertFalse(str_contains((string) $answer->getContent(), $run), "No answer holds a run of the {$form} {$which}.");
+                foreach ($answers as $response) {
+                    $this->assertFalse(str_contains((string) $response->getContent(), $run), "No answer holds a run of the {$form} {$which}.");
                 }
             }
         }

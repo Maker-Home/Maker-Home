@@ -76,7 +76,7 @@ final readonly class SystemScreenResponses
             }
         }
 
-        return $this->answer($outcome, $request, $input, $backTo, $doneTo);
+        return $this->respond($outcome, $request, $input, $backTo, $doneTo);
     }
 
     /**
@@ -116,7 +116,7 @@ final readonly class SystemScreenResponses
      * @param  string  $backTo  The form's page.
      * @param  string  $doneTo  The page for what was done.
      */
-    private function answer(string|ShownRefusal $outcome, Request $request, array $input, string $backTo, string $doneTo): RedirectResponse
+    private function respond(string|ShownRefusal $outcome, Request $request, array $input, string $backTo, string $doneTo): RedirectResponse
     {
         if (is_string($outcome)) {
             return $this->outcome->done($request, $doneTo, $outcome);

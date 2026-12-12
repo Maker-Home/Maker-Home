@@ -41,7 +41,7 @@ final readonly class ShowRosterPerson
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterSheet  $sheet  The sheet.
-     * @param  PortalResponses  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $responses  The page when the class cannot be read.
      * @param  UrlGenerator  $urls  The roster's routes.
      * @param  IdempotencyKeys  $keys  The key Send carries.
      * @param  ClockInterface  $clock  Now, which says whether the last meeting has started.
@@ -51,7 +51,7 @@ final readonly class ShowRosterPerson
         private CurrentPerson $access,
         private ApiPool $pool,
         private RosterSheet $sheet,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private UrlGenerator $urls,
         private IdempotencyKeys $keys,
         private ClockInterface $clock,
@@ -73,7 +73,7 @@ final readonly class ShowRosterPerson
         $this->access->token();
         $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', RosterSheet::TITLE);
+            return $this->responses->refusedPage($event, 'readEvent', RosterSheet::TITLE);
         }
         $meetingIds = array_map(static fn (CalendarMeeting $meeting): string => $meeting->id, $event->meetings);
         if (! in_array($meetingId, $meetingIds, true)) {

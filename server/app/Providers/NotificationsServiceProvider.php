@@ -91,7 +91,7 @@ use App\Services\Notifications\TextConsentResource;
 use App\Services\Notifications\TextHours;
 use App\Services\Notifications\TextReplyService;
 use App\Services\Notifications\WordingVersionColumn;
-use App\Services\Tasks\Facts\Unreachable;
+use App\Services\Tasks\Details\Unreachable;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;

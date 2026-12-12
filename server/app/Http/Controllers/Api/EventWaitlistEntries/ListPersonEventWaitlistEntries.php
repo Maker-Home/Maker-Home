@@ -21,12 +21,12 @@ final readonly class ListPersonEventWaitlistEntries
 {
     /**
      * @param  WaitlistReader  $reader  The places.
-     * @param  WaitlistResources  $answers  The answer for each.
+     * @param  WaitlistResources  $resources  The answer for each.
      * @param  Authorizer  $permissions  Whether the caller lists who is registered.
      */
     public function __construct(
         private WaitlistReader $reader,
-        private WaitlistResources $answers,
+        private WaitlistResources $resources,
         private Authorizer $permissions,
     ) {}
 
@@ -39,11 +39,11 @@ final readonly class ListPersonEventWaitlistEntries
      */
     public function __invoke(ListWaitlistEntriesRequest $request, Person $personId): WaitlistEntryList|Refusal
     {
-        $page = $this->reader->page(null, $personId, $request->state(), $this->answers->closedEventKeysOf($personId), $request->page());
+        $page = $this->reader->page(null, $personId, $request->state(), $this->resources->closedEventKeysOf($personId), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new WaitlistEntryList($this->answers->of($page->items, true, $this->permissions->checkAllRecords(Caller::of($request), Permission::EventsEventWaitlistEntryView) === true), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new WaitlistEntryList($this->resources->of($page->items, true, $this->permissions->checkAllRecords(Caller::of($request), Permission::EventsEventWaitlistEntryView) === true), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

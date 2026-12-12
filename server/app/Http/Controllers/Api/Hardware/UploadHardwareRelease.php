@@ -34,12 +34,12 @@ final readonly class UploadHardwareRelease
 {
     /**
      * @param  HardwareReleases  $releases  Keeps the release.
-     * @param  HardwareReleaseResources  $answers  The release's answer.
+     * @param  HardwareReleaseResources  $resources  The release's answer.
      * @param  ActedByCaller  $actors  Who uploads it: the caller's person, or an integration key.
      */
     public function __construct(
         private HardwareReleases $releases,
-        private HardwareReleaseResources $answers,
+        private HardwareReleaseResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -75,6 +75,6 @@ final readonly class UploadHardwareRelease
             return new Refusal(RefusalCode::FileRefused, 'A release takes a program built for the hardware, up to 25 MB.', "The file was refused: {$kept->reason->value}.", ['file' => 'This file is not taken.']);
         }
 
-        return $kept instanceof Refusal ? $kept : $this->answers->one($kept[0], $caller);
+        return $kept instanceof Refusal ? $kept : $this->resources->one($kept[0], $caller);
     }
 }

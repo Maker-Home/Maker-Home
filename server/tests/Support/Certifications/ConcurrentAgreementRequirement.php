@@ -74,7 +74,7 @@ final class ConcurrentAgreementRequirement
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $act === 'retire'
+        $result = $act === 'retire'
             ? $app->make(DocumentRepository::class)->retire($agreement, ActedBy::system(), null)
             : $app->make(ConnectionResolverInterface::class)->connection()->transaction(static function () use ($app, $agreementId, $certificationId): Refusal|string {
                 $certification = $app->make(Certifications::class)->inUseForUpdate($certificationId) ?? throw new \RuntimeException('The certification is not there.');
@@ -86,6 +86,6 @@ final class ConcurrentAgreementRequirement
 
                 return 'done';
             });
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'done');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'done');
     }
 }

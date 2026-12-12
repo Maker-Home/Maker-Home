@@ -15,7 +15,7 @@ final readonly class AskedSteps
 {
     /**
      * @param  PendingCall<ListNeighbors>  $neighbors  The read of the record's neighbors.
-     * @param  string  $address  The address of the list or the search, the way back, which each link carries.
+     * @param  string  $url  The address of the list or the search, the way back, which each link carries.
      * @param  string  $routeName  The named route of the record's page.
      * @param  string  $parameter  The route's parameter that takes the record's id.
      * @param  ?int  $at  The result's place among a search group's lines, from 1; null for a list.
@@ -23,7 +23,7 @@ final readonly class AskedSteps
      */
     public function __construct(
         public PendingCall $neighbors,
-        public string $address,
+        public string $url,
         public string $routeName,
         public string $parameter,
         public ?int $at,

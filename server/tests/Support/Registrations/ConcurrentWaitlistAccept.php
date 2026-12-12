@@ -72,7 +72,7 @@ final class ConcurrentWaitlistAccept
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Waiting', (string) $entry->address, null, [], '192.0.2.'.random_int(20, 200), 0, waitlistEntry: $entry));
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'held');
+        $result = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Waiting', (string) $entry->address, null, [], '192.0.2.'.random_int(20, 200), 0, waitlistEntry: $entry));
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'held');
     }
 }

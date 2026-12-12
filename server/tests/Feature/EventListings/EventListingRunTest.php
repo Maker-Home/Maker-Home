@@ -241,8 +241,8 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->change($event, new EventInput(sent: ['title'], title: 'Intro to soldering, moved'));
         $this->announce(HookName::EventChanged, $event, ['title']);
         $this->work([$event]);
-        $again = array_values(array_filter($taskList->list(), static fn (TaskDetails $fact): bool => $fact->recordId->value === $listing->public_id));
-        $this->assertSame([EventListingDue::Change], array_map(static fn (TaskDetails $fact): ?EventListingDue => $fact->eventListing?->due, $again), 'A change waits for a person again.');
+        $again = array_values(array_filter($taskList->list(), static fn (TaskDetails $detail): bool => $detail->recordId->value === $listing->public_id));
+        $this->assertSame([EventListingDue::Change], array_map(static fn (TaskDetails $detail): ?EventListingDue => $detail->eventListing?->due, $again), 'A change waits for a person again.');
         $this->assertSame(0, $this->callsOf($publisher, 'change'), 'A listing posted by hand has no id at the place to change.');
     }
 

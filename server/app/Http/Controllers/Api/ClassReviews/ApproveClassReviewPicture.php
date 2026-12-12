@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\ClassReviews;
 
-use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureAnswer;
+use App\Http\Resources\ClassReviews\ClassReviewPicture as ClassReviewPictureResource;
 use App\Models\ClassReviews\ClassReview;
 use App\Models\ClassReviews\ClassReviewPicture;
 use App\Services\ClassReviews\ClassReviewPictures;
@@ -22,11 +22,11 @@ final readonly class ApproveClassReviewPicture
 {
     /**
      * @param  ClassReviewPictures  $pictures  Approves the picture.
-     * @param  ClassReviewResources  $answers  The picture's answer.
+     * @param  ClassReviewResources  $resources  The picture's answer.
      */
     public function __construct(
         private ClassReviewPictures $pictures,
-        private ClassReviewResources $answers,
+        private ClassReviewResources $resources,
     ) {}
 
     /**
@@ -34,12 +34,12 @@ final readonly class ApproveClassReviewPicture
      *
      * @param  ClassReview  $classReviewId  The review the path names.
      * @param  ClassReviewPicture  $classReviewPictureId  The picture of it the path names.
-     * @return ClassReviewPictureAnswer|Refusal A refusal with code `notFound` where the picture was removed meanwhile.
+     * @return ClassReviewPictureResource|Refusal A refusal with code `notFound` where the picture was removed meanwhile.
      */
-    public function __invoke(ClassReview $classReviewId, ClassReviewPicture $classReviewPictureId): ClassReviewPictureAnswer|Refusal
+    public function __invoke(ClassReview $classReviewId, ClassReviewPicture $classReviewPictureId): ClassReviewPictureResource|Refusal
     {
         $approved = $this->pictures->approve($classReviewPictureId);
 
-        return $approved === null ? StandardRefusals::notFound() : $this->answers->pictureOf($approved);
+        return $approved === null ? StandardRefusals::notFound() : $this->resources->pictureOf($approved);
     }
 }

@@ -117,7 +117,7 @@ final class HandBackTest extends BillingSwitchTestCase
         $this->switchAsAdmin($membership, MembershipBiller::Here)->assertStatus(200);
         $this->runSchedule();
         $paidHere = MembershipTermDays::lastOf(new BillingDay($today), $today);
-        $this->assertSame($paidHere, $this->app->make(MembershipStatuses::class)->getFactsByMembership([$this->reread($membership)])[$membership->id]->paidThrough(), 'Its first term here is paid.');
+        $this->assertSame($paidHere, $this->app->make(MembershipStatuses::class)->getDetailsByMembership([$this->reread($membership)])[$membership->id]->paidThrough(), 'Its first term here is paid.');
 
         return [$payer, $membership, $paidHere];
     }

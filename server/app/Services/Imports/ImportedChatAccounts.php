@@ -85,22 +85,22 @@ final readonly class ImportedChatAccounts
         if ($transport->recordId !== null && $this->accounts->wasUnlinkedManually($person, $transport->recordId, $account)) {
             return [false, false, 'Its chat account was unlinked from this person here manually, so it is not linked again; another account the source names would be.'];
         }
-        $answer = $this->accounts->link($person, $transport, $account, TiedBy::Import);
-        if ($answer instanceof Refusal) {
-            return [false, false, match ($answer->code) {
+        $result = $this->accounts->link($person, $transport, $account, TiedBy::Import);
+        if ($result instanceof Refusal) {
+            return [false, false, match ($result->code) {
                 RefusalCode::ChatAccountTaken => 'Its chat account is linked to another person here, so it is not linked to this one.',
                 RefusalCode::ChatTransportOff => 'Its chat account is not linked: the chat transport named for this source\'s chat accounts is off after it was on.',
                 default => 'Its chat account is not linked: the plugin named for this source\'s chat accounts is not a chat transport.',
             }];
         }
-        $tied = $answer->chatAccount;
+        $tied = $result->chatAccount;
         if ($tied->account !== $account) {
             return [false, false, 'Its chat account differs from the one linked to this person here, which is kept.'];
         }
-        $written = $tied->wasChanged() || $tied->wasRecentlyCreated || $answer->tookFromAnother;
+        $written = $tied->wasChanged() || $tied->wasRecentlyCreated || $result->tookFromAnother;
         $written = $this->remember($link, $account) || $written;
 
-        return [true, $written, $answer->tookFromAnother
+        return [true, $written, $result->tookFromAnother
             ? 'Its chat account was linked to another person here by a match, and is now linked to this one: look at whether the source holds the right account for this record.'
             : null];
     }

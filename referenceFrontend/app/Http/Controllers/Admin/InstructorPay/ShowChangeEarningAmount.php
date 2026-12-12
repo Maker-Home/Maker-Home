@@ -55,7 +55,7 @@ final readonly class ShowChangeEarningAmount
      */
     public function __invoke(Request $request, string $eventId, string $personEarningId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('correctPersonEarning', InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGrants('correctPersonEarning', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }

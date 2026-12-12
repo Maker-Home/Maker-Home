@@ -54,7 +54,7 @@ final readonly class ShowClassReview
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
-     * @param  PortalResponses  $answers  The page when a read is refused.
+     * @param  PortalResponses  $responses  The page when a read is refused.
      * @param  Session  $session  What the last press left.
      * @param  UrlGenerator  $urls  The presses' addresses.
      * @param  Factory  $views  Blade.
@@ -64,7 +64,7 @@ final readonly class ShowClassReview
         private CurrentPerson $access,
         private ApiPool $pool,
         private OrganizationTime $organization,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private UrlGenerator $urls,
         private Factory $views,
@@ -84,14 +84,14 @@ final readonly class ShowClassReview
         $this->access->token();
         $registration = $this->pool->readEventRegistration($eventRegistrationId)->answer();
         if ($registration instanceof Refusal) {
-            return $this->answers->refusedPage($registration, 'readEventRegistration', self::TITLE);
+            return $this->responses->refusedPage($registration, 'readEventRegistration', self::TITLE);
         }
         if ($registration->classReview === null) {
             throw new NotFoundHttpException;
         }
         $review = $this->pool->readClassReview($registration->classReview->id)->answer();
         if ($review instanceof Refusal) {
-            return $this->answers->refusedPage($review, 'readClassReview', self::TITLE);
+            return $this->responses->refusedPage($review, 'readClassReview', self::TITLE);
         }
         $zone = $this->organization->zone();
         $at = ['eventRegistrationId' => $eventRegistrationId, 'classReviewId' => $review->id];

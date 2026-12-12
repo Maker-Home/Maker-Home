@@ -303,7 +303,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $employee = $this->callers->signedIn();
         $role = $this->app->make(RoleGrantReader::class)->inUse()->where('starting_key', StartingRoles::keyOf('Employee'))->orderBy('id')->first();
         $this->assertInstanceOf(Role::class, $role);
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($employee['person'], $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($employee['person'], $role, null, ActedBy::system()));
         $this->app->make(SignInSessionRepository::class)->verifyFactor($employee['session'], SignInFactor::AuthenticatorCode);
 
         $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: $employee['headers'])->assertStatus(200);

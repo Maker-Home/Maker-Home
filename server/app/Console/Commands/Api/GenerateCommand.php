@@ -75,7 +75,7 @@ final class GenerateCommand extends Command
         if (! is_dir($folder) && ! mkdir($folder, 0o775, true) && ! is_dir($folder)) {
             return $this->nothingWritten('The client cannot be written, and nothing was:', ["The folder {$folder} cannot be created."]);
         }
-        $writes = [$files->contractPath() => $contract, $files->recordResourcesPath() => RecordTag::encodeResources(RecordTag::answersOf($router->getRoutes()->getRoutes(), $declarations, $types))];
+        $writes = [$files->contractPath() => $contract, $files->recordResourcesPath() => RecordTag::encodeResources(RecordTag::getResources($router->getRoutes()->getRoutes(), $declarations, $types))];
         foreach ($clientFiles as $name => $text) {
             $writes[$folder.'/'.$name] = $text;
         }

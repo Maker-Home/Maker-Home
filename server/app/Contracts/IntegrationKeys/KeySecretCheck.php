@@ -11,7 +11,7 @@ use App\Support\IntegrationKeys\KeyText;
  * step of finding a key whose time could tell a stranger something. The key service makes exactly one
  * comparison for every presented text of a key's shape, against the stored hash when its short id names
  * a key and against a hash of the same length when it names none, so a short id that names no key costs
- * the same as one that does. This seam is what lets a test count the comparisons.
+ * the same as one that does. This contract is what lets a test count the comparisons.
  */
 interface KeySecretCheck
 {

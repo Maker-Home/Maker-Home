@@ -46,7 +46,7 @@ final class KeySearchTest extends SearchTestCase
 
         $found = $this->search('quillkey', $key)->assertStatus(200);
 
-        $this->assertAnswersAsDeclared($found);
+        $this->assertRespondsAsDeclared($found);
         $found->assertHeader('Cache-Control', 'no-store');
         $this->assertSame(['people'], array_column((array) $found->json('items'), 'group'), 'Only the group whose list permission the key holds.');
         $this->assertSame([$person->public_id], array_column((array) $found->json('items.0.results.items'), 'id'));

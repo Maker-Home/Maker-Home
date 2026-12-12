@@ -38,14 +38,14 @@ final readonly class ListTaskListSettings
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  Makes a task list's refusal fit to show.
-     * @param  AdminResponses  $answers  The refused page.
+     * @param  AdminResponses  $responses  The refused page.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
         private RefusalsForPeople $refusals,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -73,7 +73,7 @@ final readonly class ListTaskListSettings
             $taskLists[$key->value] = $taskList instanceof TaskList ? $taskList : $this->refusals->forPerson($taskList, 'readTaskList');
         }
         if ($taskLists === [] && $missing !== null) {
-            return $this->answers->refusedPage($missing, 'readTaskList', self::TITLE);
+            return $this->responses->refusedPage($missing, 'readTaskList', self::TITLE);
         }
 
         return new Response($this->views->make('admin.taskLists.index', ['taskLists' => $taskLists])->render());

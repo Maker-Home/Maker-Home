@@ -37,7 +37,7 @@ final readonly class ShowSignInAddressForm
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose address it is.
      * @param  SecurityForms  $forms  Begins the reauthentication.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last post left.
      * @param  Factory  $views  Blade.
      */
@@ -45,7 +45,7 @@ final readonly class ShowSignInAddressForm
         private ApiClient $api,
         private PortalPerson $person,
         private SecurityForms $forms,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private Factory $views,
     ) {}
@@ -59,17 +59,17 @@ final readonly class ShowSignInAddressForm
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $security = $this->api->readSignInSecurity($token->person->id);
         if ($security instanceof Refusal) {
-            return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
+            return $this->responses->refusedPage($security, 'readSignInSecurity', self::TITLE);
         }
         $reauthentication = null;
         if ($security->signInAddressChangeWaitsUntil === null && ! $this->forms->reauthenticated(ChangeSignInAddress::OPERATION)) {
             $reauthentication = $this->forms->begin(ChangeSignInAddress::OPERATION, $token->person->id);
             if ($reauthentication instanceof Refusal) {
-                return $this->answers->refusedPage($reauthentication, 'beginReauthentication', self::TITLE);
+                return $this->responses->refusedPage($reauthentication, 'beginReauthentication', self::TITLE);
             }
         }
 

@@ -87,33 +87,33 @@ final class ListsByStandingTest extends MembershipsTestCase
         $memberships = array_values($this->stored(Membership::class)->where('plan_id', $plan->id)->orderByDesc('id')->get()->all());
         $this->assertGreaterThan(1000, count($people), 'The roll is larger than the most the lists once read.');
         $this->assertGreaterThan(1000, count($memberships));
-        $personStandings = $this->peopleStandings($people);
-        $membershipStandings = $this->app->make(MembershipStatusService::class)->standingsAt($memberships, $this->app->make(MembershipDays::class)->now());
-        $this->assertSame([Standing::Grace, Standing::Good, Standing::Grace], [$membershipStandings[$extended->id], $membershipStandings[$correctedGood->id], $membershipStandings[$correctedGrace->id]], 'In grace by the extension alone; good to the corrected day; in grace from the corrected day.');
-        $this->assertSame([Standing::Grace, Standing::Good, Standing::Grace], [$personStandings[$extended->person_id], $personStandings[$correctedGood->person_id], $personStandings[$correctedGrace->person_id]]);
+        $personStatuses = $this->getPeopleStatuses($people);
+        $membershipStatuses = $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt($memberships, $this->app->make(MembershipDays::class)->now());
+        $this->assertSame([Standing::Grace, Standing::Good, Standing::Grace], [$membershipStatuses[$extended->id], $membershipStatuses[$correctedGood->id], $membershipStatuses[$correctedGrace->id]], 'In grace by the extension alone; good to the corrected day; in grace from the corrected day.');
+        $this->assertSame([Standing::Grace, Standing::Good, Standing::Grace], [$personStatuses[$extended->person_id], $personStatuses[$correctedGood->person_id], $personStatuses[$correctedGrace->person_id]]);
 
-        foreach (Standing::cases() as $standing) {
+        foreach (Standing::cases() as $status) {
             $expected = [];
             foreach ($people as $person) {
-                if (($personStandings[$person->id] ?? null) === $standing) {
+                if (($personStatuses[$person->id] ?? null) === $status) {
                     $expected[] = $person->public_id;
                 }
             }
-            [$found, $sizes] = $this->walk('/api/v1/people?search='.urlencode($word).'&standing='.$standing->value, $as);
-            $this->assertNotSame([], $expected, "Someone of the roll is {$standing->value}.");
-            $this->assertSame($expected, $found, "The people {$standing->value}, in name order.");
-            $this->assertFullPages($sizes, "People {$standing->value}.");
+            [$found, $sizes] = $this->walk('/api/v1/people?search='.urlencode($word).'&standing='.$status->value, $as);
+            $this->assertNotSame([], $expected, "Someone of the roll is {$status->value}.");
+            $this->assertSame($expected, $found, "The people {$status->value}, in name order.");
+            $this->assertFullPages($sizes, "People {$status->value}.");
 
             $expected = [];
             foreach ($memberships as $membership) {
-                if ($membershipStandings[$membership->id] === $standing) {
+                if ($membershipStatuses[$membership->id] === $status) {
                     $expected[] = $membership->public_id;
                 }
             }
-            [$found, $sizes] = $this->walk('/api/v1/memberships?planId='.$plan->public_id.'&standing='.$standing->value, $as);
-            $this->assertNotSame([], $expected, "A membership of the roll is {$standing->value}.");
-            $this->assertSame($expected, $found, "The memberships {$standing->value}, the newest first.");
-            $this->assertFullPages($sizes, "Memberships {$standing->value}.");
+            [$found, $sizes] = $this->walk('/api/v1/memberships?planId='.$plan->public_id.'&standing='.$status->value, $as);
+            $this->assertNotSame([], $expected, "A membership of the roll is {$status->value}.");
+            $this->assertSame($expected, $found, "The memberships {$status->value}, the newest first.");
+            $this->assertFullPages($sizes, "Memberships {$status->value}.");
         }
     }
 
@@ -292,14 +292,14 @@ final class ListsByStandingTest extends MembershipsTestCase
      * @param  list<Person>  $people  The people.
      * @return array<int, ?Standing> By the people's row keys.
      */
-    private function peopleStandings(array $people): array
+    private function getPeopleStatuses(array $people): array
     {
-        $standings = [];
+        $statuses = [];
         foreach (array_chunk($people, 200) as $chunk) {
-            $standings += $this->app->make(MembershipStatuses::class)->getStatusesNow($chunk);
+            $statuses += $this->app->make(MembershipStatuses::class)->getStatusesNow($chunk);
         }
 
-        return $standings;
+        return $statuses;
     }
 
     /**

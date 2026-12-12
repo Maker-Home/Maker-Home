@@ -26,13 +26,13 @@ final class ItemUnitRacesTest extends ItemsTestCase
         $item = $this->items->item();
         $gate = 'test.gate:itemUnitAdd-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentItemUnitChange::command(ConcurrentItemUnitChange::ADD, $item->public_id, 'Bay 7', $gate),
             ConcurrentItemUnitChange::command(ConcurrentItemUnitChange::ADD, $item->public_id, 'BAY 7', $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['added', 'unitNumberTaken'], $answers);
+        sort($responses);
+        $this->assertSame(['added', 'unitNumberTaken'], $responses);
         $this->assertSame(1, $this->stored(ItemUnit::class)->where('item_id', $item->id)->count());
     }
 
@@ -81,7 +81,7 @@ final class ItemUnitRacesTest extends ItemsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -89,9 +89,9 @@ final class ItemUnitRacesTest extends ItemsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

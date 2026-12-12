@@ -38,14 +38,14 @@ final readonly class ShowHousehold
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Who is signed in, and their own record.
-     * @param  PortalResponses  $answers  The page when the API refuses the record.
+     * @param  PortalResponses  $responses  The page when the API refuses the record.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -57,7 +57,7 @@ final readonly class ShowHousehold
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
-            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $household = $record->household;
         $account = $household === null ? null : $this->pool->readAccount($household->payer->id)->answer();

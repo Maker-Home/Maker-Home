@@ -164,24 +164,24 @@ final readonly class MethodCheckoutWorker
             $fresh->sent_at = CarbonImmutable::instance($this->clock->now());
             $fresh->save();
         });
-        $answer = $payments->completeCheckout($completion);
-        if ($answer instanceof PaymentResultUnknown) {
+        $result = $payments->completeCheckout($completion);
+        if ($result instanceof PaymentResultUnknown) {
             $this->log->warning('A checkout\'s outcome is not known, and it is sent again later under the same key', ['checkoutId' => $checkoutId]);
 
             return;
         }
-        if ($answer instanceof Refusal && $answer->code === RefusalCode::Unavailable) {
+        if ($result instanceof Refusal && $result->code === RefusalCode::Unavailable) {
             $this->log->warning('A checkout was not taken now, and is sent again later', ['checkoutId' => $checkoutId]);
 
             return;
         }
-        $this->connections->connection()->transaction(function () use ($checkout, $answer, $installed): void {
+        $this->connections->connection()->transaction(function () use ($checkout, $result, $installed): void {
             $fresh = Checkout::query()->whereKey($checkout->id)->lockForUpdate()->firstOrFail();
             if ($fresh->settled_at !== null) {
                 return;
             }
-            $saved = $answer instanceof PaymentCheckoutResult ? $answer->savedMethod : null;
-            $reason = $answer instanceof PaymentCheckoutResult ? ($answer->failureReason ?? PaymentFailureReason::CompanyFault) : PaymentFailureReason::NeverWorks;
+            $saved = $result instanceof PaymentCheckoutResult ? $result->savedMethod : null;
+            $reason = $result instanceof PaymentCheckoutResult ? ($result->failureReason ?? PaymentFailureReason::CompanyFault) : PaymentFailureReason::NeverWorks;
             $method = null;
             if ($saved !== null) {
                 $payer = Person::query()->whereKey($fresh->person_id)->firstOrFail();

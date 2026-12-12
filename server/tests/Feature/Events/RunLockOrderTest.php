@@ -164,10 +164,10 @@ final class RunLockOrderTest extends EventsTestCase
      *
      * @param  Event  $event  The event named.
      * @param  int  $hours  How many hours on.
-     * @param  string  $address  The address the call comes from.
+     * @param  string  $url  The address the call comes from.
      * @return array{path: string, method: string, body: array<string, mixed>, headers: array<string, string>, address: string}
      */
-    private function move(Event $event, int $hours, string $address): array
+    private function move(Event $event, int $hours, string $url): array
     {
         [, $as] = $this->admin();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
@@ -179,7 +179,7 @@ final class RunLockOrderTest extends EventsTestCase
             'range' => 'allEvents',
         ];
 
-        return ['path' => $path, 'method' => 'PUT', 'body' => $body, 'headers' => $this->withTagOfWritten('PUT', $path, $body, $as), 'address' => $address];
+        return ['path' => $path, 'method' => 'PUT', 'body' => $body, 'headers' => $this->withTagOfWritten('PUT', $path, $body, $as), 'address' => $url];
     }
 
     /**

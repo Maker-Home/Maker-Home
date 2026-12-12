@@ -41,14 +41,14 @@ final readonly class SetCourseTaxClass
     /**
      * @param  CourseTaxClasses  $taxClasses  The classes a course's lines are set apart in.
      * @param  CourseRecordResource  $courses  Whether reading the course gives it to the caller.
-     * @param  CourseResources  $answers  The course as reading it gives it to the caller.
-     * @param  CourseListVisibility  $sight  Whether the course's read gives the caller the course.
+     * @param  CourseResources  $resources  The course as reading it gives it to the caller.
+     * @param  CourseListVisibility  $visibility  Whether the course's read gives the caller the course.
      */
     public function __construct(
         private CourseTaxClasses $taxClasses,
         private CourseRecordResource $courses,
-        private CourseResources $answers,
-        private CourseListVisibility $sight,
+        private CourseResources $resources,
+        private CourseListVisibility $visibility,
     ) {}
 
     /**
@@ -69,7 +69,7 @@ final readonly class SetCourseTaxClass
     public function __invoke(SetCourseTaxClassRequest $request, CourseRecord|CourseForAudience $courseId, LineTypeInPath $lineType): Course|Refusal
     {
         $caller = Caller::of($request);
-        if ($this->sight->readsCourse($caller, $courseId) !== true) {
+        if ($this->visibility->readsCourse($caller, $courseId) !== true) {
             return RecordPermissions::notPermitted($request, Permission::EventsCourseView);
         }
         if ($this->courses->lockAndGet(ResolvedPath::of($request), $caller) === null) {
@@ -78,6 +78,6 @@ final readonly class SetCourseTaxClass
         $course = CourseForAudience::courseOf($courseId);
         $set = $this->taxClasses->set($course, $request->pricingLevelId(), $lineType->type, $request->taxClassKey(), $request->advisedBy());
 
-        return $set instanceof Refusal ? $set : $this->answers->course($course->refresh(), $caller);
+        return $set instanceof Refusal ? $set : $this->resources->course($course->refresh(), $caller);
     }
 }

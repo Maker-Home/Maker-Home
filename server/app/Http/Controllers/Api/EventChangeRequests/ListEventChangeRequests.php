@@ -21,13 +21,13 @@ final readonly class ListEventChangeRequests
 {
     /**
      * @param  EventChangeRequestReader  $reader  The requests.
-     * @param  EventChangeRequestResources  $answers  The answer for each.
-     * @param  EventChangeRequestVisibility  $sight  Whose requests the caller is given.
+     * @param  EventChangeRequestResources  $resources  The answer for each.
+     * @param  EventChangeRequestVisibility  $visibility  Whose requests the caller is given.
      */
     public function __construct(
         private EventChangeRequestReader $reader,
-        private EventChangeRequestResources $answers,
-        private EventChangeRequestVisibility $sight,
+        private EventChangeRequestResources $resources,
+        private EventChangeRequestVisibility $visibility,
     ) {}
 
     /**
@@ -39,11 +39,11 @@ final readonly class ListEventChangeRequests
      */
     public function __invoke(PagedListRequest $request, Event $eventId): EventChangeRequestList|Refusal
     {
-        $page = $this->reader->page($eventId, $this->sight->askedBy(Caller::of($request)), null, $request->page());
+        $page = $this->reader->page($eventId, $this->visibility->askedBy(Caller::of($request)), null, $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new EventChangeRequestList($this->answers->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new EventChangeRequestList($this->resources->of($page->items), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

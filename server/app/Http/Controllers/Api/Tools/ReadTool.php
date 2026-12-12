@@ -18,9 +18,9 @@ use Illuminate\Http\Request;
 final readonly class ReadTool
 {
     /**
-     * @param  PlaceResources  $answers  The tool's answer.
+     * @param  PlaceResources  $resources  The tool's answer.
      */
-    public function __construct(private PlaceResources $answers) {}
+    public function __construct(private PlaceResources $resources) {}
 
     /**
      * The tool.
@@ -30,6 +30,6 @@ final readonly class ReadTool
      */
     public function __invoke(Request $request, ToolRecord $toolId): Tool
     {
-        return $this->answers->tool($toolId, Caller::of($request));
+        return $this->resources->tool($toolId, Caller::of($request));
     }
 }

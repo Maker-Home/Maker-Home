@@ -53,10 +53,10 @@ const (
 
 // Why a hook is refused, as the log says it.
 const (
-	RefusedSignature = "signature"
-	RefusedTime      = "time"
-	RefusedMalformed = "malformed"
-	RefusedNoKey     = "noKey"
+	RefusedSignature       = "signature"
+	RefusedTime            = "time"
+	RefusedInvalidArgument = "invalidArgument"
+	RefusedNoKey           = "noKey"
 )
 
 // ErrRefused is a hook that failed its check. Its text is the reason, one of the Refused words.
@@ -97,7 +97,7 @@ func Check(secret, timestamp, signature string, body []byte, now time.Time) erro
 	}
 	at, err := time.Parse(TimestampFormat, timestamp)
 	if err != nil {
-		return &ErrRefused{Why: RefusedMalformed}
+		return &ErrRefused{Why: RefusedInvalidArgument}
 	}
 	if gap := now.Sub(at); gap > Tolerance || gap < -Tolerance {
 		return &ErrRefused{Why: RefusedTime}
@@ -161,7 +161,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, bodyAtMost))
 	if err != nil {
-		h.refuse(w, RefusedMalformed)
+		h.refuse(w, RefusedInvalidArgument)
 		return
 	}
 	secrets := h.Keys.current()

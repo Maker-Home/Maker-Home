@@ -40,7 +40,7 @@ final readonly class ShowRecordPaperSignature
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the person cannot be read.
+     * @param  PortalResponses  $responses  The page when the person cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The time zone today is in.
      * @param  ClockInterface  $clock  Today.
@@ -50,7 +50,7 @@ final readonly class ShowRecordPaperSignature
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private ClockInterface $clock,
@@ -69,7 +69,7 @@ final readonly class ShowRecordPaperSignature
         $this->access->token();
         $person = $this->pool->readPerson($personId, PersonInclude::Agreements->value)->answer();
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
         $agreements = OnboardingAgreements::named($person->included?->agreements->items ?? [], $request);
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());

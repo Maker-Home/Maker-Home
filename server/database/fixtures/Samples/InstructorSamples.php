@@ -61,7 +61,7 @@ final readonly class InstructorSamples implements SampleChapter
 
     /**
      * @param  EventLists  $lists  The calendar, for the classes.
-     * @param  EventRepository  $book  Each class's meetings.
+     * @param  EventRepository  $repository  Each class's meetings.
      * @param  EventInstructors  $instructors  Who teaches each.
      * @param  Courses  $courses  Each class's course.
      * @param  CourseInstructors  $courseInstructors  Each course's list of instructors.
@@ -72,7 +72,7 @@ final readonly class InstructorSamples implements SampleChapter
      */
     public function __construct(
         private EventLists $lists,
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventInstructors $instructors,
         private Courses $courses,
         private CourseInstructors $courseInstructors,
@@ -140,15 +140,15 @@ final readonly class InstructorSamples implements SampleChapter
             $teachers[] = $context->people[$number];
         }
         $today = $context->today();
-        $coming = array_values(array_filter($this->classes($context, $today, self::DAYS_AHEAD, true), fn (Event $event): bool => ! $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
-        $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Event $event): bool => $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
+        $coming = array_values(array_filter($this->classes($context, $today, self::DAYS_AHEAD, true), fn (Event $event): bool => ! $this->repository->isOver($this->repository->meetingsOf([$event])[$event->id] ?? [])));
+        $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Event $event): bool => $this->repository->isOver($this->repository->meetingsOf([$event])[$event->id] ?? [])));
         $made = 0;
         $named = [];
         // The later classes: those somebody is signed up for that have not started first, then the others
         // somebody is signed up for, then the rest, each group in the order of its first meeting.
         $later = array_slice($coming, 1);
         $signedUp = $this->signUps->signedUpAt(array_map(static fn (Event $event): int => $event->id, $later));
-        $meetings = $this->book->meetingsOf($later);
+        $meetings = $this->repository->meetingsOf($later);
         $rank = static fn (Event $event): int => ! in_array($event->id, $signedUp, true) ? 2 : ((($meetings[$event->id] ?? [])[0] ?? null)?->starts_at->toDateTimeImmutable() > $context->now ? 0 : 1);
         $later = [...array_filter($later, static fn (Event $event): bool => $rank($event) === 0), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 1), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 2)];
         foreach ([[$coming, [$teachers[0], $teachers[1]], $teachers[0]], [$later, [$teachers[2]], $teachers[2]], [array_reverse($ended), [$teachers[0]], $teachers[0]]] as [$classes, $people, $unlessTeaching]) {
@@ -248,8 +248,8 @@ final readonly class InstructorSamples implements SampleChapter
      */
     private function onCourseList(Event $class, array $people): void
     {
-        $facts = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
-        $course = $facts === null ? null : $this->courses->record($facts->id);
+        $details = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
+        $course = $details === null ? null : $this->courses->record($details->id);
         if ($course === null) {
             return;
         }

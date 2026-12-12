@@ -31,8 +31,8 @@ final class UnfulfilledEventPurchaseTest extends EventPurchasesTestCase
         [$checkoutId] = $this->pay($id, (string) $bought->json('secret'), 'neverWorks');
         $charge = $this->stored(Charge::class)->where('public_id', $this->stored(Checkout::class)->where('public_id', $checkoutId)->sole()->charge_reference)->sole();
         $this->travelTo($this->purchase($id)->expires_at->addSecond());
-        $held = $this->company->charges[$charge->public_id];
-        $this->company->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
+        $held = $this->provider->charges[$charge->public_id];
+        $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
         DB::transaction(function () use ($charge): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
         });

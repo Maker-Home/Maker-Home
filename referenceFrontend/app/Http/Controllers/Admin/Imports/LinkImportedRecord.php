@@ -26,12 +26,12 @@ final readonly class LinkImportedRecord
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call, with the dialog for a reauthentication.
+     * @param  IntegrationScreenResponses  $responses  Settles the call, with the dialog for a reauthentication.
      * @param  UrlGenerator  $urls  The run's page.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -50,7 +50,7 @@ final readonly class LinkImportedRecord
         $sourceReference = FormInput::sent($request, 'sourceReference') ?? '';
         $answer = $this->api->linkImportedRecord($personId, new LinkImportedRecordRequest($pluginId, $sourceReference));
 
-        return $this->answers->settle(
+        return $this->responses->settle(
             $answer,
             'linkImportedRecord',
             $page,

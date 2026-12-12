@@ -25,12 +25,12 @@ final readonly class RefundReauthenticationWords
     /**
      * @param  RefundOrders  $orders  The order.
      * @param  Authorizer  $permissions  Whether the person may confirm it.
-     * @param  PayerVisibility  $sight  Whether they may be given its payer.
+     * @param  PayerVisibility  $visibility  Whether they may be given its payer.
      */
     public function __construct(
         private RefundOrders $orders,
         private Authorizer $permissions,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final readonly class RefundReauthenticationWords
         $order = $this->orders->find($orderId);
         $payment = $order === null ? null : Payment::query()->whereKey($order->payment_id)->first();
         $payer = $payment === null ? null : Person::query()->whereKey($payment->payer_person_id)->first();
-        if ($order === null || $payer === null || $this->permissions->checkRecord($caller, Permission::MoneyRefundOrderConfirm, $order) !== true || ! $this->sight->shows($caller, $payer->publicId())) {
+        if ($order === null || $payer === null || $this->permissions->checkRecord($caller, Permission::MoneyRefundOrderConfirm, $order) !== true || ! $this->visibility->shows($caller, $payer->publicId())) {
             return null;
         }
 

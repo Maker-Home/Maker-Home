@@ -80,7 +80,7 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
         [$id] = $this->pay($started, 'pending');
         $charge = $this->stored(Charge::class)->where('public_id', $this->checkoutOf($id)->charge_reference)->sole();
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
-        $this->company->settle($charge->public_id, now()->toDateTimeImmutable());
+        $this->provider->settle($charge->public_id, now()->toDateTimeImmutable());
         // Switched off while the charge was under way, as no admin can: written straight to its row, and the
         // plugins read again, so no refund can be asked of it.
         DB::transaction(function (): void {
@@ -91,7 +91,7 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
         $this->fakePlugin();
         $this->type->notGiven = self::NOT_GIVEN;
 
-        DB::transaction(fn (): Charge|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($charge, (string) $this->company->charges[$charge->public_id]->providerReference, $this->ledgerRows->day(0))));
+        DB::transaction(fn (): Charge|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($charge, (string) $this->provider->charges[$charge->public_id]->providerReference, $this->ledgerRows->day(0))));
 
         $this->read($started)->assertStatus(200)->assertJsonPath('state', 'unfulfilled')
             ->assertJsonPath('refund.state', 'heldAsCredit')->assertJsonPath('refund.amount.amount', 1800);
@@ -101,7 +101,7 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
     {
         $started = $this->notGiven('neverWorks');
         $payment = $this->paymentOf($started);
-        $this->company->refundsEnd[$payment->reference] = 'succeeded';
+        $this->provider->refundsEnd[$payment->reference] = 'succeeded';
         [$admin] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $orders = $this->app->make(RefundOrders::class);
 
@@ -134,7 +134,7 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
         $this->type->notGiven = self::NOT_GIVEN;
         $this->pay($started);
         // The company took the first charge after all, and says so; an admin settles it as taken.
-        $this->company->charges[$first->public_id] = new PaymentCharge($first->public_id, 'fake-ch-'.$first->public_id, PaymentOutcome::Succeeded, null, new Money(1800, self::CURRENCY), now()->toDateTimeImmutable());
+        $this->provider->charges[$first->public_id] = new PaymentCharge($first->public_id, 'fake-ch-'.$first->public_id, PaymentOutcome::Succeeded, null, new Money(1800, self::CURRENCY), now()->toDateTimeImmutable());
         DB::transaction(function () use ($first): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$first->public_id, now()->subMinute()->toDateTimeImmutable(), $first->public_id, null, PaymentOutcome::Succeeded, null));
         });

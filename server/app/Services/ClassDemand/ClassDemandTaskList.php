@@ -32,7 +32,7 @@ final readonly class ClassDemandTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return array_map(self::factOf(...), $this->demand->wanting());
+        return array_map(self::getTaskDetails(...), $this->demand->wanting());
     }
 
     /**
@@ -54,7 +54,7 @@ final readonly class ClassDemandTaskList implements TaskListReader
     {
         $found = $this->demand->wanting($recordId->value);
 
-        return $found === [] ? null : self::factOf($found[0]);
+        return $found === [] ? null : self::getTaskDetails($found[0]);
     }
 
     /**
@@ -62,7 +62,7 @@ final readonly class ClassDemandTaskList implements TaskListReader
      *
      * @param  array{course: Course, since: \DateTimeImmutable}  $wanting  The course and since when.
      */
-    private static function factOf(array $wanting): TaskDetails
+    private static function getTaskDetails(array $wanting): TaskDetails
     {
         return new TaskDetails(TaskRecordType::Course, $wanting['course']->publicId(), null, $wanting['since']);
     }

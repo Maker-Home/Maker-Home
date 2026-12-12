@@ -163,9 +163,9 @@ final readonly class BackupMaker
             $destination = $this->destinations->current();
             $key = $this->keys->key();
             $pgDump = $this->tools->find('pg_dump');
-            foreach ([$destination, $key, $pgDump] as $answer) {
-                if ($answer instanceof Refusal) {
-                    throw new BackupFailure($answer->message);
+            foreach ([$destination, $key, $pgDump] as $result) {
+                if ($result instanceof Refusal) {
+                    throw new BackupFailure($result->message);
                 }
             }
             /** @var ChosenDestination $destination */

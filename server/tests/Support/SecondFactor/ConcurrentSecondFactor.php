@@ -42,27 +42,27 @@ final class ConcurrentSecondFactor
      * The `php -r` code that starts one.
      *
      * @param  string  $mode  `code`, `remove` or `page`.
-     * @param  array<string, string|array<string, string>>  $facts  What it needs, by mode.
+     * @param  array<string, string|array<string, string>>  $details  What it needs, by mode.
      * @param  string  $gate  The session lock to wait at.
      * @param  int  $codesAt  The moment, in seconds, whose time step an app's codes are checked at.
      */
-    public static function command(string $mode, array $facts, string $gate, int $codesAt): string
+    public static function command(string $mode, array $details, string $gate, int $codesAt): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.var_export($mode, true).', '.var_export(json_encode($facts, JSON_THROW_ON_ERROR), true).', '.var_export($gate, true).', '.$codesAt.');';
+            .'\\'.self::class.'::run('.var_export($mode, true).', '.var_export(json_encode($details, JSON_THROW_ON_ERROR), true).', '.var_export($gate, true).', '.$codesAt.');';
     }
 
     /**
      * Boot the application, wait at the gate and do the one thing.
      *
      * @param  string  $mode  What to do.
-     * @param  string  $facts  Its facts, as JSON.
+     * @param  string  $details  Its facts, as JSON.
      * @param  string  $gate  The session lock to wait at.
      * @param  int  $codesAt  The moment, in seconds, whose time step an app's codes are checked at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or something named is not there.
      */
-    public static function run(string $mode, string $facts, string $gate, int $codesAt): void
+    public static function run(string $mode, string $details, string $gate, int $codesAt): void
     {
         // The run's environment names the array store and driver; before the application is made, so
         // nothing resolved while it boots holds them.
@@ -75,7 +75,7 @@ final class ConcurrentSecondFactor
         $app->make(ConsoleKernel::class)->bootstrap();
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $app->instance(AuthenticatorCodes::class, new TwoFactorAuthenticationProvider(new ClockedAppCodes(new StoppedClock(new \DateTimeImmutable('@'.$codesAt)))));
-        $given = json_decode($facts, true, 512, JSON_THROW_ON_ERROR);
+        $given = json_decode($details, true, 512, JSON_THROW_ON_ERROR);
         if (! is_array($given)) {
             throw new \RuntimeException('No facts.');
         }

@@ -129,9 +129,9 @@ final class ConcurrentOwnMembershipAccept
         $invitations = $app->make(MembershipInvitations::class);
 
         return static function () use ($invitations, $invitation, $dateOfBirth, $refund): string {
-            $answer = $invitations->acceptInvitation($invitation, $dateOfBirth, $refund);
+            $result = $invitations->acceptInvitation($invitation, $dateOfBirth, $refund);
 
-            return $answer instanceof Refusal ? $answer->code->value : 'accepted';
+            return $result instanceof Refusal ? $result->code->value : 'accepted';
         };
     }
 
@@ -158,11 +158,11 @@ final class ConcurrentOwnMembershipAccept
         $shown = ShownPlanChange::of($changes, $membership, $plan, null);
 
         return static function () use ($changes, $membership, $plan, $admin, $today, $shown): string {
-            $answer = $changes->change($membership, $plan, null, $today, null, $shown, ActedBy::person($admin), true, true);
-            if ($answer instanceof Refusal) {
-                return $answer->code->value;
+            $result = $changes->change($membership, $plan, null, $today, null, $shown, ActedBy::person($admin), true, true);
+            if ($result instanceof Refusal) {
+                return $result->code->value;
             }
-            $charge = (new MembershipPlanChange)->newQuery()->whereKey($answer->id)->value('charge_id');
+            $charge = (new MembershipPlanChange)->newQuery()->whereKey($result->id)->value('charge_id');
 
             return $charge === null ? 'none' : (string) (new Charge)->newQuery()->whereKey($charge)->value('public_id');
         };

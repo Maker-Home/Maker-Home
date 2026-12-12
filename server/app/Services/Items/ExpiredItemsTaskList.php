@@ -98,7 +98,7 @@ final readonly class ExpiredItemsTaskList implements TaskListReader
         $today = $this->days->today();
         $items = [];
         foreach ($this->reader->views($holdings) as $view) {
-            $clearBy = $view->facts->clearBy($today);
+            $clearBy = $view->details->clearBy($today);
             if ($clearBy === null || $view->unit === null || $today <= $clearBy) {
                 continue;
             }

@@ -169,7 +169,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // A failure the transaction step runs its write again after is not reported; its warning says so (API-28).
         $exceptions->dontReportWhen(static fn (Throwable $exception): bool => app(TransactionTry::class)->runsAgainAfter($exception));
-        $exceptions->render(fn (Throwable $exception, Request $request): ?Response => app(ExceptionResponses::class)->answer($exception, $request));
+        $exceptions->render(fn (Throwable $exception, Request $request): ?Response => app(ExceptionResponses::class)->render($exception, $request));
     })
     ->create();
 

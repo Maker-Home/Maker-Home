@@ -199,7 +199,7 @@ final readonly class ComponentSamples
             more: [],
             clear: null,
             from: [],
-            address: $path,
+            url: $path,
         );
     }
 

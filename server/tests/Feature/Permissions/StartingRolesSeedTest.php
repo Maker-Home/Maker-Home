@@ -34,7 +34,7 @@ final class StartingRolesSeedTest extends PermissionsTestCase
         foreach (StartingRoles::all() as $definition) {
             $role = $this->stored(Role::class)->where('name', $definition->name)->orderBy('id')->first();
             $this->assertInstanceOf(Role::class, $role, $definition->name);
-            $this->assertEqualsCanonicalizing($definition->permissions, $holdings->heldOf([$role])[$role->id] ?? [], $definition->name);
+            $this->assertEqualsCanonicalizing($definition->permissions, $holdings->listPermissionsByRole([$role])[$role->id] ?? [], $definition->name);
         }
     }
 

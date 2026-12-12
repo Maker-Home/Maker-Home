@@ -48,8 +48,8 @@ final class AccountingPostingsTest extends AdminScreenTestCase
     public function test_retry_goes_back_to_the_page_it_was_pressed_on_and_a_refusal_stands_beside_it(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/accountingPostings/'.A::id('posting2').'/retry', 200, self::posting('posting2', 'personPayment', 'posted'));
-        $this->api->answer('POST', '/api/v1/accountingPostings/'.A::id('posting3').'/repost', 409, A::refusal('stillThere', 'It is still in the books. Delete it there first.'));
+        $this->api->respond('POST', '/api/v1/accountingPostings/'.A::id('posting2').'/retry', 200, self::posting('posting2', 'personPayment', 'posted'));
+        $this->api->respond('POST', '/api/v1/accountingPostings/'.A::id('posting3').'/repost', 409, A::refusal('stillThere', 'It is still in the books. Delete it there first.'));
         $from = 'http://localhost/admin/accountingPostings?state=failed';
 
         $this->from($from)->post('/admin/accountingPostings/'.A::id('posting2').'/retry')->assertRedirect($from);
@@ -75,11 +75,11 @@ final class AccountingPostingsTest extends AdminScreenTestCase
     public function test_a_payments_page_says_where_its_posting_stands_and_offers_retry_in_place(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([self::posting('posting4', 'payment', 'failed', ['lastFaultWords' => 'The account Undeposited Funds is not in QuickBooks.'])]));
-        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->api->respond('GET', '/api/v1/accountingPostings', 200, A::list([self::posting('posting4', 'payment', 'failed', ['lastFaultWords' => 'The account Undeposited Funds is not in QuickBooks.'])]));
+        $this->api->respond('GET', '/api/v1/plugins', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->api->respond('GET', '/api/v1/accountingPostings', 200, A::list([]));
 
         $page = (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent();
         $none = (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent();
@@ -96,7 +96,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
     public function test_a_person_who_may_not_read_the_postings_is_drawn_no_line_and_nothing_is_asked(): void
     {
         $this->signInHolding(['money.payment.view']);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
         $page = (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent();
 
@@ -111,17 +111,17 @@ final class AccountingPostingsTest extends AdminScreenTestCase
      */
     private function scriptPage(bool $plugins = true): void
     {
-        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([
+        $this->api->respond('GET', '/api/v1/accountingPostings', 200, A::list([
             self::posting('posting1', 'payment', 'posted', ['docNumber' => 'QB-1001', 'externalLink' => 'https://app.qbo.example/app/salesreceipt?txnId=12', 'externalId' => '12', 'externalType' => 'SalesReceipt', 'recordId' => A::id('payment')]),
             self::posting('posting2', 'personPayment', 'needsPerson', ['lastFaultCode' => 'needsPerson', 'lastFaultWords' => 'Pick the vendor for Sample Teacher.']),
             self::posting('posting3', 'refund', 'deletedThere', ['lastFaultWords' => 'The object was deleted in QuickBooks.']),
             self::posting('posting6', 'payout', 'switchOff'),
         ]));
-        $this->api->answer('GET', '/api/v1/accountingBalances', 200, A::list([
+        $this->api->respond('GET', '/api/v1/accountingBalances', 200, A::list([
             ['etag' => '"r2"', 'paymentPlugin' => 'Square', 'expected' => ['amount' => 12000, 'currency' => 'USD'], 'books' => null],
         ]));
         if ($plugins) {
-            $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('plugin'), 'etag' => '"r3"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
+            $this->api->respond('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('plugin'), 'etag' => '"r3"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
         }
     }
 

@@ -65,7 +65,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         $stored = (new SignInLink)->newQuery()->whereKey($issued->link->id)->firstOrFail();
         $this->assertNotNull($stored->used_at);
         $this->assertSame($stored->created_at->format('Y-m-d H:i:s.u'), $stored->used_at->format('Y-m-d H:i:s.u'), 'Used up at its own moment, not before it.');
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', self::linkPath($issued->address))));
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', self::linkPath($issued->url))));
     }
 
     public function test_a_link_the_clock_says_has_run_out_is_used_up_and_opens_nothing_once_the_clock_is_set_back(): void
@@ -79,7 +79,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
 
         $this->assertSame(0, $exitCode, $output);
         $this->assertNotNull((new SignInLink)->newQuery()->whereKey($issued->link->id)->value('used_at'));
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', self::linkPath($issued->address))));
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', self::linkPath($issued->url))));
     }
 
     public function test_a_session_and_a_personal_token_made_ahead_of_the_clock_are_ended_at_their_own_moment_and_refused(): void

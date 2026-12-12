@@ -75,7 +75,7 @@ final class ConcurrentFailureCaller
         LimiterStore::use($app, 'database');
         $script = FailureSamples::register($app);
         $locks = $app->make(NamedLock::class);
-        $script->answer = $fails ? new Refusal(RefusalCode::InChargeElsewhere, 'No.', 'Refused on purpose.') : null;
+        $script->result = $fails ? new Refusal(RefusalCode::InChargeElsewhere, 'No.', 'Refused on purpose.') : null;
         $script->first = static function () use ($locks, $inside, $fails): void {
             fwrite(STDOUT, "inside\n");
             fflush(STDOUT);

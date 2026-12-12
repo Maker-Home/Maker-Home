@@ -90,14 +90,14 @@ final class ReferralProgram
         $settings = [];
         foreach ($this->asked as $key => $asked) {
             try {
-                $answer = $asked->answer();
+                $result = $asked->answer();
             } catch (UnexpectedAnswer $failure) {
-                $answer = UnreadableResponse::of($failure);
+                $result = UnreadableResponse::of($failure);
             }
-            if ($answer instanceof Refusal) {
-                return $this->refusals->forPerson($answer, 'readSetting');
+            if ($result instanceof Refusal) {
+                return $this->refusals->forPerson($result, 'readSetting');
             }
-            $settings[$key] = $answer;
+            $settings[$key] = $result;
         }
 
         return $settings;

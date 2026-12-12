@@ -53,7 +53,7 @@ final class StartingRolesAgreementsTest extends AgreementsTestCase
     private function holding(string $name): array
     {
         $made = $this->callers->signedIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $this->starting($name), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($made['person'], $this->starting($name), null, ActedBy::system()));
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];

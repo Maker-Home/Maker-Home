@@ -151,7 +151,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->travelBack();
         $list = $this->eventRecords($event, '', $admin['headers']);
         $this->assertSame(200, $list->getStatusCode(), (string) $list->getContent());
-        $this->assertAnswersAsDeclared($list);
+        $this->assertRespondsAsDeclared($list);
         $items = $list->json('items');
         $this->assertIsArray($items);
         $this->assertCount(8, $items);
@@ -428,7 +428,7 @@ final class ClassPassCheckTest extends AreasTestCase
         }
 
         $this->travelTo($start);
-        $answers = array_map(function (array $door): mixed {
+        $responses = array_map(function (array $door): mixed {
             $answer = $this->scan($door[0], $door[1]);
 
             return $answer->json('allowed') === true ? 'allowed' : $answer->json('reason');
@@ -440,7 +440,7 @@ final class ClassPassCheckTest extends AreasTestCase
             'at a tool above' => 'instructorNotPresent',
             'two areas above' => 'allowed',
             'working' => 'allowed',
-        ], ApiTestCase::withoutTags($answers), 'A reader above that cannot ask leaves the door an outside door; one that can makes it an inner door, however far above.');
+        ], ApiTestCase::withoutTags($responses), 'A reader above that cannot ask leaves the door an outside door; one that can makes it an inner door, however far above.');
     }
 
     public function test_every_door_waits_where_no_area_above_has_a_reader(): void
@@ -666,21 +666,21 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->travelTo($start);
         $this->scan($this->newText(), $reader['key']);
 
-        $answers = [];
+        $responses = [];
         $counts = [];
         $records = [];
         foreach (['not a pass at all', $this->newText(), $replaced] as $text) {
             $before = (int) $this->stored(AccessRecord::class)->max('id');
             $this->statements = [];
-            $answers[] = $this->scan($text, $reader['key'])->getContent();
+            $responses[] = $this->scan($text, $reader['key'])->getContent();
             $counts[] = count($this->statements);
             $written = $this->stored(AccessRecord::class)->where('id', '>', $before)->get()->all();
             $this->assertCount(1, $written);
             $records[] = array_diff_key($written[0]->getAttributes(), array_flip(['id', 'public_id', 'checked_at', 'created_at', 'updated_at']));
         }
 
-        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[]}', $answers[0]);
-        $this->assertSame([$answers[0], $answers[0]], [$answers[1], $answers[2]]);
+        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[]}', $responses[0]);
+        $this->assertSame([$responses[0], $responses[0]], [$responses[1], $responses[2]]);
         $this->assertSame([$counts[0], $counts[0]], [$counts[1], $counts[2]], 'The same statements for every text.');
         $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]]);
         $this->assertNull($records[0]['class_pass_id']);

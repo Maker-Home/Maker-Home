@@ -39,9 +39,9 @@ final class VersionPdfTest extends PortalTestCase
 
     public function test_a_visitor_is_given_the_file_with_exactly_the_headers_of_a_file_that_runs_nothing_in_one_call(): void
     {
-        $this->api->answerFile('GET', self::api(), self::BYTES, 'application/pdf', 'pelican-release-2.pdf');
+        $this->api->respondWithFile('GET', self::api(), self::BYTES, 'application/pdf', 'pelican-release-2.pdf');
 
-        $file = $this->get(self::address());
+        $file = $this->get(self::url());
 
         self::assertServedAsFile($file, 'application/pdf');
         $this->assertCount(1, $this->api->calls, 'The file is one call.');
@@ -51,9 +51,9 @@ final class VersionPdfTest extends PortalTestCase
     public function test_a_person_signed_in_is_given_the_file_with_exactly_the_same_headers_in_one_call(): void
     {
         $this->signInAsMember();
-        $this->api->answerFile('GET', self::api(), self::BYTES, 'application/pdf', 'pelican-release-2.pdf');
+        $this->api->respondWithFile('GET', self::api(), self::BYTES, 'application/pdf', 'pelican-release-2.pdf');
 
-        $file = $this->get(self::address());
+        $file = $this->get(self::url());
 
         self::assertServedAsFile($file, 'application/pdf');
         $this->assertCount(1, $this->api->callsTo('GET', self::api()), 'The file is one call.');
@@ -62,9 +62,9 @@ final class VersionPdfTest extends PortalTestCase
 
     public function test_a_type_the_api_gives_other_than_pdf_is_given_as_bytes_alone(): void
     {
-        $this->api->answerFile('GET', self::api(), '<html><script>alert(1)</script></html>', 'text/html', 'pelican.html');
+        $this->api->respondWithFile('GET', self::api(), '<html><script>alert(1)</script></html>', 'text/html', 'pelican.html');
 
-        $file = $this->get(self::address());
+        $file = $this->get(self::url());
 
         self::assertServedAsFile($file, 'application/octet-stream', 'attachment; filename="pelican.html"', '<html><script>alert(1)</script></html>');
     }
@@ -91,18 +91,18 @@ final class VersionPdfTest extends PortalTestCase
             }
         }));
 
-        $file = $this->get(self::address());
+        $file = $this->get(self::url());
 
         self::assertServedAsFile($file, 'application/pdf', 'attachment');
     }
 
     public function test_a_refusal_is_drawn_in_the_apis_words_with_its_status_and_no_bytes(): void
     {
-        $this->api->answer('GET', self::api(), 404, A::refusal('notFound', 'There is no such agreement.'));
-        $this->api->answer('GET', self::api(), 403, A::refusal('permissionMissing', 'You do not have permission to read this.', permission: 'messages.document.view'));
+        $this->api->respond('GET', self::api(), 404, A::refusal('notFound', 'There is no such agreement.'));
+        $this->api->respond('GET', self::api(), 403, A::refusal('permissionMissing', 'You do not have permission to read this.', permission: 'messages.document.view'));
 
-        $missing = $this->get(self::address());
-        $forbidden = $this->get(self::address());
+        $missing = $this->get(self::url());
+        $forbidden = $this->get(self::url());
 
         $missing->assertNotFound()->assertSee('There is no such agreement.')->assertSee('data-code="notFound"', false)->assertSee('<title>Agreement', false);
         $forbidden->assertForbidden()->assertSee('You do not have permission to read this.')->assertSee('data-code="permissionMissing"', false);
@@ -117,12 +117,12 @@ final class VersionPdfTest extends PortalTestCase
 
     public function test_a_refusal_is_drawn_with_no_menu_and_no_link_but_back_to_the_frontends_page_the_person_came_from(): void
     {
-        $this->api->answer('GET', self::api(), 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
-        $this->api->answer('GET', self::api(), 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
+        $this->api->respond('GET', self::api(), 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
+        $this->api->respond('GET', self::api(), 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
         $tablet = '/hardware/sign/'.A::id('heron');
 
-        $fromTablet = $this->get(self::address(), ['Referer' => 'http://localhost'.$tablet.'?from=secret']);
-        $fromElsewhere = $this->get(self::address(), ['Referer' => 'https://elsewhere.test'.$tablet]);
+        $fromTablet = $this->get(self::url(), ['Referer' => 'http://localhost'.$tablet.'?from=secret']);
+        $fromElsewhere = $this->get(self::url(), ['Referer' => 'https://elsewhere.test'.$tablet]);
 
         foreach ([$fromTablet, $fromElsewhere] as $page) {
             $page->assertStatus(429)->assertSee('Too many requests just now. Try again in a minute.');
@@ -177,7 +177,7 @@ final class VersionPdfTest extends PortalTestCase
     /**
      * The frontend's address of version 2's PDF.
      */
-    private static function address(): string
+    private static function url(): string
     {
         return '/documents/'.A::id('pelican').'/versions/2/pdf';
     }

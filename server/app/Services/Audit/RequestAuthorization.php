@@ -62,7 +62,7 @@ final class RequestAuthorization
      * @param  Actor  $actor  Who writes the entry.
      * @return array<string, string>
      */
-    public function factsFor(Actor $actor): array
+    public function getDetailsFor(Actor $actor): array
     {
         if ($actor->origin !== ActorOrigin::Request || $actor->requestId === null || $actor->requestId !== $this->requestId || $this->courses === []) {
             return [];

@@ -9,7 +9,7 @@ use App\Enums\System\LogLevel;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\RateLimits\AfterTransactions;
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\System\AlertHandler;

@@ -20,8 +20,8 @@ final class ViolationsListTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersViolationView, PermissionKey::MembersViolationTypeView);
         $this->api->always('GET', '/api/v1/violationTypes', 200, A::list([V::type('unsafe', 'Unsafe tool use')]));
-        $this->api->answer('GET', '/api/v1/violations', 200, [...A::list([V::violation('saw', self::OTHER), V::violation('old', self::OTHER, ['status' => 'expired'])]), 'totalSize' => 2, 'totalSizeIsMore' => false]);
-        $this->api->answer('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Jordan Ellis']));
+        $this->api->respond('GET', '/api/v1/violations', 200, [...A::list([V::violation('saw', self::OTHER), V::violation('old', self::OTHER, ['status' => 'expired'])]), 'totalSize' => 2, 'totalSizeIsMore' => false]);
+        $this->api->respond('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'Jordan Ellis']));
 
         $page = $this->get('/admin/violations?status=counting')->assertOk();
         $html = (string) $page->getContent();

@@ -29,7 +29,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $name = $this->placePlugin();
         $plugin = $this->enable($name, PluginState::Off, ['signingSecret' => 'read-secret-value', 'retries' => 3]);
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
 
@@ -52,8 +52,8 @@ final class ReadPluginTest extends IntegrationsTestCase
         $plugin = $this->enable($name, PluginState::Off, ['signingSecret' => 'kept-secret-value']);
         $silent = $this->enable($this->placePlugin(), PluginState::Off, ['signingSecret' => 'other-secret-value']);
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
-        $this->permissions->reach($adminId, $silent->id);
+        $this->permissions->authorize($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $silent->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
         $quiet = $this->callOperation('GET', '/api/v1/plugins/'.$silent->id->value, headers: $as);
@@ -72,7 +72,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'leaked-secret-value']);
         $this->script->misbehave($name, 'facts', 'nonsense');
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
 
@@ -89,7 +89,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'kept-secret-value']);
         $this->script->problems[$name] = [['Messages can\'t be sent', 'The company does not let the plugin send. Turn on sending for the account at the company.']];
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
 
@@ -104,7 +104,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'leaked-secret-value']);
         $this->script->misbehave($name, 'problems', 'nonsense');
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
 
@@ -120,7 +120,7 @@ final class ReadPluginTest extends IntegrationsTestCase
         $plugin = $this->enable($this->placePlugin());
         $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(PluginLog::class);
@@ -155,7 +155,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [$personId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemImportRunView]);
-        $this->permissions->reach($personId, $plugin->id);
+        $this->permissions->authorize($personId, $plugin->id);
 
         $nothing = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
         $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);

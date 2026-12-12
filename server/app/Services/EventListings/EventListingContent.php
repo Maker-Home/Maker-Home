@@ -39,13 +39,13 @@ final readonly class EventListingContent
     private const string ONLINE = 'Online';
 
     /**
-     * @param  EventResources  $answers  Each event as the calendar answers it.
+     * @param  EventResources  $resources  Each event as the calendar answers it.
      * @param  EventAudiences  $audiences  A visitor, as the calendar sees one.
      * @param  EventDays  $days  The time now.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private EventResources $answers,
+        private EventResources $resources,
         private EventAudiences $audiences,
         private EventDays $days,
         private SettingsReader $settings,
@@ -65,19 +65,19 @@ final readonly class EventListingContent
         }
         $visitor = $this->audiences->viewerOf(Caller::nobody());
         $told = $run->standing === [] ? [$run->head] : $run->standing;
-        $answers = $this->answers->calendar($told, $visitor, null, byId: true);
+        $resources = $this->resources->calendar($told, $visitor, null, byId: true);
         $now = $this->days->now();
         $source = null;
-        foreach ($answers as $index => $answer) {
+        foreach ($resources as $index => $answer) {
             foreach ($answer->meetings as $meeting) {
                 if ($meeting->endsAt > $now) {
                     $source ??= [$told[$index], $answer];
                 }
             }
         }
-        [$event, $answer] = $source ?? [$told[0], $answers[0]];
+        [$event, $answer] = $source ?? [$told[0], $resources[0]];
         $meetings = [];
-        foreach ($run->repeats ? $answers : [$answer] as $each) {
+        foreach ($run->repeats ? $resources : [$answer] as $each) {
             foreach ($each->meetings as $meeting) {
                 if (! $run->repeats || $meeting->endsAt > $now) {
                     $meetings[] = self::meeting($meeting);

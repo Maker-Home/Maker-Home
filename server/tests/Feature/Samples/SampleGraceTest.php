@@ -61,17 +61,17 @@ final class SampleGraceTest extends ApiTestCase
     {
         $size = new SampleSize(false, 8, 4, 4, false, true);
         $this->load($size);
-        $this->assertSame(Standing::Grace, $this->standing());
+        $this->assertSame(Standing::Grace, $this->getStatus());
         $this->travel(21)->days();
-        $this->assertSame(Standing::Lapsed, $this->standing(), 'Grace has run out three weeks on.');
+        $this->assertSame(Standing::Lapsed, $this->getStatus(), 'Grace has run out three weeks on.');
 
         $this->load($size);
 
-        $this->assertSame(Standing::Grace, $this->standing(), 'The later load brings the member back into grace.');
+        $this->assertSame(Standing::Grace, $this->getStatus(), 'The later load brings the member back into grace.');
         $invoices = DB::table('invoices')->count();
         $this->load($size);
         $this->assertSame($invoices, DB::table('invoices')->count(), 'A second load that day raises nothing more.');
-        $this->assertSame(Standing::Grace, $this->standing());
+        $this->assertSame(Standing::Grace, $this->getStatus());
     }
 
     /**
@@ -88,7 +88,7 @@ final class SampleGraceTest extends ApiTestCase
     /**
      * Where the sample member in grace stands now.
      */
-    private function standing(): ?Standing
+    private function getStatus(): ?Standing
     {
         $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'ben.sample@example.org')->value('person_id');
 

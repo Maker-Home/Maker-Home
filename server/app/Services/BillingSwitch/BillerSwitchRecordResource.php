@@ -54,7 +54,7 @@ final readonly class BillerSwitchRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?BillerSwitch
     {
         $named = $path->records[self::MEMBERSHIP] ?? null;
-        if (! $named instanceof Membership || ! $this->reads->holds($caller, ListBillerSwitches::class)) {
+        if (! $named instanceof Membership || ! $this->reads->isGranted($caller, ListBillerSwitches::class)) {
             return null;
         }
         $locked = $this->switches->holdToSwitch($named);

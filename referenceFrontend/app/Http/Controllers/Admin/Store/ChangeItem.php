@@ -129,10 +129,10 @@ final readonly class ChangeItem
         $name = $change !== null && is_string($change->name) ? $change->name : null;
         if ($tax !== null) {
             $refused = $save->call(function (string $tag) use ($itemId, $tax, &$name): Refusal|string {
-                $answer = $this->api->setItemTaxClass($itemId, $tax, $tag);
-                $name ??= $answer instanceof Item ? $answer->name : null;
+                $result = $this->api->setItemTaxClass($itemId, $tax, $tag);
+                $name ??= $result instanceof Item ? $result->name : null;
 
-                return $answer instanceof Refusal ? $answer : $answer->etag;
+                return $result instanceof Refusal ? $result : $result->etag;
             });
             if ($refused !== null) {
                 return $this->refused($request, $save, $refused, 'setItemTaxClass', $backTo, ['itemId' => $itemId]);
@@ -247,10 +247,10 @@ final readonly class ChangeItem
     /**
      * The version tag an answer carries, or its refusal.
      *
-     * @param  Item|Refusal  $answer  The API's answer.
+     * @param  Item|Refusal  $result  The API's answer.
      */
-    private static function tagOf(Item|Refusal $answer): Refusal|string
+    private static function tagOf(Item|Refusal $result): Refusal|string
     {
-        return $answer instanceof Refusal ? $answer : $answer->etag;
+        return $result instanceof Refusal ? $result : $result->etag;
     }
 }

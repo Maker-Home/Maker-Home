@@ -41,13 +41,13 @@ final readonly class ShowPluginConnecting
     public function __invoke(string $pluginId): Response|RedirectResponse
     {
         $kept = $this->feedback->kept(ConnectPlugin::KEPT);
-        $address = $kept['address'] ?? null;
-        if ($address === null || ($kept['pluginId'] ?? null) !== $pluginId || ! str_starts_with($address, 'https://')) {
+        $url = $kept['address'] ?? null;
+        if ($url === null || ($kept['pluginId'] ?? null) !== $pluginId || ! str_starts_with($url, 'https://')) {
             return $this->outcome->to($this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]));
         }
 
         return new Response($this->views->make('admin.plugins.connecting', [
-            'address' => $address,
+            'address' => $url,
             'back' => $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId]),
         ])->render());
     }

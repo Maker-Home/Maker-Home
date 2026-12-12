@@ -17,9 +17,9 @@ use App\Services\ClassReviews\ClassReviewResources;
 final readonly class ReadClassReview
 {
     /**
-     * @param  ClassReviewResources  $answers  The answer.
+     * @param  ClassReviewResources  $resources  The answer.
      */
-    public function __construct(private ClassReviewResources $answers) {}
+    public function __construct(private ClassReviewResources $resources) {}
 
     /**
      * The review.
@@ -28,6 +28,6 @@ final readonly class ReadClassReview
      */
     public function __invoke(ClassReviewRecord $classReviewId): ClassReview
     {
-        return $this->answers->of($classReviewId);
+        return $this->resources->of($classReviewId);
     }
 }

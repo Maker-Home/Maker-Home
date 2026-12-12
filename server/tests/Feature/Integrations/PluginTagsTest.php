@@ -37,7 +37,7 @@ final class PluginTagsTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person(self::KEEPER);
         $record = function () use ($adminId): string {
             $plugin = $this->enable($this->placePlugin());
-            $this->permissions->reach($adminId, $plugin->id);
+            $this->permissions->authorize($adminId, $plugin->id);
 
             return '/api/v1/plugins/'.$plugin->id->value;
         };
@@ -78,7 +78,7 @@ final class PluginTagsTest extends IntegrationsTestCase
         ];
 
         foreach ($saves as $section => [$plugin, $method, $write, $writeAgain, $first, $second]) {
-            $this->permissions->reach($adminId, $plugin->id);
+            $this->permissions->authorize($adminId, $plugin->id);
             $read = '/api/v1/plugins/'.$plugin->id->value;
             $drawn = $this->withTagOf($read, $as);
 
@@ -101,8 +101,8 @@ final class PluginTagsTest extends IntegrationsTestCase
         $write = [
             'record' => function () use ($keeperId, $blindId): string {
                 $plugin = $this->enable($this->placePlugin());
-                $this->permissions->reach($keeperId, $plugin->id);
-                $this->permissions->reach($blindId, $plugin->id);
+                $this->permissions->authorize($keeperId, $plugin->id);
+                $this->permissions->authorize($blindId, $plugin->id);
 
                 return '/api/v1/plugins/'.$plugin->id->value;
             },

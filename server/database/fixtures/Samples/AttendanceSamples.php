@@ -66,7 +66,7 @@ final readonly class AttendanceSamples implements SampleChapter
 
     /**
      * @param  EventLists  $lists  The calendar, for the classes.
-     * @param  EventRepository  $book  Each class's meetings.
+     * @param  EventRepository  $repository  Each class's meetings.
      * @param  EventInstructors  $instructors  Who teaches it.
      * @param  Courses  $courses  The class's course.
      * @param  CourseInstructors  $courseInstructors  Its course's list of instructors, which the teacher is put on first.
@@ -78,7 +78,7 @@ final readonly class AttendanceSamples implements SampleChapter
      */
     public function __construct(
         private EventLists $lists,
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventInstructors $instructors,
         private Courses $courses,
         private CourseInstructors $courseInstructors,
@@ -148,8 +148,8 @@ final readonly class AttendanceSamples implements SampleChapter
         }
         [$class, $confirmed, $meeting] = $chosen;
         if ($this->namesNobodyYet($context, $class)) {
-            $facts = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
-            $course = $facts === null ? null : $this->courses->record($facts->id);
+            $details = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
+            $course = $details === null ? null : $this->courses->record($details->id);
             $listed = $course === null ? true : $this->courseInstructors->add(null, $course, $teacher);
             $named = $listed instanceof Refusal ? $listed : $this->instructors->set($class, [$teacher]);
             if ($named instanceof Refusal) {
@@ -279,8 +279,8 @@ final readonly class AttendanceSamples implements SampleChapter
         // another class on record, of a test or of an admin, is left as it is and stops nothing.
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $ended = array_values(array_filter($found, fn (Event $event): bool => $event->canceled_at === null
-            && in_array($this->book->rulesOf($event)->title, $titles, true)
-            && $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
+            && in_array($this->repository->rulesOf($event)->title, $titles, true)
+            && $this->repository->isOver($this->repository->meetingsOf([$event])[$event->id] ?? [])));
         $teaches = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
         if ((new Event)->newQuery()->whereNotNull('attendance_submitted_at')->whereIn('id', $teaches)->exists()) {
             return null;
@@ -300,7 +300,7 @@ final readonly class AttendanceSamples implements SampleChapter
                 break;
             }
         }
-        $meeting = $class === null ? null : (($this->book->meetingsOf([$class])[$class->id] ?? [])[0] ?? null);
+        $meeting = $class === null ? null : (($this->repository->meetingsOf([$class])[$class->id] ?? [])[0] ?? null);
         if ($class === null || $meeting === null) {
             return null;
         }

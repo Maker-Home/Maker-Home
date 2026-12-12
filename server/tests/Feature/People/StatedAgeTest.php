@@ -79,7 +79,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
         $this->assertSame($person->display_name, $this->fresh($person)->display_name, 'Nothing sent beside it changed.');
 
         $own = $this->noAge();
-        $this->give($own, $this->role(self::everyPermissionOf([Area::Members])));
+        $this->grantRoleTo($own, $this->role(self::everyPermissionOf([Area::Members])));
         $this->state($own, 'adult', $this->signedIn($own))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->state($charged, 'adult', $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');

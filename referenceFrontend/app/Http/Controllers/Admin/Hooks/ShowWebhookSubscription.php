@@ -54,7 +54,7 @@ final readonly class ShowWebhookSubscription
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  CurrentPerson  $person  Whether the person may change the subscription.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
@@ -62,7 +62,7 @@ final readonly class ShowWebhookSubscription
     public function __construct(
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private CurrentPerson $person,
         private Stepping $stepping,
         private UrlGenerator $urls,
@@ -83,7 +83,7 @@ final readonly class ShowWebhookSubscription
         $this->person->token();
         $subscription = $this->pool->readWebhookSubscription($webhookSubscriptionId)->answer();
         if (! $subscription instanceof WebhookSubscription) {
-            return $this->answers->unreadable($subscription, 'readWebhookSubscription', 'Outgoing webhook');
+            return $this->responses->unreadable($subscription, 'readWebhookSubscription', 'Outgoing webhook');
         }
         $mayChange = $this->person->mayCall('changeWebhookSubscription');
 

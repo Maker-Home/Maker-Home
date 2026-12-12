@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Ledger\LedgerPaymentMethod;
-use App\Http\Resources\Ledger\LedgerPayment as LedgerPaymentAnswer;
+use App\Http\Resources\Ledger\LedgerPayment as LedgerPaymentResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -95,7 +95,7 @@ final class Payment extends Model implements AuditedRecord, RecordOfPerson
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
-        return new PersonFields(['payer_legal_name' => [new PersonField(LedgerPaymentAnswer::class, 'payerLegalName')]], 'payer_person_id');
+        return new PersonFields(['payer_legal_name' => [new PersonField(LedgerPaymentResource::class, 'payerLegalName')]], 'payer_person_id');
     }
 
     /**

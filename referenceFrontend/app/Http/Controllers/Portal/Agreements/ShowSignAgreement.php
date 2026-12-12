@@ -73,7 +73,7 @@ final readonly class ShowSignAgreement
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  The person's agreements, for whether they have signed.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
      * @param  IdempotencyKeys  $keys  The key of the page's form.
      * @param  OrganizationTime  $time  The day a signature was given, in the organization's time.
@@ -85,7 +85,7 @@ final readonly class ShowSignAgreement
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
@@ -116,7 +116,7 @@ final readonly class ShowSignAgreement
                 return $this->moved($request);
             }
 
-            return $this->answers->refusedPage($document, 'readDocument', self::PLAIN_TITLE);
+            return $this->responses->refusedPage($document, 'readDocument', self::PLAIN_TITLE);
         }
         if ($document->signing === null) {
             return $this->moved($request);
@@ -130,7 +130,7 @@ final readonly class ShowSignAgreement
                 throw new NotFoundHttpException;
             }
 
-            return $this->answers->refusedPage($version, 'readDocumentVersion', $document->title);
+            return $this->responses->refusedPage($version, 'readDocumentVersion', $document->title);
         }
         $standing = $this->standing($documentId);
         $current = $standing !== null && $standing->current;
@@ -142,12 +142,12 @@ final readonly class ShowSignAgreement
             'title' => $version->title,
             'text' => VersionBody::of($version->body, $version->bodyFormat, VersionFiles::ids($version->files), $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
             'files' => VersionFiles::byId($version->files),
-            'address' => VersionFiles::address($version->documentId, $version->number),
+            'address' => VersionFiles::url($version->documentId, $version->number),
             'signedOn' => $ahead ? null : $signedOn,
             'signAhead' => $ahead ? ['signedOn' => $signedOn, 'by' => MembershipWords::day($standing->signAgainBy)] : null,
             'minor' => $minor,
             'ownSigned' => $minor && ! $current && ! MinorSignatures::stillToSign($standing, AgreementSigner::Person),
-            'back' => $back->address($this->urls),
+            'back' => $back->url($this->urls),
             'backLabel' => $back->label(),
             'carried' => $back->carried(),
             'action' => $this->urls->route('portal.agreements.signature', ['documentId' => $documentId, 'versionNumber' => $version->number]),

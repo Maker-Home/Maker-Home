@@ -22,11 +22,11 @@ final class VersionFileTest extends PortalTestCase
 
     public function test_a_visitor_and_a_person_signed_in_are_given_a_picture_as_an_attachment_that_runs_nothing_in_one_call(): void
     {
-        $this->api->answerFile('GET', self::api(), self::PICTURE, 'image/png', 'bench.png');
-        $visitor = $this->get(self::address());
+        $this->api->respondWithFile('GET', self::api(), self::PICTURE, 'image/png', 'bench.png');
+        $visitor = $this->get(self::url());
         $this->signInAsMember();
-        $this->api->answerFile('GET', self::api(), self::PICTURE, 'image/png', 'bench.png');
-        $member = $this->get(self::address());
+        $this->api->respondWithFile('GET', self::api(), self::PICTURE, 'image/png', 'bench.png');
+        $member = $this->get(self::url());
 
         foreach ([$visitor, $member] as $file) {
             $file->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Content-Disposition', 'attachment; filename="bench.png"')
@@ -39,16 +39,16 @@ final class VersionFileTest extends PortalTestCase
 
     public function test_a_file_that_is_not_a_picture_is_given_as_bytes_alone(): void
     {
-        $this->api->answerFile('GET', self::api(), '<html><script>alert(1)</script></html>', 'text/html', 'bench.html');
+        $this->api->respondWithFile('GET', self::api(), '<html><script>alert(1)</script></html>', 'text/html', 'bench.html');
 
-        $this->get(self::address())->assertOk()->assertHeader('Content-Type', 'application/octet-stream')->assertHeader('Content-Disposition', 'attachment; filename="bench.html"');
+        $this->get(self::url())->assertOk()->assertHeader('Content-Type', 'application/octet-stream')->assertHeader('Content-Disposition', 'attachment; filename="bench.html"');
     }
 
     public function test_a_refusal_is_drawn_in_the_apis_words_with_its_status_and_no_bytes(): void
     {
-        $this->api->answer('GET', self::api(), 403, A::refusal('permissionMissing', 'You do not have permission to read this.', permission: 'messages.document.view'));
+        $this->api->respond('GET', self::api(), 403, A::refusal('permissionMissing', 'You do not have permission to read this.', permission: 'messages.document.view'));
 
-        $page = $this->get(self::address());
+        $page = $this->get(self::url());
 
         $page->assertForbidden()->assertSee('You do not have permission to read this.')->assertSee('data-code="permissionMissing"', false)->assertHeaderMissing('Content-Disposition');
         $this->assertStringStartsWith('text/html', (string) $page->headers->get('Content-Type'));
@@ -66,7 +66,7 @@ final class VersionFileTest extends PortalTestCase
     /**
      * The frontend's address of the file of version 2.
      */
-    private static function address(): string
+    private static function url(): string
     {
         return '/documents/'.A::id('pelican').'/versions/2/files/'.A::id('benchFile');
     }

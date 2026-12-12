@@ -24,12 +24,12 @@ final readonly class ApplyToTeach
 {
     /**
      * @param  InstructorApplications  $applications  Makes the application.
-     * @param  InstructorApplicationResources  $answers  The answer.
+     * @param  InstructorApplicationResources  $resources  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member now.
      */
     public function __construct(
         private InstructorApplications $applications,
-        private InstructorApplicationResources $answers,
+        private InstructorApplicationResources $resources,
         private EventAudiences $audiences,
     ) {}
 
@@ -49,6 +49,6 @@ final readonly class ApplyToTeach
     {
         $made = $this->applications->apply($personId, $request->courseId(), $request->note(), $this->audiences->viewerOf(Caller::of($request))->excluded);
 
-        return $made instanceof Refusal ? $made : $this->answers->of([$made])[0];
+        return $made instanceof Refusal ? $made : $this->resources->of([$made])[0];
     }
 }

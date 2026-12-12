@@ -23,9 +23,9 @@ use App\Support\Refusal;
 final readonly class ListPersonReferrals
 {
     /**
-     * @param  ReferralResources  $answers  The referrals, paged.
+     * @param  ReferralResources  $resources  The referrals, paged.
      */
-    public function __construct(private ReferralResources $answers) {}
+    public function __construct(private ReferralResources $resources) {}
 
     /**
      * One page of the person's referrals.
@@ -36,6 +36,6 @@ final readonly class ListPersonReferrals
      */
     public function __invoke(ListPersonReferralsRequest $request, Person $personId): Page|Refusal
     {
-        return $this->answers->page($personId->id, null, $request->statuses(), $request->page(), Caller::of($request));
+        return $this->resources->page($personId->id, null, $request->statuses(), $request->page(), Caller::of($request));
     }
 }

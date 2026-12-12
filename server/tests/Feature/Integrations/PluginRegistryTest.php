@@ -171,16 +171,16 @@ final class PluginRegistryTest extends IntegrationsTestCase
         $transport = $this->app->make(PluginRegistry::class)->messageTransport($plugin);
         $this->assertInstanceOf(MessageTransportInterface::class, $transport);
 
-        $answer = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($transport): SentMessage|Refusal {
+        $result = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($transport): SentMessage|Refusal {
             DB::beginTransaction();
-            $answer = $transport->send(new OutgoingMessage('fault-key', MessageChannel::Email, MessageRecipient::person('someone@example.org'), null, 'Text'));
+            $result = $transport->send(new OutgoingMessage('fault-key', MessageChannel::Email, MessageRecipient::person('someone@example.org'), null, 'Text'));
             DB::rollBack();
 
-            return $answer;
+            return $result;
         });
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::Unavailable, $result->code);
         $fault = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->first();
         $this->assertNotNull($fault, 'The fault outlasts the rollback of the call it happened in.');
         $this->assertSame('threw', $fault->type);

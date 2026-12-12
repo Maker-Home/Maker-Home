@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * The one decider of whether a membership the import source bills can be switched to this system now
  * (docs/design.md MIG-14, MIG-7, MIG-16): the list of the move and the switch both ask it, and nothing
  * else decides it. For a set of memberships it reads, in a fixed number of statements however many there
- * are, what each switch is decided from ({@see facts()}), and from those it answers the refusals a switch
+ * are, what each switch is decided from ({@see getDetails()}), and from those it answers the refusals a switch
  * would meet, in this order ({@see refusals()}):
  *
  * - `sourceRecordStale`: the source has not brought it in the last 15 minutes. A switch is made only on
@@ -44,7 +44,7 @@ final readonly class BillerSwitchReadiness
     public const int FRESH_SECONDS = 900;
 
     /**
-     * @param  MembershipStatuses  $standings  Each membership's paid spans.
+     * @param  MembershipStatuses  $statuses  Each membership's paid spans.
      * @param  SourceStatuses  $sources  What the import source says of each.
      * @param  ChargeableMethods  $methods  Who holds a saved method that can be charged now.
      * @param  RenewalsByInvoice  $byInvoice  Which renew by invoice.
@@ -52,7 +52,7 @@ final readonly class BillerSwitchReadiness
      * @param  MembershipDays  $days  Now.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private SourceStatuses $sources,
         private ChargeableMethods $methods,
         private RenewalsByInvoice $byInvoice,
@@ -68,7 +68,7 @@ final readonly class BillerSwitchReadiness
      *
      * @throws \LogicException When a membership's household or payer is not on file, which neither ever leaves.
      */
-    public function facts(array $memberships): array
+    public function getDetails(array $memberships): array
     {
         if ($memberships === []) {
             return [];
@@ -83,15 +83,15 @@ final readonly class BillerSwitchReadiness
         foreach ($payerKeys as $membershipId => $payerKey) {
             $payers[$membershipId] = $people[$payerKey] ?? throw new \LogicException('A membership\'s payer is always on file.');
         }
-        $spans = $this->standings->getFactsByMembership($memberships);
+        $spans = $this->statuses->getDetailsByMembership($memberships);
         $sources = $this->sources->of($memberships, $payers);
         $saved = array_fill_keys(array_map(intval(...), $this->methods->holders()->whereIn('person_id', array_values(array_unique($payerKeys)))->pluck('person_id')->all()), true);
         $byInvoice = array_fill_keys($this->byInvoice->byInvoiceOf($memberships), true);
         $held = array_fill_keys($this->subscriptions->heldAmong(array_map(static fn (Membership $membership): int => $membership->id, $memberships)), true);
-        $facts = [];
+        $details = [];
         foreach ($memberships as $membership) {
             $own = $spans[$membership->id];
-            $facts[$membership->id] = new SwitchDetails(
+            $details[$membership->id] = new SwitchDetails(
                 $membership,
                 $payers[$membership->id],
                 $own->paidThrough(),
@@ -103,21 +103,21 @@ final readonly class BillerSwitchReadiness
             );
         }
 
-        return $facts;
+        return $details;
     }
 
     /**
      * The refusals a switch of one membership to this system would meet now, in order; empty where it is
      * ready.
      *
-     * @param  SwitchDetails  $facts  What it is decided from.
+     * @param  SwitchDetails  $details  What it is decided from.
      * @param  ?string  $reason  Why the admin switches it, where they give a reason; null for none.
      * @return list<Refusal>
      */
-    public function refusals(SwitchDetails $facts, ?string $reason): array
+    public function refusals(SwitchDetails $details, ?string $reason): array
     {
         $refusals = [];
-        $brought = $facts->source->lastBroughtAt;
+        $brought = $details->source->lastBroughtAt;
         if ($brought === null || $brought->getTimestamp() < $this->days->now()->getTimestamp() - self::FRESH_SECONDS) {
             $refusals[] = new Refusal(
                 RefusalCode::SourceRecordStale,
@@ -125,28 +125,28 @@ final readonly class BillerSwitchReadiness
                 'The import source has not brought the membership in the last 15 minutes; a switch is made on its word as it stands now (MIG-14).',
             );
         }
-        if ($facts->source->runInProgress) {
+        if ($details->source->runInProgress) {
             $refusals[] = new Refusal(
                 RefusalCode::RunInProgress,
                 'You can\'t switch this membership while an import from the source is running. Try again when it is done.',
                 'A run of the import source that leads to the membership waits or runs now.',
             );
         }
-        if ($facts->source->renewal !== SourceRenewal::ByHand) {
+        if ($details->source->renewal !== SourceRenewal::ByHand) {
             $refusals[] = new Refusal(
                 RefusalCode::SourceStillRenews,
                 'You can\'t switch this membership while the source still renews it automatically. Stop the automatic renewal there, then refresh it.',
                 'The source\'s record of the membership says it renews automatically, or says nothing about it (MIG-14).',
             );
         }
-        if (! $facts->savedMethod && ! $facts->renewsByInvoice && ! $facts->legacyHeld && ($reason === null || trim($reason) === '')) {
+        if (! $details->savedMethod && ! $details->renewsByInvoice && ! $details->legacyHeld && ($reason === null || trim($reason) === '')) {
             $refusals[] = new Refusal(
                 RefusalCode::NoSavedMethod,
                 'You can\'t switch this membership until the payer saves a card here, or you give a reason.',
                 'The payer holds no saved method that can be charged now, the membership does not renew by invoice, no legacy subscription holds it, and no reason was given (MIG-7).',
             );
         }
-        if (! $facts->hasLastPaidDay) {
+        if (! $details->hasLastPaidDay) {
             $message = 'You can\'t switch this membership until the source gives the last day it is paid through. Set it there, then refresh it.';
             $refusals[] = new Refusal(
                 RefusalCode::InvalidArgument,
@@ -162,14 +162,14 @@ final readonly class BillerSwitchReadiness
     /**
      * Whether a membership has a paid span and every one of them has a last day.
      *
-     * @param  MembershipDetails  $facts  Its facts.
+     * @param  MembershipDetails  $details  Its facts.
      */
-    private static function hasLastPaidDay(MembershipDetails $facts): bool
+    private static function hasLastPaidDay(MembershipDetails $details): bool
     {
-        if ($facts->spans === []) {
+        if ($details->spans === []) {
             return false;
         }
-        foreach ($facts->spans as $span) {
+        foreach ($details->spans as $span) {
             if ($span->paidThrough === null) {
                 return false;
             }

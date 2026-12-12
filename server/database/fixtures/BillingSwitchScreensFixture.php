@@ -103,11 +103,11 @@ final readonly class BillingSwitchScreensFixture
         $paidThrough = $this->memberships->day(1);
         $membership = $this->shadow->sourceMembership($person, $this->memberships->plan(), $startsOn, $paidThrough);
         $sourceId = $source->recordId ?? throw new \LogicException('An import source in use has a record.');
-        $outsideId = 'member-'.$membership->public_id;
+        $externalId = 'member-'.$membership->public_id;
         $personReference = 'contact-'.$person->public_id;
-        $this->asImport(function () use ($sourceId, $outsideId, $personReference, $membership, $startsOn, $paidThrough, $renews): true {
-            $this->database->transaction(fn (): mixed => $this->links->linkMembership($sourceId, $outsideId, $membership->id, $personReference));
-            $this->records->keep($sourceId, new ImportedMembership($outsideId, $personReference, 'level-1', $startsOn, $paidThrough, null, true, true, null, $renews));
+        $this->asImport(function () use ($sourceId, $externalId, $personReference, $membership, $startsOn, $paidThrough, $renews): true {
+            $this->database->transaction(fn (): mixed => $this->links->linkMembership($sourceId, $externalId, $membership->id, $personReference));
+            $this->records->keep($sourceId, new ImportedMembership($externalId, $personReference, 'level-1', $startsOn, $paidThrough, null, true, true, null, $renews));
 
             return true;
         });

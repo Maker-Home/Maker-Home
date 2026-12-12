@@ -37,13 +37,13 @@ final class PersonPaymentRacesTest extends PersonPaymentsTestCase
             $ids = [$second->public_id, $first->public_id];
             $gate = 'test.gate:personPayment-'.bin2hex(random_bytes(4));
 
-            $answers = $this->runTogether($gate, [
+            $responses = $this->runTogether($gate, [
                 ConcurrentPersonPayment::command($teacher->public_id, $ids, $treasurer->public_id, $gate),
                 ConcurrentPersonPayment::command($teacher->public_id, array_reverse($ids), $treasurer->public_id, $gate),
             ]);
 
-            sort($answers);
-            $this->assertSame(['earningNotPayable', 'recorded'], $answers);
+            sort($responses);
+            $this->assertSame(['earningNotPayable', 'recorded'], $responses);
             $this->assertSame(1, $this->stored(PersonPaymentLine::class)->where('person_earning_id', $first->id)->count(), 'Paid once.');
             $this->assertSame(1, $this->stored(PersonPaymentLine::class)->where('person_earning_id', $second->id)->count(), 'Paid once.');
         }
@@ -58,13 +58,13 @@ final class PersonPaymentRacesTest extends PersonPaymentsTestCase
             $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->json('id');
             $gate = 'test.gate:personPaymentVoid-'.bin2hex(random_bytes(4));
 
-            $answers = $this->runTogether($gate, [
+            $responses = $this->runTogether($gate, [
                 ConcurrentPersonPayment::voiding($paymentId, $treasurer->public_id, $gate),
                 ConcurrentPersonPayment::voiding($paymentId, $treasurer->public_id, $gate),
             ]);
 
-            sort($answers);
-            $this->assertSame(['paymentVoided', 'voided'], $answers);
+            sort($responses);
+            $this->assertSame(['paymentVoided', 'voided'], $responses);
             $payment = $this->stored(PersonPayment::class)->where('public_id', $paymentId)->sole();
             $this->assertSame(1, $this->stored(PersonPaymentVoid::class)->where('person_payment_id', $payment->id)->count(), 'Voided once.');
         }
@@ -122,7 +122,7 @@ final class PersonPaymentRacesTest extends PersonPaymentsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -130,9 +130,9 @@ final class PersonPaymentRacesTest extends PersonPaymentsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -36,7 +36,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     public function test_a_reauthentication_that_has_run_out_is_not_found_and_sends_nothing(): void
     {
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
         $this->post(self::FORM, ['etag' => self::TAG]);
         $state = $this->askedState();
@@ -51,7 +51,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     public function test_a_form_sent_with_its_state_and_no_answer_sends_nothing_and_draws_the_dialog_again(): void
     {
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
         $this->reauthenticationAddressAnswered();
         $this->post(self::FORM, ['etag' => self::TAG]);
@@ -67,12 +67,12 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     public function test_an_answer_that_asks_for_a_new_sign_in_ends_this_one_keeps_the_form_and_asks_a_new_reauthentication_once_the_person_is_back(): void
     {
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationBegunAndRefusedForANewSignIn();
         $this->from('/admin/plugins/PluginId00000000000001')->post(self::FORM, ['etag' => self::TAG]);
         $state = $this->askedState();
-        $this->api->answer('DELETE', self::TOKENS_SESSION, 204, null);
-        $this->api->answer('POST', self::END_SESSION, 204, null);
+        $this->api->respond('DELETE', self::TOKENS_SESSION, 204, null);
+        $this->api->respond('POST', self::END_SESSION, 204, null);
 
         $back = $this->post(self::FORM, $this->answered($state));
 
@@ -84,7 +84,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
 
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('newToken', 'newRenewal', time() + 600))->toArray()]);
         $this->reauthenticationAddressAnswered();
-        $this->api->answer('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
+        $this->api->respond('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
         $again = $this->get('/confirm/again');
 
         $again->assertRedirect('/admin/plugins/PluginId00000000000001');
@@ -101,10 +101,10 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     public function test_a_reauthentication_the_server_will_not_begin_for_want_of_a_sign_in_ends_this_one_keeps_the_form_and_asks_the_reauthentication_once_the_person_is_back(): void
     {
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 401, self::refusal('signInNeeded', 'Sign in again to carry on.'));
-        $this->api->answer('DELETE', self::TOKENS_SESSION, 204, null);
-        $this->api->answer('POST', self::END_SESSION, 204, null);
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 401, self::refusal('signInNeeded', 'Sign in again to carry on.'));
+        $this->api->respond('DELETE', self::TOKENS_SESSION, 204, null);
+        $this->api->respond('POST', self::END_SESSION, 204, null);
 
         $sent = $this->from('/admin/plugins/PluginId00000000000001')->post(self::FORM, ['etag' => self::TAG]);
 
@@ -118,7 +118,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
 
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('newToken', 'newRenewal', time() + 600))->toArray()]);
         $this->reauthenticationAddressAnswered();
-        $this->api->answer('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
+        $this->api->respond('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
         $this->get('/confirm/again')->assertRedirect('/admin/plugins/PluginId00000000000001');
 
         $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
@@ -131,11 +131,11 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     public function test_a_form_kept_across_a_new_sign_in_is_sent_for_nobody_but_the_person_who_sent_it(): void
     {
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationBegunAndRefusedForANewSignIn();
         $this->post(self::FORM, ['etag' => self::TAG]);
-        $this->api->answer('DELETE', self::TOKENS_SESSION, 204, null);
-        $this->api->answer('POST', self::END_SESSION, 204, null);
+        $this->api->respond('DELETE', self::TOKENS_SESSION, 204, null);
+        $this->api->respond('POST', self::END_SESSION, 204, null);
         $this->post(self::FORM, $this->answered($this->askedState()))->assertStatus(303);
 
         $this->someoneElseSignsIn();
@@ -148,11 +148,11 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     {
         config(['session.kept_forms' => sys_get_temp_dir().'/keptForms-'.bin2hex(random_bytes(6))]);
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationBegunAndRefusedForANewSignIn();
         $this->post(self::FORM, ['etag' => self::TAG]);
-        $this->api->answer('DELETE', self::TOKENS_SESSION, 204, null);
-        $this->api->answer('POST', self::END_SESSION, 204, null);
+        $this->api->respond('DELETE', self::TOKENS_SESSION, 204, null);
+        $this->api->respond('POST', self::END_SESSION, 204, null);
         $this->post(self::FORM, $this->answered($this->askedState()))->assertStatus(303);
         $this->assertIsArray(session(Reauthentications::AFTER_SIGN_IN_KEY));
         $this->api->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
@@ -177,13 +177,13 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     public function test_an_answer_is_marked_sent_in_the_store_before_the_form_is_sent(): void
     {
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
         $this->post(self::FORM, ['etag' => self::TAG]);
         $state = $this->askedState();
         $session = $this->app->make('session.store');
         $stored = null;
-        $this->api->answer('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
+        $this->api->respond('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
         $this->assertInstanceOf(EncryptedStore::class, $session);
         $this->api->observe(static function (string $method, string $path) use ($session, &$stored): void {
             if ($method === 'POST' && $path === self::PLUGIN_PATH) {
@@ -201,7 +201,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     public function test_forms_kept_for_one_person_are_sent_for_nobody_else_signed_in_through_the_same_browser(): void
     {
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
         $this->post(self::FORM, ['etag' => self::TAG]);
         $waitingState = $this->askedState();
@@ -218,10 +218,10 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     public function test_a_refusal_after_the_reauthentication_goes_back_to_the_forms_page_in_the_apis_words_and_is_never_asked_again(): void
     {
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->answer('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
+        $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
         $this->post(self::FORM, ['etag' => self::TAG]);
-        $this->api->answer('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
+        $this->api->respond('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
 
         $again = $this->sendAgainAfterTheReauthentication('POST', self::FORM);
 
@@ -256,12 +256,12 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
      */
     private function reauthenticationBegunAndRefusedForANewSignIn(): void
     {
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, [
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, [
             'id' => self::REAUTHENTICATION_ID,
             'etag' => '"r48ffd1a177850d8d87d1ea568419c365"', 'action' => 'Change a plugin.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
-        $this->api->answer('POST', self::ANSWERS, 401, self::refusal('signInNeeded', 'Sign in again to carry on.'));
+        $this->api->respond('POST', self::ANSWERS, 401, self::refusal('signInNeeded', 'Sign in again to carry on.'));
     }
 
     /**

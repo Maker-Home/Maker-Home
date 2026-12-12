@@ -47,14 +47,14 @@ final readonly class ReauthenticationPage extends SignInPageController
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
-     * @param  Reauthenticating  $giving  Finds and gives the reauthentication.
+     * @param  Reauthenticating  $reauthenticating  Finds and gives the reauthentication.
      * @param  ReauthenticationWords  $words  What it is for.
      * @param  SecondFactorStep  $secondFactor  The step for a person who has a second factor.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
-        private Reauthenticating $giving,
+        private Reauthenticating $reauthenticating,
         private ReauthenticationWords $words,
         private SecondFactorStep $secondFactor,
     ) {
@@ -70,10 +70,10 @@ final readonly class ReauthenticationPage extends SignInPageController
      */
     public function show(Request $request, string $reauthenticationId): Response|RedirectResponse
     {
-        $waiting = $this->giving->waiting($request, $reauthenticationId);
-        $reauthentication = $waiting->answer;
+        $waiting = $this->reauthenticating->waiting($request, $reauthenticationId);
+        $reauthentication = $waiting->result;
         if (! $reauthentication instanceof Reauthentication) {
-            return $this->answer($waiting);
+            return $this->respond($waiting);
         }
         $step = $this->secondFactor->getReauthenticationStep($reauthentication);
         if ($step !== null) {
@@ -84,7 +84,7 @@ final readonly class ReauthenticationPage extends SignInPageController
             'reauthentication' => $reauthentication,
             'action' => $this->words->action($reauthentication),
             'records' => $this->words->records($reauthentication),
-            'byPassword' => in_array(SignInFactor::Password, $this->giving->waysFor($reauthentication), true),
+            'byPassword' => in_array(SignInFactor::Password, $this->reauthenticating->waysFor($reauthentication), true),
         ]);
     }
 
@@ -96,7 +96,7 @@ final readonly class ReauthenticationPage extends SignInPageController
      */
     public function password(ReauthenticationPasswordRequest $form, string $reauthenticationId): RedirectResponse
     {
-        return $this->answer($this->giving->byPassword($form, $reauthenticationId, $form->password()));
+        return $this->respond($this->reauthenticating->byPassword($form, $reauthenticationId, $form->password()));
     }
 
     /**
@@ -108,12 +108,12 @@ final readonly class ReauthenticationPage extends SignInPageController
      */
     public function link(PressRequest $form, string $reauthenticationId): RedirectResponse
     {
-        $sent = $this->giving->sendLink($form, $reauthenticationId);
-        if ($sent->answer instanceof Reauthentication) {
+        $sent = $this->reauthenticating->sendLink($form, $reauthenticationId);
+        if ($sent->result instanceof Reauthentication) {
             $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it to continue.');
         }
 
-        return $this->answer($sent);
+        return $this->respond($sent);
     }
 
     /**
@@ -123,10 +123,10 @@ final readonly class ReauthenticationPage extends SignInPageController
      */
     public function linkShow(Request $request): Response|RedirectResponse
     {
-        $opened = $this->giving->opened($request);
-        $reauthentication = $opened->answer;
+        $opened = $this->reauthenticating->opened($request);
+        $reauthentication = $opened->result;
         if (! $reauthentication instanceof Reauthentication) {
-            return $this->answer($opened);
+            return $this->respond($opened);
         }
 
         return $this->page('signIn.reauthenticationLink', ['action' => $this->words->action($reauthentication), 'records' => $this->words->records($reauthentication)]);
@@ -139,7 +139,7 @@ final readonly class ReauthenticationPage extends SignInPageController
      */
     public function linkPress(PressRequest $form): RedirectResponse
     {
-        return $this->answer($this->giving->byLink($form));
+        return $this->respond($this->reauthenticating->byLink($form));
     }
 
     /**
@@ -149,10 +149,10 @@ final readonly class ReauthenticationPage extends SignInPageController
      *
      * @param  ReauthenticationOutcome  $outcome  The flow's outcome.
      */
-    private function answer(ReauthenticationOutcome $outcome): RedirectResponse
+    private function respond(ReauthenticationOutcome $outcome): RedirectResponse
     {
         $next = $outcome->next ?? SignInPagesAddresses::LINK_NOT_WORKING;
-        $refusal = $outcome->answer;
+        $refusal = $outcome->result;
         if (! $outcome->back || ! $refusal instanceof Refusal) {
             return $this->onTo($next);
         }

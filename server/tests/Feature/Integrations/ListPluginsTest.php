@@ -91,7 +91,7 @@ final class ListPluginsTest extends IntegrationsTestCase
         }
         rmdir($folder);
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView, Permission::SystemPluginDisable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $listed = collect((array) $this->callOperation('GET', '/api/v1/plugins?limit=200', headers: $as)->assertStatus(200)->json('items'))->firstWhere('id', $plugin->id->value);
         $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', headers: $as)->assertStatus(200);

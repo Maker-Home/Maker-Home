@@ -101,7 +101,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent), $option->hasAttribute('selected')], iterator_to_array($select->querySelectorAll('option')));
         $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true], ['whosHereAndUpcomingEvents', "Who's here and upcoming events", false], ['signAgreement', 'Sign an agreement', false], [ChangeHardware::WEB_PAGE, 'Web page', false]], $options);
         $this->assertStringNotContainsString('name="lineName0"', $html);
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null]] + $wall);
+        $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null]] + $wall);
 
         $this->patch(self::page(), ['layout' => 'whosHere'] + self::fieldsOf($html))->assertRedirect(self::page());
 
@@ -121,7 +121,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->assertSame('layout:'.ChangeHardware::WEB_PAGE, $group->getAttribute('data-mh-shown-when'), 'Address is shown by the choice Web page alone.');
         $this->assertSame('url', self::element($html, '#screenUrl')->getAttribute('type'));
         $this->assertStringNotContainsString('<iframe', $html, 'The page loads no web page.');
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => '', 'values' => new \stdClass, 'url' => 'https://example.org/news']] + $wall);
+        $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => '', 'values' => new \stdClass, 'url' => 'https://example.org/news']] + $wall);
 
         $this->patch(self::page(), ['layout' => ChangeHardware::WEB_PAGE, 'url' => ' https://example.org/news '] + self::fieldsOf($html))->assertRedirect(self::page());
 
@@ -183,7 +183,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
         $this->assertSame([], $this->changes(), 'Settings left as drawn are not sent.');
 
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $legacy);
+        $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $legacy);
         $fields['settings']['lockPin'] = '6';
         $fields['settings']['exitButtonPin'] = '';
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
@@ -203,7 +203,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $display = ['id' => A::id('wall'), 'name' => 'Lobby display', 'type' => 'wallDisplay', 'cannotUnlockReason' => 'noLatch'] + self::piece();
         $offline = ['id' => A::id('side'), 'name' => 'Side door reader', 'location' => null, 'cannotUnlockReason' => 'noLocation'] + self::piece();
         $otherCamera = ['id' => A::id('cam2'), 'name' => 'Back camera', 'type' => 'cameraBarcodeReader', 'cannotUnlockReason' => 'noLatch'] + self::piece();
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$door, $display, $offline, $camera, $otherCamera]));
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([$door, $display, $offline, $camera, $otherCamera]));
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
         $this->assertSame('password', self::element($html, '#hardwareSettingpassword')->getAttribute('type'));
@@ -223,7 +223,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
         $this->assertSame([], $this->changes(), 'A secret left empty and nothing else changed sends nothing.');
 
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $camera);
+        $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $camera);
         $fields['settings']['address'] = '192.0.2.1';
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
         $sent = (array) ($this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body']['settings'] ?? null);
@@ -241,7 +241,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $camera = self::camera();
         $this->scriptForm($camera);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([]));
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
         $quickReply = self::element($html, '[data-testid="hardwareSettingUsedallowedQuickReply"]');
@@ -254,7 +254,7 @@ final class HardwarePageTest extends AdminScreenTestCase
 
         $fields = self::fieldsOf($html);
         $fields['settings']['address'] = '192.0.2.1';
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $camera);
+        $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 200, $camera);
         $this->patch(self::page(), $fields)->assertRedirect(self::page());
         $sent = (array) ($this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/settings')[0]['body']['settings'] ?? null);
         $this->assertSame(3, $sent['allowedQuickReply'] ?? null);
@@ -265,9 +265,9 @@ final class HardwarePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::camera());
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([]));
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
-        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 400, A::refusal('invalidArgument', 'Enter the camera\'s address.', ['settings.address' => 'Enter the camera\'s address.']));
+        $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/settings', 400, A::refusal('invalidArgument', 'Enter the camera\'s address.', ['settings.address' => 'Enter the camera\'s address.']));
         $fields['settings']['address'] = 'not an address!';
         $fields['settings']['password'] = 'typed secret';
 
@@ -292,7 +292,7 @@ final class HardwarePageTest extends AdminScreenTestCase
     public function test_the_lists_row_leads_to_the_page_carrying_the_lists_address_and_holds_no_act_and_the_old_edit_is_gone(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([self::piece()]));
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([self::piece()]));
 
         $page = $this->get('/admin/hardware')->assertOk();
 
@@ -315,7 +315,7 @@ final class HardwarePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front').'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/hardware/'.A::id('front').'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('annex'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Annex reader'],
             'next' => ['id' => A::id('mill'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Mill'],
@@ -339,7 +339,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
-        $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Front gate'] + self::piece());
+        $this->api->respond('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Front gate'] + self::piece());
 
         $this->call('PATCH', self::page(), ['name' => 'Front gate'] + $fields, [], [], InPlace::pressed(ShowHardware::DETAILS, self::page()))->assertNoContent();
 
@@ -367,10 +367,10 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE] + self::piece());
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['etag' => self::TAG_TWO] + self::piece());
-        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['etag' => self::TAG_THREE, 'name' => 'Laser reader'] + self::piece());
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, self::piece());
+        $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE] + self::piece());
+        $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['etag' => self::TAG_TWO] + self::piece());
+        $this->api->respond('PATCH', '/api/v1/hardware/'.$id, 200, ['etag' => self::TAG_THREE, 'name' => 'Laser reader'] + self::piece());
+        $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/screen', 200, self::piece());
 
         $this->patch(self::page(), [
             'name' => 'Laser reader', 'location' => 'tool:'.A::id('laser'), 'credentialTypes' => ['accessCard'],
@@ -399,7 +399,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
-        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['etag' => self::TAG_TWO, 'name' => 'Old door'] + self::piece());
+        $this->api->respond('PATCH', '/api/v1/hardware/'.$id, 200, ['etag' => self::TAG_TWO, 'name' => 'Old door'] + self::piece());
 
         $this->sendThroughReauthentication('DELETE', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE, 'location' => null] + self::piece(), self::page(), 'PATCH', '/admin/hardware/'.$id,
             ['name' => 'Old door', 'location' => ''] + $fields, 'clearHardwareLocation', ['hardwareId' => $id])->assertRedirect(self::page());
@@ -428,12 +428,12 @@ final class HardwarePageTest extends AdminScreenTestCase
         $words = 'Give a shorter name.';
         $id = A::id('front');
         $moved = ['etag' => self::TAG_ONE, 'location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser engraver']] + self::piece();
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, self::piece());
+        $this->api->respond('GET', '/api/v1/hardware/'.$id, 200, self::piece());
         $this->scriptForm($moved);
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved);
-        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
-        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['name' => 'Laser door'] + $moved);
+        $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved);
+        $this->api->respond('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
+        $this->api->respond('PATCH', '/api/v1/hardware/'.$id, 200, ['name' => 'Laser door'] + $moved);
 
         $this->patch(self::page(), ['name' => 'A name far too long', 'location' => 'tool:'.A::id('laser')] + $fields)->assertRedirect(self::page());
 
@@ -454,11 +454,11 @@ final class HardwarePageTest extends AdminScreenTestCase
     public function test_a_type_this_page_does_not_know_draws_reads_disabled_and_a_save_keeps_it(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answerWithAValueAdded('GET', '/api/v1/hardware/'.A::id('front'), 200, ['credentialTypes' => ['badge', 'palmScan']] + self::piece());
+        $this->api->respondWithAValueAdded('GET', '/api/v1/hardware/'.A::id('front'), 200, ['credentialTypes' => ['badge', 'palmScan']] + self::piece());
         $this->scriptTreeOfPlaces();
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $fields = self::fieldsOf($html);
-        $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Front gate'] + self::piece());
+        $this->api->respond('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Front gate'] + self::piece());
 
         $this->patch(self::page(), ['name' => 'Front gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect(self::page());
 
@@ -473,7 +473,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->scriptForm(self::inTheYard());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
-        $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Yard gate'] + self::inTheYard());
+        $this->api->respond('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Yard gate'] + self::inTheYard());
 
         $this->patch(self::page(), ['name' => 'Yard gate'] + $fields)->assertRedirect(self::page());
 
@@ -488,7 +488,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::inTheYard());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->scriptForm(self::inTheYard());
-        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 400, A::refusal('invalidArgument', 'Choose where it is.', ['id' => 'Choose where it is.', 'etag' => '"rdf45f40e4ea356fa8aff56debc09d225"']));
+        $this->api->respond('DELETE', '/api/v1/hardware/'.$id.'/location', 400, A::refusal('invalidArgument', 'Choose where it is.', ['id' => 'Choose where it is.', 'etag' => '"rdf45f40e4ea356fa8aff56debc09d225"']));
 
         $this->patch(self::page(), ['location' => ''] + $fields)->assertRedirect(self::page());
 
@@ -504,8 +504,8 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $this->scriptForm(['etag' => self::TAG_THREE, 'credentialTypes' => ['accessCard']] + self::piece());
-        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
-        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->respond('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('invalidArgument', $words, ['name' => $words]));
+        $this->api->respond('PATCH', '/api/v1/hardware/'.$id, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
 
         $this->patch(self::page(), ['name' => 'A name far too long'] + $fields)->assertRedirect(self::page());
         $again = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
@@ -523,7 +523,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['etag' => self::TAG_TWO] + self::piece());
+        $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['etag' => self::TAG_TWO] + self::piece());
 
         $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE] + self::piece(), self::page(), 'PATCH', '/admin/hardware/'.$id,
             ['location' => 'tool:'.A::id('laser'), 'credentialTypes' => ['accessCard']] + $fields, 'setHardwareLocation', ['hardwareId' => $id])->assertRedirect(self::page());
@@ -554,8 +554,8 @@ final class HardwarePageTest extends AdminScreenTestCase
         $id = A::id('front');
         $opened = self::page().'?'.http_build_query(['from' => '/admin/places/'.A::id('area')]);
         $fields = self::fieldsOf((string) $this->get($opened)->assertOk()->getContent());
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->from($opened)->patch('/admin/hardware/'.$id, ['credentialTypes' => ['accessCard']] + $fields)->assertRedirect($opened);
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
@@ -568,8 +568,8 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
         $id = A::id('front');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $this->from(self::page())->patch(self::page(), ['name' => 'Gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect(self::page());
         $dialog = session(Reauthentications::DIALOG_KEY);
@@ -583,7 +583,7 @@ final class HardwarePageTest extends AdminScreenTestCase
     public function test_without_the_permission_to_manage_hardware_save_every_group_and_the_acts_are_drawn_disabled_and_nothing_is_sent(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.tool.view', 'access.area.view']);
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
+        $this->api->respond('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
@@ -605,11 +605,11 @@ final class HardwarePageTest extends AdminScreenTestCase
     public function test_without_the_permissions_to_see_tools_and_areas_location_alone_is_disabled_and_carried_unchanged(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.delete']);
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
+        $this->api->respond('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $this->assertTrue(self::element($html, '[data-testid="hardwareLocationGroup"]')->hasAttribute('disabled'));
         $this->assertFalse(self::element($html, '[data-testid="hardwareNameGroup"]')->hasAttribute('disabled'));
-        $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['name' => 'Front gate'] + self::piece());
+        $this->api->respond('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['name' => 'Front gate'] + self::piece());
 
         $this->patch(self::page(), ['name' => 'Front gate'] + self::fieldsOf($html))->assertRedirect(self::page());
 
@@ -624,7 +624,7 @@ final class HardwarePageTest extends AdminScreenTestCase
      */
     private function scriptForm(array $piece): void
     {
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, $piece);
+        $this->api->respond('GET', '/api/v1/hardware/'.A::id('front'), 200, $piece);
         $this->scriptTreeOfPlaces();
     }
 
@@ -634,8 +634,8 @@ final class HardwarePageTest extends AdminScreenTestCase
      */
     private function scriptTreeOfPlaces(): void
     {
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser engraver', ['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'])]));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'), PlaceScreensTest::area('main', 'Main building')]));
+        $this->api->respond('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser engraver', ['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'])]));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'), PlaceScreensTest::area('main', 'Main building')]));
     }
 
     /**

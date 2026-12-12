@@ -24,7 +24,7 @@ use App\Support\Reports\ReportRowValues;
 
 /**
  * Open failed payments (docs/design.md PAY-31, REP-4, REP-1, REP-2): each case of a failed payment open at
- * the end of a day, as it stood then by the one decider ({@see RecoveryReader::factsAt()}), the oldest due
+ * the end of a day, as it stood then by the one decider ({@see RecoveryReader::getDetailsAt()}), the oldest due
  * first, with what it owed then. Its total is the amount at risk. It needs the permission that lists the
  * cases and names each payer as they are now, so it holds personal data. A row tells what its payer owed,
  * which is of the class `money` (SEC-10), as aged receivables' rows do. Every case is read in a fixed
@@ -194,7 +194,7 @@ final readonly class RecoveryCaseListReport implements ReportDefinition
     #[\Override]
     public function moneyTotals(ReportQuery $query): array
     {
-        $owed = array_sum(array_map(static fn (RecoveryReportCase $one): int => $one->facts->owedTogether(), $this->open($query)));
+        $owed = array_sum(array_map(static fn (RecoveryReportCase $one): int => $one->details->owedTogether(), $this->open($query)));
 
         return ['owed' => MoneyReportWords::totals([$this->ledger->currency() => $owed])];
     }
@@ -222,13 +222,13 @@ final readonly class RecoveryCaseListReport implements ReportDefinition
             $payer = $payers[$one->case->id];
             $rows[] = new ReportRowValues($payer->publicId(), [
                 'payer' => $payer->display_name,
-                'for' => isset($one->facts->lines[0]) ? $one->facts->lines[0]->words : '',
+                'for' => isset($one->details->lines[0]) ? $one->details->lines[0]->words : '',
                 'cause' => RecoveryReportWords::cause($one->case->cause),
                 'status' => RecoveryReportWords::standing($one->standing),
                 'openedOn' => $one->case->opened_on,
                 'daysOverdue' => $due >= $query->to ? 0 : (int) (new \DateTimeImmutable($due))->diff($day)->days,
-                'owed' => new Money($one->facts->owedTogether(), $currency),
-                'onHold' => $this->reader->holdInForce($one->facts) !== null,
+                'owed' => new Money($one->details->owedTogether(), $currency),
+                'onHold' => $this->reader->holdInForce($one->details) !== null,
             ]);
         }
 
@@ -256,14 +256,14 @@ final readonly class RecoveryCaseListReport implements ReportDefinition
     {
         $invoiceKeys = [];
         foreach ($cases as $one) {
-            foreach ($one->facts->lines as $line) {
+            foreach ($one->details->lines as $line) {
                 $invoiceKeys[] = $line->invoice_id;
             }
         }
         $due = $invoiceKeys === [] ? [] : Invoice::query()->whereIn('id', array_values(array_unique($invoiceKeys)))->pluck('due_on', 'id')->all();
         $first = [];
         foreach ($cases as $one) {
-            foreach ($one->facts->lines as $line) {
+            foreach ($one->details->lines as $line) {
                 $day = $due[$line->invoice_id] ?? null;
                 if (is_string($day) && (! isset($first[$one->case->id]) || $day < $first[$one->case->id])) {
                     $first[$one->case->id] = $day;

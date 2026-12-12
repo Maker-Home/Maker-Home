@@ -20,20 +20,20 @@ use App\Support\Events\RegistrationOther;
 final class FakeRegistrationDetails implements RegistrationDetails
 {
     /** @var array<string, RegistrationDetail> By the person's row key and the event's, joined by a colon. */
-    private array $facts = [];
+    private array $details = [];
 
     /**
      * Set what one event is to one person.
      *
      * @param  Person  $person  The person.
      * @param  Event  $event  The event.
-     * @param  RegistrationDetail  $fact  What it is to them.
+     * @param  RegistrationDetail  $detail  What it is to them.
      */
-    public function set(Person $person, Event $event, RegistrationDetail $fact): RegistrationDetail
+    public function set(Person $person, Event $event, RegistrationDetail $detail): RegistrationDetail
     {
-        $this->facts[$person->id.':'.$event->id] = $fact;
+        $this->details[$person->id.':'.$event->id] = $detail;
 
-        return $fact;
+        return $detail;
     }
 
     /**
@@ -47,12 +47,12 @@ final class FakeRegistrationDetails implements RegistrationDetails
     #[\Override]
     public function listForPerson(Person $person, array $events, Caller $caller): array
     {
-        $facts = [];
+        $details = [];
         foreach ($events as $event) {
-            $facts[$event->id] = $this->facts[$person->id.':'.$event->id] ?? new RegistrationDetail(null, true, null);
+            $details[$event->id] = $this->details[$person->id.':'.$event->id] ?? new RegistrationDetail(null, true, null);
         }
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -65,9 +65,9 @@ final class FakeRegistrationDetails implements RegistrationDetails
     public function listRegisteredEventKeys(Person $person): array
     {
         $keys = [];
-        foreach ($this->facts as $joined => $fact) {
+        foreach ($this->details as $joined => $detail) {
             [$personKey, $eventKey] = array_map('intval', explode(':', $joined));
-            if ($personKey === $person->id && $fact->registration !== null && $fact->registration->state !== RegistrationState::Canceled) {
+            if ($personKey === $person->id && $detail->registration !== null && $detail->registration->state !== RegistrationState::Canceled) {
                 $keys[] = $eventKey;
             }
         }

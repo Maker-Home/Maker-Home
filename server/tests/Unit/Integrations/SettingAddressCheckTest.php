@@ -21,7 +21,7 @@ final class SettingAddressCheckTest extends TestCase
      *
      * @return array<string, array{0: string, 1: bool}>
      */
-    public static function addresses(): array
+    public static function urls(): array
     {
         return [
             'https outside' => ['https://api.example.com/v1/send', true],
@@ -37,17 +37,17 @@ final class SettingAddressCheckTest extends TestCase
         ];
     }
 
-    #[DataProvider('addresses')]
-    public function test_only_an_https_address_of_a_host_outside_this_network_passes(string $address, bool $passes): void
+    #[DataProvider('urls')]
+    public function test_only_an_https_address_of_a_host_outside_this_network_passes(string $url, bool $passes): void
     {
-        $answer = (new SettingAddressCheck)->check($address, 'endpoint');
+        $result = (new SettingAddressCheck)->check($url, 'endpoint');
 
         if ($passes) {
-            $this->assertTrue($answer);
+            $this->assertTrue($result);
 
             return;
         }
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::AddressRefused, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::AddressRefused, $result->code);
     }
 }

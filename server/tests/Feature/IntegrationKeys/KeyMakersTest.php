@@ -76,7 +76,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
         $this->outliving();
         $oneKey = $this->statementsOf('/api/v1/integrationKeys?outlivesMaker=true&limit=200');
-        $again = $this->app->make(RoleGrantService::class)->give($maker['person'], $maker['role'], null, ActedBy::system());
+        $again = $this->app->make(RoleGrantService::class)->grantRole($maker['person'], $maker['role'], null, ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $again);
         $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
@@ -183,7 +183,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertTrue($grants->end($maker['grant'], ActedBy::system()));
         $this->assertKeyReaches($made['key'], true); // The role ended.
         $this->assertContains($made['id'], $this->outliving());
-        $again = $grants->give($maker['person'], $maker['role'], now()->addHour()->toDateTimeImmutable(), ActedBy::system());
+        $again = $grants->grantRole($maker['person'], $maker['role'], now()->addHour()->toDateTimeImmutable(), ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $again);
         $this->assertNotContains($made['id'], $this->outliving(), 'The role given back.');
 
@@ -191,7 +191,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->viewer = null;
         $this->assertKeyReaches($made['key'], true); // The holding is past its end.
         $this->assertContains($made['id'], $this->outliving());
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($maker['person'], $maker['role'], null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($maker['person'], $maker['role'], null, ActedBy::system()));
 
         $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($maker['person'], 'A test of suspension', ActedBy::person($by)));
         $this->assertKeyReaches($made['key'], true); // The maker is suspended.
@@ -222,7 +222,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertContains($made['id'], $this->outliving(), 'It goes on working, and is listed for a system admin to replace.');
 
         $this->assertTrue($suspensions->reinstate($maker['person'], ActedBy::person($by)));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($maker['person'], $maker['role'], null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($maker['person'], $maker['role'], null, ActedBy::system()));
         $this->assertNotContains($made['id'], $this->outliving(), 'It leaves the list once its maker holds it all again.');
     }
 

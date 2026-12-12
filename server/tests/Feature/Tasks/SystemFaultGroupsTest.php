@@ -113,20 +113,20 @@ final class SystemFaultGroupsTest extends TasksTestCase
         $this->assertNotNull($declaration);
         $items = $this->app->make(Tasks::class);
         $taskList = $this->app->make(TaskListSettings::class)->of($declaration);
-        $fact = null;
-        foreach ($items->facts($taskList) as $listed) {
-            $fact = $listed->recordId->value === $line ? $listed : $fact;
+        $detail = null;
+        foreach ($items->getDetails($taskList) as $listed) {
+            $detail = $listed->recordId->value === $line ? $listed : $detail;
         }
-        $this->assertNotNull($fact);
-        $item = $items->find($taskList, $fact->itemId()->value);
+        $this->assertNotNull($detail);
+        $item = $items->find($taskList, $detail->itemId()->value);
         $this->assertNotNull($item);
 
         $this->assertTrue(DB::transaction(static fn (): mixed => $items->resolve($item, ActedBy::key($key))));
 
-        $row = DB::table('task_resolutions')->where('record_reference', $fact->reference())->orderByDesc('id')->first();
+        $row = DB::table('task_resolutions')->where('record_reference', $detail->reference())->orderByDesc('id')->first();
         $this->assertNotNull($row);
         $this->assertSame([null, $key->id], [$row->resolved_by_person_id, (int) $row->resolved_by_integration_key_id]);
-        $this->assertNull($items->find($taskList, $fact->itemId()->value), 'It has left the task list.');
+        $this->assertNull($items->find($taskList, $detail->itemId()->value), 'It has left the task list.');
     }
 
     public function test_an_item_leaves_by_age_when_its_newest_occurrence_is_older_than_the_setting_and_not_while_a_newer_is_within_it(): void
@@ -162,7 +162,7 @@ final class SystemFaultGroupsTest extends TasksTestCase
         $listed = $this->callOperation('GET', '/api/v1/logEntries?fingerprint='.$item['fingerprint'], headers: $manager['headers']);
 
         $listed->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $this->assertSame([$second, $first], array_column((array) $listed->json('items'), 'id'), 'The item\'s lines, newest first, and no other.');
         $this->assertNotContains($other, array_column((array) $listed->json('items'), 'id'));
         $this->assertSame($item['fingerprint'], $listed->json('items.0.fingerprint'));

@@ -29,13 +29,13 @@ final readonly class RebuildSearchCopy implements ProvenAction
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenResponses  $answers  Sends the browser on.
+     * @param  SystemScreenResponses  $responses  Sends the browser on.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The search page.
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -52,7 +52,7 @@ final readonly class RebuildSearchCopy implements ProvenAction
 
         $group = is_string($group) ? $group : null;
 
-        return $this->answers->carryOut($this, $request, 'startSearchRebuild', [], ['group' => $group], $group === null ? [] : [ShowSearchEngine::GROUP => $group], $page, $page);
+        return $this->responses->carryOut($this, $request, 'startSearchRebuild', [], ['group' => $group], $group === null ? [] : [ShowSearchEngine::GROUP => $group], $page, $page);
     }
 
     /**

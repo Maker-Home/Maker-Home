@@ -91,16 +91,16 @@ final class LinksToOneAddressTest extends SignInPagesTestCase
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 100);
         $this->settings->set(SignInPagesSettings::LINKS_TO_ADDRESS_PER_HOUR, 1);
         $person = $this->people->withSignIn();
-        $answers = [];
+        $responses = [];
         foreach ([$this->addressOf($person), 'nobody-'.bin2hex(random_bytes(5)).'@example.org'] as $index => $address) {
             foreach (range(1, 3) as $asked) {
                 $this->cookie = null;
                 $this->browserAddress = self::randomAddress('2001:db8:44', $index.$asked);
-                $answers[$index][] = $this->browse('POST', '/signIn/link', ['address' => $address])->getStatusCode();
+                $responses[$index][] = $this->browse('POST', '/signIn/link', ['address' => $address])->getStatusCode();
             }
         }
 
-        $this->assertSame([[303, 303, 429], [303, 303, 429]], $answers);
+        $this->assertSame([[303, 303, 429], [303, 303, 429]], $responses);
     }
 
     public function test_a_stranger_who_spends_an_addresss_links_and_wrong_passwords_leaves_the_owner_a_way_in_from_a_new_browser(): void
@@ -148,12 +148,12 @@ final class LinksToOneAddressTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $this->signInWithPassword($this->addressOf($person));
-        $answers = [];
+        $responses = [];
         foreach (range(1, 3) as $asked) {
-            $answers[] = $this->browse('POST', '/signIn/security/link', ['change' => 'password'])->getStatusCode();
+            $responses[] = $this->browse('POST', '/signIn/security/link', ['change' => 'password'])->getStatusCode();
         }
 
-        $this->assertSame([303, 303, 429], $answers);
+        $this->assertSame([303, 303, 429], $responses);
         $this->assertCount(2, $this->notifier->to(SignInPagesNotices::SECURITY_REAUTHENTICATION_LINK, $this->addressOf($person)));
         $this->travel(1)->days();
         $this->travel(1)->seconds();
@@ -164,14 +164,14 @@ final class LinksToOneAddressTest extends SignInPagesTestCase
     {
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 1);
         $address = 'counted-'.bin2hex(random_bytes(5)).'@example.org';
-        $answers = [];
+        $responses = [];
         foreach (range(1, 2) as $source) {
             $this->cookie = null;
             $this->browserAddress = self::randomAddress('2001:db8:47', (string) $source);
-            $answers[] = $this->browse('POST', '/signIn/link', ['address' => strtoupper($address)])->getStatusCode();
+            $responses[] = $this->browse('POST', '/signIn/link', ['address' => strtoupper($address)])->getStatusCode();
         }
 
-        $this->assertSame([303, 429], $answers);
+        $this->assertSame([303, 429], $responses);
         $subjects = DB::table('security_events')->where('subject', 'like', LinkAddressLimits::EVENT_SUBJECT.'%')->pluck('subject')->all();
         $this->assertContains(LinkAddressLimits::EVENT_SUBJECT.$this->app->make(AddressFingerprints::class)->of($address), $subjects);
         $this->assertSame(0, DB::table('security_events')->whereRaw('lower(subject) like ?', ['%'.$address.'%'])->count(), 'No event holds the address.');

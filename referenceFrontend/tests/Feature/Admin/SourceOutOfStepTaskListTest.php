@@ -19,7 +19,7 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
     public function test_each_item_says_what_the_source_should_show_with_both_days_and_leads_to_the_person_and_the_membership(): void
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::ITEMS, 200, self::page([
+        $this->api->respond('GET', self::ITEMS, 200, self::page([
             self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Active Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => '2030-01-10', 'paidThroughHere' => '2030-02-10']),
             self::item('ItemItemItemItemItem02', 'PersonPersonPerson0002', 'Ended Example', ['membershipId' => 'MembershipMembership02', 'wanted' => 'notInForce', 'sourcePaidThrough' => null, 'paidThroughHere' => '2030-02-10']),
             self::item('ItemItemItemItemItem03', 'PersonPersonPerson0003', 'Added Example', ['membershipId' => 'MembershipMembership03', 'wanted' => 'added', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
@@ -42,7 +42,7 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
     public function test_an_item_leads_to_no_membership_for_a_person_who_may_not_open_memberships(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::ITEMS, 200, self::page([
+        $this->api->respond('GET', self::ITEMS, 200, self::page([
             self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Active Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
         ]));
 
@@ -55,7 +55,7 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
     public function test_an_item_says_whose_record_judges_its_person_and_what_the_last_write_of_the_roll_did(): void
     {
         $this->holding();
-        $this->api->answer('GET', self::ITEMS, 200, self::page([
+        $this->api->respond('GET', self::ITEMS, 200, self::page([
             self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Own Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null, 'judgedBy' => 'person',
                 'lastWrite' => ['outcome' => 'refused', 'wanted' => 'inForce', 'paidThrough' => '2030-02-10', 'detail' => 'The source answered that the record is locked.', 'at' => self::at('-2 hours')]]),
             self::item('ItemItemItemItemItem02', 'PersonPersonPerson0002', 'Household Example', ['membershipId' => 'MembershipMembership02', 'wanted' => 'notInForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null, 'judgedBy' => 'household',

@@ -159,14 +159,14 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
     {
         $ground = $this->app->make(SetUpForEvents::class);
         $events = $this->app->make(EventFixture::class);
-        $facts = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         DB::transaction(static function () use ($course): void {
             $course->agreements_asked = false;
             $course->save();
         });
-        $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
+        $class = $events->twoPriceClass($ground->area(), $ground->category(), $details, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
         $admin = $this->people->withSignIn();
         $meeting = (new EventMeeting)->newQuery()->where('event_id', $class->id)->sole();
         $this->assertInstanceOf(EventMeeting::class, $meeting);

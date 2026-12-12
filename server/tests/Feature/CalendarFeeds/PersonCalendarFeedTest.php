@@ -50,12 +50,12 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
 
         $this->assertSame(['address', 'createdAt'], array_keys((array) $made->json()));
         $this->assertSame('no-store', $made->headers->get('Cache-Control'));
-        $address = (string) $made->json('address');
-        $this->assertMatchesRegularExpression('#^'.preg_quote(rtrim((string) config('app.url'), '/'), '#').'/api/v1/people/'.$member->public_id.'/calendarFeed\?secret=mhf_[0-9A-Za-z]{43}$#', $address);
+        $url = (string) $made->json('address');
+        $this->assertMatchesRegularExpression('#^'.preg_quote(rtrim((string) config('app.url'), '/'), '#').'/api/v1/people/'.$member->public_id.'/calendarFeed\?secret=mhf_[0-9A-Za-z]{43}$#', $url);
         $feed = $this->stored(CalendarFeed::class)->where('person_id', $member->id)->sole();
         $this->assertSame(CarbonImmutable::instance($feed->created_at)->utc()->format('Y-m-d\TH:i:s\Z'), substr((string) $made->json('createdAt'), 0, 19).'Z');
 
-        $read = $this->callOperation('GET', (string) parse_url($address, PHP_URL_PATH).'?'.parse_url($address, PHP_URL_QUERY))->assertStatus(200);
+        $read = $this->callOperation('GET', (string) parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY))->assertStatus(200);
 
         $this->assertSame('text/calendar; charset=utf-8', $read->headers->get('Content-Type'));
         $this->assertSame('no-store', $read->headers->get('Cache-Control'), 'Nothing along the way keeps a person\'s feed.');
@@ -77,7 +77,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $this->registrations->registered($social, $member);
         $private = $this->events->privateBooking($area, $this->category, $this->at(9));
         $this->assertTrue($private->private);
-        $path = $this->addressOf($member)['path'];
+        $path = $this->urlOf($member)['path'];
 
         $entries = self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent());
 
@@ -89,7 +89,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     {
         $teacher = $this->member();
         $taught = $this->taughtClass($teacher, 4);
-        $path = $this->addressOf($teacher)['path'];
+        $path = $this->urlOf($teacher)['path'];
 
         $file = (string) $this->callOperation('GET', $path)->assertStatus(200)->getContent();
 
@@ -104,7 +104,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $teacher = $this->member();
         $start = CarbonImmutable::now()->addHour()->startOfMinute();
         $taught = $this->taughtClass($teacher, start: $start->toDateTimeImmutable());
-        $path = $this->addressOf($teacher)['path'];
+        $path = $this->urlOf($teacher)['path'];
         $this->travelTo($start->addMinutes(30));
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($taught, ActedBy::person($teacher)));
         $this->travelTo($start->addDays(3));
@@ -118,7 +118,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     {
         $teacher = $this->member();
         $taught = $this->taughtClass($teacher, 4);
-        $path = $this->addressOf($teacher)['path'];
+        $path = $this->urlOf($teacher)['path'];
         $this->assertCount(1, self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent()));
 
         $this->events->withoutInstructors($taught);
@@ -131,7 +131,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $teacher = $this->member();
         $taught = $this->taughtClass($teacher, 4);
         $this->registrations->registered($taught, $teacher);
-        $path = $this->addressOf($teacher)['path'];
+        $path = $this->urlOf($teacher)['path'];
 
         $entries = self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent());
 
@@ -142,7 +142,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     {
         $teacher = $this->member();
         $this->taughtClass($teacher, 4, publish: false);
-        $path = $this->addressOf($teacher)['path'];
+        $path = $this->urlOf($teacher)['path'];
 
         $this->assertSame([], self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent()));
     }
@@ -152,7 +152,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $teacher = $this->member();
         $this->taughtClass($teacher, 4);
         $this->registrations->registered($this->membersClass(price: 0, days: 5), $teacher);
-        $path = $this->addressOf($teacher)['path'];
+        $path = $this->urlOf($teacher)['path'];
         $this->callOperation('GET', $path)->assertStatus(200);
         $few = $this->statementsOf($path);
         foreach ([6, 7, 8] as $days) {
@@ -170,9 +170,9 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     {
         $member = $this->member();
         $other = $this->member();
-        $first = $this->addressOf($member);
-        $second = $this->addressOf($member);
-        $this->addressOf($other);
+        $first = $this->urlOf($member);
+        $second = $this->urlOf($member);
+        $this->urlOf($other);
         $secret = substr($second['path'], (int) strpos($second['path'], 'secret=') + 7);
 
         $this->callOperation('GET', $first['path'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -188,11 +188,11 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     public function test_a_wrong_secret_is_written_once_and_counted_once_as_a_failure_of_public_reading(): void
     {
         $member = $this->member();
-        $first = $this->addressOf($member);
-        $second = $this->addressOf($member);
-        $address = $this->countGuessesOf(RateLimitClass::PublicReading);
+        $first = $this->urlOf($member);
+        $second = $this->urlOf($member);
+        $url = $this->countGuessesOf(RateLimitClass::PublicReading);
 
-        $this->assertEachGuessCountedOnce($address, fn (): TestResponse => $this->callOperation('GET', $first['path']), [404, 'notFound'], fn (): TestResponse => $this->callOperation('GET', $second['path']), 200, substr($first['path'], (int) strpos($first['path'], 'secret=') + 7));
+        $this->assertEachGuessCountedOnce($url, fn (): TestResponse => $this->callOperation('GET', $first['path']), [404, 'notFound'], fn (): TestResponse => $this->callOperation('GET', $second['path']), 200, substr($first['path'], (int) strpos($first['path'], 'secret=') + 7));
     }
 
     public function test_nobody_else_no_key_and_no_personal_token_makes_a_persons_address_and_a_recent_reauthentication_is_asked(): void
@@ -220,8 +220,8 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     {
         $kept = $this->people->withSignIn();
         $merged = $this->people->withSignIn();
-        $keptPath = $this->addressOf($kept)['path'];
-        $mergedFeed = $this->addressOf($merged);
+        $keptPath = $this->urlOf($kept)['path'];
+        $mergedFeed = $this->urlOf($merged);
         $feedId = $this->stored(CalendarFeed::class)->where('person_id', $merged->id)->sole()->public_id;
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept));

@@ -56,7 +56,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $keyBefore = $this->stored(IntegrationKey::class)->whereNull('revoked_at')->where('hardware_id', $this->stored(Hardware::class)->where('public_id', $reader['id'])->value('id'))->firstOrFail();
 
         $retired = $this->retire($admin['headers'], $shop, $target)->assertStatus(200);
-        $this->assertAnswersAsDeclared($retired);
+        $this->assertRespondsAsDeclared($retired);
         $this->assertNotNull($retired->json('retiredAt'));
         $this->assertSame($target, $this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->json('parent.id'));
         $this->assertSame($room, $this->callOperation('GET', '/api/v1/areas/'.$bench, headers: $admin['headers'])->json('parent.id'), 'An area moves with what is inside it.');
@@ -101,7 +101,7 @@ final class RetireAreaMovesTest extends AreasTestCase
 
         foreach (['none' => $this->ids->next()->value, 'retired' => $retired, 'itself' => $shop, 'inside' => $room, 'inside that' => $bench] as $case => $moveTo) {
             $refused = $this->retire($admin['headers'], $shop, $moveTo)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-            $this->assertAnswersAsDeclared($refused);
+            $this->assertRespondsAsDeclared($refused);
             $this->assertArrayHasKey('moveTo', (array) $refused->json('error.fields'), $case);
         }
         $this->retire($admin['headers'], $shop, 'not an id')->assertStatus(400);
@@ -121,7 +121,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $tool = $this->tool($admin['headers'], $shop);
 
         $refused = $this->retire($admin['headers'], $shop, $three[2])->assertStatus(422)->assertJsonPath('error.code', 'parentNotAllowed');
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertArrayHasKey('moveTo', (array) $refused->json('error.fields'));
         $this->assertSame($shop, $this->callOperation('GET', '/api/v1/areas/'.$first, headers: $admin['headers'])->json('parent.id'), 'The area moved before the refusal is moved back.');
         $this->assertSame($shop, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'));
@@ -136,7 +136,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $inside = $this->area($admin['headers'], $room);
         $reader = $this->addReader($admin['headers']);
         $this->locate($admin['headers'], $reader['id'], 'area', $room)->assertStatus(200);
-        $this->assertAnswersAsDeclared($this->retire($admin['headers'], $room, $full)->assertStatus(422)->assertJsonPath('error.code', 'locationFull'));
+        $this->assertRespondsAsDeclared($this->retire($admin['headers'], $room, $full)->assertStatus(422)->assertJsonPath('error.code', 'locationFull'));
         $this->assertSame($room, $this->callOperation('GET', '/api/v1/areas/'.$inside, headers: $admin['headers'])->json('parent.id'));
         $this->assertSame($room, $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->json('location.id'));
         $this->assertNull($this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->json('retiredAt'));
@@ -230,7 +230,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $grants = $this->app->make(RoleGrantService::class);
         $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, self::everyPermissionOf([Area::Access])));
         foreach ([$first, $second] as $chosen) {
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $chosen)));
+            $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($signedIn['person'], $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $chosen)));
         }
         $this->grantPermissions($signedIn['person'], [Permission::AccessAreaView]);
         $token = $this->callers->withPersonalToken($signedIn['person'])['headers'];

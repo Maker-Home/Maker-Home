@@ -10,7 +10,7 @@
     Reason, where it has one; and Raised, when, and by billing, by the person who raised it by hand, or by
     the key that asked. Corrections: each void and amount waived, the oldest first, of which line, why, and
     when. Each card is a part of the page (invoiceGlance, invoiceGlanceSummary, invoiceGlanceCorrections),
-    which every press of the page redraws (ShowInvoice::HEAD, ShowInvoice::CHARGE, ShowInvoice::FACTS).
+    which every press of the page redraws (ShowInvoice::HEAD, ShowInvoice::CHARGE, ShowInvoice::DETAILS).
 --}}
 @use('App\ApiClient\LedgerInvoiceState')
 @use('App\Support\Admin\MembershipWords')

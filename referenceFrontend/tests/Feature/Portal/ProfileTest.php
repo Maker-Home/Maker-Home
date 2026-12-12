@@ -41,7 +41,7 @@ final class ProfileTest extends PortalTestCase
     private function signInReadEveryTime(array $fields = []): void
     {
         $this->signInAsMember($fields);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, $fields));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, $fields));
     }
 
     /**
@@ -54,8 +54,8 @@ final class ProfileTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]));
-        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child', 'phone' => '+15555550142', ...$fields]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personResponse($child, ['displayName' => 'Sample Child', 'phone' => '+15555550142', ...$fields]));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([]));
 
@@ -114,7 +114,7 @@ final class ProfileTest extends PortalTestCase
     public function test_save_sends_what_the_details_form_sent_with_the_tag_and_redraws_the_head_the_form_and_the_email(): void
     {
         $this->signInReadEveryTime(['email' => 'other@example.org', 'emailConfirmed' => true]);
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
 
         $saved = $this->call('PATCH', '/portal/profile', ['phone' => '', 'emergencyContact' => ['name' => 'New Contact', 'phone' => '+15555550111', 'relationship' => '']] + $sent, [], [], InPlace::pressed(ShowProfile::EMAIL, url('/portal/profile')));
@@ -155,7 +155,7 @@ final class ProfileTest extends PortalTestCase
     public function test_the_two_names_stand_first_and_only_the_name_that_changed_is_sent(): void
     {
         $this->signInReadEveryTime(['legalName' => 'Sample Member Legal', 'displayName' => 'Sample']);
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
 
         $page = $this->get('/portal/profile')->assertOk();
         $this->patch('/portal/profile', ['displayName' => 'Sam'] + self::sentAsDrawn((string) $page->getContent(), 'profileForm'))->assertRedirect('http://localhost/portal/profile');
@@ -170,7 +170,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_refusal_comes_back_to_the_page_in_the_apis_words_with_what_was_typed_and_the_field_marked(): void
     {
         $this->signInReadEveryTime();
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
 
         $this->call('PATCH', '/portal/profile', ['phone' => 'not a number'] + $sent, [], [], InPlace::pressed(ShowProfile::DETAILS, url('/portal/profile')))
@@ -190,8 +190,8 @@ final class ProfileTest extends PortalTestCase
     {
         $this->signInReadEveryTime(['legalName' => 'Sample Member Legal', 'legalNameLocked' => true]);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/identityChecks', 200, A::list([]));
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('legalNameLocked', 'Your legal name was checked against your ID, so only an admin can change it.'));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('legalNameLocked', 'Your legal name was checked against your ID, so only an admin can change it.'));
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
         $tampered = ['phone' => '+15555550111', 'legalName' => 'Someone Else', 'dateOfBirth' => '2000-01-01', 'email' => 'other@example.org'] + $sent;
 
@@ -209,9 +209,9 @@ final class ProfileTest extends PortalTestCase
     public function test_the_details_the_old_member_system_keeps_are_drawn_disabled_and_saving_sends_none_of_them(): void
     {
         $this->signInReadEveryTime(['etag' => '"rff6ea713bbda7e041e3ae24558c29a3a"', 'inChargeElsewhere' => true, 'legalName' => 'Sample Member Legal', 'displayName' => 'Sample', 'signInAddress' => null, 'dateOfBirth' => null, 'under18' => null]);
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
 
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('inChargeElsewhere', "Your legal name, email and phone are still kept in the old member system, so they can't be changed here yet."));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('inChargeElsewhere', "Your legal name, email and phone are still kept in the old member system, so they can't be changed here yet."));
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
         $sent = self::sentAsDrawn($html, 'profileForm');
@@ -236,7 +236,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_person_with_no_sign_in_changes_their_email_on_the_form_and_has_no_email_section(): void
     {
         $this->signInReadEveryTime(['signInAddress' => null, 'email' => 'messages@example.org']);
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
         $this->patch('/portal/profile', ['email' => 'new@example.org'] + self::sentAsDrawn($html, 'profileForm'))->assertRedirect('http://localhost/portal/profile');
@@ -266,7 +266,7 @@ final class ProfileTest extends PortalTestCase
     public function test_the_modal_saves_a_separate_address_apart_from_save_and_redraws_the_form_with_the_section(): void
     {
         $this->signInReadEveryTime();
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['email' => 'other@example.org', 'emailConfirmed' => false]));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['email' => 'other@example.org', 'emailConfirmed' => false]));
 
         $page = $this->get('/portal/profile/messageEmail');
         $modal = $this->get('/portal/profile/messageEmail', self::FROM_MODAL);
@@ -310,7 +310,7 @@ final class ProfileTest extends PortalTestCase
     public function test_remove_asks_first_outside_the_form_and_redraws_the_form_with_the_section(): void
     {
         $this->signInAsMember(['email' => 'other@example.org', 'emailConfirmed' => true]);
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+        $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
         $this->call('DELETE', '/portal/profile/messageEmail', ['etag' => self::MEMBER_TAG], [], [], InPlace::pressed(ShowProfile::EMAIL, url('/portal/profile')))
@@ -356,7 +356,7 @@ final class ProfileTest extends PortalTestCase
     public function test_with_none_on_record_add_opens_its_own_form_whose_save_redraws_the_form(): void
     {
         $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null]);
-        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 200, self::personAnswer($this->personId, ['dateOfBirth' => '1990-04-02']));
+        $this->api->respond('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 200, self::personResponse($this->personId, ['dateOfBirth' => '1990-04-02']));
 
         $form = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
         $page = $this->get('/portal/profile/dateOfBirth');
@@ -380,7 +380,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_refusal_of_the_date_of_birth_is_drawn_in_its_form_with_the_field_marked(): void
     {
         $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null]);
-        $this->api->answer('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 409, A::refusal('dateOfBirthConflict', 'That date of birth doesn\'t match the age on your record. Ask an admin to add your date of birth.', ['dateOfBirth' => 'Not the age on your record.']));
+        $this->api->respond('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 409, A::refusal('dateOfBirthConflict', 'That date of birth doesn\'t match the age on your record. Ask an admin to add your date of birth.', ['dateOfBirth' => 'Not the age on your record.']));
 
         $this->from('/portal/profile')->put('/portal/profile/dateOfBirth', ['dateOfBirth' => '2015-04-02', 'etag' => self::MEMBER_TAG], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/dateOfBirth');
@@ -456,7 +456,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_guardian_saves_their_childs_details_with_the_tag_and_nothing_where_nothing_changed(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('PATCH', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->respond('PATCH', '/api/v1/people/'.$child, 200, self::personResponse($child, ['displayName' => 'Sample Child']));
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile/children/'.$child)->getContent(), 'childForm');
 
         $this->patch('/portal/profile/children/'.$child, $sent)->assertRedirect('http://localhost/portal/profile/children/'.$child);
@@ -477,7 +477,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_childs_page_never_reads_what_it_does_not_offer_from_what_is_sent(): void
     {
         $child = $this->signInAsGuardian(['legalName' => 'Sample Child Legal', 'legalNameLocked' => true]);
-        $this->api->answer('PATCH', '/api/v1/people/'.$child, 200, self::personAnswer($child));
+        $this->api->respond('PATCH', '/api/v1/people/'.$child, 200, self::personResponse($child));
         $html = (string) $this->get('/portal/profile/children/'.$child)->getContent();
 
         $this->call('PATCH', '/portal/profile/children/'.$child, ['phone' => '+15555550143', 'legalName' => 'Someone Else', 'dateOfBirth' => '2000-01-01', 'useGravatar' => '1', 'drawn' => [...self::sentAsDrawn($html, 'childForm')['drawn'], 'useGravatar' => ''],
@@ -493,7 +493,7 @@ final class ProfileTest extends PortalTestCase
     public function test_a_refused_change_of_a_childs_details_comes_back_to_their_page_with_what_was_typed(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('PATCH', '/api/v1/people/'.$child, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
+        $this->api->respond('PATCH', '/api/v1/people/'.$child, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile/children/'.$child)->getContent(), 'childForm');
 
         $this->patch('/portal/profile/children/'.$child, ['phone' => 'nine'] + $sent)->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child);
@@ -519,7 +519,7 @@ final class ProfileTest extends PortalTestCase
     {
         $other = A::id('other');
         $this->signInAsMember(['guardianOf' => [['id' => A::id('child'), 'etag' => '"r233ef573387d6bf414b68fa3c60bd2d0"', 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => A::id('child'), 'etag' => '"r233ef573387d6bf414b68fa3c60bd2d0"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [['id' => A::id('child'), 'etag' => '"r233ef573387d6bf414b68fa3c60bd2d0"', 'name' => 'Sample Child']]]));
 
         $page = $this->get('/portal/profile/children/'.$other);
         $change = $this->patch('/portal/profile/children/'.$other, ['phone' => '+15555550143', 'etag' => self::MEMBER_TAG]);
@@ -535,7 +535,7 @@ final class ProfileTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r3b15de30438318ca7c51cbc8681157ca"', 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 404, A::refusal('notFound', 'There is no such person.'));
 
         $page = $this->get('/portal/profile/children/'.$child);

@@ -51,7 +51,7 @@ final readonly class RaiseInvoice
      * @param  LedgerReader  $reader  Reads it back for the answer.
      * @param  PriceQuotes  $quotes  Prices its lines.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
-     * @param  PayerVisibility  $sight  Whether the caller may be given the payer's money.
+     * @param  PayerVisibility  $visibility  Whether the caller may be given the payer's money.
      * @param  ActedByCaller  $actors  Who raises it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      * @param  CreditFirstCharges  $credits  What of the payer's credit would come off paying it now, for the answer.
@@ -61,7 +61,7 @@ final readonly class RaiseInvoice
         private LedgerReader $reader,
         private PriceQuotes $quotes,
         private MembershipDays $days,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private CreditFirstCharges $credits,
@@ -82,7 +82,7 @@ final readonly class RaiseInvoice
         $caller = Caller::of($request);
         // The step that resolves the input's ids found the payer and judged that the caller reaches them.
         $payer = InputRecords::of($request)->one('personId', Person::class);
-        if ($payer === null || ! $this->sight->shows($caller, $payer->publicId())) {
+        if ($payer === null || ! $this->visibility->shows($caller, $payer->publicId())) {
             return ResolveInputIds::unknown('personId');
         }
         $by = $this->actors->of($caller);

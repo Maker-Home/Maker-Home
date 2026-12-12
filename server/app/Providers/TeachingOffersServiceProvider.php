@@ -10,7 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\TeachingOffers\ListPersonTeachingOffers;
-use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferAnswer;
+use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferResource;
 use App\Jobs\TeachingOffers\AnnounceTeacherNeeded;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Services\TeachingOffers\InstructorOfTeachingOffer;
@@ -88,7 +88,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('teachingOfferId', fn (): PathRecordResolver => $this->app->make(TeachingOfferPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('teachingOfferId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'teachingOfferId', TeachingOffer::class, ListPersonTeachingOffers::class, fn (TeachingOffer $offer): TeachingOfferAnswer => $this->app->make(TeachingOfferResources::class)->of([$offer])[0]));
+        $this->app->make(PathRecords::class)->registerResource('teachingOfferId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'teachingOfferId', TeachingOffer::class, ListPersonTeachingOffers::class, fn (TeachingOffer $offer): TeachingOfferResource => $this->app->make(TeachingOfferResources::class)->of([$offer])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TeachingOfferReferenceHolder::class));
         $this->app->make(RecordNames::class)->add('teachingOfferId', fn (string $id): ?string => $this->app->make(TeachingOfferReader::class)->courseNameOf($id));
         $settings = $this->app->make(SettingDeclarations::class);

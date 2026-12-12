@@ -30,13 +30,13 @@ final readonly class ChangeSavedView
      * @param  SavedViews  $views  The saved views.
      * @param  ReportDefinitions  $definitions  The catalogue.
      * @param  ReportEngine  $engine  Whether the maker may still run the report.
-     * @param  SavedViewResources  $answers  The view as the caller is given it.
+     * @param  SavedViewResources  $resources  The view as the caller is given it.
      */
     public function __construct(
         private SavedViews $views,
         private ReportDefinitions $definitions,
         private ReportEngine $engine,
-        private SavedViewResources $answers,
+        private SavedViewResources $resources,
     ) {}
 
     /**
@@ -58,12 +58,12 @@ final readonly class ChangeSavedView
         if ($allowed !== true) {
             return $allowed;
         }
-        $parameters = $this->answers->taken($savedViewId, $definition, $request->parameters(), $request->changesSort(), $request->sort(), Caller::of($request));
+        $parameters = $this->resources->taken($savedViewId, $definition, $request->parameters(), $request->changesSort(), $request->sort(), Caller::of($request));
         if ($parameters instanceof Refusal) {
             return $parameters;
         }
         $view = $this->views->change($savedViewId, $definition, $request->name(), $request->changesGroup(), $request->groupBy(), $parameters, $request->changesSort(), $request->sort(), $request->shared());
 
-        return $view instanceof Refusal ? $view : $this->answers->one($view, Caller::of($request));
+        return $view instanceof Refusal ? $view : $this->resources->one($view, Caller::of($request));
     }
 }

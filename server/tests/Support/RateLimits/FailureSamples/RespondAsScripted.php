@@ -35,7 +35,7 @@ final readonly class RespondAsScripted
         if ($this->script->mark) {
             FailedResponse::mark($request);
         }
-        $answer = $this->script->answer;
+        $answer = $this->script->result;
         if ($answer instanceof \Throwable) {
             throw $answer;
         }

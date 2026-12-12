@@ -614,14 +614,14 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     /**
      * That an answer names none of some people.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  list<Person>  $people  The people.
      */
-    private function assertNamesNobody(TestResponse $answer, array $people): void
+    private function assertNamesNobody(TestResponse $response, array $people): void
     {
         foreach ($people as $person) {
             foreach ([$person->display_name, $person->public_id] as $word) {
-                $this->assertFalse(str_contains((string) $answer->getContent(), $word), 'The answer names nobody.');
+                $this->assertFalse(str_contains((string) $response->getContent(), $word), 'The answer names nobody.');
             }
         }
     }

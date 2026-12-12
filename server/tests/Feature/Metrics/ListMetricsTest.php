@@ -35,7 +35,7 @@ final class ListMetricsTest extends MetricsTestCase
         [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         [, $metricsOnly] = $this->signedIn([Permission::ReportsMetricView]);
         [$limitedPerson, $limited] = $this->signedIn([Permission::ReportsMetricView]);
-        $this->giveLimited($limitedPerson, [Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
+        $this->grantLimited($limitedPerson, [Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
 
         $given = $this->metricsOf($both);
         $this->assertArrayHasKey(MembershipMetrics::GOOD, $given);

@@ -16,7 +16,7 @@ use App\Support\Access\RuleVerdict;
 final class ScriptedAccessRules implements AccessRules
 {
     /** @var list<array{0: string, 1: AccessRuleVerdict}> Each rule's plugin and its answer, in the rules' order. */
-    public array $answers = [];
+    public array $results = [];
 
     /** @var list<AccessRuleRequest> Each request asked, in order. */
     public array $asked = [];
@@ -27,7 +27,7 @@ final class ScriptedAccessRules implements AccessRules
     #[\Override]
     public function hasRules(): bool
     {
-        return $this->answers !== [];
+        return $this->results !== [];
     }
 
     /**
@@ -41,7 +41,7 @@ final class ScriptedAccessRules implements AccessRules
     {
         $this->asked[] = $request;
 
-        return array_map(static fn (array $answer): RuleVerdict => new RuleVerdict($answer[0], $answer[1]), $this->answers);
+        return array_map(static fn (array $answer): RuleVerdict => new RuleVerdict($answer[0], $answer[1]), $this->results);
     }
 
     /**
@@ -50,8 +50,8 @@ final class ScriptedAccessRules implements AccessRules
      * @param  string  $plugin  The name of its plugin.
      * @param  AccessRuleVerdict  $verdict  Its answer to every request.
      */
-    public function answer(string $plugin, AccessRuleVerdict $verdict): void
+    public function respond(string $plugin, AccessRuleVerdict $verdict): void
     {
-        $this->answers[] = [$plugin, $verdict];
+        $this->results[] = [$plugin, $verdict];
     }
 }

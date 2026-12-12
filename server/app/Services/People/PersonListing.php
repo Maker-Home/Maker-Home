@@ -55,7 +55,7 @@ final readonly class PersonListing
     /**
      * @param  CursorPager  $pager  Seals and opens cursors.
      * @param  SectionPager  $sections  Pages a list held in memory.
-     * @param  MembershipStatuses  $standings  Where a person stands now.
+     * @param  MembershipStatuses  $statuses  Where a person stands now.
      * @param  PossibleDuplicates  $duplicates  Whom a person looks like.
      * @param  SuspensionRepository  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
@@ -68,7 +68,7 @@ final readonly class PersonListing
     public function __construct(
         private CursorPager $pager,
         private SectionPager $sections,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private PossibleDuplicates $duplicates,
         private SuspensionRepository $suspensions,
         private ClockInterface $clock,
@@ -214,19 +214,19 @@ final readonly class PersonListing
     {
         $query = $this->query($filter);
         $now = CarbonImmutable::instance($at ?? $this->clock->now());
-        $standing = $filter->standing;
-        if ($standing === Standing::Suspended) {
+        $status = $filter->standing;
+        if ($status === Standing::Suspended) {
             $query->whereIn('id', $this->suspensions->querySuspendedPeopleAt($now));
-            $standing = null;
+            $status = null;
         }
         $among = $filter->among;
         $waits = $filter->firstTermWaits;
-        if ($standing === null && $waits === null && $among?->keep === null) {
+        if ($status === null && $waits === null && $among?->keep === null) {
             return $query;
         }
         $candidates = (clone $query)->reorder()->select('id');
-        if ($standing !== null) {
-            $candidates->whereIn('id', $this->candidates->people($standing, $now)->select('id'));
+        if ($status !== null) {
+            $candidates->whereIn('id', $this->candidates->people($status, $now)->select('id'));
         }
         if ($waits === true) {
             // A first term that waits is a span with no end, which the candidates of good standing take in (MEM-24).
@@ -241,10 +241,10 @@ final readonly class PersonListing
                 break;
             }
             $after = $batch[count($batch) - 1]->id;
-            $standings = $standing === null && $waits === null ? [] : $this->standings->getPersonStatusesAt($batch, $now);
-            $standingKept = array_values(array_filter($batch, static fn (Person $person): bool => ($standing === null || ($standings[$person->id] ?? null)?->standing === $standing)
-                && ($waits === null || ($standings[$person->id] ?? null)?->firstTermWaits === $waits)));
-            foreach ($among === null ? $standingKept : $among->kept($standingKept) as $person) {
+            $statuses = $status === null && $waits === null ? [] : $this->statuses->getPersonStatusesAt($batch, $now);
+            $statusKept = array_values(array_filter($batch, static fn (Person $person): bool => ($status === null || ($statuses[$person->id] ?? null)?->standing === $status)
+                && ($waits === null || ($statuses[$person->id] ?? null)?->firstTermWaits === $waits)));
+            foreach ($among === null ? $statusKept : $among->kept($statusKept) as $person) {
                 $kept[] = $person->id;
             }
         } while (count($batch) === StatusCandidates::BATCH);

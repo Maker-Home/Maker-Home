@@ -51,7 +51,7 @@ final readonly class EventFixture
     private const array PRICES = ['prices.member', 'prices.nonmember', 'prices.materialsFee'];
 
     /**
-     * @param  EventRepository  $book  The events.
+     * @param  EventRepository  $repository  The events.
      * @param  EventRepeats  $repeats  Their repeats.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  Courses  $courses  A class's course, which is given the categories and the audience the class is made with.
@@ -60,7 +60,7 @@ final readonly class EventFixture
      * @param  PersonFixture  $people  The person who teaches a class where the caller names nobody.
      */
     public function __construct(
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventRepeats $repeats,
         private SettingsReader $settings,
         private Courses $courses,
@@ -100,7 +100,7 @@ final readonly class EventFixture
         $sent = ['title', 'categoryIds', ...array_diff(array_keys($facts), self::PRICES), ...($levels === null ? [] : ['pricingLevels'])];
         if ($courseId !== null) {
             $this->courseTakes($courseId, $categories, $audience, is_bool($facts['agreementsAsked'] ?? null) ? $facts['agreementsAsked'] : null, $facts);
-            $sent = array_values(array_diff($sent, [...EventInput::COURSE_FACTS, 'audience']));
+            $sent = array_values(array_diff($sent, [...EventInput::COURSE_DETAILS, 'audience']));
         } elseif ($audience !== null) {
             $sent = [...array_values(array_diff($sent, ['audience'])), 'whoCanCome'];
         }
@@ -126,7 +126,7 @@ final readonly class EventFixture
         if ($place instanceof AreaPlace) {
             $times = $place->meetings($times);
         }
-        $event = self::made($this->book->create($input, null, $place instanceof AreaPlace ? $place->place() : $place, $times));
+        $event = self::made($this->repository->create($input, null, $place instanceof AreaPlace ? $place->place() : $place, $times));
         if ($instructors !== null && $instructors !== []) {
             $this->teach($event, $instructors);
         }
@@ -151,7 +151,7 @@ final readonly class EventFixture
             $this->teach($event, [$this->firstInstructor($event) ?? $this->people->person()]);
         }
 
-        return $this->book->publish($event);
+        return $this->repository->publish($event);
     }
 
     /**

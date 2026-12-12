@@ -334,10 +334,10 @@ final readonly class ChangeSetting
     /**
      * The version tag an answer carries, or its refusal.
      *
-     * @param  Setting|Refusal  $answer  The API's answer.
+     * @param  Setting|Refusal  $result  The API's answer.
      */
-    private static function tagOf(Setting|Refusal $answer): Refusal|string
+    private static function tagOf(Setting|Refusal $result): Refusal|string
     {
-        return $answer instanceof Refusal ? $answer : $answer->etag;
+        return $result instanceof Refusal ? $result : $result->etag;
     }
 }

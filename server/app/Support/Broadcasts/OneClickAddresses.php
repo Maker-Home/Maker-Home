@@ -14,9 +14,9 @@ use App\Services\MailingLists\SubscriptionLinks;
 final readonly class OneClickAddresses
 {
     /**
-     * @param  string  $serverAddress  The server's own address, with its scheme, as the environment gives it.
+     * @param  string  $serverUrl  The server's own address, with its scheme, as the environment gives it.
      */
-    public function __construct(private string $serverAddress) {}
+    public function __construct(private string $serverUrl) {}
 
     /**
      * The address for one link's secret.
@@ -25,6 +25,6 @@ final readonly class OneClickAddresses
      */
     public function for(#[\SensitiveParameter] string $secret): string
     {
-        return rtrim($this->serverAddress, '/').SubscriptionLinks::ONE_CLICK_PATH.'?secret='.rawurlencode($secret);
+        return rtrim($this->serverUrl, '/').SubscriptionLinks::ONE_CLICK_PATH.'?secret='.rawurlencode($secret);
     }
 }

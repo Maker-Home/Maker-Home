@@ -31,7 +31,7 @@ final class CheckoutChoiceTest extends CheckoutTestCase
 
     public function test_a_choice_offered_goes_on(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $this->assertNull($this->check(self::chose('singlePayments', A::id('secondPlugin'))));
         $this->assertSame([['use' => 'singlePayments']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
@@ -39,29 +39,29 @@ final class CheckoutChoiceTest extends CheckoutTestCase
 
     public function test_a_choice_no_longer_offered_is_refused(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
         $this->assertSame(CheckoutWords::NOT_OFFERED, $this->check(self::chose('singlePayments', A::id('secondPlugin')))?->error->message);
     }
 
     public function test_a_choice_where_none_is_offered_now_is_refused_as_no_way_to_pay(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
 
         $this->assertSame(CheckoutWords::NO_WAY_TO_PAY, $this->check(self::chose('singlePayments', A::id('secondPlugin')))?->error->message);
     }
 
     public function test_no_choice_where_two_are_offered_is_refused(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $this->assertSame(CheckoutWords::NOT_CHOSEN, $this->check(['pluginUse' => ['pay' => 'singlePayments']])?->error->message);
     }
 
     public function test_no_choice_where_one_or_none_is_offered_goes_on(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => []]);
 
         $this->assertNull($this->check(['pluginUse' => ['pay' => 'singlePayments']]));
         $this->assertNull($this->check(['pluginUse' => ['pay' => 'singlePayments']]));
@@ -69,7 +69,7 @@ final class CheckoutChoiceTest extends CheckoutTestCase
 
     public function test_a_refused_list_is_refused(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 503, A::refusal('unavailable', 'The server cannot answer just now.'));
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 503, A::refusal('unavailable', 'The server cannot answer just now.'));
 
         $this->assertSame('unavailable', $this->check(self::chose('singlePayments', $this->pluginId))?->error->code);
     }
@@ -82,7 +82,7 @@ final class CheckoutChoiceTest extends CheckoutTestCase
 
     public function test_the_set_named_is_checked_alone(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
         $both = ['pluginUse' => ['pay' => 'singlePayments', 'save' => 'recurringCharges'], 'pluginId' => ['pay' => A::id('secondPlugin'), 'save' => A::id('gonePlugin')]];
 
         $this->assertNull($this->check($both, PaymentChoice::PAYS));
@@ -91,8 +91,8 @@ final class CheckoutChoiceTest extends CheckoutTestCase
 
     public function test_every_set_drawn_is_checked_where_none_is_named(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
 
         $refused = $this->check(['pluginUse' => ['pay' => 'singlePayments', 'save' => 'recurringCharges'], 'pluginId' => ['pay' => A::id('secondPlugin'), 'save' => A::id('gonePlugin')]]);
 
@@ -101,7 +101,7 @@ final class CheckoutChoiceTest extends CheckoutTestCase
 
     public function test_the_start_gives_the_plugin_chosen_from_the_read_the_check_made(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
         $starts = $this->app->make(CheckoutStarts::class);
         $api = $this->app->make(ApiClient::class);
         $offered = $starts->offered($api);
@@ -117,8 +117,8 @@ final class CheckoutChoiceTest extends CheckoutTestCase
 
     public function test_the_start_with_no_choice_gives_the_one_offered_and_refuses_where_two_are(): void
     {
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
         $starts = $this->app->make(CheckoutStarts::class);
         $api = $this->app->make(ApiClient::class);
 

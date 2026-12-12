@@ -124,10 +124,10 @@ final class AutomaticSwitchTest extends SourceRollWritesTestCase
     {
         $noCard = $this->atSource($this->payer(null), true);
 
-        $answer = $this->app->make(BillerSwitches::class)->setAutomatically($noCard, AutomaticBillerSwitches::REASON);
+        $result = $this->app->make(BillerSwitches::class)->setAutomatically($noCard, AutomaticBillerSwitches::REASON);
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::NoSavedMethod, $answer->code, 'The words recorded are not a reason given.');
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::NoSavedMethod, $result->code, 'The words recorded are not a reason given.');
         $stored = $this->reread($noCard);
         $this->assertSame([MembershipBiller::ImportSource, null], [$stored->billed_by, $stored->biller_reason]);
     }

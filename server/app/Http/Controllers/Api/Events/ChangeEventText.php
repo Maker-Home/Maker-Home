@@ -30,12 +30,12 @@ final readonly class ChangeEventText
     public const string ON_THE_COURSE = 'A class\'s description is its course\'s. Change it on the course.';
 
     /**
-     * @param  EventRepository  $book  The events.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventRepository  $repository  The events.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      */
     public function __construct(
-        private EventRepository $book,
-        private EventReadResources $answers,
+        private EventRepository $repository,
+        private EventReadResources $resources,
     ) {}
 
     /**
@@ -52,8 +52,8 @@ final readonly class ChangeEventText
             return new Refusal(RefusalCode::SetOnTheCourse, self::ON_THE_COURSE, 'A class has no description of its own: its description is its course\'s, changed with changeCourseText.', ['description' => self::ON_THE_COURSE]);
         }
         $caller = Caller::of($request);
-        $event = $this->book->change($eventId, $request->facts());
+        $event = $this->repository->change($eventId, $request->getDetails());
 
-        return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
+        return $event instanceof Refusal ? $event : $this->resources->of([$event], $caller)[0];
     }
 }

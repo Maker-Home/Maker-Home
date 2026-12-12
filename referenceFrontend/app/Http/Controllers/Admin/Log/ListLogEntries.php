@@ -38,7 +38,7 @@ final readonly class ListLogEntries
      * @param  LogList  $entries  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  SystemScreenResponses  $answers  Asks for the reauthentication when the API needs one.
+     * @param  SystemScreenResponses  $responses  Asks for the reauthentication when the API needs one.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Factory  $views  Blade.
      */
@@ -46,7 +46,7 @@ final readonly class ListLogEntries
         private LogList $entries,
         private ListRegistry $lists,
         private ListBars $bars,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -70,12 +70,12 @@ final readonly class ListLogEntries
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $entries = $this->entries->page($query);
         $refused = $entries instanceof Refusal ? $this->refusals->forPerson($entries, LogList::OPERATION) : null;
         if ($refused !== null && $refused->code === RefusalCode::ReauthenticationNeeded->value) {
-            $toReauthentication = $this->answers->reauthenticationForPage($refused, LogList::OPERATION, [], $request);
+            $toReauthentication = $this->responses->reauthenticationForPage($refused, LogList::OPERATION, [], $request);
             if ($toReauthentication instanceof RedirectResponse) {
                 return $toReauthentication;
             }

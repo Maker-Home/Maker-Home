@@ -117,13 +117,13 @@ final class KitGroupsTest extends TestCase
     public function test_each_group_page_holds_an_entry_for_each_of_its_components_with_its_heading_line_and_usage(): void
     {
         foreach (KitGroup::cases() as $group) {
-            $address = route($group->routeName(), $group->routeParameters());
-            $document = self::document((string) $this->get($address)->assertOk()->getContent());
+            $url = route($group->routeName(), $group->routeParameters());
+            $document = self::document((string) $this->get($url)->assertOk()->getContent());
 
             foreach ($group->entries() as $tag => [$name, $line]) {
                 $anchor = KitGroup::anchor($tag);
                 $section = $document->querySelector('section.mh-kit-part[aria-labelledby="'.$anchor.'"]');
-                $this->assertInstanceOf(Element::class, $section, $tag.' on '.$address);
+                $this->assertInstanceOf(Element::class, $section, $tag.' on '.$url);
                 $this->assertSame('<x-'.$tag.'> '.$name, $section->querySelector('#'.$anchor)?->textContent);
                 $this->assertStringContainsString($line, (string) $section->querySelector('[data-testid="kitLine"]')?->textContent);
                 if (! str_starts_with($tag, 'kit.')) {
@@ -161,12 +161,12 @@ final class KitGroupsTest extends TestCase
     public function test_a_theme_page_holds_its_elements_each_in_the_themes_own_markup(): void
     {
         foreach (ThemeGroup::cases() as $group) {
-            $address = route($group->routeName(), $group->routeParameters());
-            $document = self::document((string) $this->get($address)->assertOk()->getContent());
+            $url = route($group->routeName(), $group->routeParameters());
+            $document = self::document((string) $this->get($url)->assertOk()->getContent());
 
             foreach ($group->elements() as $element => $shown) {
                 $section = $document->querySelector('section.mh-kit-part[aria-labelledby="'.$element.'"]');
-                $this->assertInstanceOf(Element::class, $section, $element.' on '.$address);
+                $this->assertInstanceOf(Element::class, $section, $element.' on '.$url);
                 $this->assertSame($shown['name'], $section->querySelector('#'.$element)?->textContent);
                 $this->assertNotNull($section->querySelector('.mh-kit-theme > *'), $element.' is drawn.');
                 if ($shown['kit'] !== null) {

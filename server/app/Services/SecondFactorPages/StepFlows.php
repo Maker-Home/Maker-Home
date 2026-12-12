@@ -231,10 +231,10 @@ final readonly class StepFlows
             return $session->code === RefusalCode::NoCredential ? $this->ranOut($request) : StepOutcome::wrong($session, SecondFactorPagesAddresses::SIGN_IN_STEP);
         }
         SignInInProgress::forget($request->session());
-        $address = $this->signIns->returnAddress($request);
-        $this->presses->noteAs([$pressedAs, SignInPresses::fingerprintOf($request->session()->getId())], $way, $answer, $session->id, $address);
+        $url = $this->signIns->returnUrl($request);
+        $this->presses->noteAs([$pressedAs, SignInPresses::fingerprintOf($request->session()->getId())], $way, $answer, $session->id, $url);
 
-        return StepOutcome::passed(FrontendSignInState::SignedIn, $address);
+        return StepOutcome::passed(FrontendSignInState::SignedIn, $url);
     }
 
     /**

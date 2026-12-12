@@ -49,9 +49,9 @@ final readonly class SetTaskAssignee
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setTaskAssignee', $form, $backTo);
         }
-        $answer = $this->api->setTaskAssignee($taskList, $taskId, new SetTaskAssigneeRequest((string) FormInput::filled($request, 'personId')), $etag);
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'setTaskAssignee', $form, $backTo);
+        $result = $this->api->setTaskAssignee($taskList, $taskId, new SetTaskAssigneeRequest((string) FormInput::filled($request, 'personId')), $etag);
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, 'setTaskAssignee', $form, $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, ShowTaskList::ITEMS);

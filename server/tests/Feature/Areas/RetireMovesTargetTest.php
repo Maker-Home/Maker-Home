@@ -107,7 +107,7 @@ final class RetireMovesTargetTest extends AreasTestCase
              * @param  Permission  $permission  The permission.
              */
             #[\Override]
-            public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+            public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
             {
                 return true;
             }
@@ -120,7 +120,7 @@ final class RetireMovesTargetTest extends AreasTestCase
              * @param  object  $record  The record.
              */
             #[\Override]
-            public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+            public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
             {
                 return $permission === $this->refused && $record instanceof AreaRecord && $record->id === $this->for->id ? StandardRefusals::notFound() : true;
             }

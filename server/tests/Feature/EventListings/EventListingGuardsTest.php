@@ -148,7 +148,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
         $this->assertStringContainsString('Post it by hand', (string) $view->listing->failure);
         $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::ListingsToPost)?->reader();
         $this->assertNotNull($taskList);
-        $this->assertContains($listing->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $taskList->list()));
+        $this->assertContains($listing->public_id, array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $taskList->list()));
     }
 
     public function test_an_event_that_is_over_is_posted_nowhere(): void

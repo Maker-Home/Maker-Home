@@ -70,7 +70,7 @@ final class ImportSourcePageTest extends ImportsTestCase
         $this->importFrom($source);
         $person = $this->people->person();
         [$adminId, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView]);
-        $this->permissions->reach($adminId, $person->public_id);
+        $this->permissions->authorize($adminId, $person->public_id);
 
         $before = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'p2'], $as)->assertStatus(201);
@@ -182,7 +182,7 @@ final class ImportSourcePageTest extends ImportsTestCase
     {
         $source = $this->source();
         [, $as] = $this->signedIn([Permission::SystemPluginView]);
-        $this->reachFromTheDouble();
+        $this->askTheDoubleForAuthorization();
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
         $missing = $this->callOperation('GET', '/api/v1/plugins/'.$this->ids->next()->value, headers: $as);

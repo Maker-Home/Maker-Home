@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Tasks\Facts;
+namespace App\Services\Tasks\Details;
 
 use App\Contracts\SettingsReader;
 use App\Contracts\Tasks\TaskListReader;
@@ -152,9 +152,9 @@ final readonly class SystemFaults implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        foreach ($this->read() as $fact) {
-            if ($fact->itemId()->value === $recordId->value) {
-                return $fact;
+        foreach ($this->read() as $detail) {
+            if ($detail->itemId()->value === $recordId->value) {
+                return $detail;
             }
         }
 
@@ -176,15 +176,15 @@ final readonly class SystemFaults implements TaskListReader
         $deliveries = $this->failedDeliveries();
         $faults = $this->pluginFaults($since);
         $watched = [...$this->staleBackup(), ...$this->unfitPlugins()];
-        $facts = [];
+        $details = [];
         foreach ($this->groups->foldListed(TaskListKey::SystemFaults, TaskRecordType::JobQueueItem, [...$failed['occurrences'], ...array_values($stuck)], null, null) as $folded) {
-            $facts[] = $this->factOf(TaskRecordType::JobQueueItem, $folded, $jobTitles[$folded->newestId] ?? null);
+            $details[] = $this->getTaskDetails(TaskRecordType::JobQueueItem, $folded, $jobTitles[$folded->newestId] ?? null);
         }
         foreach ($this->groups->foldListed(TaskListKey::SystemFaults, TaskRecordType::WebhookDelivery, $deliveries['occurrences'], null, null) as $folded) {
-            $facts[] = $this->factOf(TaskRecordType::WebhookDelivery, $folded, $deliveries['titles'][$folded->newestId] ?? null);
+            $details[] = $this->getTaskDetails(TaskRecordType::WebhookDelivery, $folded, $deliveries['titles'][$folded->newestId] ?? null);
         }
         foreach ($this->groups->foldListed(TaskListKey::SystemFaults, TaskRecordType::PluginFault, $faults['occurrences'], $since, $age) as $folded) {
-            $facts[] = $this->factOf(TaskRecordType::PluginFault, $folded, $faults['titles'][$folded->newestId] ?? null, pluginId: $faults['plugins'][$folded->newestId] ?? null);
+            $details[] = $this->getTaskDetails(TaskRecordType::PluginFault, $folded, $faults['titles'][$folded->newestId] ?? null, pluginId: $faults['plugins'][$folded->newestId] ?? null);
         }
         $lines = [];
         foreach ($this->loggedErrors($since, $age) as $folded) {
@@ -195,10 +195,10 @@ final readonly class SystemFaults implements TaskListReader
         }
         $messages = $this->messagesOf(array_map(static fn (array $line): string => $line[0]->newestId, $lines));
         foreach ($lines as [$folded, $staleBackup, $logFingerprint]) {
-            $facts[] = $this->factOf(TaskRecordType::LogEntry, $folded, isset($messages[$folded->newestId]) ? self::title($messages[$folded->newestId]) : null, staleBackup: $staleBackup, logFingerprint: $logFingerprint);
+            $details[] = $this->getTaskDetails(TaskRecordType::LogEntry, $folded, isset($messages[$folded->newestId]) ? self::title($messages[$folded->newestId]) : null, staleBackup: $staleBackup, logFingerprint: $logFingerprint);
         }
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -211,7 +211,7 @@ final readonly class SystemFaults implements TaskListReader
      * @param  bool  $staleBackup  Whether it is the backup watch's report that the backup is stale.
      * @param  ?string  $logFingerprint  For logged errors, the fingerprint the stored log keeps with their lines.
      */
-    private function factOf(TaskRecordType $type, FoldedFault $folded, ?string $title, ?PublicId $pluginId = null, bool $staleBackup = false, ?string $logFingerprint = null): TaskDetails
+    private function getTaskDetails(TaskRecordType $type, FoldedFault $folded, ?string $title, ?PublicId $pluginId = null, bool $staleBackup = false, ?string $logFingerprint = null): TaskDetails
     {
         $recordId = PublicId::fromText($folded->newestId);
         if (! $recordId instanceof PublicId) {

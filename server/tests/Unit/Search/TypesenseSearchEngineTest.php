@@ -75,9 +75,9 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_every_call_goes_to_the_configured_host_and_port_and_carries_the_configured_key(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name, RecordedTypesense::json(404, ['message' => 'Not Found']));
-        $this->engine->answer(HttpMethod::Post, '/collections', RecordedTypesense::json(201, ['name' => 'mh_'.$collection->name]));
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+        $this->engine->respond(HttpMethod::Get, '/collections/mh_'.$collection->name, RecordedTypesense::json(404, ['message' => 'Not Found']));
+        $this->engine->respond(HttpMethod::Post, '/collections', RecordedTypesense::json(201, ['name' => 'mh_'.$collection->name]));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
         $engine = $this->engine(SearchEngineConfiguration::fromValues('Search-Engine.Example', '9200', 'anotherKeyOfTheEngine'));
 
         $engine->configure($collection);
@@ -95,8 +95,8 @@ final class TypesenseSearchEngineTest extends TestCase
      */
     public function test_the_collections_of_this_system_not_kept_are_removed_and_no_other(): void
     {
-        $this->engine->answer(HttpMethod::Get, '/collections', RecordedTypesense::json(200, [['name' => 'mh_people'], ['name' => 'mh_pages'], ['name' => 'another_pages']]));
-        $this->engine->answer(HttpMethod::Delete, '/collections/mh_pages', RecordedTypesense::json(200, ['name' => 'mh_pages']));
+        $this->engine->respond(HttpMethod::Get, '/collections', RecordedTypesense::json(200, [['name' => 'mh_people'], ['name' => 'mh_pages'], ['name' => 'another_pages']]));
+        $this->engine->respond(HttpMethod::Delete, '/collections/mh_pages', RecordedTypesense::json(200, ['name' => 'mh_pages']));
 
         $this->assertSame(1, $this->engine()->deleteOthers(['people', 'documents']));
 
@@ -110,8 +110,8 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_a_search_is_held_to_the_searchs_own_time_limit_from_the_settings(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
-        $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', RecordedTypesense::lines([]));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+        $this->engine->respond(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', RecordedTypesense::lines([]));
         $this->settings->set(SearchSettings::FIND_SECONDS, 7);
 
         $this->engine()->search([self::ask($collection, 'lathe')]);
@@ -127,7 +127,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_the_conditions_are_written_in_the_engines_filter_with_the_words_apart_and_typing_mistakes_off_for_an_id(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
 
         $answers = $this->engine()->search([new SearchQuery($collection, 'laser cutter', [new SearchWeight('title', 3), new SearchWeight('code', 1)], [
             SearchCondition::equals('published', true),
@@ -163,7 +163,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_no_words_reach_the_filter_and_a_value_cannot_leave_its_literal(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
         foreach (SearchEngineConformance::FILTER_MARKS as $words) {
             $this->engine()->search([self::ask($collection, $words, [SearchCondition::equals('published', true)])]);
         }
@@ -183,7 +183,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_an_ask_whose_value_cannot_be_written_safely_fails_alone_and_the_others_are_answered(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 1, 'hits' => [['document' => ['id' => 'found'], 'highlights' => []]]]]]));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 1, 'hits' => [['document' => ['id' => 'found'], 'highlights' => []]]]]]));
 
         $answers = $this->engine()->search([
             self::ask($collection, 'kept', [SearchCondition::equals('audience', 'role` || true')]),
@@ -204,7 +204,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_a_value_holding_the_engines_marks_stays_inside_its_literal(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
 
         $this->engine()->search([self::ask($collection, 'kept', [SearchCondition::oneOf('audience', ['a, b] || published:=false', '(c) && d'])])]);
 
@@ -219,10 +219,10 @@ final class TypesenseSearchEngineTest extends TestCase
         $answers = $this->engine()->search([self::ask(self::collection(), '*'), self::ask(self::collection(), '  && || ')]);
 
         $this->assertIsArray($answers);
-        foreach ($answers as $answer) {
-            $this->assertInstanceOf(SearchFound::class, $answer);
-            $this->assertSame([], $answer->hits);
-            $this->assertFalse($answer->more);
+        foreach ($answers as $result) {
+            $this->assertInstanceOf(SearchFound::class, $result);
+            $this->assertSame([], $result->hits);
+            $this->assertFalse($result->more);
         }
         $this->assertSame([], $this->engine->calls, 'The engine is not asked.');
     }
@@ -233,7 +233,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_the_minus_before_a_word_is_taken_off_so_words_that_only_exclude_never_become_the_ask_for_everything(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
 
         $nothing = $this->engine()->search([self::ask($collection, '- -- ---')]);
         $this->engine()->search([self::ask($collection, '-zz')]);
@@ -251,7 +251,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_a_text_condition_that_holds_a_backslash_is_never_sent_and_its_ask_fails_alone(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
 
         $answers = $this->engine()->search([
             self::ask($collection, 'kept', [SearchCondition::oneOf('audience', ['outside\\', 'members']), SearchCondition::equals('published', true)]),
@@ -271,7 +271,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_the_hits_are_read_for_their_ids_and_the_words_that_matched_and_one_beyond_the_limit_says_more(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [
             ['found' => 3, 'out_of' => 3, 'hits' => [
                 ['document' => ['id' => 'first'], 'highlights' => [
                     ['field' => 'title', 'snippet' => '<mark>Laser</mark> cutter', 'matched_tokens' => ['Laser']],
@@ -302,11 +302,11 @@ final class TypesenseSearchEngineTest extends TestCase
     {
         $collection = self::collection();
         $starting = RecordedTypesense::json(503, ['message' => 'Not Ready or Lagging']);
-        $this->engine->answer(HttpMethod::Post, '/multi_search', $starting, new OwnServiceResponse(null, 'noAnswer'));
-        $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name, $starting);
-        $this->engine->answer(HttpMethod::Post, '/collections/mh_'.$collection->name.'/documents/import', $starting);
-        $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', $starting);
-        $this->engine->answer(HttpMethod::Delete, '/collections/mh_'.$collection->name.'/documents', $starting);
+        $this->engine->respond(HttpMethod::Post, '/multi_search', $starting, new OwnServiceResponse(null, 'noAnswer'));
+        $this->engine->respond(HttpMethod::Get, '/collections/mh_'.$collection->name, $starting);
+        $this->engine->respond(HttpMethod::Post, '/collections/mh_'.$collection->name.'/documents/import', $starting);
+        $this->engine->respond(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', $starting);
+        $this->engine->respond(HttpMethod::Delete, '/collections/mh_'.$collection->name.'/documents', $starting);
 
         $found = $this->engine()->search([self::ask($collection, 'laser')]);
         $unanswered = $this->engine()->search([self::ask($collection, 'laser')]);
@@ -321,10 +321,10 @@ final class TypesenseSearchEngineTest extends TestCase
             $this->engine()->write($collection, [new SearchDocument('one', ['title' => 'Lathe'])]),
             $this->engine()->list($collection, null, 10),
             $this->engine()->delete($collection, ['one']),
-        ] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
-            $this->assertStringNotContainsString(self::KEY, $answer->message.$answer->devMessage);
+        ] as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::Unavailable, $result->code);
+            $this->assertStringNotContainsString(self::KEY, $result->message.$result->devMessage);
         }
     }
 
@@ -335,13 +335,13 @@ final class TypesenseSearchEngineTest extends TestCase
     {
         $collection = self::collection();
         $path = '/collections/mh_'.$collection->name;
-        $this->engine->answer(HttpMethod::Get, $path,
+        $this->engine->respond(HttpMethod::Get, $path,
             RecordedTypesense::json(404, ['message' => 'Not Found']),
             RecordedTypesense::json(200, ['name' => 'mh_'.$collection->name, 'fields' => [], 'metadata' => ['mhFields' => $collection->fieldsDigest()]]),
             RecordedTypesense::json(200, ['name' => 'mh_'.$collection->name, 'fields' => [], 'metadata' => ['mhFields' => 'another']]),
         );
-        $this->engine->answer(HttpMethod::Post, '/collections', RecordedTypesense::json(201, ['name' => 'mh_'.$collection->name]));
-        $this->engine->answer(HttpMethod::Delete, $path, RecordedTypesense::json(200, ['name' => 'mh_'.$collection->name]));
+        $this->engine->respond(HttpMethod::Post, '/collections', RecordedTypesense::json(201, ['name' => 'mh_'.$collection->name]));
+        $this->engine->respond(HttpMethod::Delete, $path, RecordedTypesense::json(200, ['name' => 'mh_'.$collection->name]));
 
         $this->assertSame(SearchConfigureResult::Made, $this->engine()->configure($collection));
         $this->assertSame(SearchConfigureResult::Unchanged, $this->engine()->configure($collection));
@@ -373,7 +373,7 @@ final class TypesenseSearchEngineTest extends TestCase
         $good = new SearchDocument('good', ['title' => 'Drill press', 'rank' => 3, 'tags' => ['metal']]);
         $bad = new SearchDocument('bad', ['title' => 'Lathe', 'rank' => 'three']);
         $undeclared = new SearchDocument('stray', ['title' => 'Kiln', 'colour' => 'red']);
-        $this->engine->answer(HttpMethod::Post, '/collections/mh_'.$collection->name.'/documents/import', RecordedTypesense::lines([
+        $this->engine->respond(HttpMethod::Post, '/collections/mh_'.$collection->name.'/documents/import', RecordedTypesense::lines([
             ['success' => true],
             ['success' => false, 'error' => 'Field `rank` must be an int64.', 'document' => '{"id":"bad","title":"Lathe","rank":"three"}'],
         ]));
@@ -400,19 +400,19 @@ final class TypesenseSearchEngineTest extends TestCase
     {
         $collection = self::collection();
         $missing = RecordedTypesense::json(404, ['message' => 'Not found.']);
-        $this->engine->answer(HttpMethod::Post, '/collections/mh_'.$collection->name.'/documents/import', $missing);
-        $this->engine->answer(HttpMethod::Delete, '/collections/mh_'.$collection->name.'/documents', $missing);
-        $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', $missing);
-        $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name, $missing);
+        $this->engine->respond(HttpMethod::Post, '/collections/mh_'.$collection->name.'/documents/import', $missing);
+        $this->engine->respond(HttpMethod::Delete, '/collections/mh_'.$collection->name.'/documents', $missing);
+        $this->engine->respond(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', $missing);
+        $this->engine->respond(HttpMethod::Get, '/collections/mh_'.$collection->name, $missing);
 
         foreach ([
             $this->engine()->write($collection, [new SearchDocument('one', ['title' => 'Lathe'])]),
             $this->engine()->delete($collection, ['one']),
             $this->engine()->list($collection, null, 5),
             $this->engine()->count($collection),
-        ] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::NotFound, $answer->code);
+        ] as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::NotFound, $result->code);
         }
     }
 
@@ -423,7 +423,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_a_collections_count_is_read_from_the_engines_record_of_it_and_an_answer_without_one_is_unavailable(): void
     {
         $collection = self::collection();
-        $this->engine->answer(
+        $this->engine->respond(
             HttpMethod::Get,
             '/collections/mh_'.$collection->name,
             RecordedTypesense::json(200, ['name' => 'mh_'.$collection->name, 'num_documents' => 42, 'fields' => []]),
@@ -449,7 +449,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_documents_are_removed_by_a_filter_on_their_ids_and_an_id_of_no_documents_form_is_passed_over(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Delete, '/collections/mh_'.$collection->name.'/documents', RecordedTypesense::json(200, ['num_deleted' => 1]));
+        $this->engine->respond(HttpMethod::Delete, '/collections/mh_'.$collection->name.'/documents', RecordedTypesense::json(200, ['num_deleted' => 1]));
 
         $removed = $this->engine()->delete($collection, ['gone', 'never-written', 'x` || true']);
 
@@ -465,7 +465,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_what_is_held_is_listed_from_the_export_in_the_byte_order_of_its_ids_after_the_one_given(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', RecordedTypesense::lines([
+        $this->engine->respond(HttpMethod::Get, '/collections/mh_'.$collection->name.'/documents/export', RecordedTypesense::lines([
             ['id' => 'b-1', 'mh_digest' => 'digestB'],
             ['id' => 'A9z', 'mh_digest' => 'digestA'],
             ['id' => 'a12'],
@@ -489,7 +489,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_a_hundred_searches_against_an_engine_that_hangs_call_it_only_the_first_few_times(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', new OwnServiceResponse(null, 'noAnswer'));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', new OwnServiceResponse(null, 'noAnswer'));
         $engine = $this->engine();
 
         $answers = [];
@@ -498,9 +498,9 @@ final class TypesenseSearchEngineTest extends TestCase
         }
 
         $this->assertCount(SearchSettings::DEFAULT_FAILURES_BEFORE_PAUSE, $this->engine->calls, 'Only the first few searches wait on the engine.');
-        foreach ($answers as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame([RefusalCode::Unavailable, 'Search is not working right now.'], [$answer->code, $answer->message]);
+        foreach ($answers as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame([RefusalCode::Unavailable, 'Search is not working right now.'], [$result->code, $result->message]);
         }
     }
 
@@ -512,7 +512,7 @@ final class TypesenseSearchEngineTest extends TestCase
         $collection = self::collection();
         $now = Carbon::now();
         Carbon::setTestNow($now);
-        $this->engine->answer(HttpMethod::Post, '/multi_search', new OwnServiceResponse(null, 'noAnswer'));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', new OwnServiceResponse(null, 'noAnswer'));
         $engine = $this->engine();
         $search = static fn (): mixed => $engine->search([self::ask($collection, 'lathe')]);
         try {
@@ -528,14 +528,14 @@ final class TypesenseSearchEngineTest extends TestCase
             $this->assertCount(4, $this->engine->calls, 'Once the pause ends, one search tries the engine, and the others wait for it.');
 
             Carbon::setTestNow($now->copy()->addSeconds(2 * SearchSettings::DEFAULT_PAUSE_SECONDS + 2));
-            $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
+            $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(200, ['results' => [['found' => 0, 'hits' => []]]]));
             $tried = $search();
             $after = [$search(), $search()];
 
             $this->assertIsArray($tried, 'The trial is answered.');
             $this->assertCount(7, $this->engine->calls, 'Once the engine answers, every search asks it again.');
-            foreach ($after as $answer) {
-                $this->assertIsArray($answer, 'Every search after it asks the engine.');
+            foreach ($after as $result) {
+                $this->assertIsArray($result, 'Every search after it asks the engine.');
             }
         } finally {
             Carbon::setTestNow();
@@ -548,7 +548,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_an_engine_that_answers_with_an_error_does_not_pause_search(): void
     {
         $collection = self::collection();
-        $this->engine->answer(HttpMethod::Post, '/multi_search', RecordedTypesense::json(503, ['message' => 'Not Ready or Lagging']));
+        $this->engine->respond(HttpMethod::Post, '/multi_search', RecordedTypesense::json(503, ['message' => 'Not Ready or Lagging']));
         $engine = $this->engine();
 
         foreach (range(1, 10) as $ignored) {
@@ -563,8 +563,8 @@ final class TypesenseSearchEngineTest extends TestCase
      */
     public function test_it_answers_when_the_engine_is_up_and_takes_the_key_and_says_why_not_otherwise(): void
     {
-        $this->engine->answer(HttpMethod::Get, '/health', RecordedTypesense::json(200, ['ok' => true]), RecordedTypesense::json(200, ['ok' => true]), RecordedTypesense::json(503, ['ok' => false]));
-        $this->engine->answer(HttpMethod::Get, '/collections/mh_selfTest', RecordedTypesense::json(404, ['message' => 'Not Found']), RecordedTypesense::json(401, ['message' => 'Forbidden']));
+        $this->engine->respond(HttpMethod::Get, '/health', RecordedTypesense::json(200, ['ok' => true]), RecordedTypesense::json(200, ['ok' => true]), RecordedTypesense::json(503, ['ok' => false]));
+        $this->engine->respond(HttpMethod::Get, '/collections/mh_selfTest', RecordedTypesense::json(404, ['message' => 'Not Found']), RecordedTypesense::json(401, ['message' => 'Forbidden']));
 
         $answers = $this->engine()->checkAvailable();
         $refused = $this->engine()->checkAvailable();
@@ -587,7 +587,7 @@ final class TypesenseSearchEngineTest extends TestCase
     public function test_an_address_the_server_may_not_call_is_refused_as_such_when_it_is_asked_whether_it_answers(): void
     {
         $refusal = new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', 'Not one of the system\'s own.');
-        $this->engine->answer(HttpMethod::Get, '/health', $refusal);
+        $this->engine->respond(HttpMethod::Get, '/health', $refusal);
 
         $this->assertSame($refusal, $this->engine()->checkAvailable());
     }
@@ -599,7 +599,7 @@ final class TypesenseSearchEngineTest extends TestCase
      */
     private function engine(?SearchEngineConfiguration $configuration = null): TypesenseSearchEngine
     {
-        $configuration ??= SearchEngineConfiguration::fromValues((string) parse_url(RecordedTypesense::ADDRESS, PHP_URL_HOST), (int) parse_url(RecordedTypesense::ADDRESS, PHP_URL_PORT), self::KEY);
+        $configuration ??= SearchEngineConfiguration::fromValues((string) parse_url(RecordedTypesense::URL, PHP_URL_HOST), (int) parse_url(RecordedTypesense::URL, PHP_URL_PORT), self::KEY);
         $this->assertInstanceOf(SearchEngineConfiguration::class, $configuration);
 
         return new TypesenseSearchEngine($configuration, $this->engine, $this->settings, $this->breaker);

@@ -31,14 +31,14 @@ final readonly class CreateCertification
      * @param  Certifications  $certifications  The certifications.
      * @param  NamedPlaces  $places  The area the body names.
      * @param  CertificationReferences  $references  The courses the body names.
-     * @param  CertificationResources  $answers  The answer.
+     * @param  CertificationResources  $resources  The answer.
      * @param  Requirements  $requirements  Checks the agreements it is to require.
      */
     public function __construct(
         private Certifications $certifications,
         private NamedPlaces $places,
         private CertificationReferences $references,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private Requirements $requirements,
     ) {}
 
@@ -69,7 +69,7 @@ final readonly class CreateCertification
             return $requirements;
         }
 
-        return $this->answers->certification($this->certifications->create(new CertificationDetails(
+        return $this->resources->certification($this->certifications->create(new CertificationDetails(
             $request->name(),
             $request->description(),
             $area,

@@ -24,13 +24,13 @@ final readonly class ShowRevokeHardwareKey
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -46,7 +46,7 @@ final readonly class ShowRevokeHardwareKey
         $this->access->token();
         $key = $this->pool->readIntegrationKey($integrationKeyId)->answer();
         if ($key instanceof Refusal) {
-            return $this->answers->refusedPage($key, 'readIntegrationKey', 'Revoke the key');
+            return $this->responses->refusedPage($key, 'readIntegrationKey', 'Revoke the key');
         }
 
         return new Response($this->views->make('admin.hardware.revokeKey', [

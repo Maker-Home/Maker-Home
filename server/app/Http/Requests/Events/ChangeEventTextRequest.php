@@ -35,7 +35,7 @@ final class ChangeEventTextRequest extends ApiRequest
     /**
      * The text sent, as a change of the event's facts that sends the description alone.
      */
-    public function facts(): EventInput
+    public function getDetails(): EventInput
     {
         return new EventInput(sent: ['description'], description: DocumentText::body((string) $this->validated('description')));
     }

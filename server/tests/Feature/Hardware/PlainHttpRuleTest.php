@@ -43,11 +43,11 @@ final class PlainHttpRuleTest extends HardwareTestCase
                 'HTTP_ACCEPT' => 'application/json',
                 'HTTP_MH_INTEGRATION_KEY' => $legacy['key'],
             ]);
-            $answer = $this->app->make(HttpKernel::class)->handle($request);
-            $body = json_decode((string) $answer->getContent(), true);
+            $response = $this->app->make(HttpKernel::class)->handle($request);
+            $body = json_decode((string) $response->getContent(), true);
             // The two OAuth addresses answer every refusal in OAuth's own terms, with the developer's words.
             $said = is_array($body) && is_array($body['error'] ?? null) ? $body['error']['devMessage'] ?? null : (is_array($body) ? $body['error_description'] ?? null : null);
-            if ($answer->getStatusCode() === 403 && $said === $words) {
+            if ($response->getStatusCode() === 403 && $said === $words) {
                 $refused++;
             } else {
                 $taken[] = [$method, $path];

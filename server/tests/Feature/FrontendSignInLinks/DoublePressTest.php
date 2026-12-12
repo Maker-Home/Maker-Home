@@ -24,16 +24,16 @@ final class DoublePressTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
 
         $first = $this->press($handle);
         $withNew = $this->press($this->handleOf($first));
         $withOld = $this->press($handle);
         $stranger = $this->press($this->frontends->handle($this->frontend));
 
-        foreach ([$first, $withNew, $withOld] as $answer) {
-            $answer->assertStatus(200);
-            $this->assertSame(['state' => 'signedIn'], ApiTestCase::withoutTags($answer->json()));
+        foreach ([$first, $withNew, $withOld] as $response) {
+            $response->assertStatus(200);
+            $this->assertSame(['state' => 'signedIn'], ApiTestCase::withoutTags($response->json()));
         }
         $stranger->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking');
         $this->assertCount(1, $this->openSessionsOf($person), 'The second presses started nothing new.');
@@ -44,7 +44,7 @@ final class DoublePressTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
 
         $first = $this->pass('newPasswords', ['password' => 'the first new password chosen'], $handle);
         $again = $this->pass('newPasswords', ['password' => 'the first new password chosen'], $handle);
@@ -60,7 +60,7 @@ final class DoublePressTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
         $wrongBefore = (int) DB::table('security_events')->where('type', SecurityEventType::WrongPassword->value)->sum('count');
 
         $first = $this->pass('newPasswords', ['password' => 'the first new password chosen'], $handle);

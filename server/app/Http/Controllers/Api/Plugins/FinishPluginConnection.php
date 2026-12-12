@@ -22,11 +22,11 @@ final readonly class FinishPluginConnection
 {
     /**
      * @param  PluginConnections  $connections  Finishes the connection.
-     * @param  PluginResources  $answers  Makes the answer.
+     * @param  PluginResources  $resources  Makes the answer.
      */
     public function __construct(
         private PluginConnections $connections,
-        private PluginResources $answers,
+        private PluginResources $resources,
     ) {}
 
     /**
@@ -45,6 +45,6 @@ final readonly class FinishPluginConnection
             return $finished;
         }
 
-        return $this->answers->one($pluginId, $caller) ?? $this->answers->changed($pluginId);
+        return $this->resources->one($pluginId, $caller) ?? $this->resources->changed($pluginId);
     }
 }

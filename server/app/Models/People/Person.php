@@ -10,7 +10,7 @@ use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\StatedAge;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\People\PersonRecordService;
@@ -140,17 +140,17 @@ final class Person extends Model implements AuditedRecord, AuditedTogether, Refe
     {
         $fields = [
             // A display name is a mention in an answer; what it was before is read in the trail as the legal name is.
-            'display_name' => [new PersonField(PersonAnswer::class, 'displayName', readAs: VisibilityClass::Profile)],
-            'legal_name' => [new PersonField(PersonAnswer::class, 'legalName')],
-            'legal_name_change_reason' => [new PersonField(PersonAnswer::class, 'legalName')],
-            'date_of_birth' => [new PersonField(PersonAnswer::class, 'dateOfBirth')],
-            'stated_age' => [new PersonField(PersonAnswer::class, 'statedAge')],
+            'display_name' => [new PersonField(PersonResource::class, 'displayName', readAs: VisibilityClass::Profile)],
+            'legal_name' => [new PersonField(PersonResource::class, 'legalName')],
+            'legal_name_change_reason' => [new PersonField(PersonResource::class, 'legalName')],
+            'date_of_birth' => [new PersonField(PersonResource::class, 'dateOfBirth')],
+            'stated_age' => [new PersonField(PersonResource::class, 'statedAge')],
         ];
         foreach (self::POSTAL_COLUMNS as $column) {
-            $fields[$column] = [new PersonField(PersonAnswer::class, 'postalAddress')];
+            $fields[$column] = [new PersonField(PersonResource::class, 'postalAddress')];
         }
         foreach (self::EMERGENCY_COLUMNS as $column) {
-            $fields[$column] = [new PersonField(PersonAnswer::class, 'emergencyContact')];
+            $fields[$column] = [new PersonField(PersonResource::class, 'emergencyContact')];
         }
 
         return new PersonFields($fields);

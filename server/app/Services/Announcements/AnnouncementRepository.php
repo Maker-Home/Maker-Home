@@ -98,7 +98,7 @@ final readonly class AnnouncementRepository
      * @param  MailingListRepository  $lists  Makes that list.
      * @param  BroadcastRepository  $broadcasts  Makes the broadcast.
      * @param  BroadcastSendOrders  $orders  Judges and orders its send.
-     * @param  PostDestinations  $places  The places each transport ticked lists now.
+     * @param  PostDestinations  $destinations  The places each transport ticked lists now.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -109,7 +109,7 @@ final readonly class AnnouncementRepository
         private MailingListRepository $lists,
         private BroadcastRepository $broadcasts,
         private BroadcastSendOrders $orders,
-        private PostDestinations $places,
+        private PostDestinations $destinations,
     ) {}
 
     /**
@@ -157,7 +157,7 @@ final readonly class AnnouncementRepository
             return StandardRefusals::invalidArgument(['endsAt' => self::END_BEFORE_START], 'The end comes after the start.');
         }
         $listings = [];
-        $listed = $this->unlistedPlace($writing, $listings);
+        $listed = $this->findUnlistedDestination($writing, $listings);
         if ($listed !== null) {
             return $listed;
         }
@@ -433,14 +433,14 @@ final readonly class AnnouncementRepository
      * @param  AnnouncementWriting  $writing  The announcement.
      * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its public id, asked once and kept for the next check.
      */
-    private function unlistedPlace(AnnouncementWriting $writing, array &$listings): ?Refusal
+    private function findUnlistedDestination(AnnouncementWriting $writing, array &$listings): ?Refusal
     {
         foreach ($writing->places as $index => $place) {
-            $places = $this->listing($place->pluginId, $listings);
-            if ($places instanceof Refusal) {
-                return $places->code === RefusalCode::Unavailable ? $places : new Refusal(RefusalCode::UnknownReference, 'One of the places is at no messaging plugin that is on and posts to it.', 'Each shared place names a message transport that is on and posts to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
+            $destinations = $this->listing($place->pluginId, $listings);
+            if ($destinations instanceof Refusal) {
+                return $destinations->code === RefusalCode::Unavailable ? $destinations : new Refusal(RefusalCode::UnknownReference, 'One of the places is at no messaging plugin that is on and posts to it.', 'Each shared place names a message transport that is on and posts to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
             }
-            if (! in_array($place->place, array_map(static fn (MessageDestination $one): string => $one->id, $places), true)) {
+            if (! in_array($place->place, array_map(static fn (MessageDestination $one): string => $one->id, $destinations), true)) {
                 return new Refusal(RefusalCode::UnknownReference, 'One of the places is not one its messaging plugin lists. Choose it again from the list.', 'The transport does not list this place now.', ["sharedPlaces.{$index}.place" => 'The transport does not list this place.']);
             }
         }
@@ -468,12 +468,12 @@ final readonly class AnnouncementRepository
         $records = PluginRecord::query()->whereIn('public_id', array_map(static fn (SharedPlace $place): string => $place->pluginId->value, $writing->persistentPlaces))->pluck('id', 'public_id')->all();
         $rows = [];
         foreach ($writing->persistentPlaces as $index => $place) {
-            $places = $this->listing($place->pluginId, $listings);
-            if ($places instanceof Refusal && $places->code === RefusalCode::Unavailable) {
-                return $places;
+            $destinations = $this->listing($place->pluginId, $listings);
+            if ($destinations instanceof Refusal && $destinations->code === RefusalCode::Unavailable) {
+                return $destinations;
             }
             $found = null;
-            foreach ($places instanceof Refusal ? [] : $places as $one) {
+            foreach ($destinations instanceof Refusal ? [] : $destinations as $one) {
                 $found = $one->id === $place->place && $one->descriptionMaxLength !== null ? $one : $found;
             }
             $record = $records[$place->pluginId->value] ?? null;
@@ -496,7 +496,7 @@ final readonly class AnnouncementRepository
     private function listing(PublicId $pluginId, array &$listings): array|Refusal
     {
         if (! array_key_exists($pluginId->value, $listings)) {
-            $listings[$pluginId->value] = $this->places->list($pluginId);
+            $listings[$pluginId->value] = $this->destinations->list($pluginId);
         }
 
         return $listings[$pluginId->value];

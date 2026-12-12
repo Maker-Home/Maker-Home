@@ -60,7 +60,7 @@ final readonly class MembershipAnnouncements
      * @param  ConnectionResolverInterface  $connections  The transaction of each announcement. Its default connection is asked at each call.
      * @param  WorkingStore  $store  Writes the claims.
      * @param  HookAnnouncer  $hooks  Announces.
-     * @param  MembershipStatusService  $standings  The facts of each membership, and the holder's other standing.
+     * @param  MembershipStatusService  $statuses  The facts of each membership, and the holder's other standing.
      * @param  MembershipDays  $days  Today, and the day a membership was made.
      * @param  LoggerInterface  $log  Where a membership that fails is reported.
      */
@@ -68,7 +68,7 @@ final readonly class MembershipAnnouncements
         private ConnectionResolverInterface $connections,
         private WorkingStore $store,
         private HookAnnouncer $hooks,
-        private MembershipStatusService $standings,
+        private MembershipStatusService $statuses,
         private MembershipDays $days,
         private LoggerInterface $log,
     ) {}
@@ -99,7 +99,7 @@ final readonly class MembershipAnnouncements
                 'membershipId' => $membership->public_id,
                 'personId' => $holder->public_id,
                 'onDay' => $day,
-                'memberThroughAnother' => $this->standings->memberOnThroughAnother($holder, $day, $membership),
+                'memberThroughAnother' => $this->statuses->memberOnThroughAnother($holder, $day, $membership),
             ]);
             if ($hook === HookName::MembershipStarted) {
                 // A start is a joining too, where the joining was not announced at its payment already (MEM-24).
@@ -165,13 +165,13 @@ final readonly class MembershipAnnouncements
         Membership::query()->where('billed_by', MembershipBiller::Here->value)->chunkById(self::CHUNK, function (Collection $chunk) use ($today, &$announced): void {
             /** @var list<Membership> $memberships */
             $memberships = array_values($chunk->all());
-            $facts = $this->standings->getFactsByMembership($memberships);
+            $details = $this->statuses->getDetailsByMembership($memberships);
             $holders = Person::query()->whereIn('id', array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))->get()->keyBy('id');
             foreach ($memberships as $membership) {
                 /** @var Person $holder */
                 $holder = $holders[$membership->person_id];
                 try {
-                    $announced += $this->announceFor($membership, $facts[$membership->id], $holder, $today);
+                    $announced += $this->announceFor($membership, $details[$membership->id], $holder, $today);
                 } catch (\Throwable $failure) {
                     $this->log->error('A membership\'s changes of standing could not be announced', ['membershipId' => $membership->public_id, 'exception' => $failure]);
                 }
@@ -202,13 +202,13 @@ final readonly class MembershipAnnouncements
         }
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->whereIn('id', array_values(array_unique(array_map(static fn (object $claim): int => (int) $claim->membership_id, $claims))))->get()->all());
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $details = $this->statuses->getDetailsByMembership($memberships);
         $rekeyed = 0;
         foreach ($claims as $claim) {
             $hook = HookName::tryFrom($claim->hook);
-            $membershipFacts = $facts[(int) $claim->membership_id] ?? null;
+            $membershipDetails = $details[(int) $claim->membership_id] ?? null;
             $day = substr((string) $claim->on_day, 0, 10);
-            $follows = $hook === null || $membershipFacts === null ? null : self::followsIfKnown($hook, $membershipFacts, $day);
+            $follows = $hook === null || $membershipDetails === null ? null : self::followsIfKnown($hook, $membershipDetails, $day);
             if ($follows === null) {
                 continue;
             }
@@ -244,21 +244,21 @@ final readonly class MembershipAnnouncements
      * Announce one membership's changes from its starting point to today.
      *
      * @param  Membership  $membership  The membership.
-     * @param  MembershipDetails  $facts  Its facts.
+     * @param  MembershipDetails  $details  Its facts.
      * @param  Person  $holder  Its holder.
      * @param  string  $today  Today, `Y-m-d`.
      * @return int How many were announced now.
      */
-    private function announceFor(Membership $membership, MembershipDetails $facts, Person $holder, string $today): int
+    private function announceFor(Membership $membership, MembershipDetails $details, Person $holder, string $today): int
     {
         $from = max($this->days->dayOf($membership->created_at), $membership->biller_since);
         $announced = 0;
-        foreach ($facts->boundaryDays() as $day) {
+        foreach ($details->boundaryDays() as $day) {
             if ($day < $from || $day > $today) {
                 continue;
             }
-            $hook = self::transition($facts->standingOn(MembershipDetails::addDays($day, -1), false), $facts->standingOn($day, false));
-            if ($hook !== null && $this->announceOnce($membership, $hook, $day, self::follows($hook, $facts, $day), $holder)) {
+            $hook = self::transition($details->getStatusOn(MembershipDetails::addDays($day, -1), false), $details->getStatusOn($day, false));
+            if ($hook !== null && $this->announceOnce($membership, $hook, $day, self::follows($hook, $details, $day), $holder)) {
                 $announced++;
             }
         }
@@ -271,14 +271,14 @@ final readonly class MembershipAnnouncements
      * paid-through day for grace and a lapse.
      *
      * @param  HookName  $hook  The change.
-     * @param  MembershipDetails  $facts  The membership's facts.
+     * @param  MembershipDetails  $details  The membership's facts.
      * @param  string  $day  The day it fell on, `Y-m-d`.
      *
      * @throws \LogicException For a hook this job does not announce, or a change whose fact is missing.
      */
-    private static function follows(HookName $hook, MembershipDetails $facts, string $day): string
+    private static function follows(HookName $hook, MembershipDetails $details, string $day): string
     {
-        return self::followsIfKnown($hook, $facts, $day)
+        return self::followsIfKnown($hook, $details, $day)
             ?? throw new \LogicException("A change of {$hook->value} on {$day} follows from no fact the job keys a claim by.");
     }
 
@@ -287,17 +287,17 @@ final readonly class MembershipAnnouncements
      * announce, or where the fact it follows from is not among the membership's facts.
      *
      * @param  HookName  $hook  The change.
-     * @param  MembershipDetails  $facts  The membership's facts.
+     * @param  MembershipDetails  $details  The membership's facts.
      * @param  string  $day  The day it fell on, `Y-m-d`.
      */
-    private static function followsIfKnown(HookName $hook, MembershipDetails $facts, string $day): ?string
+    private static function followsIfKnown(HookName $hook, MembershipDetails $details, string $day): ?string
     {
-        $fact = match ($hook) {
+        $detail = match ($hook) {
             HookName::MembershipStarted, HookName::MembershipEnded => [null, self::FOLLOWS_MEMBERSHIP],
-            HookName::MembershipGraceStarted, HookName::MembershipLapsed => ['paidThrough:', $facts->lastPaidBy($day)],
+            HookName::MembershipGraceStarted, HookName::MembershipLapsed => ['paidThrough:', $details->lastPaidBy($day)],
             default => [null, null],
         };
 
-        return $fact[1] === null ? null : ($fact[0] ?? '').$fact[1];
+        return $detail[1] === null ? null : ($detail[0] ?? '').$detail[1];
     }
 }

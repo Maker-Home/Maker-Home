@@ -45,7 +45,7 @@ final class ReferralProgramScreensTest extends AdminTestCase
     private function answerSettings(): void
     {
         foreach (self::SETTINGS as $key => $value) {
-            $this->api->answer('GET', '/api/v1/settings/'.$key, 200, self::setting($key, $value));
+            $this->api->respond('GET', '/api/v1/settings/'.$key, 200, self::setting($key, $value));
         }
     }
 
@@ -53,7 +53,7 @@ final class ReferralProgramScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersReferralView, PermissionKey::SystemSettingView, PermissionKey::SystemSettingEdit);
         $this->answerSettings();
-        $this->api->answer('GET', '/api/v1/referrals', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/referrals', 200, A::list([]));
 
         $card = InPlace::part((string) $this->get('/admin/referrals')->assertOk()->getContent(), ListReferrals::PROGRAM);
 
@@ -66,7 +66,7 @@ final class ReferralProgramScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersReferralView, PermissionKey::SystemSettingView);
         $this->answerSettings();
-        $this->api->answer('GET', '/api/v1/referrals', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/referrals', 200, A::list([]));
 
         self::assertControlDisabled($this->get('/admin/referrals')->assertOk(), 'editReferralProgram');
     }
@@ -74,7 +74,7 @@ final class ReferralProgramScreensTest extends AdminTestCase
     public function test_the_card_says_the_kits_sentence_and_reads_nothing_for_a_person_who_may_not_read_the_settings(): void
     {
         $this->holding(PermissionKey::MembersReferralView);
-        $this->api->answer('GET', '/api/v1/referrals', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/referrals', 200, A::list([]));
 
         $card = InPlace::part((string) $this->get('/admin/referrals')->assertOk()->getContent(), ListReferrals::PROGRAM);
 
@@ -100,8 +100,8 @@ final class ReferralProgramScreensTest extends AdminTestCase
     public function test_save_sends_only_the_settings_changed_each_with_its_tag_and_redraws_the_card(): void
     {
         $this->holding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingEdit);
-        $this->api->answer('PUT', '/api/v1/settings/referralReward', 200, self::setting('referralReward', 'freeMonths'));
-        $this->api->answer('PUT', '/api/v1/settings/referralFreeMonths', 200, self::setting('referralFreeMonths', 3));
+        $this->api->respond('PUT', '/api/v1/settings/referralReward', 200, self::setting('referralReward', 'freeMonths'));
+        $this->api->respond('PUT', '/api/v1/settings/referralFreeMonths', 200, self::setting('referralFreeMonths', 3));
         $tags = array_combine(array_keys(self::SETTINGS), array_map(static fn (string $key): string => '"r'.substr(md5($key), 0, 32).'"', array_keys(self::SETTINGS)));
 
         $this->post('/admin/referrals/program', [

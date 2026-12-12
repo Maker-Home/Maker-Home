@@ -403,11 +403,11 @@ final class SlackChannelsTest extends TestCase
         $this->harness->slack->overLimit = false;
         $refused = $this->harness->transport(['botToken' => 'xoxb-0000000000-0000000000-RevokedRevokedRevoked'])->addMembers(RecordedSlack::CHANNEL, [RecordedSlack::ACCOUNT]);
 
-        foreach ([$over, $unset, $refused] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
-            $this->assertStringNotContainsString('Revoked', print_r($answer, true));
-            $this->assertStringNotContainsString(RecordedSlack::TOKEN, print_r($answer, true));
+        foreach ([$over, $unset, $refused] as $result) {
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::Unavailable, $result->code);
+            $this->assertStringNotContainsString('Revoked', print_r($result, true));
+            $this->assertStringNotContainsString(RecordedSlack::TOKEN, print_r($result, true));
         }
     }
 }

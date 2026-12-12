@@ -74,7 +74,7 @@ final class ConcurrentRegistrationMessage
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $messages->write($registration, ActedBy::person($person), RegistrationMessageWrittenAs::Student, 'At the same moment.');
-        fwrite(STDOUT, $answer instanceof RegistrationMessage ? 'written' : ($answer instanceof RefusalResponse ? $answer->refusal : $answer)->code->value);
+        $result = $messages->write($registration, ActedBy::person($person), RegistrationMessageWrittenAs::Student, 'At the same moment.');
+        fwrite(STDOUT, $result instanceof RegistrationMessage ? 'written' : ($result instanceof RefusalResponse ? $result->refusal : $result)->code->value);
     }
 }

@@ -27,12 +27,12 @@ final readonly class ListEventCheckInTablets
 {
     /**
      * @param  HardwarePointing  $pointing  The tablets.
-     * @param  CheckInTabletResources  $answers  Each tablet's answer.
+     * @param  CheckInTabletResources  $resources  Each tablet's answer.
      * @param  Authorizer  $permissions  Whether the caller reaches the class's hardware.
      */
     public function __construct(
         private HardwarePointing $pointing,
-        private CheckInTabletResources $answers,
+        private CheckInTabletResources $resources,
         private Authorizer $permissions,
     ) {}
 
@@ -51,6 +51,6 @@ final readonly class ListEventCheckInTablets
         }
         $listed = $this->pointing->pieces();
 
-        return new CheckInTabletList($this->answers->of($listed['pieces'], $listed['reached'], $eventId));
+        return new CheckInTabletList($this->resources->of($listed['pieces'], $listed['reached'], $eventId));
     }
 }

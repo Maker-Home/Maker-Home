@@ -72,19 +72,19 @@ final class RecordTag
     private array $places = [];
 
     /** @var ?array<class-string, ?string> The classes the reads of one record and the rows of lists answer, each with the field its read's path names or null, once read. */
-    private ?array $answers = null;
+    private ?array $resources = null;
 
     /** @var ?array<class-string, true> The classes that are no answer and carry no tag, once read. */
     private ?array $untagged = null;
 
     /**
-     * @param  ?\Closure(): array<class-string, ?string>  $readAnswers  Reads, once, the classes a read of one record or a row of
-     *                                                                  a list answers, each with the field its read's path
-     *                                                                  parameter names or null; null where no route is known.
+     * @param  ?\Closure(): array<class-string, ?string>  $readResources  Reads, once, the classes a read of one record or a row of
+     *                                                                    a list answers, each with the field its read's path
+     *                                                                    parameter names or null; null where no route is known.
      * @param  ?\Closure(): list<class-string>  $readUntagged  Reads, once, the classes that are no answer, a webhook's body;
      *                                                         null for none.
      */
-    public function __construct(private ?\Closure $readAnswers = null, private ?\Closure $readUntagged = null) {}
+    public function __construct(private ?\Closure $readResources = null, private ?\Closure $readUntagged = null) {}
 
     /**
      * A tag maker that reads what the application's routes answer the first time a record named by nothing
@@ -100,7 +100,7 @@ final class RecordTag
     public static function fromRoutes(Router $router, OperationDeclarations $declarations, DeclaredTypes $types, OutgoingWebhooks $webhooks): self
     {
         return new self(
-            static fn (): array => self::answersOf($router->getRoutes()->getRoutes(), $declarations, $types),
+            static fn (): array => self::getResources($router->getRoutes()->getRoutes(), $declarations, $types),
             static fn (): array => self::webhookBodies($webhooks),
         );
     }
@@ -108,7 +108,7 @@ final class RecordTag
     /**
      * A tag maker that reads the map of what the reads answer the first time a record named by nothing of
      * its own is asked about, and the bodies of the webhooks the first time any record is. The map is
-     * generated from the routes by `mh api generate` ({@see self::answersOf()}, {@see self::encodeResources()}),
+     * generated from the routes by `mh api generate` ({@see self::getResources()}, {@see self::encodeResources()}),
      * so no request reads the routes.
      *
      * @param  string  $map  The generated map's path, a PHP file that returns it.
@@ -117,10 +117,10 @@ final class RecordTag
     public static function fromMap(string $map, OutgoingWebhooks $webhooks): self
     {
         return new self(static function () use ($map): array {
-            /** @var array<class-string, ?string> $answers */
-            $answers = require $map;
+            /** @var array<class-string, ?string> $resources */
+            $resources = require $map;
 
-            return $answers;
+            return $resources;
         }, static fn (): array => self::webhookBodies($webhooks));
     }
 
@@ -145,9 +145,9 @@ final class RecordTag
      * @param  DeclaredTypes  $types  Reads the item of a page a list's controller declares.
      * @return array<class-string, ?string>
      */
-    public static function answersOf(iterable $routes, OperationDeclarations $declarations, DeclaredTypes $types): array
+    public static function getResources(iterable $routes, OperationDeclarations $declarations, DeclaredTypes $types): array
     {
-        $answers = [];
+        $resources = [];
         foreach ($routes as $route) {
             if (! in_array('GET', $route->methods(), true) || ! $declarations->isOperation($route)) {
                 continue;
@@ -156,27 +156,27 @@ final class RecordTag
                 $parameters = $route->parameterNames();
                 $last = $page || $parameters === [] ? null : $parameters[array_key_last($parameters)];
                 $key = $last !== null && property_exists($class, $last) ? $last : null;
-                $answers[$class] = $key ?? $answers[$class] ?? null;
+                $resources[$class] = $key ?? $resources[$class] ?? null;
                 foreach (self::isList($class) ? self::listItems($class, $types) : [] as $item) {
-                    $answers[$item] ??= null;
+                    $resources[$item] ??= null;
                 }
             }
         }
-        ksort($answers, SORT_STRING);
+        ksort($resources, SORT_STRING);
 
-        return $answers;
+        return $resources;
     }
 
     /**
-     * The generated map's text: a PHP file that returns what {@see self::answersOf()} gave, the same bytes
+     * The generated map's text: a PHP file that returns what {@see self::getResources()} gave, the same bytes
      * for the same map.
      *
-     * @param  array<class-string, ?string>  $answers  Each class with the field its read's path names or null.
+     * @param  array<class-string, ?string>  $resources  Each class with the field its read's path names or null.
      */
-    public static function encodeResources(array $answers): string
+    public static function encodeResources(array $resources): string
     {
         $lines = [];
-        foreach ($answers as $class => $key) {
+        foreach ($resources as $class => $key) {
             $lines[] = '    '.var_export($class, true).' => '.($key === null ? 'null' : var_export($key, true)).',';
         }
 
@@ -298,11 +298,11 @@ final class RecordTag
             return false;
         }
         // Only a record named by nothing of its own, or by its read's path, needs to know what the reads answer.
-        $this->answers ??= $this->readAnswers === null ? [] : ($this->readAnswers)();
-        if (! array_key_exists($class, $this->answers)) {
+        $this->resources ??= $this->readResources === null ? [] : ($this->readResources)();
+        if (! array_key_exists($class, $this->resources)) {
             return false;
         }
-        $key = $this->answers[$class];
+        $key = $this->resources[$class];
 
         return $key !== null && self::hasField($class, $key) ? $key : null;
     }

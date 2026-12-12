@@ -68,12 +68,12 @@ final class KeyServicesTest extends IntegrationKeysTestCase
     /**
      * The code of a refusal, failing the test for anything else.
      *
-     * @param  IntegrationKeyType|Refusal  $answer  What the rules answered.
+     * @param  IntegrationKeyType|Refusal  $result  What the rules answered.
      */
-    private function code(IntegrationKeyType|Refusal $answer): string
+    private function code(IntegrationKeyType|Refusal $result): string
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->codeText();
+        return $result->codeText();
     }
 }

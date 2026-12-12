@@ -36,7 +36,7 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
     public function test_the_types_are_listed_with_new_rename_and_retire_and_a_retired_one_greyed(): void
     {
         $this->signInHolding(['members.affiliationType.view', 'members.affiliationType.create', 'members.affiliationType.edit', 'members.affiliationType.delete']);
-        $this->api->answer('GET', self::TYPES, 200, A::list([self::type('student', 'Student'), self::type('old', 'Old card', true)]));
+        $this->api->respond('GET', self::TYPES, 200, A::list([self::type('student', 'Student'), self::type('old', 'Old card', true)]));
 
         $page = $this->get('/admin/affiliationTypes');
 
@@ -52,7 +52,7 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_not_name_types_sees_new_rename_and_retire_disabled(): void
     {
         $this->signInHolding(['members.affiliationType.view']);
-        $this->api->answer('GET', self::TYPES, 200, A::list([self::type('student', 'Student')]));
+        $this->api->respond('GET', self::TYPES, 200, A::list([self::type('student', 'Student')]));
 
         $page = $this->get('/admin/affiliationTypes');
 
@@ -74,7 +74,7 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
     public function test_a_new_type_is_sent_with_its_name_and_key(): void
     {
         $this->signInHolding(['members.affiliationType.view', 'members.affiliationType.create']);
-        $this->api->answer('POST', self::TYPES, 201, self::type('student', 'Student'));
+        $this->api->respond('POST', self::TYPES, 201, self::type('student', 'Student'));
 
         $this->post('/admin/affiliationTypes', ['name' => 'Student', 'idempotencyKey' => str_repeat('b', 32)])
             ->assertRedirect('http://localhost/admin/affiliationTypes')->assertSessionMissing('admin.done');

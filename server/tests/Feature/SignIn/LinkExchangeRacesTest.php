@@ -39,9 +39,9 @@ final class LinkExchangeRacesTest extends SignInTestCase
         $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
         $this->assertIsString($secret);
 
-        $answers = $this->runTogether($secret, 2);
+        $responses = $this->runTogether($secret, 2);
 
-        $this->assertSame(['exchanged', 'exchanged'], $answers);
+        $this->assertSame(['exchanged', 'exchanged'], $responses);
         $link = DB::table('single_purpose_links')->where('fingerprint', SinglePurposeLinkService::fingerprint($secret))->value('id');
         $sessions = DB::table('link_exchanges')->where('single_purpose_link_id', $link)->pluck('sign_in_session_id')->all();
         $this->assertCount(2, $sessions);
@@ -75,7 +75,7 @@ final class LinkExchangeRacesTest extends SignInTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -83,9 +83,9 @@ final class LinkExchangeRacesTest extends SignInTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

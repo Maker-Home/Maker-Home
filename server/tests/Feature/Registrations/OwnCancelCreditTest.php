@@ -234,7 +234,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     public function test_a_refund_declined_later_becomes_credit_once_however_often_it_is_worked(): void
     {
         [$registration, $person] = $this->paidMember($this->membersClass(price: self::PRICE));
-        $this->company->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
+        $this->provider->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
         [, $as] = $this->signedIn(person: $person);
         $this->cancel($registration, $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::PRICE)->assertJsonPath('heldAsCredit', null);
         $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
@@ -254,7 +254,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     public function test_a_refund_settled_by_hand_as_not_given_back_becomes_credit(): void
     {
         [$registration, $person] = $this->paidMember($this->membersClass(price: self::PRICE));
-        $this->company->refundsEnd[$this->chargeOf($registration)->public_id] = 'pending';
+        $this->provider->refundsEnd[$this->chargeOf($registration)->public_id] = 'pending';
         $this->registrations->canceled($registration, $person);
         $this->work();
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
@@ -270,7 +270,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     public function test_a_success_reported_after_the_failure_and_settled_by_hand_takes_the_credit_back_once_and_gives_nothing_twice(): void
     {
         [$registration, $person] = $this->paidMember($this->membersClass(price: self::PRICE));
-        $this->company->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
+        $this->provider->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
         [, $as] = $this->signedIn(person: $person);
         $this->cancel($registration, $as)->assertStatus(200);
         $this->work();
@@ -365,7 +365,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $cashSeat = $this->owingRegistration($this->membersClass(price: self::PRICE), $person);
         $this->outside($person, $cashSeat, LedgerPaymentMethod::Cash);
         [$cardSeat, $cardHolder] = $this->paidMember($this->membersClass(price: self::PRICE));
-        $this->company->refundsEnd[$this->chargeOf($cardSeat)->public_id] = 'neverWorks';
+        $this->provider->refundsEnd[$this->chargeOf($cardSeat)->public_id] = 'neverWorks';
         [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
 
         $this->cancel($cashSeat, $admin)->assertStatus(200);
@@ -398,7 +398,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     public function test_a_refund_that_fails_while_the_column_is_pending_gives_no_credit(): void
     {
         [$registration, $person] = $this->paidMember($this->membersClass(price: self::PRICE));
-        $this->company->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
+        $this->provider->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
         $window = $this->app->make(MigrationWindow::class);
 
         $window->during(static function (): void {

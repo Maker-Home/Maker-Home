@@ -50,7 +50,7 @@ final class MentionPhotos
      * @param  SeenClasses  $seen  What the caller sees of each person, where the request worked it out already.
      * @param  PersonPhotoFiles  $photos  Who has a picture, and when it was kept.
      * @param  PictureAddresses  $addresses  The address of each picture.
-     * @param  PeopleAuthorization  $reach  Whom the caller holds the photo's read for.
+     * @param  PeopleAuthorization  $authorization  Whom the caller holds the photo's read for.
      * @param  ?StudentAuthorization  $students  Which people are the caller's students; null where nobody is.
      * @param  ?BatchVisibility  $many  Which classes the caller sees of many people at once; null to ask once a person.
      */
@@ -59,7 +59,7 @@ final class MentionPhotos
         private readonly SeenClasses $seen,
         private readonly PersonPhotoFiles $photos,
         private readonly PictureAddresses $addresses,
-        private readonly PeopleAuthorization $reach,
+        private readonly PeopleAuthorization $authorization,
         private readonly ?StudentAuthorization $students = null,
         private readonly ?BatchVisibility $many = null,
     ) {
@@ -94,8 +94,8 @@ final class MentionPhotos
                 continue;
             }
             $people[$person->id] = $person;
-            if ($reference->classesSeen() !== null) {
-                $classes[$person->public_id] = $reference->classesSeen();
+            if ($reference->visibleClasses() !== null) {
+                $classes[$person->public_id] = $reference->visibleClasses();
             }
         }
         foreach ($people as $person) {
@@ -145,7 +145,7 @@ final class MentionPhotos
         if ($people === [] || ! TokenChoice::admits($caller, Permission::MembersPersonPhotoView, false, TokenScope::Everything)) {
             return [];
         }
-        $held = $this->reach->listAuthorizedPeopleUnstamped($caller, Permission::MembersPersonPhotoView, $people);
+        $held = $this->authorization->listAuthorizedPeopleUnstamped($caller, Permission::MembersPersonPhotoView, $people);
         $students = $this->students !== null && $caller->type() === CallerType::Person ? array_flip($this->students->listStudentsAmong($caller, $people)) : [];
         $given = [];
         foreach ($people as $person) {

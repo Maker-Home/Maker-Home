@@ -69,19 +69,19 @@ final class SigningKeysTest extends SignInTestCase
         $this->swap(LoggerInterface::class, $log);
         $private = (string) $this->app->make(SigningKeys::class)->load()?->privateKey;
         $marker = substr((string) preg_replace('/-----[^-]+-----|\s/', '', $private), 40, 48);
-        $answers = [];
+        $responses = [];
 
         $signedIn = $this->callers->signedIn();
-        $answers[] = $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->getContent();
-        $answers[] = $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.Str::random(80)])->getContent();
-        $answers[] = $this->tokenAddress(['grant_type' => 'refresh_token', 'client_id' => $signedIn['client']->public_id, 'client_secret' => 'wrong', 'refresh_token' => $signedIn['refreshToken']])->getContent();
-        $answers[] = $this->callOperation('POST', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens', ['name' => 'Script'], $signedIn['headers'])->getContent();
-        $answers[] = print_r($this->app->make(SigningKeys::class)->load(), true);
+        $responses[] = $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->getContent();
+        $responses[] = $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.Str::random(80)])->getContent();
+        $responses[] = $this->tokenAddress(['grant_type' => 'refresh_token', 'client_id' => $signedIn['client']->public_id, 'client_secret' => 'wrong', 'refresh_token' => $signedIn['refreshToken']])->getContent();
+        $responses[] = $this->callOperation('POST', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens', ['name' => 'Script'], $signedIn['headers'])->getContent();
+        $responses[] = print_r($this->app->make(SigningKeys::class)->load(), true);
 
         $this->assertNotSame('', $marker);
         $this->assertStringNotContainsString($marker, json_encode($log->entries(), JSON_THROW_ON_ERROR));
         $this->assertFalse(TableText::anyHolds(['audit_entries', 'audit_sensitive_values', 'settings'], $marker));
-        $this->assertStringNotContainsString($marker, implode("\n", array_map('strval', $answers)));
+        $this->assertStringNotContainsString($marker, implode("\n", array_map('strval', $responses)));
         $this->assertSame([], $log->messages('error'), 'A token refused is an expected answer, not an error.');
     }
 

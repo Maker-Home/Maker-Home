@@ -56,11 +56,11 @@ final class TeachingPayTest extends PortalTestCase
      */
     private function scriptPage(array $figures = [], array $earnings = [], array $taught = [], array $payments = [], ?string $nextLines = null, array $requests = []): void
     {
-        $this->api->answer('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => [], 'due' => [], 'paidInYear' => [], 'reimbursedInYear' => [], ...$figures]);
-        $this->api->answer('GET', $this->path('reimbursementRequests'), 200, A::list($requests));
-        $this->api->answer('GET', $this->path('personEarnings'), 200, A::list($earnings, $nextLines));
-        $this->api->answer('GET', $this->path('taughtEvents'), 200, A::list($taught));
-        $this->api->answer('GET', $this->path('personPayments'), 200, A::list($payments));
+        $this->api->respond('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => [], 'due' => [], 'paidInYear' => [], 'reimbursedInYear' => [], ...$figures]);
+        $this->api->respond('GET', $this->path('reimbursementRequests'), 200, A::list($requests));
+        $this->api->respond('GET', $this->path('personEarnings'), 200, A::list($earnings, $nextLines));
+        $this->api->respond('GET', $this->path('taughtEvents'), 200, A::list($taught));
+        $this->api->respond('GET', $this->path('personPayments'), 200, A::list($payments));
     }
 
     /**

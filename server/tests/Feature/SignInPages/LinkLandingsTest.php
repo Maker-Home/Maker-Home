@@ -210,14 +210,14 @@ final class LinkLandingsTest extends SignInPagesTestCase
      * one of the client's return addresses.
      *
      * @param  MarkedFrontend  $frontend  The client's frontend.
-     * @param  string  $returnAddress  The return address it gives.
+     * @param  string  $returnUrl  The return address it gives.
      */
-    private function arriveFrom(MarkedFrontend $frontend, string $returnAddress): void
+    private function arriveFrom(MarkedFrontend $frontend, string $returnUrl): void
     {
         $sent = $this->browse('GET', '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $frontend->client->public_id,
-            'redirect_uri' => $returnAddress,
+            'redirect_uri' => $returnUrl,
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => 'state-'.Str::random(16),

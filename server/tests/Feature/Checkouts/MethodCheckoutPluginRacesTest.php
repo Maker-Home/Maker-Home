@@ -36,12 +36,12 @@ final class MethodCheckoutPluginRacesTest extends CheckoutsTestCase
         $disable->ready();
         $this->assertSame("held\n", $disable->line(), 'Disable was refused.');
 
-        $answer = $this->app->make(Checkouts::class)->complete($checkout, $entry);
+        $result = $this->app->make(Checkouts::class)->complete($checkout, $entry);
 
         [$said, $errors, $exit] = $disable->finish();
         $this->assertSame([0, '', 'waited'], [$exit, $errors, $said], 'The completion waited for Disable.');
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('pluginNotOffered', $answer->code->value);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame('pluginNotOffered', $result->code->value);
         $this->assertNull($this->checkoutOf($checkout->public_id)->completed_at);
     }
 
@@ -75,12 +75,12 @@ final class MethodCheckoutPluginRacesTest extends CheckoutsTestCase
         $hold->ready();
         $this->assertSame("on\n", $hold->line());
 
-        $answer = $this->app->make(Checkouts::class)->complete($checkout, $entry);
+        $result = $this->app->make(Checkouts::class)->complete($checkout, $entry);
 
         $hold->release();
         [$said, $errors, $exit] = $hold->finish();
         $this->assertSame([0, '', 'released'], [$exit, $errors, $said], 'The completion did not wait for the other hold.');
-        $this->assertInstanceOf(CheckoutView::class, $answer);
+        $this->assertInstanceOf(CheckoutView::class, $result);
         $this->assertNotNull($this->checkoutOf($checkout->public_id)->completed_at);
         DB::table('jobs')->where('queue', $this->queue)->delete();
     }

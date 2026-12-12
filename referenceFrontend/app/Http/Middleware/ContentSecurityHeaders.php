@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
  * answer's own policy is exactly {@see self::FILE_POLICY}, which loads nothing and sandboxes the file, it
  * stands, and every other answer is given the page policy, whatever it carried.
  * A page's address is sent as the referrer only to the frontend itself, and the address of a link's
- * landing, whose query carries the link's secret once, is sent to nobody ({@see SecretFields::inAddress()}).
+ * landing, whose query carries the link's secret once, is sent to nobody ({@see SecretFields::inUrl()}).
  * Every answer to a secure request tells the browser to reach the frontend over HTTPS alone for a year,
  * as the server's sign-in pages do, since passwords are typed here (SEC-18); on the connector's listener
  * a request the front states came over HTTPS is secure (App\Http\Middleware\SecureOnConnector), and a
@@ -72,7 +72,7 @@ final readonly class ContentSecurityHeaders
         if ($request->isSecure()) {
             $response->headers->set(self::TRANSPORT_HEADER, self::TRANSPORT_POLICY);
         }
-        $response->headers->set('Referrer-Policy', SecretFields::inAddress($request) ? 'no-referrer' : 'same-origin');
+        $response->headers->set('Referrer-Policy', SecretFields::inUrl($request) ? 'no-referrer' : 'same-origin');
 
         return $response;
     }

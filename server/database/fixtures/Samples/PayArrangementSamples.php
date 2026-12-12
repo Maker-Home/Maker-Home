@@ -102,7 +102,7 @@ final readonly class PayArrangementSamples implements SampleChapter
     #[\Override]
     public function catchUp(SampleContext $context): int
     {
-        $keys = array_values(array_map(static fn (CourseDetails $facts): int => $facts->key, $context->courses));
+        $keys = array_values(array_map(static fn (CourseDetails $details): int => $details->key, $context->courses));
         if ($keys === []) {
             return 0;
         }

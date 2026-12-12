@@ -46,7 +46,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_the_list_names_each_broadcast_with_its_status_sender_time_and_sums_and_is_filtered_by_status_on_its_bar(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', '/api/v1/broadcasts', 200, A::list([
+        $this->api->respond('GET', '/api/v1/broadcasts', 200, A::list([
             self::broadcast(['id' => A::id('draft'), 'name' => 'Spring open house']),
             self::broadcast(['id' => A::id('scheduled'), 'name' => 'Class news', 'status' => 'scheduled', 'sendAt' => A::MOMENT]),
             self::sending(['id' => A::id('sending'), 'name' => 'Shop closed']),
@@ -55,7 +55,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
                 'sendOrderedBy' => A::personSummary('sender', 'Sample Sender'), 'recipientCounts' => null,
                 'results' => [self::results('email', 412, delivered: 400), self::results('text', 37, delivered: 30)]]),
         ], 'nextBroadcasts'));
-        $this->api->answer('GET', '/api/v1/broadcasts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/broadcasts', 200, A::list([]));
 
         $page = $this->get('/admin/broadcasts');
         $filtered = $this->get('/admin/broadcasts?status=scheduled');
@@ -77,7 +77,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_new_broadcast_is_drawn_disabled_for_a_person_who_may_only_read_broadcasts(): void
     {
         $this->signInHolding(['messages.broadcast.view']);
-        $this->api->answer('GET', '/api/v1/broadcasts', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/broadcasts', 200, A::list([]));
 
         self::assertControlDisabled($this->get('/admin/broadcasts'), 'newBroadcast');
         $page = (string) $this->get('/admin/broadcasts/new')->assertOk()->getContent();
@@ -90,8 +90,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_draft_is_its_form_under_the_head_with_preview_the_tests_send_and_delete_in_more(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'waiting']]]));
-        $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('members', 'Members', 412), self::mailingList('makers', 'Makers', 40)]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'waiting']]]));
+        $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('members', 'Members', 412), self::mailingList('makers', 'Makers', 40)]));
 
         $page = $this->get(self::PAGE);
         $html = (string) $page->getContent();
@@ -120,7 +120,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_each_control_of_a_draft_is_drawn_disabled_for_a_person_who_may_only_read_broadcasts(): void
     {
         $this->signInHolding(['messages.broadcast.view']);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -132,7 +132,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="broadcastFieldsOff">'.NoPermission::WORDS.'</div>', $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/mailingLists'), 'What the fields choose from is read only where they are open.');
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MessagesBroadcastView], function (): void {
-            $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
+            $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
             $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/plugins', 200, A::list([]));
         }, ['discard', 'discardItem']);
@@ -141,8 +141,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_send_and_cancel_send_are_drawn_disabled_for_a_person_who_may_write_broadcasts_but_not_send_them(): void
     {
         $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view']);
-        $this->api->answer('GET', self::API, 200, self::broadcast());
-        $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z']));
+        $this->api->respond('GET', self::API, 200, self::broadcast());
+        $this->api->respond('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z']));
 
         $draft = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastHead');
         $scheduled = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'broadcastHead');
@@ -156,8 +156,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_broadcast_an_announcement_holds_draws_its_fields_disabled_with_no_save_send_cancel_send_and_delete_disabled_and_links_to_the_announcement(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email'], 'announcementId' => A::id('notice')]));
-        $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'announcementId' => A::id('notice')]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email'], 'announcementId' => A::id('notice')]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'announcementId' => A::id('notice')]));
 
         $draft = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $scheduled = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -180,8 +180,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_scheduled_broadcast_says_when_draws_its_fields_disabled_and_offers_cancel_send_where_save_would_stand(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'sendOrderedBy' => A::personSummary('sender', 'Sample Sender')]));
-        $this->api->answer('GET', self::API, 200, self::broadcast(['status' => 'sent', 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'finishedAt' => A::MOMENT, 'recipientCounts' => null, 'results' => [self::results('email', 412, delivered: 400)]]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'sendOrderedBy' => A::personSummary('sender', 'Sample Sender')]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['status' => 'sent', 'sendAt' => A::MOMENT, 'startedAt' => A::MOMENT, 'finishedAt' => A::MOMENT, 'recipientCounts' => null, 'results' => [self::results('email', 412, delivered: 400)]]));
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $sent = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -207,7 +207,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_sending_broadcast_shows_its_results_as_read_and_offers_to_stop(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::sending(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'sent']]]));
+        $this->api->respond('GET', self::API, 200, self::sending(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'sent']]]));
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -229,12 +229,12 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_the_new_broadcast_page_offers_the_lists_in_use_with_their_recipients_and_the_chat_rows(): void
     {
         $this->signInHolding([...self::ALL, 'system.plugin.view', 'system.pluginFault.view', 'system.pluginSetting.view']);
-        $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([
+        $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([
             self::mailingList('members', 'Members', 412),
             self::mailingList('retired', 'Old list', 3, ['retiredAt' => A::MOMENT]),
             self::mailingList('imported', 'Imported announcements', 120, ['inCharge' => 'source']),
         ]));
-        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('chat'), 'etag' => '"re217dd9fb0209f45dab81694c9617a18"', 'name' => 'Sample chat', 'capability' => 'messageTransportInterface', 'sections' => [], 'filesMissing' => false]]));
+        $this->api->respond('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('chat'), 'etag' => '"re217dd9fb0209f45dab81694c9617a18"', 'name' => 'Sample chat', 'capability' => 'messageTransportInterface', 'sections' => [], 'filesMissing' => false]]));
 
         $page = $this->get('/admin/broadcasts/new');
         $html = (string) $page->getContent();
@@ -256,8 +256,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_new_broadcast_is_sent_whole_with_its_key_and_goes_to_its_page(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('POST', '/api/v1/broadcasts', 201, self::broadcast());
-        $this->api->answer('POST', '/api/v1/broadcasts', 201, self::broadcast());
+        $this->api->respond('POST', '/api/v1/broadcasts', 201, self::broadcast());
+        $this->api->respond('POST', '/api/v1/broadcasts', 201, self::broadcast());
         $form = [
             'name' => 'Spring open house', 'idempotencyKey' => '0123456789abcdef0123456789abcdef',
             'channels' => ['email' => '1', 'chatChannel' => '1'],
@@ -281,8 +281,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_after_a_save_whose_outcome_is_not_known_the_new_broadcast_form_draws_the_key_that_was_sent(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/broadcasts', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([]));
+        $this->api->respond('POST', '/api/v1/broadcasts', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
 
         $first = (string) $this->get('/admin/broadcasts/new')->assertOk()->getContent();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', $first, $drawn));
@@ -297,9 +297,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_save_writes_the_draft_whole_with_its_tag_and_redraws_the_page_in_place_keeping_where_it_was_opened_from(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['name' => 'Summer open house']));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['name' => 'Summer open house']));
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('members', 'Members', 412)]));
-        $this->api->answer('PATCH', self::API, 200, self::broadcast(['name' => 'Summer open house']));
+        $this->api->respond('PATCH', self::API, 200, self::broadcast(['name' => 'Summer open house']));
         $page = url(self::PAGE).'?'.self::kept();
 
         $this->call('PATCH', self::PAGE.'?'.self::kept(), ['etag' => self::TAG, 'drawn' => 'what the page drew',
@@ -331,7 +331,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members'], ['id' => A::id('old'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Old list']],
             'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements', 'name' => 'announcements', 'state' => 'waiting']]]));
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('makers', 'Makers', 40), self::mailingList('members', 'Members', 412)]));
-        $this->api->answer('PATCH', self::API, 200, self::broadcast());
+        $this->api->respond('PATCH', self::API, 200, self::broadcast());
         $fields = self::fieldsOf((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent());
 
         $this->patch(self::PAGE.'?'.self::kept(), $fields)->assertRedirect(url(self::PAGE).'?'.self::kept())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
@@ -349,7 +349,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['email']]));
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
-        $this->api->answer('GET', self::API.'/neighbors', 200, [
+        $this->api->respond('GET', self::API.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('newer'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Class news'],
             'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Winter news'],
@@ -373,8 +373,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_where_the_lists_cannot_be_read_the_field_is_disabled_and_a_change_leaves_them_as_they_are(): void
     {
         $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view']);
-        $this->api->answer('GET', self::API, 200, self::broadcast());
-        $this->api->answer('PATCH', self::API, 200, self::broadcast());
+        $this->api->respond('GET', self::API, 200, self::broadcast());
+        $this->api->respond('PATCH', self::API, 200, self::broadcast());
 
         $form = $this->get(self::PAGE)->assertOk();
         $this->call('PATCH', self::PAGE, ['etag' => self::TAG, 'name' => 'Spring open house', 'channels' => ['email' => '1'], 'longVersion' => ['subject' => 'S', 'body' => 'B']]);
@@ -415,8 +415,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_refused_save_marks_the_chat_row_it_came_from_and_keeps_what_was_typed(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('POST', '/api/v1/broadcasts', 422, A::refusal('unknownReference', 'A chat channel is at no chat service.', ['sharedPlaces.0.pluginId' => 'No chat service has this id.']));
-        $this->api->answer('GET', '/api/v1/mailingLists', 200, A::list([]));
+        $this->api->respond('POST', '/api/v1/broadcasts', 422, A::refusal('unknownReference', 'A chat channel is at no chat service.', ['sharedPlaces.0.pluginId' => 'No chat service has this id.']));
+        $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([]));
 
         $sent = $this->from('/admin/broadcasts/new')->post('/admin/broadcasts', [
             'name' => 'Spring open house', 'idempotencyKey' => '0123456789abcdef0123456789abcdef', 'channels' => ['chatChannel' => '1'],
@@ -432,9 +432,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_preview_of_the_saved_text_redraws_the_head_and_the_preview_section_after_the_form(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
-        $this->api->answer('POST', self::API.'/preview', 200, ['messages' => [
+        $this->api->respond('POST', self::API.'/preview', 200, ['messages' => [
             ['channel' => 'email', 'subject' => 'Come see the shop', 'body' => 'Hello Sample Person, doors open at six.', 'recipients' => 412],
             ['channel' => 'text', 'subject' => null, 'body' => 'Open house tonight at six. Reply STOP to end texts.', 'recipients' => 0],
         ]]);
@@ -456,9 +456,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text']]));
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
-        $this->api->answer('POST', self::API.'/sendTest', 202);
-        $this->api->answer('POST', self::API.'/sendTest', 202);
-        $this->api->answer('POST', self::API.'/sendTest', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->respond('POST', self::API.'/sendTest', 202);
+        $this->api->respond('POST', self::API.'/sendTest', 202);
+        $this->api->respond('POST', self::API.'/sendTest', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
         $page = url(self::PAGE).'?'.self::kept();
 
         $drawn = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
@@ -483,10 +483,10 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_the_send_window_says_from_the_servers_counts_how_many_each_channel_reaches(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email'], 'recipientCounts' => [['channel' => 'email', 'recipients' => 412]]]));
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text'], 'recipientCounts' => [['channel' => 'email', 'recipients' => 412], ['channel' => 'text', 'recipients' => 37]]]));
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text', 'chatChannel'], 'recipientCounts' => [['channel' => 'email', 'recipients' => 0], ['channel' => 'text', 'recipients' => 1], ['channel' => 'chatChannel', 'recipients' => 2]]]));
-        $this->api->answer('GET', self::API, 200, self::broadcast(['channels' => ['email'], 'recipientCounts' => null]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email'], 'recipientCounts' => [['channel' => 'email', 'recipients' => 412]]]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text'], 'recipientCounts' => [['channel' => 'email', 'recipients' => 412], ['channel' => 'text', 'recipients' => 37]]]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text', 'chatChannel'], 'recipientCounts' => [['channel' => 'email', 'recipients' => 0], ['channel' => 'text', 'recipients' => 1], ['channel' => 'chatChannel', 'recipients' => 2]]]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email'], 'recipientCounts' => null]));
 
         $reach = [];
         foreach (range(1, 4) as $ignored) {
@@ -512,9 +512,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL, 'America/New_York');
         $page = url(self::PAGE);
-        $this->api->answer('POST', self::API.'/send', 202, self::sending());
-        $this->api->answer('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
-        $this->api->answer('GET', self::API, 200, self::sending());
+        $this->api->respond('POST', self::API.'/send', 202, self::sending());
+        $this->api->respond('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
+        $this->api->respond('GET', self::API, 200, self::sending());
 
         $this->call('PUT', self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $now = (string) $this->get(self::PAGE, InPlace::read(ShowBroadcast::SEND))->assertOk()->getContent();
@@ -533,9 +533,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $window = url(self::PAGE.'/send');
-        $this->api->answer('GET', self::API, 200, self::broadcast());
-        $this->api->answer('POST', self::API.'/send', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', self::API, 200, self::broadcast(['etag' => '"r0000000000000000000000000000beef"', 'name' => 'Summer open house']));
+        $this->api->respond('GET', self::API, 200, self::broadcast());
+        $this->api->respond('POST', self::API.'/send', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['etag' => '"r0000000000000000000000000000beef"', 'name' => 'Summer open house']));
 
         $this->get($window)->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
         $this->call('PUT', $window, ['etag' => self::TAG, 'when' => 'now'], [], [], InPlace::fromModal(url(self::PAGE)))->assertRedirect($window);
@@ -550,7 +550,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_press_that_is_not_the_one_when_asks_for_sends_nothing(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast());
+        $this->api->respond('GET', self::API, 200, self::broadcast());
 
         $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
         $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00'])->assertRedirect(url(self::PAGE.'/send'));
@@ -565,7 +565,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_the_send_is_sent_again_after_the_dialog_that_confirms_it_is_you(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast());
+        $this->api->respond('GET', self::API, 200, self::broadcast());
 
         $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::sending(), url(self::PAGE.'/send').'?'.self::kept(), 'PUT', self::PAGE.'/send',
             ['when' => 'now', 'etag' => self::TAG, ListAddress::FIELD => '/admin/announcements/'.A::id('notice')], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
@@ -578,7 +578,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_schedule_is_sent_again_after_the_dialog_that_confirms_it_is_you_once_with_the_same_fields(): void
     {
         $this->signInHolding(self::ALL, 'America/New_York');
-        $this->api->answer('GET', self::API, 200, self::broadcast());
+        $this->api->respond('GET', self::API, 200, self::broadcast());
 
         $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']), url(self::PAGE.'/send'), 'PUT', self::PAGE.'/send',
             ['when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later', 'etag' => self::TAG], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
@@ -591,8 +591,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_enter_in_the_date_field_takes_the_press_when_asks_for_and_a_mismatch_is_refused_before_any_call(): void
     {
         $this->signInHolding(self::ALL, 'America/New_York');
-        $this->api->answer('GET', self::API, 200, self::broadcast());
-        $this->api->answer('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
+        $this->api->respond('GET', self::API, 200, self::broadcast());
+        $this->api->respond('POST', self::API.'/send', 202, self::broadcast(['status' => 'scheduled', 'sendAt' => '2030-01-20T23:00:00Z']));
 
         $window = (string) $this->get(self::PAGE.'/send')->assertOk()->getContent();
         // Enter in a field presses the form's first submit button, which is Schedule.
@@ -607,7 +607,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_each_refusal_of_the_send_is_drawn_in_the_window_in_the_servers_words(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::broadcast());
+        $this->api->respond('GET', self::API, 200, self::broadcast());
         $refusals = [
             [409, A::refusal('alreadySent', 'This broadcast has already been sent.')],
             [403, A::refusal('permissionMissing', 'You can\'t send to the list Members.', [], 'messages.broadcast.send')],
@@ -617,7 +617,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             [422, A::refusal('channelUnsupported', 'No plugin sends texts.')],
         ];
         foreach ($refusals as [$status, $refusal]) {
-            $this->api->answer('POST', self::API.'/send', $status, $refusal);
+            $this->api->respond('POST', self::API.'/send', $status, $refusal);
         }
 
         $drawn = [];
@@ -638,10 +638,10 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $page = url(self::PAGE).'?'.self::kept();
-        $this->api->answer('POST', self::API.'/cancelSend', 200, self::broadcast());
-        $this->api->answer('POST', self::API.'/cancelSend', 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
-        $this->api->answer('POST', self::API.'/cancelSend', 409, A::refusal('alreadySent', 'This send has finished.'));
-        $this->api->answer('GET', self::API, 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
+        $this->api->respond('POST', self::API.'/cancelSend', 200, self::broadcast());
+        $this->api->respond('POST', self::API.'/cancelSend', 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
+        $this->api->respond('POST', self::API.'/cancelSend', 409, A::refusal('alreadySent', 'This send has finished.'));
+        $this->api->respond('GET', self::API, 200, self::sending(['status' => 'canceled', 'canceledAt' => A::MOMENT]));
 
         $this->call('DELETE', self::PAGE.'/send?'.self::kept(), ['etag' => self::TAG], [], [], InPlace::pressed(ShowBroadcast::SEND, $page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $draft = session(AdminFeedback::DONE);
@@ -659,9 +659,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_delete_goes_back_to_the_list_it_was_opened_from_and_a_refusal_is_the_pages_notice(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('DELETE', self::API, 204);
-        $this->api->answer('DELETE', self::API, 204);
-        $this->api->answer('DELETE', self::API, 409, A::refusal('alreadySent', 'A broadcast with a test on record is kept.'));
+        $this->api->respond('DELETE', self::API, 204);
+        $this->api->respond('DELETE', self::API, 204);
+        $this->api->respond('DELETE', self::API, 409, A::refusal('alreadySent', 'A broadcast with a test on record is kept.'));
         $this->api->fallback('GET', self::API, 200, self::broadcast());
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
         $list = ListAddress::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');

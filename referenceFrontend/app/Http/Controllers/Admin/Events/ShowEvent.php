@@ -123,7 +123,7 @@ final readonly class ShowEvent
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  EventFormReader  $reader  The reads of the event's fields.
      * @param  EventFieldsOpen  $open  Which groups of the form are open to the person.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  CurrentPerson  $person  Who the person is.
      * @param  IdempotencyKeys  $keys  The boxes' and the form's idempotency keys.
      * @param  Factory  $views  Blade.
@@ -143,7 +143,7 @@ final readonly class ShowEvent
         private ApiPool $pool,
         private EventFormReader $reader,
         private EventFieldsOpen $open,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private CurrentPerson $person,
         private IdempotencyKeys $keys,
         private Factory $views,
@@ -168,14 +168,14 @@ final readonly class ShowEvent
      */
     public function __invoke(Request $request, string $eventId): Response|RedirectResponse
     {
-        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', 'Event');
+        $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', 'Event');
         if ($unopened !== null) {
             return $unopened;
         }
         $this->person->token();
         $event = $this->pool->readEvent($eventId, EventInclude::Registrations->value)->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', 'Event');
+            return $this->responses->refusedPage($event, 'readEvent', 'Event');
         }
 
         // Once the event is given: the neighbors and every read of the fields that needs only the event, in one round; then what needs its course.

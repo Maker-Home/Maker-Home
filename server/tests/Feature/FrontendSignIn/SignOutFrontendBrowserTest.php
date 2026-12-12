@@ -19,11 +19,11 @@ final class SignOutFrontendBrowserTest extends FrontendSignInTestCase
         $token = (string) $this->exchange((string) $asked['response']->json('code'), $asked['verifier'])->json('access_token');
         $elsewhere = $this->signedIn($signedIn['person']);
 
-        $answer = $this->signOut($signedIn['handle']);
+        $response = $this->signOut($signedIn['handle']);
 
-        $answer->assertStatus(204);
-        $this->assertSame('', (string) $answer->getContent());
-        $handle = $this->handleOf($answer);
+        $response->assertStatus(204);
+        $this->assertSame('', (string) $response->getContent());
+        $handle = $this->handleOf($response);
         $this->assertNotSame($signedIn['handle'], $handle);
         $this->assertNotNull($this->stored($signedIn['session'])->ended_at);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$token])->assertStatus(401);

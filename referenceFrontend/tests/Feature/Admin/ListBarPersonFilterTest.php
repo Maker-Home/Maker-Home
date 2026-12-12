@@ -25,8 +25,8 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::SEES_ALL);
         $alex = A::id('alex');
-        $this->api->answer('GET', '/api/v1/people/'.$alex, 200, ['displayName' => 'Alex Rivera'] + self::ownRecord($alex));
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$alex, 200, ['displayName' => 'Alex Rivera'] + self::ownRecord($alex));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
 
         $html = (string) $this->get('/admin/courses?instructorId='.$alex)->assertOk()->getContent();
 
@@ -42,7 +42,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
     public function test_the_pill_names_the_signed_in_person_with_no_call(): void
     {
         $this->signInHolding(self::SEES_ALL, name: 'Sam Self');
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
 
         $html = (string) $this->get('/admin/courses?instructorId='.$this->personId)->assertOk()->getContent();
 
@@ -54,7 +54,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
     {
         $alex = A::id('alex');
         $this->signInHolding(['events.course.view', 'events.courseInstructor.view']);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
 
         $html = (string) $this->get('/admin/courses?instructorId='.$alex)->assertOk()->getContent();
 
@@ -67,8 +67,8 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
     {
         $alex = A::id('alex');
         $this->signInHolding(['events.course.view', 'events.courseInstructor.view', 'members.person.view', 'members.personPhoto.view']);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$alex, 404, A::refusal('notFound', 'There is no such person.'));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$alex, 404, A::refusal('notFound', 'There is no such person.'));
 
         $this->assertStringContainsString('>Instructor: Unknown person<', (string) $this->get('/admin/courses?instructorId='.$alex)->assertOk()->getContent());
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$alex));
@@ -87,7 +87,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
         $this->signInHolding(self::SEES_ALL);
         $view = A::id('view');
         $from = '/admin/courses?scheduled=yes&cursor=pageTwo&view='.$view;
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('alex', 'Alex Rivera'), A::person('signedIn', self::ACCOUNT_NAME)], 'peopleNext'));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('alex', 'Alex Rivera'), A::person('signedIn', self::ACCOUNT_NAME)], 'peopleNext'));
 
         $html = (string) $this->get('/admin/listViews/people?'.http_build_query([ListAddress::FIELD => $from, 'field' => 'instructorId', 'search' => 'al']))->assertOk()->getContent();
 

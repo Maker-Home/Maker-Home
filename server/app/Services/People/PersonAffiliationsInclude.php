@@ -52,7 +52,7 @@ final readonly class PersonAffiliationsInclude implements RecordInclude
             return $found;
         }
 
-        return $found->withItems($this->answers($person, $found->items));
+        return $found->withItems($this->getResources($person, $found->items));
     }
 
     /**
@@ -62,7 +62,7 @@ final readonly class PersonAffiliationsInclude implements RecordInclude
      * @param  list<AffiliationRecord>  $affiliations  The affiliations.
      * @return list<Affiliation>
      */
-    public function answers(Person $person, array $affiliations): array
+    public function getResources(Person $person, array $affiliations): array
     {
         $today = $this->affiliations->today();
         $types = $this->types->byKeys(array_map(static fn (AffiliationRecord $affiliation): int => $affiliation->affiliation_type_id, $affiliations));
@@ -91,11 +91,11 @@ final readonly class PersonAffiliationsInclude implements RecordInclude
      *
      * @param  AffiliationRecord  $affiliation  The affiliation.
      */
-    public function answerOf(AffiliationRecord $affiliation): ?Affiliation
+    public function getResource(AffiliationRecord $affiliation): ?Affiliation
     {
         $person = Person::query()->whereKey($affiliation->person_id)->first();
 
-        return $person === null ? null : $this->answers($person, [$affiliation])[0];
+        return $person === null ? null : $this->getResources($person, [$affiliation])[0];
     }
 
     /**

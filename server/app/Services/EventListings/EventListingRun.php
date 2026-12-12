@@ -57,7 +57,7 @@ final readonly class EventListingRun
     private const string GAVE_UP = ' It was tried several times and is no longer tried. Post it by hand, then mark it posted.';
 
     /**
-     * @param  EventListingRepository  $book  The listings.
+     * @param  EventListingRepository  $repository  The listings.
      * @param  EventListingContent  $content  The values of a transport's post.
      * @param  PluginRegistry  $registry  Hands out the publisher.
      * @param  EventListingPlaces  $places  The shared places a transport posts to.
@@ -66,7 +66,7 @@ final readonly class EventListingRun
      * @param  QueuedJobTries  $tries  Whether the job has a try left.
      */
     public function __construct(
-        private EventListingRepository $book,
+        private EventListingRepository $repository,
         private EventListingContent $content,
         private PluginRegistry $registry,
         private EventListingPlaces $places,
@@ -89,11 +89,11 @@ final readonly class EventListingRun
             throw new ListingNotPostedYet('Another run is working the listing.');
         }
         try {
-            $listing = $this->book->find($listingId);
+            $listing = $this->repository->find($listingId);
             if ($listing === null) {
                 return;
             }
-            $view = $this->book->viewOf($listing);
+            $view = $this->repository->viewOf($listing);
             if ($view->due === null || $view->place === null) {
                 return;
             }
@@ -132,23 +132,23 @@ final readonly class EventListingRun
 
             return;
         }
-        $outsideReference = $view->listing->outside_reference;
+        $externalReference = $view->listing->outside_reference;
         $request = $prepared->request($key);
         if ($due === EventListingDue::Post) {
-            $answer = $publisher->publish($request);
-        } elseif ($outsideReference === null) {
-            $this->book->byHand($view->listing, self::ONLY_BY_HAND);
+            $result = $publisher->publish($request);
+        } elseif ($externalReference === null) {
+            $this->repository->byHand($view->listing, self::ONLY_BY_HAND);
 
             return;
         } else {
-            $answer = $due === EventListingDue::Change ? $publisher->update($outsideReference, $request) : $publisher->unpublish($outsideReference, $request);
+            $result = $due === EventListingDue::Change ? $publisher->update($externalReference, $request) : $publisher->unpublish($externalReference, $request);
         }
-        if ($answer instanceof Refusal) {
-            $this->refused($view, $answer);
+        if ($result instanceof Refusal) {
+            $this->refused($view, $result);
 
             return;
         }
-        $this->book->sent($view->listing, $due, $digest, $answer instanceof PublishedEventListing ? $answer : null);
+        $this->repository->sent($view->listing, $due, $digest, $result instanceof PublishedEventListing ? $result : null);
     }
 
     /**
@@ -187,7 +187,7 @@ final readonly class EventListingRun
 
             return;
         }
-        $this->book->sent($view->listing, $due, $digest, null);
+        $this->repository->sent($view->listing, $due, $digest, null);
     }
 
     /**
@@ -206,7 +206,7 @@ final readonly class EventListingRun
 
             return;
         }
-        $this->book->byHand($view->listing, $refusal->message);
+        $this->repository->byHand($view->listing, $refusal->message);
     }
 
     /**
@@ -221,11 +221,11 @@ final readonly class EventListingRun
     private function notNow(EventListingView $view, string $words): void
     {
         if ($this->tries->onLastTry()) {
-            $this->book->byHand($view->listing, $words.self::GAVE_UP);
+            $this->repository->byHand($view->listing, $words.self::GAVE_UP);
 
             return;
         }
-        $this->book->failed($view->listing, $words);
+        $this->repository->failed($view->listing, $words);
 
         throw new ListingNotPostedYet($words);
     }

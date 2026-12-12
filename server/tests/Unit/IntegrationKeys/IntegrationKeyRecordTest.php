@@ -20,7 +20,7 @@ final class IntegrationKeyRecordTest extends TestCase
     {
         $key = new IntegrationKey(['permissions' => ['system.renamedLongAgo', 'system.job.view', 'system.scheduledJob.view']]);
 
-        $this->assertSame([Permission::SystemJobView, Permission::SystemScheduledJobView], $key->givenPermissions());
+        $this->assertSame([Permission::SystemJobView, Permission::SystemScheduledJobView], $key->listGrantedPermissions());
         $this->assertSame(IntegrationKeyType::General, $key->type());
     }
 

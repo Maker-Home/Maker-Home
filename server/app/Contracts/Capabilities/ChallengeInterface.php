@@ -9,7 +9,7 @@ use App\Support\Refusal;
 /**
  * The `challengeInterface` capability (docs/design.md section 6.2, SEC-15): the proof, in front of a public
  * form, that the caller is a person. The core decides when a form demands one; the plugin issues it and
- * judges the answer. Only the seam and its fake are built in this phase.
+ * judges the answer. Only the contract and its fake are built in this phase.
  */
 interface ChallengeInterface extends PluginInterface
 {

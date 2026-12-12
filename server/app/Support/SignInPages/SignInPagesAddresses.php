@@ -89,9 +89,9 @@ final readonly class SignInPagesAddresses
     public const string FRONTEND_REAUTHENTICATION_LINK = '/confirm/link';
 
     /**
-     * @param  string  $serverAddress  The server's address, with its scheme.
+     * @param  string  $serverUrl  The server's address, with its scheme.
      */
-    public function __construct(private string $serverAddress) {}
+    public function __construct(private string $serverUrl) {}
 
     /**
      * The full address of a link, carrying its secret.
@@ -100,7 +100,7 @@ final readonly class SignInPagesAddresses
      */
     public function link(#[\SensitiveParameter] string $secret): string
     {
-        return rtrim($this->serverAddress, '/').self::LINK.'?'.http_build_query([self::LINK_SECRET => $secret]);
+        return rtrim($this->serverUrl, '/').self::LINK.'?'.http_build_query([self::LINK_SECRET => $secret]);
     }
 
     /**

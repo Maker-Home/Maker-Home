@@ -109,23 +109,23 @@ final readonly class NoticeProof
         if (! is_string($message['Signature']) || ! in_array($message['SignatureVersion'], ['1', '2'], true)) {
             return WebhookVerification::refused('The notification\'s signature is not of the form Amazon gives.');
         }
-        $address = (string) $settings->signingCertificateAddress;
+        $url = (string) $settings->signingCertificateAddress;
         $named = $message['SigningCertURL'];
-        if ($named !== $address) {
+        if ($named !== $url) {
             if (is_string($named) && SigningCertificates::isAmazons($named)) {
-                return $this->otherCertificate($context, $address, $named);
+                return $this->otherCertificate($context, $url, $named);
             }
 
             return WebhookVerification::refused('The notification is signed with a certificate other than the one in the settings.');
         }
-        $certificate = $this->certificates->fetch($address, $context->cache);
+        $certificate = $this->certificates->fetch($url, $context->cache);
         if ($certificate instanceof Refusal) {
             return self::notNow($certificate);
         }
         if (self::verifies($message, $certificate)) {
             return $message;
         }
-        $fresh = $this->certificates->fetch($address, $context->cache, true);
+        $fresh = $this->certificates->fetch($url, $context->cache, true);
         if ($fresh instanceof Refusal) {
             return self::notNow($fresh);
         }
@@ -143,7 +143,7 @@ final readonly class NoticeProof
     private static function verifies(Message $message, string $certificate): bool
     {
         try {
-            (new MessageValidator(static fn (string $address): string => $certificate))->validate($message);
+            (new MessageValidator(static fn (string $url): string => $certificate))->validate($message);
         } catch (\Throwable) {
             // Amazon's validator throws its own exception for a signature that fails, and a type error or a
             // warning for fields it cannot read; each is a notice that is not proven.
@@ -158,14 +158,14 @@ final readonly class NoticeProof
      * an error for an admin, at most once in {@see ALERT_EVERY_SECONDS}.
      *
      * @param  PluginContext  $context  The plugin's name and its memory.
-     * @param  string  $address  The certificate's address in the settings.
+     * @param  string  $url  The certificate's address in the settings.
      * @param  string  $named  The address the notice names, checked to be of Amazon's form.
      */
-    private function otherCertificate(PluginContext $context, string $address, string $named): Refusal
+    private function otherCertificate(PluginContext $context, string $url, string $named): Refusal
     {
         if ($context->cache->get(self::ALERTED) === null) {
             $context->cache->put(self::ALERTED, '1', self::ALERT_EVERY_SECONDS);
-            $this->log->error('A notice from the topic is signed with a certificate at another address of Amazon\'s: the signing certificate\'s address in the settings may be out of date', ['plugin' => $context->name, 'settingAddress' => $address, 'noticeAddress' => $named]);
+            $this->log->error('A notice from the topic is signed with a certificate at another address of Amazon\'s: the signing certificate\'s address in the settings may be out of date', ['plugin' => $context->name, 'settingAddress' => $url, 'noticeAddress' => $named]);
         }
 
         return new Refusal(RefusalCode::Unavailable, 'The notification is signed with a certificate at another of Amazon\'s addresses. Check the signing certificate\'s address in the settings.', 'The notice cannot be proven until the settings name the certificate it is signed with.');

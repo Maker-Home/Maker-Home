@@ -76,7 +76,7 @@ final class DevBarChoiceTest extends TestCase
 
     public function test_the_kept_choice_wins_over_the_cookie_once_a_sign_in_and_is_written_to_the_cookie(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, $this->tokenWith($this->appData(['devBar' => 'off'])));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, $this->tokenWith($this->appData(['devBar' => 'off'])));
 
         $this->assertFalse($this->choice(signedIn: true, cookie: 'on', environment: EnvironmentName::Local)->shown());
         $this->assertSame(['off'], array_map(static fn (Cookie $cookie): ?string => $cookie->getValue(), $this->cookies->getQueuedCookies()));
@@ -87,8 +87,8 @@ final class DevBarChoiceTest extends TestCase
 
     public function test_a_choice_is_kept_in_the_cookie_and_by_a_merge_naming_the_bar_alone(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken(self::PERSON_ID, 'SessionId0000000000001'));
-        $this->api->answer('PATCH', self::APP_DATA, 200, $this->appData(['devBar' => 'on', 'theme' => 'light']));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken(self::PERSON_ID, 'SessionId0000000000001'));
+        $this->api->respond('PATCH', self::APP_DATA, 200, $this->appData(['devBar' => 'on', 'theme' => 'light']));
         $choice = $this->choice(signedIn: true, cookie: 'off', environment: EnvironmentName::Production);
 
         $this->assertTrue($choice->choose(true));

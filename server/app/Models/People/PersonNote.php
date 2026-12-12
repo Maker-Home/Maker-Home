@@ -7,7 +7,7 @@ namespace App\Models\People;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Http\Resources\People\PersonNote as PersonNoteAnswer;
+use App\Http\Resources\People\PersonNote as PersonNoteResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\People\PersonNotes;
@@ -73,7 +73,7 @@ final class PersonNote extends Model implements AuditedRecord, RecordOfPerson
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
-        return new PersonFields(['text' => [new PersonField(PersonNoteAnswer::class, 'text')]], 'person_id');
+        return new PersonFields(['text' => [new PersonField(PersonNoteResource::class, 'text')]], 'person_id');
     }
 
     /**

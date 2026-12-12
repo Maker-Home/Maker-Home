@@ -15,9 +15,9 @@ use App\Services\NoShows\NoShowAppealResources;
 final readonly class ReadNoShowAppeal
 {
     /**
-     * @param  NoShowAppealResources  $answers  The answer.
+     * @param  NoShowAppealResources  $resources  The answer.
      */
-    public function __construct(private NoShowAppealResources $answers) {}
+    public function __construct(private NoShowAppealResources $resources) {}
 
     /**
      * The appeal.
@@ -26,6 +26,6 @@ final readonly class ReadNoShowAppeal
      */
     public function __invoke(NoShowAppealRecord $noShowAppealId): NoShowAppeal
     {
-        return $this->answers->of($noShowAppealId);
+        return $this->resources->of($noShowAppealId);
     }
 }

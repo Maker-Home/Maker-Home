@@ -28,13 +28,13 @@ final readonly class HoldRecoveryCase
 {
     /**
      * @param  RecoveryHolds  $holds  Holds it.
-     * @param  RecoveryCaseResources  $answers  The case as it then stands.
+     * @param  RecoveryCaseResources  $resources  The case as it then stands.
      * @param  ActedByCaller  $actors  Who acts: the admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a hold keeps the key yet.
      */
     public function __construct(
         private RecoveryHolds $holds,
-        private RecoveryCaseResources $answers,
+        private RecoveryCaseResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -64,6 +64,6 @@ final readonly class HoldRecoveryCase
             return $held;
         }
 
-        return $this->answers->whole($recoveryCaseId, $caller);
+        return $this->resources->whole($recoveryCaseId, $caller);
     }
 }

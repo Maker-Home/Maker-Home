@@ -79,7 +79,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         [, $lister] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
 
         $this->assertSame(VisibilityClass::Admin->value, $this->callOperation('GET', '/api/v1/reports/peopleList', null, $lister)->json('pastDayClass'));
-        $this->assertSame(Permission::MembersPersonView, VisibilityClass::Admin->seenWith());
+        $this->assertSame(Permission::MembersPersonView, VisibilityClass::Admin->getVisibilityPermission());
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $lister)->assertStatus(202);
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $lister)->assertStatus(202);
     }
@@ -97,7 +97,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         $this->assertStringNotContainsString($holder->public_id, (string) $refused->getContent());
 
         $given = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', [], $with)->assertStatus(202);
-        $this->assertAnswersAsDeclared($given);
+        $this->assertRespondsAsDeclared($given);
         $rows = array_values(array_filter((array) $given->json('result.rows'), static fn (array $row): bool => $row['personId'] === $holder->public_id));
         $this->assertCount(1, $rows);
         $cells = array_column($rows[0]['cells'], 'value', 'column');
@@ -112,7 +112,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonView]);
 
         $response = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', ['parameters' => ['standing' => 'lapsed']], $admin)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $holders = array_column((array) $response->json('result.rows'), 'personId');
         $this->assertContains($this->holderOf($lapsed)->public_id, $holders);
         $this->assertNotContains($this->holderOf($good)->public_id, $holders);

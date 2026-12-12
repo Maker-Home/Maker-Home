@@ -188,8 +188,8 @@ final readonly class Checkouts
     public function begin(CheckoutBeginning $beginning): StartedCheckout|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($beginning): StartedCheckout|Refusal {
-            if ($beginning->returnAddress !== null && $beginning->cancelAddress !== null) {
-                $addresses = $this->returns->refusalOf($beginning->returnAddress, $beginning->cancelAddress);
+            if ($beginning->returnUrl !== null && $beginning->cancelUrl !== null) {
+                $addresses = $this->returns->refusalOf($beginning->returnUrl, $beginning->cancelUrl);
                 if ($addresses !== null) {
                     return $addresses;
                 }
@@ -212,7 +212,7 @@ final readonly class Checkouts
             $reference = $this->ids->next()->value;
             // A purchase's checkout is for what is due: its total less the credit of its buyer it holds (PAY-32).
             $amount = $beginning->purchase !== null ? new Money($this->purchaseCredits->due($beginning->purchase), $beginning->purchase->currency) : new Money(array_sum(array_map(static fn (array $part): int => $part[1], $parts)), $this->ledger->currency());
-            $start = $this->beginAt($payments, $reference, $amount, $beginning->methodSaving->saves(), $beginning->description, $beginning->returnAddress, $beginning->cancelAddress, $beginning->state);
+            $start = $this->beginAt($payments, $reference, $amount, $beginning->methodSaving->saves(), $beginning->description, $beginning->returnUrl, $beginning->cancelUrl, $beginning->state);
             if ($start instanceof Refusal) {
                 return $start;
             }
@@ -231,8 +231,8 @@ final readonly class Checkouts
                 'secret_fingerprint' => self::fingerprint($secret),
                 'company_reference' => $start->providerReference,
                 'return_state' => $beginning->state,
-                'return_address' => $beginning->returnAddress,
-                'cancel_address' => $beginning->cancelAddress,
+                'return_address' => $beginning->returnUrl,
+                'cancel_address' => $beginning->cancelUrl,
                 'expires_at' => $start->expiresAt,
                 'attempt_address' => $beginning->attempt->address,
                 'attempt_link' => $beginning->attempt->linkId,
@@ -557,14 +557,14 @@ final readonly class Checkouts
      * @param  Money  $amount  What it charges.
      * @param  bool  $saveMethod  Whether it saves the method entered.
      * @param  string  $description  What it is for.
-     * @param  ?string  $returnAddress  A redirect's return address.
-     * @param  ?string  $cancelAddress  A redirect's cancel address.
+     * @param  ?string  $returnUrl  A redirect's return address.
+     * @param  ?string  $cancelUrl  A redirect's cancel address.
      * @param  ?string  $state  A redirect's state.
      */
-    private function beginAt(GuardedPaymentPlugin $payments, string $reference, Money $amount, bool $saveMethod, string $description, ?string $returnAddress, ?string $cancelAddress, ?string $state): PaymentCheckout|Refusal
+    private function beginAt(GuardedPaymentPlugin $payments, string $reference, Money $amount, bool $saveMethod, string $description, ?string $returnUrl, ?string $cancelUrl, ?string $state): PaymentCheckout|Refusal
     {
         try {
-            $request = new PaymentCheckoutRequest($reference, CheckoutEntries::keyOf($reference), $amount, $saveMethod, $description, $returnAddress, $cancelAddress, $state);
+            $request = new PaymentCheckoutRequest($reference, CheckoutEntries::keyOf($reference), $amount, $saveMethod, $description, $returnUrl, $cancelUrl, $state);
         } catch (\InvalidArgumentException $wrong) {
             return new Refusal(RefusalCode::InvalidArgument, 'This payment cannot be begun as it was asked.', $wrong->getMessage());
         }
@@ -628,7 +628,7 @@ final readonly class Checkouts
     {
         $purchase = $this->purchases->byKey($checkout->purchase_id) ?? throw new \LogicException('A checkout of a purchase names its purchase.');
         if ($purchase->completed_at === null && $purchase->unfulfilled_reason === null) {
-            $this->purchaseTypes->of($purchase->type)->lockForPlacing($this->purchases->facts($purchase));
+            $this->purchaseTypes->of($purchase->type)->lockForPlacing($this->purchases->getDetails($purchase));
         }
         $locked = $this->purchases->locked($purchase);
         $refused = $this->purchases->refusalToPay($locked);

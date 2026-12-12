@@ -75,7 +75,7 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request, version string) 
 		HookPort *int    `json:"hookPort"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&report); err != nil || report.Faults == nil || len(report.Faults) > 32 {
-		http.Error(w, "malformed", http.StatusUnprocessableEntity)
+		http.Error(w, "invalidArgument", http.StatusUnprocessableEntity)
 		return
 	}
 	sum := sha256.Sum256([]byte(r.Header.Get("MH-Integration-Key")))

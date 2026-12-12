@@ -219,11 +219,11 @@ final class PermissionsServiceProvider extends ServiceProvider
             } catch (\LogicException) {
                 $caller = Caller::nobody();
             }
-            $answers = $this->app->make(Authorizer::class);
+            $authorizer = $this->app->make(Authorizer::class);
             $record = $arguments[0] ?? null;
 
             // With no record to ask about, only a yes for every record will do: a relationship reaches nothing.
-            return is_object($record) ? $answers->checkRecord($caller, $permission, $record) === true : $answers->checkAllRecords($caller, $permission) === true;
+            return is_object($record) ? $authorizer->checkRecord($caller, $permission, $record) === true : $authorizer->checkAllRecords($caller, $permission) === true;
         });
 
         $paths = $this->app->make(PathRecords::class);

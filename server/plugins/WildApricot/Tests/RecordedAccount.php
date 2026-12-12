@@ -224,7 +224,7 @@ final class RecordedAccount
                 return Create::rejectionFor(new NetworkTimeoutException('cURL error 28: Operation timed out', $request->toPsrRequest()));
             }
 
-            return $this->answer($request);
+            return $this->respond($request);
         });
     }
 
@@ -547,7 +547,7 @@ final class RecordedAccount
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): mixed
+    private function respond(Request $request): mixed
     {
         if ($this->beforeAnswer !== null) {
             ($this->beforeAnswer)($request);
@@ -555,7 +555,7 @@ final class RecordedAccount
         if ($this->unreachable) {
             return Factory::response('', 503);
         }
-        if ($request->url() === AccountApi::TOKEN_ADDRESS && $request->method() === 'POST' && $request->hasHeader('Authorization', 'Basic '.base64_encode('APIKEY:'.self::WRITE_KEY)) && $request->data() === ['grant_type' => 'client_credentials', 'scope' => 'auto']) {
+        if ($request->url() === AccountApi::TOKEN_URL && $request->method() === 'POST' && $request->hasHeader('Authorization', 'Basic '.base64_encode('APIKEY:'.self::WRITE_KEY)) && $request->data() === ['grant_type' => 'client_credentials', 'scope' => 'auto']) {
             $this->writeTokensIssued++;
 
             return Factory::response([
@@ -566,7 +566,7 @@ final class RecordedAccount
                 'Permissions' => [['AccountId' => self::ACCOUNT_ID, 'SecurityProfileId' => 1, 'AvailableScopes' => ['contacts_edit', 'finances_view', 'events_view', 'membership_levels_view']]],
             ]);
         }
-        if ($request->url() === AccountApi::TOKEN_ADDRESS) {
+        if ($request->url() === AccountApi::TOKEN_URL) {
             if ($request->method() !== 'POST' || ! $request->hasHeader('Authorization', 'Basic '.base64_encode('APIKEY:'.self::KEY)) || $request->data() !== ['grant_type' => 'client_credentials', 'scope' => 'auto']) {
                 return Factory::response(['error' => 'invalid_client'], 401);
             }
@@ -601,7 +601,7 @@ final class RecordedAccount
         if ($signed && $path === $account.'/contactfields') {
             return Factory::response(array_map(static fn (string $name, string $code): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => $code, 'FieldType' => 'String', 'DisplayType' => 'SingleLine', 'IsSystem' => ! str_starts_with($code, 'custom-')], array_keys(self::FIELDS), array_values(self::FIELDS)));
         }
-        $written = $this->writeAnswer($request, $path);
+        $written = $this->writeResponse($request, $path);
         if ($written !== null) {
             return $written;
         }
@@ -610,11 +610,11 @@ final class RecordedAccount
 
             return $contact === null ? Factory::response(['message' => 'Not found.'], 404) : Factory::response($contact);
         }
-        $events = $this->eventAnswer($request, $path);
+        $events = $this->eventResponse($request, $path);
         if ($events !== null) {
             return $events;
         }
-        $money = $this->moneyAnswer($request, $path);
+        $money = $this->moneyResponse($request, $path);
         if ($money !== null) {
             return $money;
         }
@@ -727,7 +727,7 @@ final class RecordedAccount
      */
     public function writes(): array
     {
-        return array_values(array_filter($this->requests(), static fn (Request $request): bool => in_array($request->method(), ['PUT', 'POST'], true) && $request->url() !== AccountApi::TOKEN_ADDRESS));
+        return array_values(array_filter($this->requests(), static fn (Request $request): bool => in_array($request->method(), ['PUT', 'POST'], true) && $request->url() !== AccountApi::TOKEN_URL));
     }
 
     /**
@@ -737,7 +737,7 @@ final class RecordedAccount
      * @param  Request  $request  The request.
      * @param  string  $path  Its path.
      */
-    private function writeAnswer(Request $request, string $path): mixed
+    private function writeResponse(Request $request, string $path): mixed
     {
         $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
         $update = $request->method() === 'PUT' && preg_match('#^'.preg_quote($account, '#').'/contacts/(\d+)$#', $path, $match) === 1;
@@ -951,7 +951,7 @@ final class RecordedAccount
      * @param  Request  $request  The request.
      * @param  string  $path  Its path.
      */
-    private function eventAnswer(Request $request, string $path): mixed
+    private function eventResponse(Request $request, string $path): mixed
     {
         $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
         if (preg_match('#^'.preg_quote($account, '#').'/(events|eventregistrations)(?:/(\d+))?$#', $path, $match) !== 1) {
@@ -1006,7 +1006,7 @@ final class RecordedAccount
      * @param  Request  $request  The request.
      * @param  string  $path  Its path.
      */
-    private function moneyAnswer(Request $request, string $path): mixed
+    private function moneyResponse(Request $request, string $path): mixed
     {
         $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
         if (preg_match('#^'.preg_quote($account, '#').'/(invoices|payments|paymentAllocations)(?:/(\d+))?$#', $path, $match) !== 1) {

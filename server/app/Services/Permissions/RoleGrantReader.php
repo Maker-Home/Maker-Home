@@ -51,13 +51,13 @@ use Psr\Log\LoggerInterface;
  * A limited holding is kept apart from what a person holds everywhere (PRM-5): it gives only the
  * permissions of its source that may be limited to the limit's type, each only under that limit, and
  * nothing else of its source. It never counts as the role held: not as a holder of the role in a set of
- * people, a notice's audience or a queue's workers ({@see wholeHoldings()}), and not as one who keeps the
+ * people, a notice's audience or a queue's workers ({@see queryWholeGrants()}), and not as one who keeps the
  * system run ({@see lastingSystemAdmins()}). A holding whose type the catalogue no longer holds carries a
  * type all the same, so it is never counted as the role held either. A certification never counts as a
  * role held, limited or not.
  *
  * A role may need certifications (PRM-7): a holding of it counts only while each one it needs counts for
- * its holder, a condition of {@see current()} itself, so `of()`, `holders()`, {@see wholeHoldings()} and
+ * its holder, a condition of {@see current()} itself, so `of()`, `holders()`, {@see queryWholeGrants()} and
  * every reader of who holds a role follow at the next call, and nothing is stored or undone when a
  * certification starts or stops counting. A role that carries the global admin permission keeps working
  * past a lapse. A holding in date that a needed certification stops is still the admin's to change or
@@ -90,7 +90,7 @@ final readonly class RoleGrantReader implements RoleGrants
     {
         [$grants, $certified] = $this->rowsOf($personKey);
         $roles = $this->inUse()->whereIn('id', array_map(static fn (RoleGrant $grant): int => $grant->role_id, $grants))->orderBy('id')->get()->keyBy('id');
-        $held = $this->heldOf(array_values($roles->all()));
+        $held = $this->listPermissionsByRole(array_values($roles->all()));
         $feed = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
@@ -98,11 +98,11 @@ final readonly class RoleGrantReader implements RoleGrants
             if (! $role instanceof Role || $limit === false) {
                 continue;
             }
-            $carried = GivenPermissions::givenBy($held[$role->id] ?? []);
+            $carried = GivenPermissions::listGrantedBy($held[$role->id] ?? []);
             $feed[] = new Grant($role, GrantRef::roleGrant($grant->id), PermissionGrant::within($carried, $limit === null ? null : [$limit]), $limit === null);
         }
         foreach ($certified === [] ? [] : $this->certifications->listSourcesForHoldings($personKey, $certified) as $source) {
-            $feed[] = new Grant($source->certification, $source->ref(), $source->givings, false);
+            $feed[] = new Grant($source->certification, $source->ref(), $source->grants, false);
         }
 
         return self::gathered($feed);
@@ -127,10 +127,10 @@ final readonly class RoleGrantReader implements RoleGrants
         foreach ($feed as $holding) {
             $source = $holding->source;
             $everywhere = false;
-            foreach ($holding->givings as $giving) {
-                $key = $giving->permission->value;
-                if ($giving->limit !== null) {
-                    $limited[$key][] = new LimitedGrant($giving->limit, $source, $holding->ref);
+            foreach ($holding->grants as $permissionGrant) {
+                $key = $permissionGrant->permission->value;
+                if ($permissionGrant->limit !== null) {
+                    $limited[$key][] = new LimitedGrant($permissionGrant->limit, $source, $holding->ref);
                 } elseif ($source instanceof Role) {
                     $everywhere = true;
                     if (! in_array($source, $given[$key] ?? [], true)) {
@@ -144,13 +144,13 @@ final readonly class RoleGrantReader implements RoleGrants
                 }
             }
             if ($source instanceof Role) {
-                if ($holding->countsAsRoleHeld) {
+                if ($holding->countsAsRoleGranted) {
                     $whole[$source->id][] = $holding->ref->key;
                 }
-                if ($holding->countsAsRoleHeld || $holding->givings !== []) {
+                if ($holding->countsAsRoleGranted || $holding->grants !== []) {
                     $held[$source->id] = $source;
                 }
-            } elseif ($holding->givings !== []) {
+            } elseif ($holding->grants !== []) {
                 $certifications[$source->id] ??= $source;
                 if ($everywhere) {
                     $certifiedHoldings[$source->id][] = $holding->ref->key;
@@ -242,18 +242,18 @@ final readonly class RoleGrantReader implements RoleGrants
             return [];
         }
         $roles = $this->inUse()->whereIn('id', array_map(static fn (RoleGrant $grant): int => $grant->role_id, $grants))->orderBy('id')->get()->keyBy('id');
-        $held = $this->heldOf(array_values($roles->all()));
-        $givings = [];
+        $held = $this->listPermissionsByRole(array_values($roles->all()));
+        $permissionGrants = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
             $limit = $this->limitOf($grant);
             if (! $role instanceof Role || $limit === false) {
                 continue;
             }
-            $givings = [...$givings, ...PermissionGrant::within(GivenPermissions::givenBy($held[$role->id] ?? []), $limit === null ? null : [$limit])];
+            $permissionGrants = [...$permissionGrants, ...PermissionGrant::within(GivenPermissions::listGrantedBy($held[$role->id] ?? []), $limit === null ? null : [$limit])];
         }
 
-        return $givings;
+        return $permissionGrants;
     }
 
     /**
@@ -262,9 +262,9 @@ final readonly class RoleGrantReader implements RoleGrants
      * @param  Role  $role  The role.
      * @return list<Permission>
      */
-    public function gives(Role $role): array
+    public function listGrantedPermissions(Role $role): array
     {
-        return GivenPermissions::givenBy($this->heldOf([$role])[$role->id] ?? []);
+        return GivenPermissions::listGrantedBy($this->listPermissionsByRole([$role])[$role->id] ?? []);
     }
 
     /**
@@ -273,7 +273,7 @@ final readonly class RoleGrantReader implements RoleGrants
      * @param  list<Role>  $roles  The roles.
      * @return array<int, list<Permission>> Role row key to the permissions it holds.
      */
-    public function heldOf(array $roles): array
+    public function listPermissionsByRole(array $roles): array
     {
         $carried = [];
         $rows = RolePermission::query()->whereIn('role_id', array_map(static fn (Role $role): int => $role->id, $roles))->get();
@@ -303,28 +303,28 @@ final readonly class RoleGrantReader implements RoleGrants
      * @param  Permission  $permission  The permission.
      * @return list<PermissionHolderGrants>
      */
-    public function holders(Permission $permission): array
+    public function listHolders(Permission $permission): array
     {
         $roles = array_values($this->inUse()->orderBy('id')->get()->all());
-        $held = $this->heldOf($roles);
-        $giving = [];
+        $held = $this->listPermissionsByRole($roles);
+        $permissionGrant = [];
         foreach ($roles as $role) {
-            if (in_array($permission, GivenPermissions::givenBy($held[$role->id] ?? []), true)) {
-                $giving[$role->id] = $role;
+            if (in_array($permission, GivenPermissions::listGrantedBy($held[$role->id] ?? []), true)) {
+                $permissionGrant[$role->id] = $role;
             }
         }
         $byPerson = [];
         $certifiedBy = [];
         $everywhere = [];
         $limits = [];
-        foreach ($giving === [] ? [] : $this->current()->whereIn('role_id', array_keys($giving))->orderBy('person_id')->orderBy('role_id')->orderBy('id')->get() as $grant) {
+        foreach ($permissionGrant === [] ? [] : $this->current()->whereIn('role_id', array_keys($permissionGrant))->orderBy('person_id')->orderBy('role_id')->orderBy('id')->get() as $grant) {
             $limit = $this->limitOf($grant);
             if ($limit === false || ($limit !== null && ! $limit->limits($permission))) {
                 continue;
             }
             $already = $byPerson[$grant->person_id] ?? [];
-            if (! in_array($giving[$grant->role_id], $already, true)) {
-                $byPerson[$grant->person_id] = [...$already, $giving[$grant->role_id]];
+            if (! in_array($permissionGrant[$grant->role_id], $already, true)) {
+                $byPerson[$grant->person_id] = [...$already, $permissionGrant[$grant->role_id]];
             }
             if ($limit !== null) {
                 $limits[$grant->person_id][] = $limit;
@@ -333,7 +333,7 @@ final readonly class RoleGrantReader implements RoleGrants
             }
         }
         foreach ($this->certifications->listHolders($permission) as $source) {
-            foreach ($source->givings as $given) {
+            foreach ($source->grants as $given) {
                 if ($given->permission !== $permission) {
                     continue;
                 }
@@ -379,7 +379,7 @@ final readonly class RoleGrantReader implements RoleGrants
         if ($roleKeys === []) {
             return [];
         }
-        $query = $this->wholeHoldings()->whereNull('ends_at')->whereIn('role_id', $roleKeys);
+        $query = $this->queryWholeGrants()->whereNull('ends_at')->whereIn('role_id', $roleKeys);
         if ($exceptGrantKey !== null) {
             $query->where('id', '!=', $exceptGrantKey);
         }
@@ -506,7 +506,7 @@ final readonly class RoleGrantReader implements RoleGrants
      *
      * @return Builder<RoleGrant>
      */
-    public function wholeHoldings(): Builder
+    public function queryWholeGrants(): Builder
     {
         return $this->current()->whereNull('limit_type');
     }

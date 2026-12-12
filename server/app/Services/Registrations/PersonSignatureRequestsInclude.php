@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
-use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
+use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -28,11 +28,11 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
 {
     /**
      * @param  SignatureRequests  $requests  The requests.
-     * @param  SignatureRequestResources  $answers  The answer of each.
+     * @param  SignatureRequestResources  $resources  The answer of each.
      */
     public function __construct(
         private SignatureRequests $requests,
-        private SignatureRequestResources $answers,
+        private SignatureRequestResources $resources,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<SignatureRequestAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<SignatureRequestResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Person $person, PageRequest $page): Page|Refusal
     {
@@ -49,7 +49,7 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
             return $found;
         }
 
-        return $found->withItems($this->answers->of($found->items));
+        return $found->withItems($this->resources->of($found->items));
     }
 
     /**
@@ -152,7 +152,7 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
      *
      * @param  object  $record  The person, a {@see Person}.
      * @param  Caller  $caller  Who is calling.
-     * @return Page<SignatureRequestAnswer>|Refusal
+     * @return Page<SignatureRequestResource>|Refusal
      *
      * @throws \LogicException When the record is not a person.
      */

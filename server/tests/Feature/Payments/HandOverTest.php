@@ -125,7 +125,7 @@ final class HandOverTest extends PaymentsTestCase
         $person = $this->people->person();
         $method = $this->payments->savedMethod($person, $old, $this->card('5555', 3));
         $newToken = $this->held('5555', 3);
-        $this->company->methods[$newToken] = $this->company->handedOver[$newToken];
+        $this->provider->methods[$newToken] = $this->provider->handedOver[$newToken];
         $this->methods()->orderHandOver($receiving, [['oldToken' => $this->methods()->tokenOf($method), 'newToken' => $newToken]]);
         $this->methods()->remove($method);
 
@@ -135,7 +135,7 @@ final class HandOverTest extends PaymentsTestCase
         $this->assertNotNull($waiting->ended_at);
         $this->assertNull($this->methods()->savedFor($person), 'The person removed their method, and no handed-over one takes its place.');
         $this->assertSame(PaymentsRemovalState::Done, $this->stored(MethodRemoval::class)->where('payment_method_id', $waiting->id)->sole()->state);
-        $this->assertArrayNotHasKey($newToken, $this->company->methods, 'The receiving company no longer holds the card.');
+        $this->assertArrayNotHasKey($newToken, $this->provider->methods, 'The receiving company no longer holds the card.');
     }
 
     /**
@@ -148,7 +148,7 @@ final class HandOverTest extends PaymentsTestCase
     {
         $token = 'fake-pm-succeeded-'.bin2hex(random_bytes(4));
 
-        return $this->company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', $lastFour, $expiryMonth, $this->expiryYear());
+        return $this->provider->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', $lastFour, $expiryMonth, $this->expiryYear());
     }
 
     /**
@@ -161,7 +161,7 @@ final class HandOverTest extends PaymentsTestCase
     private function held(?string $lastFour, ?int $expiryMonth, PaymentMethodType $type = PaymentMethodType::Card): string
     {
         $token = 'fake-pm-succeeded-new'.bin2hex(random_bytes(4));
-        $this->company->handedOver[$token] = new SavedPaymentMethod($token, $type, 'Other', $lastFour, $expiryMonth, $expiryMonth === null ? null : $this->expiryYear());
+        $this->provider->handedOver[$token] = new SavedPaymentMethod($token, $type, 'Other', $lastFour, $expiryMonth, $expiryMonth === null ? null : $this->expiryYear());
 
         return $token;
     }

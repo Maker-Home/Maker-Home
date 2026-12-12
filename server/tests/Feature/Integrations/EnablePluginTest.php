@@ -26,7 +26,7 @@ final class EnablePluginTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $inUse = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $as);
 
@@ -41,7 +41,7 @@ final class EnablePluginTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin(['contractVersion' => '9']));
         [$adminId, $as] = $this->person([Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'interfaceVersionMismatch');
@@ -55,15 +55,15 @@ final class EnablePluginTest extends IntegrationsTestCase
         $settings[1]['needed'] = true;
         $plugin = $this->plugin($this->placePlugin(['settings' => $settings]));
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
-        $address = '/api/v1/plugins/'.$plugin->id->value;
+        $this->permissions->authorize($adminId, $plugin->id);
+        $url = '/api/v1/plugins/'.$plugin->id->value;
 
-        $neither = $this->callOperation('POST', $address.'/enable', null, $as);
+        $neither = $this->callOperation('POST', $url.'/enable', null, $as);
         $this->changeSettings($plugin->name(), ['signingSecret' => 'needed-secret', 'fromName' => '  ']);
-        $oneEmpty = $this->callOperation('POST', $address.'/enable', null, $as);
-        $off = $this->callOperation('POST', $address.'/disable', null, $as);
+        $oneEmpty = $this->callOperation('POST', $url.'/enable', null, $as);
+        $off = $this->callOperation('POST', $url.'/disable', null, $as);
         $this->changeSettings($plugin->name(), ['fromName' => 'The sender']);
-        $both = $this->callOperation('POST', $address.'/enable', null, $as);
+        $both = $this->callOperation('POST', $url.'/enable', null, $as);
 
         $neither->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
         $this->assertSame(['signingSecret', 'fromName'], array_keys((array) $neither->json('error.fields')), 'The refusal names each needed setting that is unset, and no other.');
@@ -80,7 +80,7 @@ final class EnablePluginTest extends IntegrationsTestCase
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginEnable]);
         [, $other] = $this->person([Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', ['state' => 'inUse'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);

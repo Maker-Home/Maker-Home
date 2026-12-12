@@ -16,7 +16,7 @@ final class HomeAnnouncementsTest extends PortalTestCase
     public function test_the_card_stands_at_the_top_with_the_three_newest_each_with_its_title_day_and_body_drawn_with_its_marks(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([
             self::announcement('first', 'Shop closed Saturday', "The shop is closed for a *clean-up*.\n<script>alert(1)</script>", '2030-01-18T15:00:00Z'),
             self::announcement('second', 'Laser back', 'The laser is fixed. [Book it](https://example.org/laser)', '2030-01-16T15:00:00Z'),
             self::announcement('third', 'New class', '- Welding', '2030-01-15T15:00:00Z'),
@@ -35,7 +35,7 @@ final class HomeAnnouncementsTest extends PortalTestCase
     public function test_one_announcement_is_drawn_alone(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([self::announcement('first', 'Shop closed Saturday', 'Closed.', '2030-01-18T15:00:00Z')]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([self::announcement('first', 'Shop closed Saturday', 'Closed.', '2030-01-18T15:00:00Z')]));
 
         $page = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -45,10 +45,10 @@ final class HomeAnnouncementsTest extends PortalTestCase
     public function test_with_no_announcement_or_none_read_there_is_no_card(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
         $none = $this->get('/portal')->assertOk();
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/announcements', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/announcements', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
         $unread = $this->get('/portal')->assertOk();
 
         $none->assertDontSee('data-testid="announcementsCard"', false)->assertSee('data-testid="calendar"', false);

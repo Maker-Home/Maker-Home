@@ -38,7 +38,7 @@ final readonly class ShowTextConsentForm
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  Whose consent it is.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  TextConsentSteps  $steps  Which step the form is at.
      * @param  IdempotencyKeys  $keys  The key the form that asks for a code carries.
@@ -48,7 +48,7 @@ final readonly class ShowTextConsentForm
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private Session $session,
         private TextConsentSteps $steps,
         private IdempotencyKeys $keys,
@@ -65,7 +65,7 @@ final readonly class ShowTextConsentForm
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
-            return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $phone = $record->phone !== null && trim($record->phone) !== '' ? $record->phone : null;
         $step = $phone === null ? TextConsentSteps::START : $this->steps->stepFor($phone);
@@ -83,7 +83,7 @@ final readonly class ShowTextConsentForm
         }
         $consent = $this->pool->readPersonTextConsent($record->id)->answer();
         if ($consent instanceof Refusal) {
-            return $this->answers->refusedPage($consent, 'readPersonTextConsent', self::TITLE);
+            return $this->responses->refusedPage($consent, 'readPersonTextConsent', self::TITLE);
         }
 
         return new Response($this->views->make('portal.notifications.texts', [

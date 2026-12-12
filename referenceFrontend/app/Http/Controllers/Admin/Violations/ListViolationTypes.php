@@ -79,7 +79,7 @@ final readonly class ListViolationTypes
         $this->thresholds->ask();
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $types = $this->types->page($query);
         if ($types instanceof Refusal) {

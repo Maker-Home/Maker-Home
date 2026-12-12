@@ -39,7 +39,7 @@ final class NothingSecretKeptTest extends FrontendSecurityTestCase
             $this->callOperation('PUT', $path, ['password' => $right], $browser['headers']),
         ];
 
-        $this->assertSame([400, 204], array_map(static fn (TestResponse $answer): int => $answer->getStatusCode(), $answers));
+        $this->assertSame([400, 204], array_map(static fn (TestResponse $response): int => $response->getStatusCode(), $answers));
         $this->assertNotSame([], $log->entries());
         foreach ([$right, $refused] as $secret) {
             $this->assertKeptNowhere($secret, $answers, $log);
@@ -56,12 +56,12 @@ final class NothingSecretKeptTest extends FrontendSecurityTestCase
         $this->swap(HookAnnouncer::class, new RefusingHookAnnouncer);
         $this->app->make('config')->set('app.debug', true);
 
-        $answer = $this->callOperation('PUT', $this->pathOf($browser['person'], 'password'), ['password' => $failing], $browser['headers']);
+        $response = $this->callOperation('PUT', $this->pathOf($browser['person'], 'password'), ['password' => $failing], $browser['headers']);
 
-        $answer->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
+        $response->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
         $reported = array_filter($log->entries(), static fn (array $entry): bool => array_any($entry['context'], static fn (mixed $value): bool => $value instanceof \Throwable));
         $this->assertNotSame([], $reported, 'The failure was reported with its exception.');
-        $this->assertKeptNowhere($failing, [$answer], $log);
+        $this->assertKeptNowhere($failing, [$response], $log);
     }
 
     /**
@@ -73,9 +73,9 @@ final class NothingSecretKeptTest extends FrontendSecurityTestCase
      */
     private function assertKeptNowhere(string $secret, array $answers, MemoryLogger $log): void
     {
-        foreach ($answers as $answer) {
-            $this->assertStringNotContainsString($secret, (string) $answer->getContent(), 'No answer carries it.');
-            $this->assertStringNotContainsString($secret, (string) json_encode($answer->headers->all()), 'No header carries it.');
+        foreach ($answers as $response) {
+            $this->assertStringNotContainsString($secret, (string) $response->getContent(), 'No answer carries it.');
+            $this->assertStringNotContainsString($secret, (string) json_encode($response->headers->all()), 'No header carries it.');
         }
         foreach ($log->entries() as $entry) {
             $this->assertStringNotContainsString($secret, $entry['message'], 'No log line says it.');

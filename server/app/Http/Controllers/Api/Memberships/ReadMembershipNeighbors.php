@@ -27,11 +27,11 @@ final readonly class ReadMembershipNeighbors
 {
     /**
      * @param  MembershipService  $memberships  The memberships.
-     * @param  MembershipListVisibility  $sight  Whether the caller may read the list.
+     * @param  MembershipListVisibility  $visibility  Whether the caller may read the list.
      */
     public function __construct(
         private MembershipService $memberships,
-        private MembershipListVisibility $sight,
+        private MembershipListVisibility $visibility,
     ) {}
 
     /**
@@ -46,7 +46,7 @@ final readonly class ReadMembershipNeighbors
     public function __invoke(ReadMembershipNeighborsRequest $request, Membership $membershipId): ListNeighbors|Refusal
     {
         $caller = Caller::of($request);
-        $may = $this->sight->mayRead($caller);
+        $may = $this->visibility->mayRead($caller);
         if ($may !== true) {
             return $may;
         }

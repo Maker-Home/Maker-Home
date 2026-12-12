@@ -267,7 +267,7 @@ final readonly class AccessBenchFixture
      * @param  CertificationHoldings  $holdings  Grants it.
      * @param  SampleRequirements  $sampleRequirements  Gives a person what a certification asks before it is granted.
      * @param  GuardianshipRepository  $guardianships  Ties the member under 16 to their guardian.
-     * @param  AgreementDocuments  $agreementBook  Its current version.
+     * @param  AgreementDocuments  $agreementRepository  Its current version.
      * @param  AgreementSignatures  $signatures  Records their signatures.
      * @param  PlaceAgeLines  $ageLines  Gives the building its line, and reads its own.
      * @param  AreaRequirements  $areaRequirements  The agreements the bench reader's area and the areas above it list.
@@ -294,7 +294,7 @@ final readonly class AccessBenchFixture
         private CertificationHoldings $holdings,
         private SampleRequirements $sampleRequirements,
         private GuardianshipRepository $guardianships,
-        private AgreementDocuments $agreementBook,
+        private AgreementDocuments $agreementRepository,
         private AgreementSignatures $signatures,
         private PlaceAgeLines $ageLines,
         private AreaRequirements $areaRequirements,
@@ -571,7 +571,7 @@ final readonly class AccessBenchFixture
             return;
         }
         $current = $this->signatures->currentIn($person, array_values($agreements), $this->days->now());
-        $versions = $this->agreementBook->currentVersions(array_values($agreements));
+        $versions = $this->agreementRepository->currentVersions(array_values($agreements));
         foreach ($agreements as $agreement) {
             if ($current[$agreement->id]) {
                 continue;
@@ -760,20 +760,20 @@ final readonly class AccessBenchFixture
      *
      * @template TAnswer of object
      *
-     * @param  TAnswer|Refusal|null  $answer  What a service answered.
+     * @param  TAnswer|Refusal|null  $result  What a service answered.
      * @return TAnswer
      *
      * @throws \LogicException When it refused, or there was nothing.
      */
-    private static function accepted(?object $answer): object
+    private static function accepted(?object $result): object
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A bench sample was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A bench sample was refused: {$result->devMessage}");
         }
-        if ($answer === null) {
+        if ($result === null) {
             throw new \LogicException('A bench sample\'s text is not of its shape.');
         }
 
-        return $answer;
+        return $result;
     }
 }

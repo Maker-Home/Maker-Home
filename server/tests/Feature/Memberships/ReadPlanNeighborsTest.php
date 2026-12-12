@@ -57,7 +57,7 @@ final class ReadPlanNeighborsTest extends MembershipsTestCase
         [$viewer, $asViewer] = $this->signedIn([Permission::MembersPlanView]);
         [$member, $asMember] = $this->signedIn();
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [Permission::MembersPlanView]);
+        $this->grantPermissionsTo($lapsed['person'], [Permission::MembersPlanView]);
         $everyPlan = [
             'a role that gives the permission' => $asViewer,
             'a personal token of that person' => $this->signedInWithPersonalToken(person: $viewer)[1],
@@ -88,7 +88,7 @@ final class ReadPlanNeighborsTest extends MembershipsTestCase
         $plan = $this->notOnline($this->madePlans(1)[0]);
         [$member, $asMember] = $this->signedIn();
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [Permission::MembersPlanView]);
+        $this->grantPermissionsTo($lapsed['person'], [Permission::MembersPlanView]);
         [$viewer] = $this->signedIn([Permission::MembersPlanView]);
         $callers = [
             'a visitor' => [],

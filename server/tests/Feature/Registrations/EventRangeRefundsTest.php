@@ -57,7 +57,7 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         ];
         $kept = $this->paid($run[3], $second);
         $this->checkedIn($kept, $run[3]);
-        $this->company->refundsEnd[$this->chargeOf($paid[4])->public_id] = 'neverWorks';
+        $this->provider->refundsEnd[$this->chargeOf($paid[4])->public_id] = 'neverWorks';
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $this->callOperation('GET', '/api/v1/events/'.$run[1]->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('ranges', ['thisEvent' => ['events' => 1, 'people' => 2], 'thisAndFollowing' => ['events' => 2, 'people' => 3], 'allEvents' => ['events' => 3, 'people' => 3]]);

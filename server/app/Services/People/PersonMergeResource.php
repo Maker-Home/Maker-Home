@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\PathRecordResource;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
 use App\Support\Api\Caller;
@@ -51,7 +51,7 @@ final readonly class PersonMergeResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PersonAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PersonResource
     {
         $kept = $path->records[PersonReadResource::PARAMETER] ?? null;
         if (! $kept instanceof Person || ! $this->people->readsFor($caller, $kept)) {
@@ -67,6 +67,6 @@ final readonly class PersonMergeResource implements PathRecordResource
             return null;
         }
 
-        return $this->people->answer($kept, $caller);
+        return $this->people->getResource($kept, $caller);
     }
 }

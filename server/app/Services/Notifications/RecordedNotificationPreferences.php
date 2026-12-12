@@ -17,9 +17,9 @@ use App\Support\Notifications\NotificationEntry;
 final readonly class RecordedNotificationPreferences implements NotificationPreferences
 {
     /**
-     * @param  NotificationPreferenceRepository  $book  The recorded choices.
+     * @param  NotificationPreferenceRepository  $repository  The recorded choices.
      */
-    public function __construct(private NotificationPreferenceRepository $book) {}
+    public function __construct(private NotificationPreferenceRepository $repository) {}
 
     /**
      * Whether the person wants the notification: yes unless they switched it off.
@@ -30,7 +30,7 @@ final readonly class RecordedNotificationPreferences implements NotificationPref
     #[\Override]
     public function isWanted(Person $person, NotificationEntry $entry): bool
     {
-        $choice = $this->book->choiceOf($person, $entry);
+        $choice = $this->repository->choiceOf($person, $entry);
 
         return $choice === null || $choice->isWanted();
     }
@@ -45,7 +45,7 @@ final readonly class RecordedNotificationPreferences implements NotificationPref
     #[\Override]
     public function getChannels(Person $person, NotificationEntry $entry): array
     {
-        $choice = $this->book->choiceOf($person, $entry);
+        $choice = $this->repository->choiceOf($person, $entry);
 
         return $choice === null ? $entry->channels : array_values(array_filter($choice->chosenChannels(), $entry->uses(...)));
     }

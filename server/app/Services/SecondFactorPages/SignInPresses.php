@@ -50,11 +50,11 @@ final readonly class SignInPresses
      * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  int  $sessionKey  The row key of the sign-in session the press started.
-     * @param  string  $address  Where the press sent the browser.
+     * @param  string  $url  Where the press sent the browser.
      */
-    public function note(#[\SensitiveParameter] array $sessionIds, SecondFactorType $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $address): void
+    public function note(#[\SensitiveParameter] array $sessionIds, SecondFactorType $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $url): void
     {
-        $this->noteAs(array_map(self::fingerprintOf(...), $sessionIds), $way, $answer, $sessionKey, $address);
+        $this->noteAs(array_map(self::fingerprintOf(...), $sessionIds), $way, $answer, $sessionKey, $url);
     }
 
     /**
@@ -65,12 +65,12 @@ final readonly class SignInPresses
      * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential.
      * @param  int  $sessionKey  The row key of the sign-in session the press started.
-     * @param  string  $address  Where the press sent the browser.
+     * @param  string  $url  Where the press sent the browser.
      */
-    public function noteAs(array $fingerprints, SecondFactorType $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $address): void
+    public function noteAs(array $fingerprints, SecondFactorType $way, #[\SensitiveParameter] string $answer, int $sessionKey, string $url): void
     {
         $keys = array_values(array_unique(array_map(static fn (string $fingerprint): string => self::KEY.$fingerprint, $fingerprints)));
-        $note = ['session' => $sessionKey, 'address' => $address, 'answer' => self::answerHash($way, $answer), 'keys' => $keys];
+        $note = ['session' => $sessionKey, 'address' => $url, 'answer' => self::answerHash($way, $answer), 'keys' => $keys];
         foreach ($keys as $key) {
             $this->cache->put($key, $note, SecondPress::SECONDS);
         }

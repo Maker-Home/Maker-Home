@@ -19,7 +19,7 @@ final class PluginChangedHookTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $secret = 'hook-secret-'.$this->ids->next()->value;
 
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['signingSecret' => $secret, 'fromName' => 'Front desk']], $as)->assertStatus(200);
@@ -40,7 +40,7 @@ final class PluginChangedHookTest extends IntegrationsTestCase
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $as)->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $as)->assertStatus(200);
@@ -54,7 +54,7 @@ final class PluginChangedHookTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
         $secret = 'same-secret-'.$this->ids->next()->value;
         $settings = ['settings' => ['signingSecret' => $secret, 'fromName' => 'Front desk']];
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', $settings, $as)->assertStatus(200);
@@ -78,7 +78,7 @@ final class PluginChangedHookTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin(['contractVersion' => '9']));
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable, Permission::SystemPluginSettingEdit]);
-        $this->permissions->reach($adminId, $plugin->id);
+        $this->permissions->authorize($adminId, $plugin->id);
 
         $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/enable', null, $as)->assertStatus(422);
         $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['retries' => 'often']], $as)->assertStatus(400);

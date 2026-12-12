@@ -48,15 +48,15 @@ final readonly class HardwareReleaseStatements
     public function of(HardwareRelease $release, Hardware $piece): string|Refusal
     {
         $type = $release->typeOf();
-        $facts = $type->releases();
-        if ($piece->release_id !== $release->id || $piece->typeOf() !== $type || $facts === null) {
+        $details = $type->releases();
+        if ($piece->release_id !== $release->id || $piece->typeOf() !== $type || $details === null) {
             return StandardRefusals::notFound();
         }
         $program = $this->releases->programOf($release);
         if ($program === null || $program->sha256 === null) {
             return StandardRefusals::notFound();
         }
-        $statement = new ReleaseStatement($facts->statementFirstLine, $release->version, $program->size_bytes, $program->sha256, ReleaseVersion::backFrom($piece->release_back_from, $release->version));
+        $statement = new ReleaseStatement($details->statementFirstLine, $release->version, $program->size_bytes, $program->sha256, ReleaseVersion::backFrom($piece->release_back_from, $release->version));
         $signed = $this->keys->sign($type, $statement);
         if ($signed === null) {
             return new Refusal(RefusalCode::Unavailable, 'Updates can\'t be sent until the release key is made.', 'This type of hardware has no release key yet: mh hardware make-release-key makes it.');

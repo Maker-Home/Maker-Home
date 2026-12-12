@@ -19,7 +19,7 @@ use App\Support\Refusal;
 final readonly class ReauthenticationOutcome
 {
     /**
-     * @param  Reauthentication|Refusal  $answer  The reauthentication, waiting or given, or why it was not given.
+     * @param  Reauthentication|Refusal  $result  The reauthentication, waiting or given, or why it was not given.
      * @param  ?string  $next  Where the server's page sends the browser; null where a page draws itself, or
      *                         where a reauthentication given has no address to go back to.
      * @param  bool  $back  Whether the page sends the browser back to its form with the refusal's words.
@@ -27,7 +27,7 @@ final readonly class ReauthenticationOutcome
      *                            next, in seconds; nought where none does.
      */
     private function __construct(
-        public Reauthentication|Refusal $answer,
+        public Reauthentication|Refusal $result,
         public ?string $next,
         public bool $back,
         public int $waitSeconds = 0,
@@ -50,7 +50,7 @@ final readonly class ReauthenticationOutcome
      * @param  Reauthentication  $reauthentication  The reauthentication, given.
      * @param  ?string  $next  The client's address with its state; null for a reauthentication asked with none.
      */
-    public static function given(Reauthentication $reauthentication, ?string $next): self
+    public static function granted(Reauthentication $reauthentication, ?string $next): self
     {
         return new self($reauthentication, $next, false);
     }
@@ -83,8 +83,8 @@ final readonly class ReauthenticationOutcome
     /**
      * Whether the reauthentication is given.
      */
-    public function isGiven(): bool
+    public function isGranted(): bool
     {
-        return $this->answer instanceof Reauthentication && $this->answer->given_at !== null;
+        return $this->result instanceof Reauthentication && $this->result->given_at !== null;
     }
 }

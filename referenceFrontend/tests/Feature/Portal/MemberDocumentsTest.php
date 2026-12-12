@@ -41,7 +41,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_the_list_shows_the_documents_in_the_menu_the_person_may_read_from_one_call(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
             'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]]));
 
         $page = $this->get('/portal/documents');
@@ -56,7 +56,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_with_no_document_for_them_the_list_says_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([]));
 
         $this->get('/portal/documents')->assertOk()->assertSeeText('No document yet.');
     }
@@ -66,7 +66,7 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->signInAsMember();
         $body = "# Before you start\nRead *all* of this. <script>alert('typed')</script>\n- Wear [glasses](https://example.org/glasses)\n"
             ."- Never [this](javascript:alert(1))\nThe [rules](file:".A::id('rulesFile').') and ![the map](file:'.A::id('mapFile').")\n";
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document($body));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document($body));
 
         $page = $this->get('/portal/documents/'.A::id('page'));
 
@@ -89,7 +89,7 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->signInAsMember();
         $body = "# Before you start\n\nRead **all** of it.\n\n2. Wear [glasses](https://example.org/glasses)\n3. Ask\n\n> Fire can start in seconds.\n\n---\n\n"
             ."<script>alert('typed')</script> [this](javascript:alert(1))\n\n![the map](file:".A::id('mapFile').")\n";
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, ['etag' => '"r02a1af81bbaeee927bbf17ba46163165"', 'bodyFormat' => 'markdown', ...self::document($body)]);
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, ['etag' => '"r02a1af81bbaeee927bbf17ba46163165"', 'bodyFormat' => 'markdown', ...self::document($body)]);
 
         $page = $this->get('/portal/documents/'.A::id('page'));
 
@@ -107,7 +107,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_a_link_is_listed_as_a_link_that_opens_its_address_in_a_new_tab(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([
             ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
                 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
             ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
@@ -124,7 +124,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_a_document_given_as_a_pdf_is_listed_as_its_file_to_download(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([
             ['id' => A::id('rules'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 2,
                 'bodyFormat' => 'pdf', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]],
         ]));
@@ -138,7 +138,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_a_links_own_page_draws_its_whole_address_and_open_link_in_place_of_a_text_and_files(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('supplier'), 200, ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'body' => '', 'bodyFormat' => 'link',
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('supplier'), 200, ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'body' => '', 'bodyFormat' => 'link',
             'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false], 'files' => []]);
 
         $page = $this->get('/portal/documents/'.A::id('supplier'));
@@ -152,7 +152,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_a_document_for_others_is_refused_in_the_servers_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 403, A::refusal('audienceExcludes', 'This document is for members in good standing.'));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 403, A::refusal('audienceExcludes', 'This document is for members in good standing.'));
 
         $this->get('/portal/documents/'.A::id('page'))->assertSeeText('This document is for members in good standing.')->assertDontSee('data-testid="pageBody"', false);
     }
@@ -160,7 +160,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_a_file_is_given_as_an_attachment_and_never_as_a_page(): void
     {
         $this->signInAsMember();
-        $this->api->answerFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('rulesFile'), '<html><script>alert(1)</script></html>', 'text/html', 'rules.html');
+        $this->api->respondWithFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('rulesFile'), '<html><script>alert(1)</script></html>', 'text/html', 'rules.html');
 
         $file = $this->get('/portal/documents/'.A::id('page').'/files/'.A::id('rulesFile'));
 
@@ -171,7 +171,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_a_picture_keeps_its_type_so_the_document_can_draw_it(): void
     {
         $this->signInAsMember();
-        $this->api->answerFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('mapFile'), "\x89PNG\r\n\x1a\nmap", 'image/png', 'map.png');
+        $this->api->respondWithFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('mapFile'), "\x89PNG\r\n\x1a\nmap", 'image/png', 'map.png');
 
         $this->get('/portal/documents/'.A::id('page').'/files/'.A::id('mapFile'))->assertOk()->assertHeader('Content-Type', 'image/png');
     }

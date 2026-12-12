@@ -11,8 +11,8 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\People\PersonInclude;
 use App\Http\Controllers\Api\Affiliations\ListPersonAffiliations;
 use App\Http\Controllers\Api\Affiliations\ReadAffiliationType;
-use App\Http\Resources\People\Affiliation as AffiliationAnswer;
-use App\Http\Resources\People\AffiliationType as AffiliationTypeAnswer;
+use App\Http\Resources\People\Affiliation as AffiliationResource;
+use App\Http\Resources\People\AffiliationType as AffiliationTypeResource;
 use App\Jobs\People\AnnounceExpiringAffiliations;
 use App\Models\People\Affiliation;
 use App\Models\People\AffiliationType;
@@ -51,8 +51,8 @@ final class AffiliationsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('affiliationTypeId', fn (): PathRecordResolver => $this->app->make(AffiliationTypePathResolver::class));
         $paths->register('affiliationId', fn (): PathRecordResolver => $this->app->make(AffiliationPathResolver::class));
-        $paths->registerResource('affiliationTypeId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'affiliationTypeId', AffiliationType::class, ReadAffiliationType::class, static fn (AffiliationType $type): AffiliationTypeAnswer => AffiliationTypeAnswer::of($type)));
-        $paths->registerResource('affiliationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'affiliationId', Affiliation::class, ListPersonAffiliations::class, fn (Affiliation $affiliation): ?AffiliationAnswer => $this->app->make(PersonAffiliationsInclude::class)->answerOf($affiliation)));
+        $paths->registerResource('affiliationTypeId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'affiliationTypeId', AffiliationType::class, ReadAffiliationType::class, static fn (AffiliationType $type): AffiliationTypeResource => AffiliationTypeResource::of($type)));
+        $paths->registerResource('affiliationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'affiliationId', Affiliation::class, ListPersonAffiliations::class, fn (Affiliation $affiliation): ?AffiliationResource => $this->app->make(PersonAffiliationsInclude::class)->getResource($affiliation)));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Affiliations, fn (): RecordInclude => $this->app->make(PersonAffiliationsInclude::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AffiliationReferenceHolder::class));
 

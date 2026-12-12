@@ -35,13 +35,13 @@ final readonly class ListBlockedAddresses
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -55,7 +55,7 @@ final readonly class ListBlockedAddresses
         $this->access->token();
         $blocked = $this->pool->listBlockedAddresses(FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
         if ($blocked instanceof Refusal) {
-            return $this->answers->refusedPage($blocked, 'listBlockedAddresses', 'Blocked IP addresses');
+            return $this->responses->refusedPage($blocked, 'listBlockedAddresses', 'Blocked IP addresses');
         }
 
         return new Response($this->views->make('admin.limits.blocked', ['blocked' => $blocked, 'faults' => FormFaults::fromSession($request->session())])->render());

@@ -32,7 +32,7 @@ final class ExpiredItemNoticeTest extends NotificationsTestCase
     {
         $this->transport();
         $admin = $this->knownPerson();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($admin, $this->membershipRole(), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($admin, $this->membershipRole(), null, ActedBy::system()));
         $items = $this->app->make(ItemFixture::class);
         $item = $items->item();
         $unit = $items->unit($item, 'T-'.bin2hex(random_bytes(2)));

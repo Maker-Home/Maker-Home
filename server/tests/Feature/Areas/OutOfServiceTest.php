@@ -44,7 +44,7 @@ final class OutOfServiceTest extends AreasTestCase
         $holder = $this->member();
 
         $marked = $this->callOperationFromRead('POST', '/api/v1/tools/'.$toolId.'/takeOutOfService', ['reason' => 'Blade being replaced today'], $admin['headers'])->assertStatus(200);
-        $this->assertAnswersAsDeclared($marked);
+        $this->assertRespondsAsDeclared($marked);
         $this->assertSame([false, 'Blade being replaced today'], [$marked->json('inService'), $marked->json('outOfServiceReason')]);
         $this->assertNotNull($marked->json('outOfServiceSince'));
         $own = $this->current($reader['key'])->assertStatus(200);
@@ -128,7 +128,7 @@ final class OutOfServiceTest extends AreasTestCase
 
         foreach ([$building, $shop, $room] as $inside) {
             $read = $this->callOperation('GET', '/api/v1/areas/'.$inside, headers: $admin['headers'])->assertStatus(200);
-            $this->assertAnswersAsDeclared($read);
+            $this->assertRespondsAsDeclared($read);
             $this->assertSame([false, 'Power cut on the site', $site], [$read->json('inService'), $read->json('outOfServiceReason'), $read->json('outOfServiceInheritedFrom.id')]);
         }
         $own = $this->callOperation('GET', '/api/v1/areas/'.$site, headers: $admin['headers']);

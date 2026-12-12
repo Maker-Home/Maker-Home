@@ -12,7 +12,7 @@ use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
 use App\Http\Resources\SignIn\PersonalToken;
-use App\Http\Resources\SignIn\SignInSession as SignInSessionAnswer;
+use App\Http\Resources\SignIn\SignInSession as SignInSessionResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
@@ -137,7 +137,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
         return new PersonFields(
             [
                 'name' => [new PersonField(PersonalToken::class, 'name')],
-                'device' => [new PersonField(SignInSessionAnswer::class, 'device')],
+                'device' => [new PersonField(SignInSessionResource::class, 'device')],
             ],
             'person_id',
         );

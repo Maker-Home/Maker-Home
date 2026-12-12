@@ -17,9 +17,9 @@ use App\Services\Pricing\DiscountCodeResources;
 final readonly class ReadDiscountCode
 {
     /**
-     * @param  DiscountCodeResources  $answers  The code as its read answers it.
+     * @param  DiscountCodeResources  $resources  The code as its read answers it.
      */
-    public function __construct(private DiscountCodeResources $answers) {}
+    public function __construct(private DiscountCodeResources $resources) {}
 
     /**
      * The code.
@@ -28,6 +28,6 @@ final readonly class ReadDiscountCode
      */
     public function __invoke(DiscountCodeRecord $discountCodeId): DiscountCodeWithClaims
     {
-        return $this->answers->one($discountCodeId);
+        return $this->resources->one($discountCodeId);
     }
 }

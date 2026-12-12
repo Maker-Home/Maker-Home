@@ -42,12 +42,12 @@ final readonly class SendNotificationTest
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -62,12 +62,12 @@ final readonly class SendNotificationTest
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey, ...OpenedFrom::kept($request)]);
         $version = WordingVersion::tryFrom(FormInput::sent($request, 'version') ?? '');
         if ($version === null) {
-            return $this->answers->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the version to send yourself a test of.'), $page);
+            return $this->responses->back(new ShownRefusal(RefusalCode::InvalidArgument->value, 'Choose the version to send yourself a test of.'), $page);
         }
 
         $key = FormInput::filled($request, IdempotencyKeys::FIELD);
 
-        return $this->answers->settle(
+        return $this->responses->settle(
             $this->api->sendNotificationTest($notificationKey, new SendNotificationTestRequest($version), $key),
             'sendNotificationTest',
             $page,

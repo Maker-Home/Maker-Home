@@ -113,9 +113,9 @@ final readonly class MemberRegisterScreensFixture
         $placeAgreement = $this->database->transaction(fn (): Document => $this->agreementFixture->make('Liability release', "A sample release.\nYou take part at your own risk."));
         // The area of the class that asks the agreement lists it, so the class asks it (ACC-30, AGR-4).
         $this->signedAgreements->requireOn((new Area)->newQuery()->whereKey($other->key)->firstOrFail(), $placeAgreement);
-        $free = $this->facts($this->courses->withTwoPrices(0, 4000, 0, 8));
-        $priced = $this->facts($this->courses->withTwoPrices(16000, 22000, 0, 8));
-        $one = $this->facts($this->courses->withTwoPrices(0, 0, 0, 1));
+        $free = $this->getDetails($this->courses->withTwoPrices(0, 4000, 0, 8));
+        $priced = $this->getDetails($this->courses->withTwoPrices(16000, 22000, 0, 8));
+        $one = $this->getDetails($this->courses->withTwoPrices(0, 0, 0, 1));
         $full = $this->events->event('Class of one seat', [$category], EventFixture::area($other), $day(3, 18), ['courseId' => $one->id, 'agreementsAsked' => false]);
         $this->registrations->registered($full, $this->signIns->withoutPassword()['person']);
 
@@ -156,7 +156,7 @@ final readonly class MemberRegisterScreensFixture
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+1 days');
 
         return [
-            'event' => $this->events->event("{$word} class", [$category], EventFixture::area($area), $start, ['courseId' => $this->facts($course)->id, 'agreementsAsked' => false]),
+            'event' => $this->events->event("{$word} class", [$category], EventFixture::area($area), $start, ['courseId' => $this->getDetails($course)->id, 'agreementsAsked' => false]),
             'agreement' => $agreement,
             'handout' => $handout,
         ];
@@ -238,7 +238,7 @@ final readonly class MemberRegisterScreensFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseDetails
+    private function getDetails(Course $course): CourseDetails
     {
         return $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }

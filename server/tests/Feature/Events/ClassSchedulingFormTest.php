@@ -50,14 +50,14 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         $this->app->make(Courses::class)->retire($this->courseRecord($retired));
         $this->course();
 
-        $answer = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/classScheduling', headers: $as)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/classScheduling', headers: $as)->assertStatus(200);
 
         $expected = [$first, $second];
         usort($expected, static fn (CourseDetails $one, CourseDetails $other): int => [$one->name, $one->key] <=> [$other->name, $other->key]);
-        $this->assertSame(array_map(static fn (CourseDetails $course): array => ['id' => $course->id, 'name' => $course->name, 'lengthSeconds' => 10800], $expected), self::withoutTags($answer->json('courses')));
-        $this->assertContains(['id' => $shop->id, 'name' => $shop->name], ApiTestCase::withoutTags($answer->json('areas')));
-        $this->assertNotContains('Old room', array_column((array) $answer->json('areas'), 'name'));
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $this->assertSame(array_map(static fn (CourseDetails $course): array => ['id' => $course->id, 'name' => $course->name, 'lengthSeconds' => 10800], $expected), self::withoutTags($response->json('courses')));
+        $this->assertContains(['id' => $shop->id, 'name' => $shop->name], ApiTestCase::withoutTags($response->json('areas')));
+        $this->assertNotContains('Old room', array_column((array) $response->json('areas'), 'name'));
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
 
         $other = $this->people->withSignIn();
         $asOther = $this->live($other);
@@ -85,7 +85,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         $course = $this->course();
         $area = $this->ground->area('Wood shop');
         [$teacher, $as] = $this->instructorOf($course);
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($teacher, $this->eventsRole(), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($teacher, $this->eventsRole(), null, ActedBy::system()));
 
         $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(201)->json('id');
         $this->assertSame(1, $this->sendNotices());
@@ -149,7 +149,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
     private function eventsRoleHolder(): Person
     {
         $person = $this->people->withSignIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $this->eventsRole(), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $this->eventsRole(), null, ActedBy::system()));
 
         return $person;
     }

@@ -115,7 +115,7 @@ final readonly class GuardedPaymentPlugin
     public function selfTest(): SelfTestOutcome|Refusal
     {
         /** @var SelfTestOutcome|Refusal */
-        return $this->asked('paymentInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        return $this->asked('paymentInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $result): bool => $result instanceof SelfTestOutcome);
     }
 
     /**
@@ -134,7 +134,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.createCheckout',
             fn (): PaymentCheckout|Refusal => $this->inner->createCheckout($request),
-            fn (mixed $answer): bool => $answer instanceof PaymentCheckout && $this->presentable($answer),
+            fn (mixed $result): bool => $result instanceof PaymentCheckout && $this->presentable($result),
         );
     }
 
@@ -156,9 +156,9 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.completeCheckout',
             fn (): PaymentCheckoutResult|Refusal => $this->inner->completeCheckout($completion),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCheckoutResult
-                && ($completion->amount->amount === 0 ? $answer->charge === null : self::takes($answer->charge, $completion->referenceId, $completion))
-                && ($completion->saveMethod || $answer->savedMethod === null),
+            static fn (mixed $result): bool => $result instanceof PaymentCheckoutResult
+                && ($completion->amount->amount === 0 ? $result->charge === null : self::takes($result->charge, $completion->referenceId, $completion))
+                && ($completion->saveMethod || $result->savedMethod === null),
         );
     }
 
@@ -180,7 +180,7 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.chargePaymentMethod',
             fn (): PaymentCharge|Refusal => $this->inner->chargePaymentMethod($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && self::takes($answer, $request->referenceId, $request),
+            static fn (mixed $result): bool => $result instanceof PaymentCharge && self::takes($result, $request->referenceId, $request),
         );
     }
 
@@ -203,7 +203,7 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.refund',
             fn (): PaymentRefund|Refusal => $this->inner->refund($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentRefund && $answer->referenceId === $request->referenceId && PaymentFields::same($answer->amount, $request->amount),
+            static fn (mixed $result): bool => $result instanceof PaymentRefund && $result->referenceId === $request->referenceId && PaymentFields::same($result->amount, $request->amount),
         );
     }
 
@@ -222,7 +222,7 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.deletePaymentMethod',
             fn (): true|Refusal => $this->inner->deletePaymentMethod($token),
-            static fn (mixed $answer): bool => $answer === true,
+            static fn (mixed $result): bool => $result === true,
         );
     }
 
@@ -241,7 +241,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.getCharge',
             fn (): PaymentCharge|Refusal|null => $this->inner->getCharge($referenceId),
-            static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentCharge && $answer->referenceId === $referenceId),
+            static fn (mixed $result): bool => $result === null || ($result instanceof PaymentCharge && $result->referenceId === $referenceId),
         );
     }
 
@@ -260,15 +260,15 @@ final readonly class GuardedPaymentPlugin
         $reference = $asked->referenceId;
         $called = false;
         $own = null;
-        $answer = $this->guard->call(
+        $result = $this->guard->call(
             $this->plugin,
             'paymentInterface.getCharge',
             $this->held('paymentInterface.getCharge', fn (): PaymentCharge|Refusal|null => $this->inner->getCharge($reference), $called, $own),
-            static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentCharge && self::takes($answer, $reference, $asked)),
+            static fn (mixed $result): bool => $result === null || ($result instanceof PaymentCharge && self::takes($result, $reference, $asked)),
         );
 
         /** @var PaymentCharge|PaymentResultUnknown|Refusal|null */
-        return $own instanceof PaymentCharge && $answer !== $own ? new PaymentResultUnknown('paymentInterface.getCharge') : $answer;
+        return $own instanceof PaymentCharge && $result !== $own ? new PaymentResultUnknown('paymentInterface.getCharge') : $result;
     }
 
     /**
@@ -286,7 +286,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.listSavedMethods',
             static fn (): PaymentMethodPage|Refusal => $inner->listSavedMethods($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentMethodPage && count($answer->methods) <= $request->limit,
+            static fn (mixed $result): bool => $result instanceof PaymentMethodPage && count($result->methods) <= $request->limit,
         );
     }
 
@@ -305,8 +305,8 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.authorize',
             static fn (): PaymentCharge|Refusal => $inner->authorize($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && ($answer->outcome === PaymentOutcome::Failed || ! $answer->captured)
-                && $answer->referenceId === $request->referenceId && PaymentFields::same($answer->amount, $request->amount),
+            static fn (mixed $result): bool => $result instanceof PaymentCharge && ($result->outcome === PaymentOutcome::Failed || ! $result->captured)
+                && $result->referenceId === $request->referenceId && PaymentFields::same($result->amount, $request->amount),
         );
     }
 
@@ -325,7 +325,7 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.capture',
             static fn (): PaymentCharge|Refusal => $inner->capture($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentCharge && $answer->captured && $answer->referenceId === $request->referenceId && PaymentFields::same($answer->amount, $request->amount),
+            static fn (mixed $result): bool => $result instanceof PaymentCharge && $result->captured && $result->referenceId === $request->referenceId && PaymentFields::same($result->amount, $request->amount),
         );
     }
 
@@ -351,7 +351,7 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.void',
             static fn (): true|Refusal => $inner->void($referenceId, $providerReference),
-            static fn (mixed $answer): bool => $answer === true,
+            static fn (mixed $result): bool => $result === true,
         );
     }
 
@@ -373,7 +373,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.getImportedMethod',
             static fn (): SavedPaymentMethod|Refusal|null => $inner->getImportedMethod($token),
-            static fn (mixed $answer): bool => $answer === null || ($answer instanceof SavedPaymentMethod && $answer->token === $token),
+            static fn (mixed $result): bool => $result === null || ($result instanceof SavedPaymentMethod && $result->token === $token),
         );
     }
 
@@ -392,7 +392,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.listSettlements',
             static fn (): PaymentSettlementPage|Refusal => $inner->listSettlements($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentSettlementPage && count($answer->settlements) <= $request->page->limit,
+            static fn (mixed $result): bool => $result instanceof PaymentSettlementPage && count($result->settlements) <= $request->page->limit,
         );
     }
 
@@ -411,7 +411,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.listExternalPayments',
             static fn (): ExternalPaymentPage|Refusal => $inner->listExternalPayments($request),
-            static fn (mixed $answer): bool => $answer instanceof ExternalPaymentPage && count($answer->payments) <= $request->page->limit,
+            static fn (mixed $result): bool => $result instanceof ExternalPaymentPage && count($result->payments) <= $request->page->limit,
         );
     }
 
@@ -431,7 +431,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.listTransactions',
             static fn (): PaymentTransactionPage|Refusal => $inner->listTransactions($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentTransactionPage && count($answer->transactions) <= $request->page->limit,
+            static fn (mixed $result): bool => $result instanceof PaymentTransactionPage && count($result->transactions) <= $request->page->limit,
         );
     }
 
@@ -451,7 +451,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.listSubscriptionPayments',
             static fn (): PaymentSubscriptionPaymentPage|Refusal => $inner->listSubscriptionPayments($request),
-            static fn (mixed $answer): bool => $answer instanceof PaymentSubscriptionPaymentPage && count($answer->payments) <= $request->page->limit,
+            static fn (mixed $result): bool => $result instanceof PaymentSubscriptionPaymentPage && count($result->payments) <= $request->page->limit,
         );
     }
 
@@ -471,7 +471,7 @@ final readonly class GuardedPaymentPlugin
         return $this->asked(
             'paymentInterface.getExternalCharge',
             static fn (): ExternalCharge|Refusal|null => $inner->getExternalCharge($providerReference),
-            static fn (mixed $answer): bool => $answer === null || ($answer instanceof ExternalCharge && $answer->providerReference === $providerReference),
+            static fn (mixed $result): bool => $result === null || ($result instanceof ExternalCharge && $result->providerReference === $providerReference),
         );
     }
 
@@ -490,7 +490,7 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.cancelSubscription',
             static fn (): true|Refusal => $inner->cancelSubscription($subscriptionKey),
-            static fn (mixed $answer): bool => $answer === true,
+            static fn (mixed $result): bool => $result === true,
         );
     }
 
@@ -556,7 +556,7 @@ final readonly class GuardedPaymentPlugin
         $asked = false;
         $own = null;
         try {
-            $answer = $this->guard->call($this->plugin, $action, $this->held($action, $call, $asked, $own), $allowed, keepLateAnswer: true);
+            $result = $this->guard->call($this->plugin, $action, $this->held($action, $call, $asked, $own), $allowed, keepLateAnswer: true);
         } catch (\Throwable $thrown) {
             if (! $asked) {
                 throw $thrown;
@@ -568,7 +568,7 @@ final readonly class GuardedPaymentPlugin
             return new PaymentResultUnknown($action);
         }
 
-        return $asked && $answer instanceof Refusal && $answer !== $own ? new PaymentResultUnknown($action) : $answer;
+        return $asked && $result instanceof Refusal && $result !== $own ? new PaymentResultUnknown($action) : $result;
     }
 
     /**
@@ -603,10 +603,10 @@ final readonly class GuardedPaymentPlugin
 
         return static function () use ($action, $call, $words, &$asked, &$own): mixed {
             $asked = true;
-            $answer = $words->call($action, $call);
-            $own = $answer;
+            $result = $words->call($action, $call);
+            $own = $result;
 
-            return $answer;
+            return $result;
         };
     }
 

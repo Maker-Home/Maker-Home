@@ -26,13 +26,13 @@ final class GivenPermissions
      * @param  list<Permission>  $held  What it holds.
      * @return list<Permission>
      */
-    public static function givenBy(array $held): array
+    public static function listGrantedBy(array $held): array
     {
         if (in_array(Permission::SystemGlobalAdmin, $held, true)) {
-            return self::givenByAnyRole();
+            return self::listGrantableToRoles();
         }
 
-        return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->roleMayHold() && in_array($permission, $held, true)));
+        return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->isGrantable() && in_array($permission, $held, true)));
     }
 
     /**
@@ -40,8 +40,8 @@ final class GivenPermissions
      *
      * @return list<Permission>
      */
-    public static function givenByAnyRole(): array
+    public static function listGrantableToRoles(): array
     {
-        return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->roleMayHold()));
+        return array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->isGrantable()));
     }
 }

@@ -27,8 +27,8 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
         $settings = $this->useStaticSettings();
         $settings->set(RateLimitSettings::alertAt(SecurityEventType::OverLimit), 2);
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->grant($adminId, Permission::SystemSecurityEventView);
         $subject = $this->ownAddress();
         $first = now()->utc()->format('Y-m-d\TH:i:s\Z');
         $events = $this->app->make(SecurityEvents::class);
@@ -40,7 +40,7 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
         }
         $this->travel(10)->minutes();
         $id = $this->itemOf($subject);
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
 
         $response = $this->callOperation('GET', '/api/v1/securityEvents/'.$id->value, headers: $as);
 
@@ -62,8 +62,8 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
     {
         $this->useStaticSettings()->set(RateLimitSettings::alertAt(SecurityEventType::BadCredential), 1);
         [$adminId, $as] = $this->person();
-        $this->permissions->hold($adminId, Permission::SystemBlockedAddressView);
-        $this->permissions->hold($adminId, Permission::SystemSecurityEventView);
+        $this->permissions->grant($adminId, Permission::SystemBlockedAddressView);
+        $this->permissions->grant($adminId, Permission::SystemSecurityEventView);
         $subject = $this->ownAddress();
         $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         $id = $this->itemOf($subject);

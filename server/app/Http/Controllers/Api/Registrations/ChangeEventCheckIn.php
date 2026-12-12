@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Http\Requests\Registrations\ChangeEventCheckInRequest;
-use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
+use App\Http\Resources\Registrations\EventCheckIn as CheckInResource;
 use App\Models\Registrations\EventCheckIn;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RegistrationResources;
@@ -22,13 +22,13 @@ final readonly class ChangeEventCheckIn
 {
     /**
      * @param  CheckIns  $checkIns  Changes it.
-     * @param  RegistrationResources  $answers  The answer.
-     * @param  RosterAuthorization  $reach  Whether the caller is given the person, and manages events.
+     * @param  RegistrationResources  $resources  The answer.
+     * @param  RosterAuthorization  $authorization  Whether the caller is given the person, and manages events.
      */
     public function __construct(
         private CheckIns $checkIns,
-        private RegistrationResources $answers,
-        private RosterAuthorization $reach,
+        private RegistrationResources $resources,
+        private RosterAuthorization $authorization,
     ) {}
 
     /**
@@ -36,19 +36,19 @@ final readonly class ChangeEventCheckIn
      *
      * @param  ChangeEventCheckInRequest  $request  The marks to change.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names.
-     * @return CheckInAnswer|Refusal A refusal: `permissionMissing` for a person the caller is not given;
-     *                               `attendanceSubmitted`; `invalidArgument` for more guests than the
-     *                               registration brings.
+     * @return CheckInResource|Refusal A refusal: `permissionMissing` for a person the caller is not given;
+     *                                 `attendanceSubmitted`; `invalidArgument` for more guests than the
+     *                                 registration brings.
      */
-    public function __invoke(ChangeEventCheckInRequest $request, EventCheckIn $eventCheckInId): CheckInAnswer|Refusal
+    public function __invoke(ChangeEventCheckInRequest $request, EventCheckIn $eventCheckInId): CheckInResource|Refusal
     {
         $event = $this->checkIns->eventOf($eventCheckInId);
-        $withheld = $this->reach->withheld($request, $event, $this->checkIns->registrationOf($eventCheckInId));
+        $withheld = $this->authorization->withheld($request, $event, $this->checkIns->registrationOf($eventCheckInId));
         if ($withheld !== null) {
             return $withheld;
         }
-        $changed = $this->checkIns->change($eventCheckInId, $request->late(), $request->leftEarly(), $request->guestsPresent(), $this->reach->manages(Caller::of($request), $event));
+        $changed = $this->checkIns->change($eventCheckInId, $request->late(), $request->leftEarly(), $request->guestsPresent(), $this->authorization->manages(Caller::of($request), $event));
 
-        return $changed instanceof Refusal ? $changed : $this->answers->checkIns($event, [$changed])[0];
+        return $changed instanceof Refusal ? $changed : $this->resources->checkIns($event, [$changed])[0];
     }
 }

@@ -444,9 +444,9 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $first = $plugin->verify($call);
         $second = $plugin->verify($call);
 
-        foreach ([$first, $second] as $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, 'The setting may be out of date, so the call is not taken as a forgery.');
-            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        foreach ([$first, $second] as $result) {
+            $this->assertInstanceOf(Refusal::class, $result, 'The setting may be out of date, so the call is not taken as a forgery.');
+            $this->assertSame(RefusalCode::Unavailable, $result->code);
         }
         $this->assertCount(1, $this->harness->log->messages('error'));
     }

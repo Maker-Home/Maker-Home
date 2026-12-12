@@ -44,7 +44,7 @@ final readonly class CheckoutStateResource implements PathRecordResource
     #[\Override]
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?CheckoutState
     {
-        if (! $this->reads->holds($caller, ReadCheckoutState::class)) {
+        if (! $this->reads->isGranted($caller, ReadCheckoutState::class)) {
             return null;
         }
         $this->pauses->holdingLocked();

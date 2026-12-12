@@ -33,12 +33,12 @@ use Illuminate\Http\Request;
 final readonly class BatchChangePersonNotificationPreferences
 {
     /**
-     * @param  NotificationPreferenceRepository  $book  The choices.
+     * @param  NotificationPreferenceRepository  $repository  The choices.
      * @param  PersonalNotificationListing  $listing  The notifications the person chooses for.
      * @param  ResponseWriter  $writer  The version tag of a choice as the caller is given it.
      */
     public function __construct(
-        private NotificationPreferenceRepository $book,
+        private NotificationPreferenceRepository $repository,
         private PersonalNotificationListing $listing,
         private ResponseWriter $writer,
     ) {}
@@ -60,8 +60,8 @@ final readonly class BatchChangePersonNotificationPreferences
         foreach ($this->listing->of($personId) as $entry) {
             $listed[$entry->key] = $entry;
         }
-        $this->book->lock($personId);
-        $choices = $this->book->choicesOf($personId);
+        $this->repository->lock($personId);
+        $choices = $this->repository->choicesOf($personId);
         $owner = $personId->publicId();
         $changes = [];
         foreach ($request->changes() as $at => $change) {
@@ -75,7 +75,7 @@ final readonly class BatchChangePersonNotificationPreferences
             }
             $changes[$entry->key] = [$entry, $change['channels']];
         }
-        $written = $this->book->changeMany($personId, array_values($changes), 'changes');
+        $written = $this->repository->changeMany($personId, array_values($changes), 'changes');
         if ($written instanceof Refusal) {
             return $written;
         }

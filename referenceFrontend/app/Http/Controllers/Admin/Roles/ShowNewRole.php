@@ -23,14 +23,14 @@ final readonly class ShowNewRole
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  PermissionCatalogue  $catalogue  The permissions, and the roles that hold each.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  RoleNeedChoices  $needs  The certifications it may need.
      */
     public function __construct(
         private CurrentPerson $access,
         private PermissionCatalogue $catalogue,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
         private RoleNeedChoices $needs,
     ) {}
@@ -45,11 +45,11 @@ final readonly class ShowNewRole
         $this->catalogue->askRoles();
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', 'New role');
+            return $this->responses->refusedPage($grid, 'listPermissions', 'New role');
         }
         $roles = $this->catalogue->roles();
         if ($roles instanceof Refusal) {
-            return $this->answers->refusedPage($roles, 'listRoles', 'New role');
+            return $this->responses->refusedPage($roles, 'listRoles', 'New role');
         }
 
         return new Response($this->views->make('admin.roles.new', [

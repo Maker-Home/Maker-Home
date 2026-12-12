@@ -78,10 +78,10 @@ final readonly class SetPersonCourseFields
         foreach ($request->profileFieldValues() as $index => $value) {
             $sent["profileFields.{$index}.fieldKey"] = new EditableFieldItem(InstructorEditableField::ProfileField, $value->fieldKey);
         }
-        $reach = $course === null ? CourseFieldAccess::none() : $this->decider->getTakenAccess($caller, $personId, $course, array_values($sent));
+        $authorization = $course === null ? CourseFieldAccess::none() : $this->decider->getTakenAccess($caller, $personId, $course, array_values($sent));
         $refused = [];
         foreach ($sent as $field => $item) {
-            if (! $reach->givesItem($item)) {
+            if (! $authorization->isItemGranted($item)) {
                 $refused[$field] = 'Your course does not let you set this field for this person.';
             }
         }
@@ -110,7 +110,7 @@ final readonly class SetPersonCourseFields
             $request->emergencyContact(),
             $request->profileFieldValues(),
             $this->permissions->visibleClasses($caller, $personId->publicId()),
-            $reach->profileFieldKeys(),
+            $authorization->profileFieldKeys(),
         );
 
         return $set instanceof Refusal ? $set : Person::of($this->views->of($set, $caller));

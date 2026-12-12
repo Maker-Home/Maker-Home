@@ -34,12 +34,12 @@ final readonly class RosterAuthorization implements PersonAuthorization
 {
     /**
      * @param  Authorizer  $permissions  The permission function.
-     * @param  RecordAuthorization  $reach  Whether the caller reaches the event through the relationship `instructor`.
+     * @param  RecordAuthorization  $authorization  Whether the caller reaches the event through the relationship `instructor`.
      * @param  BatchVisibility  $many  Which classes of each person the caller sees, for many people at once.
      */
     public function __construct(
         private Authorizer $permissions,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private BatchVisibility $many,
     ) {}
 
@@ -98,7 +98,7 @@ final readonly class RosterAuthorization implements PersonAuthorization
         if ($people === []) {
             return [];
         }
-        if (in_array(Relationship::Instructor, $this->reach->listGrantingRelationships($caller, Permission::EventsEventRosterMineView, $event), true)) {
+        if (in_array(Relationship::Instructor, $this->authorization->listGrantingRelationships($caller, Permission::EventsEventRosterMineView, $event), true)) {
             return array_fill_keys(array_map(static fn (Person $person): int => $person->id, $people), true);
         }
         $seen = $this->many->listVisibleClasses($caller, $people);

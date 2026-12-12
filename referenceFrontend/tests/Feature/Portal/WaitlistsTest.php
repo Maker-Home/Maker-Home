@@ -24,15 +24,15 @@ final class WaitlistsTest extends PortalTestCase
     public function test_each_waiting_list_is_drawn_with_its_day_the_place_or_the_offer_and_the_buttons(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([
             self::entry('waits', 'waitclass', 'Waiting class', 'waiting', 4),
             self::entry('offer', 'offerclass', 'Offered class', 'offered', 1, CarbonImmutable::now('UTC')->addMinutes(30)),
             self::entry('gone', 'goneclass', 'Left class', 'left', null),
         ]));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('waitclass'), 200, C::event('waitclass', 'Waiting class', $starts));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('offerclass'), 200, C::event('offerclass', 'Offered class', $starts->addDays(1)));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('waitclass'), 200, C::event('waitclass', 'Waiting class', $starts));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('offerclass'), 200, C::event('offerclass', 'Offered class', $starts->addDays(1)));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -51,13 +51,13 @@ final class WaitlistsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([
             self::entry('one', 'oneclass', 'One class', 'offered', 1, CarbonImmutable::now('UTC')->addMinutes(30)),
             self::entry('two', 'twoclass', 'Two class', 'offered', 1, CarbonImmutable::now('UTC')->addMinutes(40)),
         ]));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('oneclass'), 200, C::event('oneclass', 'One class', $starts));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('twoclass'), 200, C::event('twoclass', 'Two class', $starts->addDays(1)));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('oneclass'), 200, C::event('oneclass', 'One class', $starts));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('twoclass'), 200, C::event('twoclass', 'Two class', $starts->addDays(1)));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -71,23 +71,23 @@ final class WaitlistsTest extends PortalTestCase
         $this->signInAsMember();
         $page = url('/portal/registrations');
         $leave = '/events/'.A::id('waitclass').'/waitlistEntries/'.A::id('waits');
-        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 200, self::entry('waits', 'waitclass', 'Waiting class', 'left', null));
+        $this->api->respond('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 200, self::entry('waits', 'waitclass', 'Waiting class', 'left', null));
 
         $this->call('DELETE', $leave, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(WaitlistsReader::PART, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
         $html = (string) $this->get('/portal/registrations', InPlace::read(WaitlistsReader::PART))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('Waiting lists', InPlace::part($html, WaitlistsReader::PART), 'The part is drawn empty, so it can be drawn again.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.WaitlistWords::LEFT.'</div>', $html);
 
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $this->signInAsMember();
-        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 404, A::refusal('notFound', 'You are no longer on this waiting list.'));
+        $this->api->respond('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 404, A::refusal('notFound', 'You are no longer on this waiting list.'));
         $this->call('DELETE', $leave, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(WaitlistsReader::PART, $page))->assertRedirect($page);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
         $html = (string) $this->get('/portal/registrations', InPlace::read(WaitlistsReader::PART))->assertOk()->getContent();
 
         $this->assertStringContainsString('You are no longer on this waiting list.', InPlace::part($html, WaitlistsReader::PART));
@@ -96,8 +96,8 @@ final class WaitlistsTest extends PortalTestCase
     public function test_a_person_on_no_waiting_list_sees_no_such_part(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
 
         $this->get('/portal/registrations')->assertOk()->assertDontSee('Waiting lists');
     }

@@ -57,25 +57,25 @@ final class WallDisplayTypeTest extends TestCase
     public function test_its_key_is_given_every_layouts_permissions_and_holds_its_screens_alone(): void
     {
         $given = HardwareType::WallDisplay->givenAtMaking();
-        $standing = static fn (string $layout, IntegrationKeyState $state = IntegrationKeyState::Working): KeyStatus => KeyStatus::of($state, IntegrationKeyType::General, $given, null, HardwareType::WallDisplay, $layout);
+        $status = static fn (string $layout, IntegrationKeyState $state = IntegrationKeyState::Working): KeyStatus => KeyStatus::of($state, IntegrationKeyType::General, $given, null, HardwareType::WallDisplay, $layout);
 
         $this->assertSame([Permission::AccessPresenceView, Permission::EventsSignatureRequestCreate], $given);
         $this->assertSame([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd], HardwareType::Reader->givenAtMaking());
-        $this->assertSame([Permission::AccessPresenceView], $standing('whosHere')->held);
-        $this->assertSame([], $standing('upcomingEvents')->held);
-        $this->assertSame([Permission::EventsSignatureRequestCreate], $standing('signAgreement')->held);
-        $this->assertSame([], $standing('')->held);
-        $this->assertSame([], $standing('whosHere', IntegrationKeyState::Revoked)->held);
-        $this->assertSame([], KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, [], null, HardwareType::WallDisplay, 'whosHere')->held, 'A key holds nothing it was not given.');
+        $this->assertSame([Permission::AccessPresenceView], $status('whosHere')->granted);
+        $this->assertSame([], $status('upcomingEvents')->granted);
+        $this->assertSame([Permission::EventsSignatureRequestCreate], $status('signAgreement')->granted);
+        $this->assertSame([], $status('')->granted);
+        $this->assertSame([], $status('whosHere', IntegrationKeyState::Revoked)->granted);
+        $this->assertSame([], KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, [], null, HardwareType::WallDisplay, 'whosHere')->granted, 'A key holds nothing it was not given.');
     }
 
     public function test_a_key_tied_to_it_given_more_holds_its_screens_alone_and_a_readers_holds_what_it_was_given(): void
     {
         $more = [Permission::AccessPresenceView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::AccessAccessCheck, Permission::AccessToolSessionEnd];
 
-        $this->assertSame([Permission::AccessPresenceView], KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $more, null, HardwareType::WallDisplay, 'whosHere')->held);
-        $this->assertSame($more, KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $more, null, HardwareType::Reader)->held, 'A reader states no layouts, so its key holds what it was given.');
-        $this->assertSame($more, KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $more, null)->held, 'A key tied to nothing holds what it was given.');
+        $this->assertSame([Permission::AccessPresenceView], KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $more, null, HardwareType::WallDisplay, 'whosHere')->granted);
+        $this->assertSame($more, KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $more, null, HardwareType::Reader)->granted, 'A reader states no layouts, so its key holds what it was given.');
+        $this->assertSame($more, KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $more, null)->granted, 'A key tied to nothing holds what it was given.');
     }
 
     public function test_a_screen_for_a_type_that_states_its_layouts_is_one_of_them_or_empty_with_no_words(): void

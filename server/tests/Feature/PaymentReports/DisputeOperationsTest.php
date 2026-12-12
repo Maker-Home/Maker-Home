@@ -80,9 +80,9 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
             $note = $this->callOperationFromRead('POST', '/api/v1/disputes/'.$dispute->public_id.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
             $unknownNote = $this->callOperationFromRead('POST', '/api/v1/disputes/'.$this->unknownId()->value.'/notes', ['words' => 'Hidden.'], [...$as, ...$this->key()]);
 
-            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->getVisibilityPermission()->value);
             $this->assertSame($read->getContent(), $unknownRead->getContent(), $class->value);
-            $note->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $note->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->getVisibilityPermission()->value);
             $this->assertSame($note->getContent(), $unknownNote->getContent(), $class->value);
             $this->assertSame(0, $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->count());
         }
@@ -121,6 +121,6 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
      */
     private function blindTo(VisibilityClass $class): array
     {
-        return $this->signedIn(array_values(array_filter([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
+        return $this->signedIn(array_values(array_filter([Permission::MoneyDisputeView, Permission::MoneyDisputeEdit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], static fn (Permission $granted): bool => $granted !== $class->getVisibilityPermission())));
     }
 }

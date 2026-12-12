@@ -152,7 +152,7 @@ final class MessageActivityTest extends MembershipsTestCase
     {
         $person = $this->people->person();
         $made = $this->callers->signedIn();
-        $this->give($made['person'], [...self::READER, Permission::MessagesBroadcastView]);
+        $this->grantPermissionsTo($made['person'], [...self::READER, Permission::MessagesBroadcastView]);
         $caller = new Caller(CredentialType::Token, $made['person']->publicId(), $made['session']->publicId(), [TokenScope::Everything]);
         $source = $this->app->make(MessageActivitySource::class, ['caller' => static fn (): Caller => $caller]);
         foreach (range(1, 6) as $hours) {

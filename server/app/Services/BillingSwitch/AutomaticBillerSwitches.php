@@ -110,14 +110,14 @@ final readonly class AutomaticBillerSwitches
     {
         $tally = ['switched' => 0, 'refreshed' => 0, 'left' => 0, 'stopped' => 0];
         $memberships = array_values(Membership::query()->where('billed_by', MembershipBiller::ImportSource->value)->orderBy('id')->get()->all());
-        foreach ($this->readiness->facts($memberships) as $facts) {
-            $membership = $facts->membership;
+        foreach ($this->readiness->getDetails($memberships) as $details) {
+            $membership = $details->membership;
             if ($membership->biller_reason !== null) {
                 $tally['left']++;
 
                 continue;
             }
-            $refusals = $this->readiness->refusals($facts, null);
+            $refusals = $this->readiness->refusals($details, null);
             if (self::onlyStale($refusals)) {
                 $refreshed = $this->refreshed($membership);
                 if ($refreshed === false) {
@@ -127,7 +127,7 @@ final readonly class AutomaticBillerSwitches
                 }
                 if ($refreshed === true) {
                     $tally['refreshed']++;
-                    $refusals = $this->readiness->refusals($this->readiness->facts([$membership])[$membership->id], null);
+                    $refusals = $this->readiness->refusals($this->readiness->getDetails([$membership])[$membership->id], null);
                 }
             }
             if ($refusals !== []) {

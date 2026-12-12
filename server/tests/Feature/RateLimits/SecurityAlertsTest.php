@@ -49,11 +49,11 @@ final class SecurityAlertsTest extends RateLimitsTestCase
     public function test_a_record_the_permission_function_refuses_is_counted_against_the_caller(): void
     {
         [$callerId, $as] = $this->person();
-        $this->permissions->hold($callerId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($callerId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($callerId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($callerId, Permission::SystemBlockedAddressDelete);
         [$otherId, $other] = $this->person();
-        $this->permissions->hold($otherId, Permission::SystemBlockedAddressCreate);
-        $this->permissions->hold($otherId, Permission::SystemBlockedAddressDelete);
+        $this->permissions->grant($otherId, Permission::SystemBlockedAddressCreate);
+        $this->permissions->grant($otherId, Permission::SystemBlockedAddressDelete);
         $id = (string) $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $this->ownAddress(), 'reason' => 'For the test.'], $other)->assertStatus(201)->json('id');
 
         $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -101,7 +101,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         }
         $id = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventType::OverLimit, RateLimitClass::SignIn->value, CountedBy::Address->value, $subject)?->value;
 
-        $items = array_values(array_filter($this->items(), static fn (TaskDetails $fact): bool => $fact->itemId()->value === $id));
+        $items = array_values(array_filter($this->items(), static fn (TaskDetails $detail): bool => $detail->itemId()->value === $id));
 
         $this->assertCount(1, $items, 'Three windows of one source are one item.');
         $this->assertSame($start, $items[0]->since->getTimestamp());
@@ -125,7 +125,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         }
         $this->travel(-2)->hours();
 
-        $items = array_values(array_filter($this->items(), static fn (TaskDetails $fact): bool => $fact->securityEvent?->subject === $subject));
+        $items = array_values(array_filter($this->items(), static fn (TaskDetails $detail): bool => $detail->securityEvent?->subject === $subject));
 
         $this->assertSame(3, $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->count(), 'Three windows.');
         $this->assertCount(1, $items, 'They are one item.');
@@ -195,7 +195,7 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         $this->travel(1)->hours();
         $events->countRefusal(SecurityEventType::KeyNewAddress, $keyId->value.' '.$this->ownAddress());
 
-        $items = array_values(array_filter($this->items(), static fn (TaskDetails $fact): bool => $fact->recordId->value === $keyId->value));
+        $items = array_values(array_filter($this->items(), static fn (TaskDetails $detail): bool => $detail->recordId->value === $keyId->value));
 
         $this->assertCount(2, $items, 'Each new address is an item of its own, posted as it comes.');
         $this->assertSame([TaskRecordType::IntegrationKey, TaskRecordType::IntegrationKey], [$items[0]->type, $items[1]->type]);
@@ -237,8 +237,8 @@ final class SecurityAlertsTest extends RateLimitsTestCase
         if ($id === null) {
             return false;
         }
-        foreach ($this->items() as $fact) {
-            if ($fact->type === TaskRecordType::SecurityEvent && $fact->itemId()->value === $id) {
+        foreach ($this->items() as $detail) {
+            if ($detail->type === TaskRecordType::SecurityEvent && $detail->itemId()->value === $id) {
                 return true;
             }
         }
@@ -253,9 +253,9 @@ final class SecurityAlertsTest extends RateLimitsTestCase
      */
     private function itemOf(string $subject): ?TaskDetails
     {
-        foreach ($this->items() as $fact) {
-            if ($fact->securityEvent?->subject === $subject) {
-                return $fact;
+        foreach ($this->items() as $detail) {
+            if ($detail->securityEvent?->subject === $subject) {
+                return $detail;
             }
         }
 

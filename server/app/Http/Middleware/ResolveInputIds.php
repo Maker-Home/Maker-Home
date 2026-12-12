@@ -72,7 +72,7 @@ final readonly class ResolveInputIds
      * @param  RecordPermissions  $records  Judges a record a field declares judged as a record of the path.
      * @param  RefusedPermissions  $refusals  Counts the refusal of such a field as a security event.
      * @param  Authorizer  $permissions  Asks a permission a request declares asked before another person.
-     * @param  PracticeAuthorization  $practiceReach  Whether the caller is given the practice class.
+     * @param  PracticeAuthorization  $practiceAuthorization  Whether the caller is given the practice class.
      * @param  OperationDeclarations  $operations  The permission the operation asks, which a lapsed second factor refuses on the practice class.
      */
     public function __construct(
@@ -81,7 +81,7 @@ final readonly class ResolveInputIds
         private RecordPermissions $records,
         private RefusedPermissions $refusals,
         private Authorizer $permissions,
-        private PracticeAuthorization $practiceReach,
+        private PracticeAuthorization $practiceAuthorization,
         private OperationDeclarations $operations,
     ) {}
 
@@ -141,7 +141,7 @@ final readonly class ResolveInputIds
             $person = $resolver instanceof PersonPathResolver && ! isset($checkedByOperation[$pattern]);
             $refused = $record === null
                 || (isset($judged[$pattern]) && $this->records->refusalForInput($request, $parameter, $record, $judged[$pattern]) !== null)
-                || ($person && $record instanceof Person && ! $this->records->reachesInputPerson($request, $record));
+                || ($person && $record instanceof Person && ! $this->records->isAuthorizedForInputPerson($request, $record));
             if (! $refused) {
                 $found[$path] = $record;
 
@@ -189,7 +189,7 @@ final readonly class ResolveInputIds
         $field = array_key_first(array_filter($listed, static fn (array $id): bool => PracticeCall::names($id[2])));
         $marked = PracticeCall::find($request) !== null;
         $onlyOwn = array_filter($before, static fn (object $record): bool => ! $record instanceof Person || $record->public_id !== $own) === [];
-        if (! $marked && ($field === null || ! $onlyOwn || ! $this->practiceReach->reaches($caller))) {
+        if (! $marked && ($field === null || ! $onlyOwn || ! $this->practiceAuthorization->isAuthorized($caller))) {
             return false;
         }
         foreach ($listed as $path => [, , $value]) {
@@ -201,7 +201,7 @@ final readonly class ResolveInputIds
         }
         if (! $marked) {
             $route = $request->route();
-            $lapsed = $this->practiceReach->lapsed($caller, $route instanceof Route ? $this->operations->read($route)->permission : null);
+            $lapsed = $this->practiceAuthorization->lapsed($caller, $route instanceof Route ? $this->operations->read($route)->permission : null);
             if ($lapsed !== null) {
                 return new RefusalResponse($lapsed);
             }

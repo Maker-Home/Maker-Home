@@ -23,12 +23,12 @@ final readonly class CloseFeedbackReport
 {
     /**
      * @param  FeedbackReports  $reports  Closes it.
-     * @param  FeedbackReportResources  $answers  The answer.
+     * @param  FeedbackReportResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who closes it: the caller's person, or an integration key.
      */
     public function __construct(
         private FeedbackReports $reports,
-        private FeedbackReportResources $answers,
+        private FeedbackReportResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -47,6 +47,6 @@ final readonly class CloseFeedbackReport
         }
         $closed = $this->reports->close($feedbackReportId, $request->closeAs(), $by);
 
-        return $closed instanceof Refusal ? $closed : $this->answers->of([$closed])[0];
+        return $closed instanceof Refusal ? $closed : $this->resources->of([$closed])[0];
     }
 }

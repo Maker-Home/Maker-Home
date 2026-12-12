@@ -72,7 +72,7 @@ final class NotificationsTest extends PortalTestCase
      */
     private function scriptNotices(): void
     {
-        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
             self::preference('security.passwordChanged', ['email', 'text'], ['email'], false, 'security'),
             self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], []),
         ]));
@@ -82,7 +82,7 @@ final class NotificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $page = $this->get('/portal/notifications');
 
@@ -99,10 +99,10 @@ final class NotificationsTest extends PortalTestCase
 
     public function test_the_page_and_a_notices_form_leave_out_no_control_for_want_of_a_permission(): void
     {
-        foreach (['/portal/notifications', '/portal/notifications/security.passwordChanged/edit'] as $address) {
-            $this->assertControlsDisabledNotLeftOut($address, [], function (): void {
+        foreach (['/portal/notifications', '/portal/notifications/security.passwordChanged/edit'] as $url) {
+            $this->assertControlsDisabledNotLeftOut($url, [], function (): void {
                 $this->scriptNotices();
-                $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(true));
+                $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(true));
             });
         }
     }
@@ -110,8 +110,8 @@ final class NotificationsTest extends PortalTestCase
     public function test_a_refused_list_says_so_in_the_servers_words_and_the_consent_is_still_drawn(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->person().'/notificationPreferences', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(true));
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(true));
 
         $this->get('/portal/notifications')->assertOk()->assertSeeText('Too many requests just now. Try again in a minute.')
             ->assertSeeText('You agreed to texts at 15555550100.')->assertSee('Withdraw your consent');
@@ -121,7 +121,7 @@ final class NotificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $form = $this->get('/portal/notifications/security.passwordChanged/edit');
 
@@ -155,32 +155,32 @@ final class NotificationsTest extends PortalTestCase
     public function test_a_change_sends_the_channels_ticked_in_their_order_and_says_what_was_saved(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage']));
+        $this->api->respond('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage']));
 
         $this->put('/portal/notifications/events.weeklySummary', ['channels' => ['email', 'chatDirectMessage', 'email', 'carrierPigeon'], 'etag' => self::CHOICE_TAG])
             ->assertStatus(303)->assertRedirect('/portal/notifications');
         $this->assertSame(self::CHOICE_TAG, $this->api->callsTo('PUT', $this->person().'/notificationPreferences/events.weeklySummary')[0]['headers']['If-Match'] ?? null, 'A change goes with the tag of the choice the form was drawn with.');
 
         $this->assertSame(['channels' => ['email', 'chatDirectMessage']], $this->api->callsTo('PUT', $this->person().'/notificationPreferences/events.weeklySummary')[0]['body']);
-        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([]));
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([]));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $this->get('/portal/notifications')->assertSeeText('Notification saved');
     }
 
     public function test_a_change_saved_in_the_modal_closes_it_and_redraws_the_notifications_saying_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email']));
+        $this->api->respond('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email']));
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $this->assertMatchesRegularExpression('#/events\.weeklySummary/edit" data-mh-modal(="")? data-mh-target="'.ShowNotifications::GROUPS.'">Edit#', (string) $this->get('/portal/notifications')->getContent());
 
         $this->call('PUT', '/portal/notifications/events.weeklySummary', ['channels' => ['email'], 'etag' => self::CHOICE_TAG], [], [], InPlace::fromModal(url('/portal/notifications')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
         $this->drawAfresh();
         $this->signInAsMember();
-        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email'])]));
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email'])]));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::GROUPS))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="noticeChannels"[^>]*>Email</td>#', InPlace::part($html, ShowNotifications::GROUPS));
@@ -190,7 +190,7 @@ final class NotificationsTest extends PortalTestCase
     public function test_none_ticked_switches_a_notice_off(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email'], []));
+        $this->api->respond('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email'], []));
 
         $this->put('/portal/notifications/events.weeklySummary', ['etag' => self::CHOICE_TAG])->assertRedirect('/portal/notifications');
 
@@ -200,14 +200,14 @@ final class NotificationsTest extends PortalTestCase
     public function test_a_refused_change_goes_back_to_the_form_with_the_servers_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/notificationPreferences/security.passwordChanged', 422, A::refusal('channelNeeded', 'This notice must reach you, so keep at least one way on.'));
+        $this->api->respond('PUT', $this->person().'/notificationPreferences/security.passwordChanged', 422, A::refusal('channelNeeded', 'This notice must reach you, so keep at least one way on.'));
 
         $this->from('/portal/notifications/security.passwordChanged/edit')
             ->put('/portal/notifications/security.passwordChanged', ['etag' => self::CHOICE_TAG])
             ->assertRedirect('/portal/notifications/security.passwordChanged/edit');
 
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $this->get('/portal/notifications/security.passwordChanged/edit')->assertSeeText('This notice must reach you, so keep at least one way on.')
             ->assertSee('data-mh-modal-refusal', false);
     }
@@ -215,15 +215,15 @@ final class NotificationsTest extends PortalTestCase
     public function test_the_consent_form_shows_the_servers_words_and_the_number_and_agreeing_sends_both(): void
     {
         $this->signInAsMember();
-        $this->api->fallback('GET', $this->person(), 200, self::personAnswer($this->personId));
-        $this->api->answer('POST', $this->person().'/phoneConfirmations', 202, ['phone' => '+15555550100', 'confirmed' => true, 'codeExpiresAt' => null]);
+        $this->api->fallback('GET', $this->person(), 200, self::personResponse($this->personId));
+        $this->api->respond('POST', $this->person().'/phoneConfirmations', 202, ['phone' => '+15555550100', 'confirmed' => true, 'codeExpiresAt' => null]);
         $this->post('/portal/notifications/texts/confirmations', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/portal/notifications/texts');
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $this->get('/portal/notifications/texts')->assertOk()->assertSeeText('Texts about your own business only.')->assertSeeText('Reply STOP to stop them.')
             ->assertSeeText('Texts go to +15555550100.')->assertSee('I agree to texts');
 
-        $this->api->answer('PUT', $this->person().'/textConsent', 200, self::consent(true));
+        $this->api->respond('PUT', $this->person().'/textConsent', 200, self::consent(true));
         $this->put('/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3', 'etag' => self::CONSENT_TAG])->assertRedirect('/portal/notifications');
         $this->assertSame(['phone' => '+15555550100', 'wordingVersion' => '3'], $this->api->callsTo('PUT', $this->person().'/textConsent')[0]['body']);
         $this->assertSame(self::CONSENT_TAG, $this->api->callsTo('PUT', $this->person().'/textConsent')[0]['headers']['If-Match'] ?? null, 'Agreeing goes with the tag of the consent the form was drawn with.');
@@ -233,16 +233,16 @@ final class NotificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $this->assertStringContainsString('data-mh-modal data-mh-target="'.ShowNotifications::TEXTS_AND_GROUPS.'" data-testid="agreeToTexts"', (string) $this->get('/portal/notifications')->getContent());
-        $this->api->answer('PUT', $this->person().'/textConsent', 200, self::consent(true));
+        $this->api->respond('PUT', $this->person().'/textConsent', 200, self::consent(true));
 
         $this->call('PUT', '/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3', 'etag' => self::CONSENT_TAG], [], [], InPlace::fromModal(url('/portal/notifications')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
         $this->drawAfresh();
         $this->signInAsMember();
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(true));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(true));
         $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::TEXTS))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="textConsentGiven">You agreed to texts at 15555550100.</p>', InPlace::part($html, ShowNotifications::TEXTS));
@@ -252,7 +252,7 @@ final class NotificationsTest extends PortalTestCase
     public function test_with_no_phone_number_the_consent_form_says_to_add_one_and_draws_no_button(): void
     {
         $this->signInAsMember(['phone' => null]);
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $this->get('/portal/notifications/texts')->assertOk()->assertSee('data-testid="textConsentNoPhone"', false)->assertDontSee('I agree to texts');
     }
@@ -260,7 +260,7 @@ final class NotificationsTest extends PortalTestCase
     public function test_a_number_not_confirmed_is_refused_in_the_servers_words_at_the_step_that_asks_for_a_code(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/textConsent', 422, A::refusal('phoneNotConfirmed', 'Confirm your phone number first, from the code we text to it.'));
+        $this->api->respond('PUT', $this->person().'/textConsent', 422, A::refusal('phoneNotConfirmed', 'Confirm your phone number first, from the code we text to it.'));
 
         $this->put('/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3', 'etag' => self::CONSENT_TAG])->assertRedirect('/portal/notifications/texts');
 
@@ -272,25 +272,25 @@ final class NotificationsTest extends PortalTestCase
     public function test_withdrawing_the_consent_says_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('DELETE', $this->person().'/textConsent', 200, self::consent(false));
 
         $this->delete('/portal/notifications/texts', ['etag' => self::CONSENT_TAG])->assertRedirect('/portal/notifications');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/textConsent'));
-        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([]));
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([]));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $this->get('/portal/notifications')->assertDontSee('data-testid="done"', false);
     }
 
     public function test_withdraw_acts_in_place_redrawing_the_card_of_texts_saying_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('DELETE', $this->person().'/textConsent', 200, self::consent(false));
 
         $this->call('DELETE', '/portal/notifications/texts', ['etag' => self::CONSENT_TAG], [], [], InPlace::pressed(ShowNotifications::TEXTS, url('/portal/notifications')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::TEXTS))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="textConsentNone"', InPlace::part($html, ShowNotifications::TEXTS));
@@ -299,12 +299,12 @@ final class NotificationsTest extends PortalTestCase
 
     public function test_a_chat_direct_message_is_named_by_the_chat_service_that_carries_it(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"ra62450c182c016df3a72a27061e51dc8"', ...A::organization('UTC'), 'chatTransportName' => 'Slack']);
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"ra62450c182c016df3a72a27061e51dc8"', ...A::organization('UTC'), 'chatTransportName' => 'Slack']);
         $this->signInAsMember();
-        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email'], false),
         ]));
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $page = $this->get('/portal/notifications');
 
@@ -315,7 +315,7 @@ final class NotificationsTest extends PortalTestCase
     public function test_a_groups_switch_and_boxes_stand_as_its_choices_do(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
             self::preference('course.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
             self::preference('event.teacherNeeded', ['email', 'chatDirectMessage'], []),
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
@@ -323,7 +323,7 @@ final class NotificationsTest extends PortalTestCase
             self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage'], false, 'billingAndAccount', true),
             self::preference('payment.received', ['email', 'chatDirectMessage'], ['chatDirectMessage'], false, 'billingAndAccount'),
         ]));
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $html = (string) $this->get('/portal/notifications')->assertOk()->getContent();
 
@@ -343,15 +343,15 @@ final class NotificationsTest extends PortalTestCase
     public function test_a_press_on_a_group_writes_every_choice_it_changes_in_one_batch_and_redraws_the_group(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
             self::preference('course.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
             self::preference('event.teacherNeeded', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email']),
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
             self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
             self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email'], false, 'billingAndAccount'),
         ]));
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->api->answer('POST', $this->person().'/notificationPreferences/batchChange', 200, ['notificationPreferences' => []]);
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('POST', $this->person().'/notificationPreferences/batchChange', 200, ['notificationPreferences' => []]);
 
         $this->call('PUT', '/portal/notifications/groups/classesAndEvents', ['drawnOptional' => 'on', 'channels' => ['email', 'chatDirectMessage'], 'drawnChannels' => ['email' => 'on', 'chatDirectMessage' => 'mixed']], [], [], InPlace::pressed(ShowNotifications::GROUPS, url('/portal/notifications')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/notifications'));
@@ -369,14 +369,14 @@ final class NotificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
-        $this->api->answer('POST', $this->person().'/notificationPreferences/batchChange', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('POST', $this->person().'/notificationPreferences/batchChange', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
 
         $this->from('/portal/notifications')->put('/portal/notifications/groups/classesAndEvents', ['drawnOptional' => 'off', 'optional' => 'on', 'drawnChannels' => ['email' => 'off', 'chatDirectMessage' => 'off']])
             ->assertRedirect('/portal/notifications');
 
         $this->scriptNotices();
-        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $html = (string) $this->get('/portal/notifications')->getContent();
         $this->assertStringContainsString('Someone changed this since you opened it.', InPlace::part($html, ShowNotifications::GROUPS));
     }

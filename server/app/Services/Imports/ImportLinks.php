@@ -40,11 +40,11 @@ final readonly class ImportLinks
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      */
-    public function find(int $pluginId, ImportLinkType $type, string $outsideId): ?ImportLink
+    public function find(int $pluginId, ImportLinkType $type, string $externalId): ?ImportLink
     {
-        return $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->first();
+        return $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $externalId)->first();
     }
 
     /**
@@ -55,15 +55,15 @@ final readonly class ImportLinks
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      * @param  bool  $hold  Whether to lock the row until the caller's transaction ends.
      */
-    public function ended(int $pluginId, ImportLinkType $type, string $outsideId, bool $hold = false): ?ImportLink
+    public function ended(int $pluginId, ImportLinkType $type, string $externalId, bool $hold = false): ?ImportLink
     {
         if (! $this->columns->ends()) {
             return null;
         }
-        $query = ImportLink::query()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->whereNotNull('ended_at');
+        $query = ImportLink::query()->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $externalId)->whereNotNull('ended_at');
 
         return ($hold ? $query->lockForUpdate() : $query)->first();
     }
@@ -281,13 +281,13 @@ final readonly class ImportLinks
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      * @param  int  $localId  The local record's row key.
      * @param  ?string  $personReference  For a membership's record, the source's id for its person's record; null otherwise.
      */
-    public function link(int $pluginId, ImportLinkType $type, string $outsideId, int $localId, ?string $personReference = null): ImportLink
+    public function link(int $pluginId, ImportLinkType $type, string $externalId, int $localId, ?string $personReference = null): ImportLink
     {
-        $ended = $this->ended($pluginId, $type, $outsideId);
+        $ended = $this->ended($pluginId, $type, $externalId);
         if ($ended !== null) {
             // A source's record is linked once per source and type: its ended row leads to the new record.
             $ended->setAttribute($type->column(), $localId);
@@ -302,7 +302,7 @@ final readonly class ImportLinks
         $link = new ImportLink([
             'plugin_id' => $pluginId,
             'type' => $type,
-            'source_reference' => $outsideId,
+            'source_reference' => $externalId,
             'person_id' => $type === ImportLinkType::Person ? $localId : null,
             'household_id' => $type === ImportLinkType::Household ? $localId : null,
             'membership_id' => $type === ImportLinkType::Membership ? $localId : null,
@@ -356,15 +356,15 @@ final readonly class ImportLinks
      * Link a source's membership record to a membership, moving the link it has where it has one.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      * @param  int  $membershipId  The membership's row key.
      * @param  string  $personReference  The source's id for the record of the person the record is of, which the link keeps.
      */
-    public function linkMembership(int $pluginId, string $outsideId, int $membershipId, string $personReference): ImportLink
+    public function linkMembership(int $pluginId, string $externalId, int $membershipId, string $personReference): ImportLink
     {
-        $link = $this->find($pluginId, ImportLinkType::Membership, $outsideId);
+        $link = $this->find($pluginId, ImportLinkType::Membership, $externalId);
         if ($link === null) {
-            return $this->link($pluginId, ImportLinkType::Membership, $outsideId, $membershipId, $personReference);
+            return $this->link($pluginId, ImportLinkType::Membership, $externalId, $membershipId, $personReference);
         }
         if ($this->columns->keepsPerson() && $link->person_reference !== $personReference) {
             $link->person_reference = $personReference;
@@ -382,12 +382,12 @@ final readonly class ImportLinks
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  list<string>  $outsideIds  The source's ids it gave.
+     * @param  list<string>  $externalIds  The source's ids it gave.
      * @return list<ImportLink>
      */
-    public function notAmong(int $pluginId, ImportLinkType $type, array $outsideIds): array
+    public function notAmong(int $pluginId, ImportLinkType $type, array $externalIds): array
     {
-        $given = array_fill_keys($outsideIds, true);
+        $given = array_fill_keys($externalIds, true);
         $gone = [];
         foreach ($this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->lazyById(1000) as $link) {
             if (! isset($given[$link->source_reference])) {
@@ -420,12 +420,12 @@ final readonly class ImportLinks
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  list<string>  $outsideIds  The source's ids.
+     * @param  list<string>  $externalIds  The source's ids.
      */
-    public function countLinked(int $pluginId, ImportLinkType $type, array $outsideIds): int
+    public function countLinked(int $pluginId, ImportLinkType $type, array $externalIds): int
     {
         $linked = 0;
-        foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
+        foreach (array_chunk(array_values(array_unique($externalIds)), 1000) as $chunk) {
             $linked += $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->whereIn('source_reference', $chunk)->count();
         }
 
@@ -437,13 +437,13 @@ final readonly class ImportLinks
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  list<string>  $outsideIds  The source's ids.
+     * @param  list<string>  $externalIds  The source's ids.
      * @return array<string, true> The source's ids that are linked, as keys.
      */
-    public function linkedAmong(int $pluginId, ImportLinkType $type, array $outsideIds): array
+    public function linkedAmong(int $pluginId, ImportLinkType $type, array $externalIds): array
     {
         $linked = [];
-        foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
+        foreach (array_chunk(array_values(array_unique($externalIds)), 1000) as $chunk) {
             foreach ($this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->whereIn('source_reference', $chunk)->pluck('source_reference') as $reference) {
                 $linked[(string) $reference] = true;
             }
@@ -457,13 +457,13 @@ final readonly class ImportLinks
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  list<string>  $outsideIds  The source's ids.
+     * @param  list<string>  $externalIds  The source's ids.
      * @return array<string, ImportLink> By the source's ids; one not linked is left out.
      */
-    public function linksAmong(int $pluginId, ImportLinkType $type, array $outsideIds): array
+    public function linksAmong(int $pluginId, ImportLinkType $type, array $externalIds): array
     {
         $links = [];
-        foreach (array_chunk(array_values(array_unique($outsideIds)), 1000) as $chunk) {
+        foreach (array_chunk(array_values(array_unique($externalIds)), 1000) as $chunk) {
             foreach ($this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->whereIn('source_reference', $chunk)->get() as $link) {
                 $links[(string) $link->source_reference] = $link;
             }
@@ -477,13 +477,13 @@ final readonly class ImportLinks
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  list<string>  $outsideIds  The source's ids it gave.
+     * @param  list<string>  $externalIds  The source's ids it gave.
      */
-    public function countNotAmong(int $pluginId, ImportLinkType $type, array $outsideIds): int
+    public function countNotAmong(int $pluginId, ImportLinkType $type, array $externalIds): int
     {
         $all = $this->live()->where('plugin_id', $pluginId)->where('type', $type->value)->count();
 
-        return $all - $this->countLinked($pluginId, $type, $outsideIds);
+        return $all - $this->countLinked($pluginId, $type, $externalIds);
     }
 
     /**

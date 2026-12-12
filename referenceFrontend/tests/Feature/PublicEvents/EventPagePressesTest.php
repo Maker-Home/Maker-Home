@@ -50,8 +50,8 @@ final class EventPagePressesTest extends PortalTestCase
     public function test_registering_is_answered_in_the_panel(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));
 
         $this->assertBackToThePanel($this->press('/events/'.$this->eventId.'/registrations'));
 
@@ -66,8 +66,8 @@ final class EventPagePressesTest extends PortalTestCase
     public function test_a_card_not_charged_is_drawn_in_the_panel_with_the_form_to_try_again(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
-        $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('failed', 'neverWorks'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->respond('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('failed', 'neverWorks'));
 
         $this->press('/events/'.$this->eventId.'/registrations')->assertStatus(303)->assertRedirect('http://localhost/events/'.$this->eventId);
 
@@ -81,7 +81,7 @@ final class EventPagePressesTest extends PortalTestCase
     public function test_the_wait_for_the_charge_is_drawn_in_the_panel_with_a_link_back_to_the_panel(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, $this->made('ordered'));
         $this->api->fallback('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('sending'));
 
         $this->assertBackToThePanel($this->press('/events/'.$this->eventId.'/registrations'));
@@ -97,7 +97,7 @@ final class EventPagePressesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $registrationId = A::id('registration');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$registrationId.'/cancel', 200, [
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$registrationId.'/cancel', 200, [
             'registration' => $this->made('ordered')['registrations'][0], 'givenBack' => C::money(2000), 'refundOrderId' => A::id('refund'),
         ]);
 
@@ -118,8 +118,8 @@ final class EventPagePressesTest extends PortalTestCase
     public function test_the_agreement_page_opens_in_the_modal_and_signing_it_comes_back_to_the_panel(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, 'You take part at your own risk.'));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
+        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, 'You take part at your own risk.'));
 
         $page = HTMLDocument::createFromString((string) $this->get('/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId, [])->assertOk()->getContent(), LIBXML_NOERROR);
         $body = $page->querySelector('[data-mh-modal-body]');
@@ -129,7 +129,7 @@ final class EventPagePressesTest extends PortalTestCase
         $this->assertNotNull($body->querySelector('[data-testid="agreementSignForm"]'));
         $this->assertNotNull($body->querySelector('a[href="http://localhost/events/'.$this->eventId.'"]'), 'Its way back is the event\'s page.');
 
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
             'id' => A::id('signature'),
             'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
@@ -145,7 +145,7 @@ final class EventPagePressesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $page = url('/events/'.$this->eventId);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
             'id' => A::id('signature'),
             'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
@@ -175,11 +175,11 @@ final class EventPagePressesTest extends PortalTestCase
     /**
      * Assert that the answer sends the browser back to the event's page.
      *
-     * @param  TestResponse<Response>  $answer  The answer of the press.
+     * @param  TestResponse<Response>  $response  The answer of the press.
      */
-    private function assertBackToThePanel(TestResponse $answer): void
+    private function assertBackToThePanel(TestResponse $response): void
     {
-        $answer->assertStatus(303)->assertRedirect('http://localhost/events/'.$this->eventId);
+        $response->assertStatus(303)->assertRedirect('http://localhost/events/'.$this->eventId);
     }
 
     /**
@@ -207,7 +207,7 @@ final class EventPagePressesTest extends PortalTestCase
     private function scriptEvent(?string $state, bool $toSign = false): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member',
             'pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), null),
             'yours' => [
@@ -216,14 +216,14 @@ final class EventPagePressesTest extends PortalTestCase
             ],
         ]));
         if ($state === null) {
-            $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
+            $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
                 'id' => A::id('method'),
                 'etag' => '"rc334dc48534c9eaeacbe0a8bd45fc752"', 'personId' => $this->personId, 'plugin' => ['id' => 'samplePayments', 'etag' => '"rf33d8524da6518cc0d6e7f5fddafdbd3"', 'name' => 'samplePayments'], 'type' => 'card',
                 'brand' => 'visa', 'lastFour' => '4242', 'expiryMonth' => 12, 'expiryYear' => (int) CarbonImmutable::now()->addYears(3)->format('Y'), 'savedAt' => A::MOMENT,
                 'expiresBeforeNextRenewal' => false,
             ]]));
             $money = C::money(2000);
-            $this->api->answer('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [
+            $this->api->respond('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($money, [
                 'lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]],
                 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money,
             ]));

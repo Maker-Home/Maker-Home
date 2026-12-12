@@ -59,9 +59,9 @@ final class ListPresencesTest extends AreasTestCase
             'a key given it' => $this->withKey($key['key']),
             "a wall display showing who's here" => $this->withKey($screen['key']),
         ] as $caller => $headers) {
-            $answer = $this->list('', $headers)->assertStatus(200);
-            $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'), $caller);
-            $mine = $this->itemOf($answer, $person, $headers);
+            $response = $this->list('', $headers)->assertStatus(200);
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'), $caller);
+            $mine = $this->itemOf($response, $person, $headers);
             $this->assertNotNull($mine, $caller);
             $this->assertSame(['etag', 'name', 'area', 'lastCheckAt'], array_slice(array_keys($mine), 0, 4), $caller);
             $this->assertSame(AccessWords::shortName($person->display_name), $mine['name'], $caller);

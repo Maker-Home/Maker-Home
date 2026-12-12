@@ -11,7 +11,7 @@ use App\Http\Resources\Feedback\FeedbackError;
 use App\Http\Resources\Feedback\FeedbackFile;
 use App\Http\Resources\Feedback\FeedbackNetworkRequest;
 use App\Http\Resources\Feedback\FeedbackPage;
-use App\Http\Resources\Feedback\FeedbackReport as FeedbackReportAnswer;
+use App\Http\Resources\Feedback\FeedbackReport as FeedbackReportResource;
 use App\Http\Resources\Feedback\FeedbackSize;
 use App\Http\Resources\Reference;
 use App\Models\Feedback\FeedbackReport;
@@ -36,7 +36,7 @@ final readonly class FeedbackReportResources
      * The answers for reports, in the order given.
      *
      * @param  list<FeedbackReport>  $reports  The reports.
-     * @return list<FeedbackReportAnswer>
+     * @return list<FeedbackReportResource>
      */
     public function of(array $reports): array
     {
@@ -48,10 +48,10 @@ final readonly class FeedbackReportResources
         $screenshots = $this->files->ofOwners(FeedbackFiles::SCREENSHOT, $keys);
         $videos = $this->files->ofOwners(FeedbackFiles::VIDEO, $keys);
 
-        return array_map(static function (FeedbackReport $report) use ($people, $screenshots, $videos): FeedbackReportAnswer {
+        return array_map(static function (FeedbackReport $report) use ($people, $screenshots, $videos): FeedbackReportResource {
             $sender = $people[$report->person_id] ?? null;
 
-            return new FeedbackReportAnswer(
+            return new FeedbackReportResource(
                 $report->publicId(),
                 $report->type,
                 FeedbackStatus::of($report->closed_as),

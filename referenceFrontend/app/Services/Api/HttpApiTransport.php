@@ -740,8 +740,8 @@ final readonly class HttpApiTransport implements ApiTransport
         if ($token !== null) {
             $headers['Authorization'] = 'Bearer '.$token;
         }
-        $facts = $this->addresses->of($this->request);
-        $stated = $facts instanceof AddressDetails ? $facts->addressToState() : null;
+        $details = $this->addresses->of($this->request);
+        $stated = $details instanceof AddressDetails ? $details->addressToState() : null;
         if ($stated !== null) {
             $headers[self::ADDRESS_HEADER] = $stated;
         }

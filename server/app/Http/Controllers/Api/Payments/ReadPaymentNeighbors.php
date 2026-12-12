@@ -34,12 +34,12 @@ final readonly class ReadPaymentNeighbors
     /**
      * @param  LedgerReader  $reader  The list.
      * @param  PersonRepository  $people  The payer asked for.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's payments.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's payments.
      */
     public function __construct(
         private LedgerReader $reader,
         private PersonRepository $people,
-        private PayerListVisibility $sight,
+        private PayerListVisibility $visibility,
     ) {}
 
     /**
@@ -53,7 +53,7 @@ final readonly class ReadPaymentNeighbors
      */
     public function __invoke(ReadPaymentNeighborsRequest $request, Payment $paymentId): ListNeighbors|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request));
+        $refused = $this->visibility->refusal(Caller::of($request));
         if ($refused !== null) {
             return $refused;
         }

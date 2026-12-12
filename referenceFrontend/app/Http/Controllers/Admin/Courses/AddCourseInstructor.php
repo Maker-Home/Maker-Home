@@ -27,12 +27,12 @@ final readonly class AddCourseInstructor
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page.
-     * @param  AdminResponses  $answers  Where the browser goes next.
+     * @param  AdminResponses  $responses  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
     ) {}
 
     /**
@@ -48,9 +48,9 @@ final readonly class AddCourseInstructor
         $backTo = $this->urls->route('admin.courses.instructors.find', ['courseId' => $courseId, ...($find === null ? [] : [TypedWords::FIELD => $find])]);
         $added = $this->api->addCourseInstructor($courseId, new AddCourseInstructorRequest($personId));
         if ($added instanceof Refusal) {
-            return $this->answers->actionRefused($added, 'addCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request, $backTo);
+            return $this->responses->actionRefused($added, 'addCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request, $backTo);
         }
 
-        return $this->answers->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
+        return $this->responses->shown($this->urls->route('admin.courses.show', ['courseId' => $courseId]), ShowCourse::INSTRUCTORS);
     }
 }

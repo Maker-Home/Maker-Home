@@ -128,7 +128,7 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
         $this->app->make(WorkingStore::class)->write(WorkingTable::ReportRuns, static fn (Builder $runs): int => $runs->where('public_id', $runId)->update(['result' => json_encode($result, JSON_THROW_ON_ERROR)]));
 
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $admin)->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $rows = $this->rowsOf($read, $payer);
         $this->assertNotSame([], $rows);
         foreach ($rows as $row) {
@@ -171,12 +171,12 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
         $today = $this->app->make(MembershipDays::class)->today();
         $body = in_array($key, ['accountingExport', 'refundsAndDisputes'], true) ? ['from' => $today, 'to' => $today] : [];
         $response = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $body, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         if ($response->json('state') === 'waiting') {
             $runId = (string) $response->json('id');
             $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
             $response = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $headers)->assertStatus(200);
-            $this->assertAnswersAsDeclared($response);
+            $this->assertRespondsAsDeclared($response);
         }
         $this->assertSame('done', $response->json('state'), $key);
 

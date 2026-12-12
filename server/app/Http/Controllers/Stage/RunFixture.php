@@ -80,8 +80,8 @@ final readonly class RunFixture
             cause: self::CAUSE,
             connectionAddress: AddressDetails::of($request)->connectionAddress,
         );
-        $answer = $this->actors->actingAs($actor, fn (): FixtureResult|Refusal => $this->fixtures->call($fixture, $method, $arguments));
+        $result = $this->actors->actingAs($actor, fn (): FixtureResult|Refusal => $this->fixtures->call($fixture, $method, $arguments));
 
-        return $answer instanceof Refusal ? new RefusalResponse($answer) : new JsonResponse(['made' => $answer->made]);
+        return $result instanceof Refusal ? new RefusalResponse($result) : new JsonResponse(['made' => $result->made]);
     }
 }

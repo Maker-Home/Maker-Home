@@ -169,7 +169,7 @@ final readonly class Registrations
      * @param  Waitlists  $waitlists  Ends the place whose offered seat registering takes.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      * @param  CertificationsOnTheWay  $onItsWay  What rests on a registration, and whether one is taken with a certification on its way.
-     * @param  OnItsWayResources  $onItsWayAnswers  What rests on a registration, as a refusal carries it.
+     * @param  OnItsWayResources  $onItsWayResources  What rests on a registration, as a refusal carries it.
      * @param  EventWalkInCodes  $walkInCodes  Whether an event walk-in code still lets a person in.
      * @param  RegistrationFullRefundColumn  $fullRefundColumn  Whether a registration keeps the moment its full refund ran to when it was canceled yet.
      * @param  RefundOrderedByColumn  $orderedByColumn  Whether a refund order may name nobody as its orderer yet.
@@ -200,7 +200,7 @@ final readonly class Registrations
         private Waitlists $waitlists,
         private WaitlistOpenings $openings,
         private CertificationsOnTheWay $onItsWay,
-        private OnItsWayResources $onItsWayAnswers,
+        private OnItsWayResources $onItsWayResources,
         private EventWalkInCodes $walkInCodes,
         private RegistrationFullRefundColumn $fullRefundColumn,
         private RefundOrderedByColumn $orderedByColumn,
@@ -1163,7 +1163,7 @@ final readonly class Registrations
                 RefusalCode::CancelsLinked,
                 'A registration linked to this one would be canceled with it, so it cannot be canceled from this link alone. Sign in to cancel them together.',
                 'Registrations of the person are linked to this one (linked names them); the link that manages one registration cancels that one alone.',
-                linked: $this->onItsWayAnswers->linkedFields($every),
+                linked: $this->onItsWayResources->linkedFields($every),
             ));
         }
         $linked = $this->onItsWay->linked([$stored], $mayCancel)[$stored->id] ?? [];
@@ -1208,7 +1208,7 @@ final readonly class Registrations
      */
     private function linkedRefused(array $linked, bool $asAdmin): RegistrationRefused
     {
-        $fields = $this->onItsWayAnswers->linkedFields($linked);
+        $fields = $this->onItsWayResources->linkedFields($linked);
 
         return new RegistrationRefused(new Refusal(
             RefusalCode::CancelsLinked,

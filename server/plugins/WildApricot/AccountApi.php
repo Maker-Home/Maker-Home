@@ -62,10 +62,10 @@ use Psr\Http\Message\ResponseInterface;
 final class AccountApi
 {
     /** Where the key is exchanged for a token. */
-    public const string TOKEN_ADDRESS = 'https://oauth.wildapricot.org/auth/token';
+    public const string TOKEN_URL = 'https://oauth.wildapricot.org/auth/token';
 
     /** The API's address, at the version this plugin reads. */
-    public const string API_ADDRESS = 'https://api.wildapricot.org/v2.3';
+    public const string API_URL = 'https://api.wildapricot.org/v2.3';
 
     /** The account's invoices, as their addresses name them. */
     public const string INVOICES = 'invoices';
@@ -149,8 +149,8 @@ final class AccountApi
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  ClockInterface  $clock  The time now, for the waits and the token's end.
      * @param  Pause  $pause  Waits between requests.
-     * @param  string  $tokenAddress  Where the key is exchanged for a token; {@see TOKEN_ADDRESS} in use.
-     * @param  string  $apiAddress  The API's address; {@see API_ADDRESS} in use.
+     * @param  string  $tokenUrl  Where the key is exchanged for a token; {@see TOKEN_URL} in use.
+     * @param  string  $apiUrl  The API's address; {@see API_URL} in use.
      * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null for
      *                                the system's own. A certificate is verified either way.
      * @param  int  $maximumBytes  The largest answer taken; {@see MAXIMUM_BYTES} in use.
@@ -159,8 +159,8 @@ final class AccountApi
         private readonly Factory $http,
         private readonly ClockInterface $clock,
         private readonly Pause $pause,
-        private readonly string $tokenAddress = self::TOKEN_ADDRESS,
-        private readonly string $apiAddress = self::API_ADDRESS,
+        private readonly string $tokenUrl = self::TOKEN_URL,
+        private readonly string $apiUrl = self::API_URL,
         private readonly ?string $authorities = null,
         private readonly int $maximumBytes = self::MAXIMUM_BYTES,
     ) {}
@@ -224,13 +224,13 @@ final class AccountApi
      */
     public function contactIds(#[\SensitiveParameter] string $apiKey, ?int $accountId, ?string $changedOnOrAfter = null): array|Refusal
     {
-        $answer = $this->contactList($apiKey, $accountId, [...['$async' => 'false', 'idsOnly' => 'true'], ...self::changedQuery($changedOnOrAfter)], 'the list of contact ids');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->contactList($apiKey, $accountId, [...['$async' => 'false', 'idsOnly' => 'true'], ...self::changedQuery($changedOnOrAfter)], 'the list of contact ids');
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $ids = $answer['ContactIdentifiers'] ?? null;
+        $ids = $result['ContactIdentifiers'] ?? null;
         if (! is_array($ids) || ! array_is_list($ids)) {
-            return self::refused(isset($answer['ResultId']) ? 'The account answered the list of contact ids later, which this plugin does not ask for.' : 'The account\'s list of contact ids is not what its documentation gives.');
+            return self::refused(isset($result['ResultId']) ? 'The account answered the list of contact ids later, which this plugin does not ask for.' : 'The account\'s list of contact ids is not what its documentation gives.');
         }
         $list = [];
         foreach ($ids as $id) {
@@ -255,9 +255,9 @@ final class AccountApi
      */
     public function contactCount(#[\SensitiveParameter] string $apiKey, ?int $accountId, ?string $changedOnOrAfter = null): int|Refusal
     {
-        $answer = $this->contactList($apiKey, $accountId, [...['$async' => 'false', '$count' => 'true'], ...self::changedQuery($changedOnOrAfter)], 'the count of contacts');
+        $result = $this->contactList($apiKey, $accountId, [...['$async' => 'false', '$count' => 'true'], ...self::changedQuery($changedOnOrAfter)], 'the count of contacts');
 
-        return $answer instanceof Refusal ? $answer : self::countIn($answer, 'contacts');
+        return $result instanceof Refusal ? $result : self::countIn($result, 'contacts');
     }
 
     /**
@@ -277,17 +277,17 @@ final class AccountApi
         if ($ids === [] || count($ids) > self::PAGE_MAXIMUM) {
             throw new \InvalidArgumentException('Contacts are read by 1 to '.self::PAGE_MAXIMUM.' ids at a time.');
         }
-        $answer = $this->contactList($apiKey, $accountId, [
+        $result = $this->contactList($apiKey, $accountId, [
             '$async' => 'false',
             '$filter' => 'Id in ['.implode(',', $ids).']',
             '$top' => count($ids),
         ], 'the list of contacts');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $rows = array_is_list($answer) ? $answer : ($answer['Contacts'] ?? null);
+        $rows = array_is_list($result) ? $result : ($result['Contacts'] ?? null);
         if (! is_array($rows) || ! array_is_list($rows)) {
-            return self::refused(isset($answer['ResultId']) ? 'The account answered the list of contacts later, which this plugin does not ask for.' : 'The account\'s list of contacts is not what its documentation gives.');
+            return self::refused(isset($result['ResultId']) ? 'The account answered the list of contacts later, which this plugin does not ask for.' : 'The account\'s list of contacts is not what its documentation gives.');
         }
         $asked = array_fill_keys($ids, true);
         $contacts = [];
@@ -316,15 +316,15 @@ final class AccountApi
      */
     public function contactFields(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '/contactfields', [], 'the list of contact fields');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/contactfields', [], 'the list of contact fields');
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        if ($answer === null || ! array_is_list($answer)) {
+        if ($result === null || ! array_is_list($result)) {
             return self::refused('The account\'s list of contact fields is not what its documentation gives.');
         }
         $fields = [];
-        foreach ($answer as $field) {
+        foreach ($result as $field) {
             $name = is_array($field) ? ($field['FieldName'] ?? null) : null;
             if (! is_string($name)) {
                 return self::refused('The account\'s list of contact fields holds something that is not a field.');
@@ -349,15 +349,15 @@ final class AccountApi
      */
     public function memberGroups(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '/membergroups', [], 'the list of member groups');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/membergroups', [], 'the list of member groups');
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        if ($answer === null || ! array_is_list($answer)) {
+        if ($result === null || ! array_is_list($result)) {
             return self::refused('The account\'s list of member groups is not what its documentation gives.');
         }
         $groups = [];
-        foreach ($answer as $group) {
+        foreach ($result as $group) {
             $id = is_array($group) ? ($group['Id'] ?? null) : null;
             $name = is_array($group) ? ($group['Name'] ?? null) : null;
             $description = is_array($group) ? ($group['Description'] ?? null) : null;
@@ -392,14 +392,14 @@ final class AccountApi
         }
         $levels = [];
         for ($skip = 0; $skip < $count; $skip += self::LEVEL_PAGE) {
-            $answer = $this->other($apiKey, $accountId, '/membershiplevels', ['$skip' => $skip, '$top' => self::LEVEL_PAGE], 'the list of membership levels');
-            if ($answer instanceof Refusal) {
-                return $answer;
+            $result = $this->other($apiKey, $accountId, '/membershiplevels', ['$skip' => $skip, '$top' => self::LEVEL_PAGE], 'the list of membership levels');
+            if ($result instanceof Refusal) {
+                return $result;
             }
-            if ($answer === null || ! array_is_list($answer)) {
+            if ($result === null || ! array_is_list($result)) {
                 return self::refused('The account\'s list of membership levels is not what its documentation gives.');
             }
-            $page = self::listOfRecords($answer, 'membership levels');
+            $page = self::listOfRecords($result, 'membership levels');
             if ($page instanceof Refusal) {
                 return $page;
             }
@@ -423,11 +423,11 @@ final class AccountApi
      */
     public function utcOffsetMinutes(#[\SensitiveParameter] string $apiKey, ?int $accountId): int|Refusal
     {
-        $answer = $this->accountRecord($apiKey, $accountId);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->accountRecord($apiKey, $accountId);
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $zone = $answer['TimeZone'] ?? null;
+        $zone = $result['TimeZone'] ?? null;
         $offset = is_array($zone) ? ($zone['UtcOffset'] ?? null) : null;
 
         return is_int($offset) && abs($offset) <= 14 * 60 ? $offset : self::refused('The account\'s time zone is not what its documentation gives.');
@@ -443,11 +443,11 @@ final class AccountApi
      */
     public function currencyCode(#[\SensitiveParameter] string $apiKey, ?int $accountId): string|Refusal
     {
-        $answer = $this->accountRecord($apiKey, $accountId);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->accountRecord($apiKey, $accountId);
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $currency = $answer['Currency'] ?? null;
+        $currency = $result['Currency'] ?? null;
         $code = is_array($currency) ? ($currency['Code'] ?? null) : null;
 
         return is_string($code) && preg_match('/^[A-Z]{3}$/', $code) === 1 ? $code : self::refused('The account\'s currency is not what its documentation gives.');
@@ -468,12 +468,12 @@ final class AccountApi
      */
     public function documentCount(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId, ?string $madeOnOrAfter = null): int|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '/'.self::listOf($documents), [...self::listQuery($documents, $contactId, $madeOnOrAfter), '$count' => 'true'], "the count of {$documents}");
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/'.self::listOf($documents), [...self::listQuery($documents, $contactId, $madeOnOrAfter), '$count' => 'true'], "the count of {$documents}");
+        if ($result instanceof Refusal) {
+            return $result;
         }
 
-        return $answer === null ? self::refused("The account's count of {$documents} is not what its documentation gives.") : self::countIn($answer, $documents);
+        return $result === null ? self::refused("The account's count of {$documents} is not what its documentation gives.") : self::countIn($result, $documents);
     }
 
     /**
@@ -505,11 +505,11 @@ final class AccountApi
         if ($skip < 0 || $top < 1 || $top > self::DOCUMENT_PAGE_MAXIMUM) {
             throw new \InvalidArgumentException('A page of documents passes over nothing or more and reads 1 to '.self::DOCUMENT_PAGE_MAXIMUM.'.');
         }
-        $answer = $this->other($apiKey, $accountId, '/'.$documents, [...self::listQuery($documents, $contactId, $madeOnOrAfter), '$skip' => $skip, '$top' => $top], "the list of {$documents}");
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/'.$documents, [...self::listQuery($documents, $contactId, $madeOnOrAfter), '$skip' => $skip, '$top' => $top], "the list of {$documents}");
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $rows = $answer === null ? null : ($answer[$list] ?? null);
+        $rows = $result === null ? null : ($result[$list] ?? null);
         if (! is_array($rows) || ! array_is_list($rows)) {
             return self::refused("The account's list of {$documents} is not what its documentation gives.");
         }
@@ -541,12 +541,12 @@ final class AccountApi
         if ($documents !== self::INVOICES && $documents !== self::PAYMENTS) {
             throw new \InvalidArgumentException('Only invoices and payments are read by id.');
         }
-        $answer = $this->other($apiKey, $accountId, '/'.$documents.'/'.$id, [], 'a document of '.$documents);
-        if ($answer instanceof Refusal || $answer === null) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/'.$documents.'/'.$id, [], 'a document of '.$documents);
+        if ($result instanceof Refusal || $result === null) {
+            return $result;
         }
 
-        return ($answer['Id'] ?? null) === $id ? $answer : self::refused("The account's answer for one of its {$documents} is not what its documentation gives.");
+        return ($result['Id'] ?? null) === $id ? $result : self::refused("The account's answer for one of its {$documents} is not what its documentation gives.");
     }
 
     /**
@@ -560,15 +560,15 @@ final class AccountApi
      */
     public function allocations(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $paymentId): array|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '/paymentAllocations', ['PaymentId' => $paymentId], 'the allocations of a payment');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/paymentAllocations', ['PaymentId' => $paymentId], 'the allocations of a payment');
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        if ($answer === null || ! array_is_list($answer)) {
+        if ($result === null || ! array_is_list($result)) {
             return self::refused('The account\'s allocations of a payment are not what its documentation gives.');
         }
         $allocations = [];
-        foreach ($answer as $allocation) {
+        foreach ($result as $allocation) {
             if (! is_array($allocation)) {
                 return self::refused('The account\'s allocations of a payment hold something that is not one.');
             }
@@ -588,12 +588,12 @@ final class AccountApi
      */
     public function eventCount(#[\SensitiveParameter] string $apiKey, ?int $accountId): int|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '/events', ['$async' => 'false', '$count' => 'true'], 'the count of events');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/events', ['$async' => 'false', '$count' => 'true'], 'the count of events');
+        if ($result instanceof Refusal) {
+            return $result;
         }
 
-        return $answer === null ? self::refused('The account\'s count of events is not what its documentation gives.') : self::countIn($answer, 'events');
+        return $result === null ? self::refused('The account\'s count of events is not what its documentation gives.') : self::countIn($result, 'events');
     }
 
     /**
@@ -614,13 +614,13 @@ final class AccountApi
         if ($skip < 0 || $top < 1 || $top > self::DOCUMENT_PAGE_MAXIMUM) {
             throw new \InvalidArgumentException('A page of events passes over nothing or more and reads 1 to '.self::DOCUMENT_PAGE_MAXIMUM.'.');
         }
-        $answer = $this->other($apiKey, $accountId, '/events', ['$async' => 'false', '$skip' => $skip, '$top' => $top], 'the list of events');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/events', ['$async' => 'false', '$skip' => $skip, '$top' => $top], 'the list of events');
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $rows = $answer === null ? null : ($answer['Events'] ?? null);
+        $rows = $result === null ? null : ($result['Events'] ?? null);
         if (! is_array($rows) || ! array_is_list($rows)) {
-            return self::refused(isset($answer['ResultId']) ? 'The account answered the list of events later, which this plugin does not ask for.' : 'The account\'s list of events is not what its documentation gives.');
+            return self::refused(isset($result['ResultId']) ? 'The account answered the list of events later, which this plugin does not ask for.' : 'The account\'s list of events is not what its documentation gives.');
         }
 
         return self::listOfRecords($rows, 'events');
@@ -638,12 +638,12 @@ final class AccountApi
      */
     public function event(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $eventId): array|Refusal|null
     {
-        $answer = $this->other($apiKey, $accountId, '/events/'.$eventId, [], 'an event');
-        if ($answer instanceof Refusal || $answer === null) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/events/'.$eventId, [], 'an event');
+        if ($result instanceof Refusal || $result === null) {
+            return $result;
         }
 
-        return ($answer['Id'] ?? null) === $eventId ? $answer : self::refused('The account\'s answer for an event is not what its documentation gives.');
+        return ($result['Id'] ?? null) === $eventId ? $result : self::refused('The account\'s answer for an event is not what its documentation gives.');
     }
 
     /**
@@ -658,12 +658,12 @@ final class AccountApi
      */
     public function registrationCount(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $eventId): int|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '/eventregistrations', [...self::registrationQuery($eventId), '$count' => 'true'], 'the count of an event\'s registrations');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/eventregistrations', [...self::registrationQuery($eventId), '$count' => 'true'], 'the count of an event\'s registrations');
+        if ($result instanceof Refusal) {
+            return $result;
         }
 
-        return $answer === null ? self::refused('The account\'s count of an event\'s registrations is not what its documentation gives.') : self::countIn($answer, 'an event\'s registrations');
+        return $result === null ? self::refused('The account\'s count of an event\'s registrations is not what its documentation gives.') : self::countIn($result, 'an event\'s registrations');
     }
 
     /**
@@ -682,15 +682,15 @@ final class AccountApi
      */
     public function registrations(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $eventId): array|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '/eventregistrations', self::registrationQuery($eventId), 'the registrations of an event');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->other($apiKey, $accountId, '/eventregistrations', self::registrationQuery($eventId), 'the registrations of an event');
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        if ($answer === null || ! array_is_list($answer)) {
+        if ($result === null || ! array_is_list($result)) {
             return self::refused('The account\'s registrations of an event are not what its documentation gives.');
         }
 
-        return self::listOfRecords($answer, 'registrations of an event');
+        return self::listOfRecords($result, 'registrations of an event');
     }
 
     /**
@@ -711,16 +711,16 @@ final class AccountApi
         }
         $account = $accountId ?? $token['accountId'];
         $this->paceFor('contact', self::CONTACT_GAP_MICROSECONDS);
-        $response = $this->sent('a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contacts/'.$contactId));
+        $response = $this->sent('a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiUrl.'/accounts/'.$account.'/contacts/'.$contactId));
         if ($response->status() === 404) {
             return null;
         }
-        $answer = $this->answerOf($response, 'a contact');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $result = $this->readResponse($response, 'a contact');
+        if ($result instanceof Refusal) {
+            return $result;
         }
 
-        return ($answer['Id'] ?? null) === $contactId ? $answer : self::refused('The account\'s answer for a contact is not what its documentation gives.');
+        return ($result['Id'] ?? null) === $contactId ? $result : self::refused('The account\'s answer for a contact is not what its documentation gives.');
     }
 
     /**
@@ -740,15 +740,15 @@ final class AccountApi
         if (str_contains($email, "'") || preg_match('/[\x00-\x1F\x7F]/', $email) === 1) {
             return new Refusal(RefusalCode::InvalidArgument, 'A contact cannot be looked up by an email address that holds a quotation mark.', 'The vendor documents no way to write a quotation mark inside a filter of the list of contacts.');
         }
-        $answer = $this->contactList($apiKey, $accountId, [
+        $result = $this->contactList($apiKey, $accountId, [
             '$async' => 'false',
             '$filter' => "Email eq '{$email}'",
             '$top' => self::EMAIL_MATCHES_ASKED,
         ], 'the contacts of an email address');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $rows = array_is_list($answer) ? $answer : ($answer['Contacts'] ?? null);
+        $rows = array_is_list($result) ? $result : ($result['Contacts'] ?? null);
         if (! is_array($rows) || ! array_is_list($rows)) {
             return self::refused('The account\'s list of contacts is not what its documentation gives.');
         }
@@ -782,7 +782,7 @@ final class AccountApi
             return $token;
         }
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
-        $response = $this->sent('the update of a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->asJson()->put($this->apiAddress.'/accounts/'.$accountId.'/contacts/'.$contactId, $body));
+        $response = $this->sent('the update of a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->asJson()->put($this->apiUrl.'/accounts/'.$accountId.'/contacts/'.$contactId, $body));
 
         return $this->writtenOf($response, 'the update of a contact');
     }
@@ -803,7 +803,7 @@ final class AccountApi
             return $token;
         }
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
-        $response = $this->sent('the making of a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->asJson()->post($this->apiAddress.'/accounts/'.$accountId.'/contacts', $body));
+        $response = $this->sent('the making of a contact', fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->asJson()->post($this->apiUrl.'/accounts/'.$accountId.'/contacts', $body));
 
         return $this->writtenOf($response, 'the making of a contact');
     }
@@ -917,20 +917,20 @@ final class AccountApi
      */
     private function accountRecord(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
     {
-        $answer = $this->other($apiKey, $accountId, '', [], 'the account');
+        $result = $this->other($apiKey, $accountId, '', [], 'the account');
 
-        return $answer ?? self::refused('The account is not what its documentation gives.');
+        return $result ?? self::refused('The account is not what its documentation gives.');
     }
 
     /**
      * The count in an answer to `$count`.
      *
-     * @param  array<array-key, mixed>  $answer  The answer's body.
+     * @param  array<array-key, mixed>  $result  The answer's body.
      * @param  string  $what  What was counted, for the message.
      */
-    private static function countIn(array $answer, string $what): int|Refusal
+    private static function countIn(array $result, string $what): int|Refusal
     {
-        $count = $answer['Count'] ?? null;
+        $count = $result['Count'] ?? null;
 
         return is_int($count) && $count >= 0 ? $count : self::refused("The account's count of {$what} is not what its documentation gives.");
     }
@@ -954,12 +954,12 @@ final class AccountApi
         }
         $account = $accountId ?? $token['accountId'];
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
-        $response = $this->sent($what, fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.$path, $query));
+        $response = $this->sent($what, fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiUrl.'/accounts/'.$account.$path, $query));
         if ($response->status() === 404) {
             return null;
         }
 
-        return $this->answerOf($response, $what);
+        return $this->readResponse($response, $what);
     }
 
     /**
@@ -979,9 +979,9 @@ final class AccountApi
         }
         $account = $accountId ?? $token['accountId'];
         $this->paceFor('contactList', self::CONTACT_LIST_GAP_MICROSECONDS);
-        $response = $this->sent($what, fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contacts', $query));
+        $response = $this->sent($what, fn (float $seconds): Response => $this->request($seconds)->withToken($token['token'])->get($this->apiUrl.'/accounts/'.$account.'/contacts', $query));
 
-        return $this->answerOf($response, $what);
+        return $this->readResponse($response, $what);
     }
 
     /**
@@ -1000,14 +1000,14 @@ final class AccountApi
         }
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
         $response = $this->sent('the token', fn (float $seconds): Response => $this->request($seconds)->withBasicAuth('APIKEY', $apiKey)->asForm()
-            ->post($this->tokenAddress, ['grant_type' => 'client_credentials', 'scope' => 'auto']));
-        $answer = $this->answerOf($response, 'the token');
-        if ($answer instanceof Refusal) {
-            return $answer;
+            ->post($this->tokenUrl, ['grant_type' => 'client_credentials', 'scope' => 'auto']));
+        $result = $this->readResponse($response, 'the token');
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $token = $answer['access_token'] ?? null;
-        $expiresIn = $answer['expires_in'] ?? null;
-        $permissions = $answer['Permissions'] ?? $answer['permissions'] ?? null;
+        $token = $result['access_token'] ?? null;
+        $expiresIn = $result['expires_in'] ?? null;
+        $permissions = $result['Permissions'] ?? $result['permissions'] ?? null;
         $first = is_array($permissions) && array_is_list($permissions) ? ($permissions[0] ?? null) : null;
         $accountId = is_array($first) ? ($first['AccountId'] ?? $first['accountId'] ?? null) : null;
         if (! is_string($token) || $token === '' || ! is_int($expiresIn) || ! is_int($accountId)) {
@@ -1042,7 +1042,7 @@ final class AccountApi
     /**
      * A request with the care every call out takes: the certificate verified, no redirect, HTTPS only,
      * the size limit on the bytes that come, and the time it is given, to connect and to answer whole. It
-     * asks for its answer compressed and leaves it as it came, so that {@see answerOf()} unpacks it under
+     * asks for its answer compressed and leaves it as it came, so that {@see readResponse()} unpacks it under
      * the same limit. Inside a call, it goes by the call's own sender, and so by its connection; each
      * request sets every option again, and a connection is only taken up again for the same host and
      * the same certificate checks.
@@ -1119,7 +1119,7 @@ final class AccountApi
      * @param  string  $what  What was asked for, for the message.
      * @return array<array-key, mixed>|Refusal
      */
-    private function answerOf(Response $response, string $what): array|Refusal
+    private function readResponse(Response $response, string $what): array|Refusal
     {
         $status = $response->status();
         if ($status === 429) {
@@ -1154,7 +1154,7 @@ final class AccountApi
     }
 
     /**
-     * The body of the answer to a write: as {@see answerOf()} reads it where it is accepted, and where it is
+     * The body of the answer to a write: as {@see readResponse()} reads it where it is accepted, and where it is
      * not, a refusal that says by its code whether the write may succeed later, `unavailable` for a limit,
      * a key refused or a fault of the account's, and `invalidArgument` for a write the account refused as it was
      * asked. A refusal carries nothing of the answer's body.
@@ -1170,7 +1170,7 @@ final class AccountApi
             return new Refusal(RefusalCode::InvalidArgument, "The account refused {$what} with status {$status}.", 'The import source\'s outside system refused the write as it was asked.');
         }
 
-        return $this->answerOf($response, $what);
+        return $this->readResponse($response, $what);
     }
 
     /**

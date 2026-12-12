@@ -27,12 +27,12 @@ final readonly class RetireRole
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  On to the roles, or back to the role.
+     * @param  AdminResponses  $responses  On to the roles, or back to the role.
      * @param  UrlGenerator  $urls  The roles' page.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -47,13 +47,13 @@ final readonly class RetireRole
         $backTo = $this->urls->route('admin.roles.show', ['roleId' => $roleId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('retireRole', $request, $backTo);
+            return $this->responses->untagged('retireRole', $request, $backTo);
         }
         $retired = $this->api->retireRole($roleId, $etag);
         if ($retired instanceof Refusal) {
-            return $this->answers->actionRefused($retired, 'retireRole', ['roleId' => $roleId], $request, $backTo);
+            return $this->responses->actionRefused($retired, 'retireRole', ['roleId' => $roleId], $request, $backTo);
         }
 
-        return $this->answers->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(RoleList::ROUTE, [], false))));
+        return $this->responses->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(RoleList::ROUTE, [], false))));
     }
 }

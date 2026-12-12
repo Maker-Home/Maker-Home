@@ -30,12 +30,12 @@ final readonly class SecondPress
      * @param  Session  $browser  The browser's session.
      * @param  string  $step  The step's name.
      * @param  string  $for  What the answer was given for: the sign-in session started, or the reauthentication given.
-     * @param  ?string  $address  Where the browser was sent; null for an answer given through an operation.
+     * @param  ?string  $url  Where the browser was sent; null for an answer given through an operation.
      * @param  CarbonImmutable  $now  The time now.
      */
-    public static function note(Session $browser, string $step, string $for, ?string $address, CarbonImmutable $now): void
+    public static function note(Session $browser, string $step, string $for, ?string $url, CarbonImmutable $now): void
     {
-        $browser->put(self::SESSION_KEY.$step, ['for' => $for, 'address' => $address, 'until' => $now->addSeconds(self::SECONDS)->getTimestamp()]);
+        $browser->put(self::SESSION_KEY.$step, ['for' => $for, 'address' => $url, 'until' => $now->addSeconds(self::SECONDS)->getTimestamp()]);
     }
 
     /**
@@ -69,8 +69,8 @@ final readonly class SecondPress
             return null;
         }
         $kept = $browser->get(self::SESSION_KEY.$step);
-        $address = is_array($kept) ? ($kept['address'] ?? null) : null;
+        $url = is_array($kept) ? ($kept['address'] ?? null) : null;
 
-        return is_string($address) ? $address : null;
+        return is_string($url) ? $url : null;
     }
 }

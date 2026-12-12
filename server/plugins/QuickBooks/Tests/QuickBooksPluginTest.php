@@ -65,11 +65,11 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
      */
     public function test_connect_sends_the_admin_to_intuit_for_the_accounting_scope_alone(): void
     {
-        $address = $this->harness->plugin()->authorizationUrl('state-1234', 'https://frontend.example/admin/plugins/qb/connection');
+        $url = $this->harness->plugin()->authorizationUrl('state-1234', 'https://frontend.example/admin/plugins/qb/connection');
 
-        $this->assertIsString($address);
-        parse_str((string) parse_url($address, PHP_URL_QUERY), $query);
-        $this->assertStringStartsWith(QuickBooksApi::AUTHORIZE.'?', $address);
+        $this->assertIsString($url);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $this->assertStringStartsWith(QuickBooksApi::AUTHORIZE.'?', $url);
         $this->assertSame(['client_id' => RecordedQuickBooks::CLIENT_ID, 'response_type' => 'code', 'scope' => 'com.intuit.quickbooks.accounting', 'redirect_uri' => 'https://frontend.example/admin/plugins/qb/connection', 'state' => 'state-1234'], $query);
         $refused = $this->harness->plugin(['clientId' => null])->authorizationUrl('state-1234', 'https://frontend.example/back');
         $this->assertInstanceOf(Refusal::class, $refused);

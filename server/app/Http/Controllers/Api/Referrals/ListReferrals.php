@@ -21,11 +21,11 @@ use App\Support\Refusal;
 final readonly class ListReferrals
 {
     /**
-     * @param  ReferralResources  $answers  The referrals, paged.
+     * @param  ReferralResources  $resources  The referrals, paged.
      * @param  PersonRepository  $people  The people the filters name.
      */
     public function __construct(
-        private ReferralResources $answers,
+        private ReferralResources $resources,
         private PersonRepository $people,
     ) {}
 
@@ -51,6 +51,6 @@ final readonly class ListReferrals
             $keys[$filter] = $person->id;
         }
 
-        return $this->answers->page($keys['referrer'], $keys['referred'], $request->statuses(), $request->page(), Caller::of($request));
+        return $this->resources->page($keys['referrer'], $keys['referred'], $request->statuses(), $request->page(), Caller::of($request));
     }
 }

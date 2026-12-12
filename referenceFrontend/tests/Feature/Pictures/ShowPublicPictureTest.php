@@ -58,16 +58,16 @@ final class ShowPublicPictureTest extends TestCase
     /**
      * Hold a picture passed on, kept as it should be, with no cookie.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  string  $kept  How it is kept.
      */
-    private function assertPicture(TestResponse $answer, string $kept): void
+    private function assertPicture(TestResponse $response, string $kept): void
     {
-        $answer->assertOk();
-        $this->assertSame(self::BYTES, $answer->getContent());
-        $answer->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->assertEqualsCanonicalizing(explode(', ', $kept), explode(', ', (string) $answer->headers->get('Cache-Control')));
-        $this->assertSame([], $answer->headers->getCookies(), 'The answer starts no session and sets no cookie.');
+        $response->assertOk();
+        $this->assertSame(self::BYTES, $response->getContent());
+        $response->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertEqualsCanonicalizing(explode(', ', $kept), explode(', ', (string) $response->headers->get('Cache-Control')));
+        $this->assertSame([], $response->headers->getCookies(), 'The answer starts no session and sets no cookie.');
     }
 
     public function test_the_public_address_reads_as_nobody_sets_no_cookie_and_keeps_an_items_picture_public_and_an_events_private(): void

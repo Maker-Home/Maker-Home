@@ -49,7 +49,7 @@ final readonly class ExceptionResponses
      * @param  Request  $request  The request.
      * @return ?Response Null for a request that is not to the API.
      */
-    public function answer(\Throwable $exception, Request $request): ?Response
+    public function render(\Throwable $exception, Request $request): ?Response
     {
         if (! $request->is('api', 'api/*')) {
             return null;
@@ -64,7 +64,7 @@ final readonly class ExceptionResponses
             return new RefusalResponse(StandardRefusals::notFound());
         }
         $failing = ! $exception instanceof HttpExceptionInterface || $exception->getStatusCode() >= 500;
-        if ($failing && $request->is(Health::ADDRESS)) {
+        if ($failing && $request->is(Health::URL)) {
             $answer = new JsonResponse(['status' => HealthStatus::Failing->value]);
             NoStoreHeaders::apply($answer);
 

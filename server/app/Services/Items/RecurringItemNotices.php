@@ -174,14 +174,14 @@ final readonly class RecurringItemNotices
             'service' => $view->words(),
             'unit' => $view->unit->number ?? 'none',
             'location' => $view->unit->location ?? 'none',
-            'paidThrough' => $view->facts->paidThrough ?? 'not yet paid',
+            'paidThrough' => $view->details->paidThrough ?? 'not yet paid',
             'includedWith' => $includedWith ?? 'none',
-            'graceEndsOn' => $view->facts->graceEndsOn() ?? 'not yet paid',
+            'graceEndsOn' => $view->details->graceEndsOn() ?? 'not yet paid',
             'recurringItemId' => $view->holding->public_id,
             // Only one the holder took or bought themselves, included with nothing, is theirs to stop.
             self::STOP => $holding->assigned_by_person_id === null && $includedWith === null ? $this->stopping->sentence($holding, $view->holder, self::STOP_LEAD) : '',
         ];
-        $this->notifier->send($key, new NotificationTarget(Recipient::person($view->holder), ['name' => $view->holder->display_name, ...$parameters]), $key.'.'.$holdingId.'.'.($view->facts->paidThrough ?? 'unpaid'));
+        $this->notifier->send($key, new NotificationTarget(Recipient::person($view->holder), ['name' => $view->holder->display_name, ...$parameters]), $key.'.'.$holdingId.'.'.($view->details->paidThrough ?? 'unpaid'));
 
         return true;
     }
@@ -197,7 +197,7 @@ final readonly class RecurringItemNotices
         $state = $view->stateOn($this->days->today());
 
         return match ($key) {
-            self::TAKEN, self::UNIT_ASSIGNED => $view->facts->paidThrough !== null,
+            self::TAKEN, self::UNIT_ASSIGNED => $view->details->paidThrough !== null,
             self::EXPIRING => $state === RecurringItemState::Active,
             // Still included, not covered again since, and not ended.
             self::NO_LONGER_INCLUDED => $state === RecurringItemState::Grace && $this->included->isIncluded($view),

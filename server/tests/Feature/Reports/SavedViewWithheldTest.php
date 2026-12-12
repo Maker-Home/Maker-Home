@@ -28,7 +28,7 @@ final class SavedViewWithheldTest extends ReportsTestCase
         $sample = new SampleReport('withheld'.substr($this->ids->next()->value, 0, 12), ReportPeriodType::Day, false, Permission::MembersPersonListView, static fn (ReportQuery $query): array => [], colourFilters: VisibilityClass::Private);
         $this->app->make(ReportDefinitions::class)->add(static fn (): SampleReport => $sample);
         [$maker, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $this->give($maker, [Permission::MembersPersonView]);
+        $this->grantPermissionsTo($maker, [Permission::MembersPersonView]);
         $body = ['reportKey' => $sample->key(), 'name' => 'Red ones', 'parameters' => ['colour' => 'red'], 'shared' => false];
         $path = '/api/v1/savedViews/'.$this->callOperation('POST', '/api/v1/savedViews', $body, [...$as, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         $grant = $this->stored(RoleGrant::class)->where('person_id', $maker->id)->orderByDesc('id')->firstOrFail();

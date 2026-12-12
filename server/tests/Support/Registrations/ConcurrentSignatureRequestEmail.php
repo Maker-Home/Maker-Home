@@ -82,10 +82,10 @@ final class ConcurrentSignatureRequestEmail
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $emails->send($checkIn, ActedBy::person($by), null);
+        $result = $emails->send($checkIn, ActedBy::person($by), null);
         fwrite(STDOUT, match (true) {
-            $answer instanceof Refusal => $answer->code->value,
-            $answer instanceof RefusalResponse => $answer->refusal->code->value,
+            $result instanceof Refusal => $result->code->value,
+            $result instanceof RefusalResponse => $result->refusal->code->value,
             default => 'sent',
         });
     }

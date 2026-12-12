@@ -120,14 +120,14 @@ final class EventPictureTest extends EventsTestCase
         $this->remove($gone)->assertStatus(200);
         [, $member] = $this->signedIn(person: $this->member());
 
-        $answers = [];
+        $responses = [];
         foreach ([[$draft, $draftId], [$private, $privateId], [$open, $replaced], [$gone, $removed]] as [$event, $id]) {
             foreach ([[], $member] as $headers) {
                 $answer = $this->read($event, $id, $headers)->assertStatus(404);
-                $answers[] = array_diff_key((array) $answer->json('error'), ['requestId' => true]);
+                $responses[] = array_diff_key((array) $answer->json('error'), ['requestId' => true]);
             }
         }
-        $this->assertCount(1, array_unique(array_map(static fn (array $answer): string => (string) json_encode($answer), $answers)), 'Every case is answered not found, the same.');
+        $this->assertCount(1, array_unique(array_map(static fn (array $answer): string => (string) json_encode($answer), $responses)), 'Every case is answered not found, the same.');
         $this->read($open, $now)->assertStatus(200);
         $this->read($open, $this->unknownId()->value)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
@@ -191,7 +191,7 @@ final class EventPictureTest extends EventsTestCase
         $event = $this->event('Open night');
         $person = $this->withFactor();
         $token = $this->callers->withPersonalToken($person)['headers'];
-        $this->give($person, [Permission::EventsEventTextEdit]);
+        $this->grantPermissionsTo($person, [Permission::EventsEventTextEdit]);
 
         $id = $this->idOf($this->set($event, self::png(6, 4), $token)->assertStatus(200));
 

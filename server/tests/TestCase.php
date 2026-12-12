@@ -256,7 +256,7 @@ abstract class TestCase extends LaravelTestCase
      * what the test's function holds for every record, as a running system answers it by its one function. A
      * test's own function answers both by {@see AnswersOneKey}.
      */
-    protected function reachFromTheDouble(): void
+    protected function askTheDoubleForAuthorization(): void
     {
         $this->swap(RecordAuthorization::class, $this->app->make(Authorizer::class));
     }

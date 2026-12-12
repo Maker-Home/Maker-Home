@@ -137,9 +137,9 @@ final class CalendarFeed
      * time zone and the categories, so it reads them, asking for both first; a page that wants them in a
      * round before asks for them there ({@see OrganizationTime::ask()}, {@see self::askCategories()}).
      *
-     * @param  array<array-key, mixed>  $address  The page's query, as the request gives it.
+     * @param  array<array-key, mixed>  $url  The page's query, as the request gives it.
      */
-    public function ask(array $address): void
+    public function ask(array $url): void
     {
         if ($this->query !== null) {
             return;
@@ -147,7 +147,7 @@ final class CalendarFeed
         $this->organization->ask();
         $this->askCategories();
         $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->organization->zone());
-        $query = CalendarQuery::fromQuery($address);
+        $query = CalendarQuery::fromQuery($url);
         if (! $this->session->isSignedIn()) {
             $query = $query->without(CalendarShow::Mine);
         }
@@ -167,12 +167,12 @@ final class CalendarFeed
      * The calendar of a page, as its address asks. It is asked for first where it was not
      * ({@see self::ask()}); a page asks once, for one address.
      *
-     * @param  array<array-key, mixed>  $address  The page's query, as the request gives it.
+     * @param  array<array-key, mixed>  $url  The page's query, as the request gives it.
      * @param  string  $page  The page's own address, with no query.
      */
-    public function shown(array $address, string $page): CalendarShown
+    public function shown(array $url, string $page): CalendarShown
     {
-        $this->ask($address);
+        $this->ask($url);
         $query = $this->query ?? throw new \LogicException('The calendar was not asked for.');
         $span = $this->span ?? throw new \LogicException('The calendar was not asked for.');
         $today = $this->today ?? throw new \LogicException('The calendar was not asked for.');
@@ -188,8 +188,8 @@ final class CalendarFeed
             return new CalendarShown([], $categories, $answers, $query, $today, $page, null, $signedIn);
         }
         $lines = [];
-        foreach ($answers as $answer) {
-            $line = CalendarLines::line($answer, $this->urls->to('/events/'.rawurlencode($answer->id)), $zone, $span, $answer->picture, ! $signedIn);
+        foreach ($answers as $result) {
+            $line = CalendarLines::line($result, $this->urls->to('/events/'.rawurlencode($result->id)), $zone, $span, $result->picture, ! $signedIn);
             if ($line instanceof CalendarEvent) {
                 $lines[] = $line;
             }
@@ -215,20 +215,20 @@ final class CalendarFeed
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
             try {
-                $answer = $page === 0 ? $first->answer() : $this->pool->listAreaBusyTimes($span->fromDay(), $span->untilDay(), $cursor, self::PAGE)->answer();
+                $result = $page === 0 ? $first->answer() : $this->pool->listAreaBusyTimes($span->fromDay(), $span->untilDay(), $cursor, self::PAGE)->answer();
             } catch (UnexpectedAnswer $failure) {
                 $this->log->warning('The busy times of areas could not be read', ['reason' => $failure->getMessage()]);
 
                 return [];
             }
-            if ($answer instanceof Refusal) {
-                $this->refusals->forPerson($answer, 'listAreaBusyTimes');
-                $this->log->warning('The busy times of areas could not be read', ['reason' => $answer->error->code]);
+            if ($result instanceof Refusal) {
+                $this->refusals->forPerson($result, 'listAreaBusyTimes');
+                $this->log->warning('The busy times of areas could not be read', ['reason' => $result->error->code]);
 
                 return [];
             }
-            array_push($busyTimes, ...array_map(static fn (AreaBusyTime $busy): CalendarBusyTime => new CalendarBusyTime($busy->area->name, $busy->startsAt->setTimezone($zone), $busy->endsAt->setTimezone($zone), $busy->day), $answer->items));
-            $cursor = $answer->nextCursor;
+            array_push($busyTimes, ...array_map(static fn (AreaBusyTime $busy): CalendarBusyTime => new CalendarBusyTime($busy->area->name, $busy->startsAt->setTimezone($zone), $busy->endsAt->setTimezone($zone), $busy->day), $result->items));
+            $cursor = $result->nextCursor;
             if ($cursor === null) {
                 break;
             }
@@ -246,19 +246,19 @@ final class CalendarFeed
     private function categories(): array
     {
         try {
-            $answer = $this->categoriesCall()->answer();
+            $result = $this->categoriesCall()->answer();
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The categories of events could not be read', ['reason' => $failure->getMessage()]);
 
             return [];
         }
-        if ($answer instanceof Refusal) {
-            $this->refusals->forPerson($answer, 'listEventCategories');
+        if ($result instanceof Refusal) {
+            $this->refusals->forPerson($result, 'listEventCategories');
 
             return [];
         }
 
-        $categories = $answer->items;
+        $categories = $result->items;
         usort($categories, static fn (EventCategoryHeading $one, EventCategoryHeading $other): int => $other->comingEventCount <=> $one->comingEventCount);
 
         return array_map(static fn (EventCategoryHeading $category): array => ['id' => $category->id, 'name' => $category->name], $categories);
@@ -279,17 +279,17 @@ final class CalendarFeed
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
             try {
-                $answer = $page === 0 && $this->eventsCall !== null ? $this->eventsCall->answer() : $this->pool->listEvents(...self::eventsAsked($query, $span, $cursor))->answer();
+                $result = $page === 0 && $this->eventsCall !== null ? $this->eventsCall->answer() : $this->pool->listEvents(...self::eventsAsked($query, $span, $cursor))->answer();
             } catch (UnexpectedAnswer $failure) {
                 $this->log->warning('The calendar could not be read', ['reason' => $failure->getMessage()]);
 
                 return '';
             }
-            if ($answer instanceof Refusal) {
-                return $this->refusals->forPerson($answer, 'listEvents')->message;
+            if ($result instanceof Refusal) {
+                return $this->refusals->forPerson($result, 'listEvents')->message;
             }
-            array_push($events, ...$answer->items);
-            $cursor = $answer->nextCursor;
+            array_push($events, ...$result->items);
+            $cursor = $result->nextCursor;
             if ($cursor === null) {
                 break;
             }

@@ -28,12 +28,12 @@ final readonly class VoidReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Voids it.
-     * @param  ReimbursementRequestResources  $answers  The answer.
+     * @param  ReimbursementRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who voids it: the person signed in, or an integration key.
      */
     public function __construct(
         private ReimbursementRequests $requests,
-        private ReimbursementRequestResources $answers,
+        private ReimbursementRequestResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -57,6 +57,6 @@ final readonly class VoidReimbursementRequest
         }
         $voided = $this->requests->void($reimbursementRequestId, $request->reason(), $by);
 
-        return $voided instanceof Refusal ? $voided : $this->answers->one($voided);
+        return $voided instanceof Refusal ? $voided : $this->resources->one($voided);
     }
 }

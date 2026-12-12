@@ -50,10 +50,10 @@ final class ScheduleClassTest extends PortalTestCase
     private function signInScheduling(bool $schedules = true, bool $teaching = false, bool $withCourses = true): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching, 'schedulesClasses' => $schedules] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/classScheduling', 200, ! $withCourses ? ['etag' => '"r4caf87ccb67fe7739f1c6972de77d990"', 'courses' => [], 'areas' => []] : [
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching, 'schedulesClasses' => $schedules] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/classScheduling', 200, ! $withCourses ? ['etag' => '"r4caf87ccb67fe7739f1c6972de77d990"', 'courses' => [], 'areas' => []] : [
             'etag' => '"r9230e9f62cd3fcbdd8c2550e5ac010ca"',
             'courses' => [
                 ['id' => A::id('laser'), 'etag' => '"rd7342b4c827144f1066490300f03de5e"', 'name' => 'Laser cutting', 'lengthSeconds' => 10800],
@@ -77,7 +77,7 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_classes_offers_schedule_a_class_to_a_person_who_may_schedule_one(): void
     {
         $this->signInScheduling();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $page = $this->get('/portal/classes');
 
@@ -88,7 +88,7 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_the_list_offers_no_schedule_a_class_to_a_person_who_may_not(): void
     {
         $this->signInScheduling(false, true);
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
 
         $this->get('/portal/classes')->assertOk()->assertDontSee('data-testid="scheduleClass"', false);
     }
@@ -110,7 +110,7 @@ final class ScheduleClassTest extends PortalTestCase
     {
         $this->signInScheduling();
         $class = C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']);
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, $class);
+        $this->api->respond('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, $class);
 
         $day = CarbonImmutable::now('UTC')->addDay();
         $twoAreas = ['meetings' => [['areas' => [
@@ -125,9 +125,9 @@ final class ScheduleClassTest extends PortalTestCase
             ['areaId' => A::id('lab')],
         ]]]], $call['body'], 'Each area with its part, the second for the whole meeting.');
         $this->assertSame(str_repeat('c', 32), $call['headers']['Idempotency-Key'] ?? null);
-        $this->api->answer('GET', '/api/v1/events/'.A::id('made'), 200, $class);
-        $this->api->answer('GET', '/api/v1/events/'.A::id('made').'/registrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/events/'.A::id('made').'/checkIns', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('made'), 200, $class);
+        $this->api->respond('GET', '/api/v1/events/'.A::id('made').'/registrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/events/'.A::id('made').'/checkIns', 200, A::list([]));
         $this->get('/portal/teaching/'.A::id('made'))->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class scheduled');
         $this->get('/portal/teaching/'.A::id('made'))->assertOk()->assertDontSeeText('Class scheduled');
     }
@@ -135,7 +135,7 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_schedule_saved_in_the_modal_over_teaching_goes_on_to_the_new_classs_roster(): void
     {
         $this->signInScheduling();
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
+        $this->api->respond('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
 
         $this->call('POST', '/portal/teaching/schedule', self::sent(), [], [], InPlace::fromModal('http://localhost/portal/classes'))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('made'));
@@ -144,7 +144,7 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_a_course_without_a_length_sends_the_end_typed(): void
     {
         $this->signInScheduling();
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('weld').'/classes', 201, C::event('weld', 'Welding', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
+        $this->api->respond('POST', '/api/v1/courses/'.A::id('weld').'/classes', 201, C::event('weld', 'Welding', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
 
         $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent(['courseId' => A::id('weld'), 'endTime' => '20:30']))->assertRedirect();
 
@@ -154,8 +154,8 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_a_double_booking_is_warned_of_with_what_was_typed_and_schedule_anyway_allows_it(): void
     {
         $this->signInScheduling();
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 409, A::refusal('areaClash', 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.', ['meetings' => 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.']));
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
+        $this->api->respond('POST', '/api/v1/courses/'.A::id('laser').'/classes', 409, A::refusal('areaClash', 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.', ['meetings' => 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.']));
+        $this->api->respond('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
 
         $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent())->assertRedirect(self::FORM);
         $page = $this->get(self::FORM)->assertOk();
@@ -171,7 +171,7 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_another_refusal_is_shown_in_the_servers_words_at_its_field(): void
     {
         $this->signInScheduling();
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.0.startsAt' => 'The start time must be in the future.']));
+        $this->api->respond('POST', '/api/v1/courses/'.A::id('laser').'/classes', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['meetings.0.startsAt' => 'The start time must be in the future.']));
 
         $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent())->assertRedirect(self::FORM);
 
@@ -182,8 +182,8 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_schedule_refused_for_the_second_factor_goes_back_to_the_form_with_the_dialog(): void
     {
         $this->signInScheduling();
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 403, A::refusal('secondFactorNeeded', 'Verify with your second factor to schedule a class of a course you teach.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
+        $this->api->respond('POST', '/api/v1/courses/'.A::id('laser').'/classes', 403, A::refusal('secondFactorNeeded', 'Verify with your second factor to schedule a class of a course you teach.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent())->assertRedirect(self::FORM);
 

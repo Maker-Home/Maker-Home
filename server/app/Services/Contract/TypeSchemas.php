@@ -108,7 +108,7 @@ final readonly class TypeSchemas
      *
      * @throws ContractError When the return type is not one an operation may declare.
      */
-    public function answerOf(\ReflectionMethod $invoke, SchemaRegistry $registry): array
+    public function getResponseSchema(\ReflectionMethod $invoke, SchemaRegistry $registry): array
     {
         $where = 'the return type of '.$invoke->getDeclaringClass()->getName().'::__invoke';
         $returned = $invoke->getReturnType();
@@ -270,7 +270,7 @@ final readonly class TypeSchemas
                     continue;
                 }
                 $controller = $this->controllerOf($continuedBy);
-                $answer = $controller === null ? null : $this->answerOf(new \ReflectionMethod($controller, '__invoke'), $registry)['schema'];
+                $answer = $controller === null ? null : $this->getResponseSchema(new \ReflectionMethod($controller, '__invoke'), $registry)['schema'];
                 if ($answer === null) {
                     $problems[] = "the include {$name} of {$read} is continued by {$continuedBy}, which is no operation that answers a body";
 

@@ -16,7 +16,7 @@ final class ServedApp
     private const string LOOPBACK = '127.0.0.1';
 
     /** How long the server may take to answer once started, in seconds. */
-    private const float ANSWER_SECONDS = 30.0;
+    private const float RESPONSE_SECONDS = 30.0;
 
     /** How often the test asks again while the server starts, in microseconds. */
     private const int LOOK_EVERY = 50_000;
@@ -57,7 +57,7 @@ final class ServedApp
     public function get(string $host, string $path): array
     {
         $context = stream_context_create(['http' => ['header' => 'Host: '.$host.':'.$this->port, 'ignore_errors' => true, 'timeout' => 10.0]]);
-        $deadline = microtime(true) + self::ANSWER_SECONDS;
+        $deadline = microtime(true) + self::RESPONSE_SECONDS;
         while ($this->process->isRunning() && microtime(true) < $deadline) {
             $body = @file_get_contents('http://'.self::LOOPBACK.':'.$this->port.$path, false, $context);
             $headers = http_get_last_response_headers();

@@ -48,7 +48,7 @@ final readonly class PersonListVisibility
      */
     public function mayRead(Caller $caller, array $asked, array $permissions = []): true|Refusal
     {
-        $needed = [Permission::MembersPersonView, ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $asked), ...$permissions];
+        $needed = [Permission::MembersPersonView, ...array_map(static fn (VisibilityClass $class): Permission => $class->getVisibilityPermission(), $asked), ...$permissions];
         foreach ($needed as $permission) {
             $everyone = $this->permissions->checkAllRecords($caller, $permission);
             if ($everyone !== true) {
@@ -71,6 +71,6 @@ final readonly class PersonListVisibility
      */
     public function searchesProfile(Caller $caller): bool
     {
-        return $this->permissions->checkAllRecords($caller, VisibilityClass::Profile->seenWith()) === true;
+        return $this->permissions->checkAllRecords($caller, VisibilityClass::Profile->getVisibilityPermission()) === true;
     }
 }

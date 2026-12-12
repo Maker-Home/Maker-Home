@@ -65,7 +65,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_the_menu_opens_the_list_on_the_new_reports_and_the_list_draws_each_row(): void
     {
         $this->signInHolding(self::WORKING);
-        $this->api->answer('GET', '/api/v1/feedbackReports', 200, A::list([self::report('first')]));
+        $this->api->respond('GET', '/api/v1/feedbackReports', 200, A::list([self::report('first')]));
 
         $this->get('/admin/feedback')->assertRedirect(url('/admin/feedback/reports').'?status=new&view=built-in-new');
         $page = $this->get('/admin/feedback/reports?status=new&view=built-in-new');
@@ -102,8 +102,8 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_the_sender_is_named_on_every_row_and_report_and_leads_to_their_page_only_for_a_person_who_may_open_it(array $holding, bool $opens): void
     {
         $this->signInHolding($holding);
-        $this->api->answer('GET', '/api/v1/feedbackReports', 200, A::list([self::report('first')]));
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
+        $this->api->respond('GET', '/api/v1/feedbackReports', 200, A::list([self::report('first')]));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
         $link = 'href="'.url('/admin/people/'.A::id('sender')).'"';
 
         $row = (string) $this->get('/admin/feedback/reports')->getContent();
@@ -119,9 +119,9 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_a_reports_page_draws_every_text_as_text_and_links_only_a_page_of_this_frontend(): void
     {
         $this->signInHolding(self::WORKING);
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('away'), 200, self::report('away', ['url' => 'javascript:alert(1)', 'title' => null, 'screenshot' => null]));
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('other'), 200, self::report('other', ['url' => 'https://elsewhere.example.org/admin/events']));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('away'), 200, self::report('away', ['url' => 'javascript:alert(1)', 'title' => null, 'screenshot' => null]));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('other'), 200, self::report('other', ['url' => 'https://elsewhere.example.org/admin/events']));
 
         $page = $this->get('/admin/feedback/reports/'.A::id('first'));
         $away = (string) $this->get('/admin/feedback/reports/'.A::id('away'))->getContent();
@@ -153,8 +153,8 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_a_report_opened_from_the_list_steps_through_it_under_its_filters_and_its_presses_keep_where_it_was_opened_from(): void
     {
         $this->signInHolding(self::WORKING);
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
         $sender = A::id('sender');
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/feedback/reports?type=bug&status=new&page=events&senderId='.$sender);
 
@@ -173,11 +173,11 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::WORKING);
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new');
         $page = url('/admin/feedback/reports/'.A::id('first'));
-        $this->api->answer('POST', '/api/v1/feedbackReports/'.A::id('first').'/close', 200, self::report('first', ['status' => 'done', 'closedAt' => A::MOMENT]));
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first', ['status' => 'done', 'closedAt' => A::MOMENT]));
-        $this->api->answer('POST', '/api/v1/feedbackReports/'.A::id('first').'/reopen', 200, self::report('first'));
-        $this->api->answer('DELETE', '/api/v1/feedbackReports/'.A::id('first'), 204);
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
+        $this->api->respond('POST', '/api/v1/feedbackReports/'.A::id('first').'/close', 200, self::report('first', ['status' => 'done', 'closedAt' => A::MOMENT]));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first', ['status' => 'done', 'closedAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/feedbackReports/'.A::id('first').'/reopen', 200, self::report('first'));
+        $this->api->respond('DELETE', '/api/v1/feedbackReports/'.A::id('first'), 204);
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
 
         $this->call('POST', $page.'/close?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"', 'status' => 'done', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowFeedbackReport::PARTS, $page.'?'.$kept))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'?'.$kept);
@@ -205,7 +205,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::WORKING);
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new');
         $page = url('/admin/feedback/reports/'.A::id('first'));
-        $this->api->answer('DELETE', '/api/v1/feedbackReports/'.A::id('first'), 412, A::refusal('changedSinceRead', 'Someone changed this report since you opened it.'));
+        $this->api->respond('DELETE', '/api/v1/feedbackReports/'.A::id('first'), 412, A::refusal('changedSinceRead', 'Someone changed this report since you opened it.'));
 
         $this->call('DELETE', $page.'?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect($page.'?'.$kept);
     }
@@ -213,7 +213,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_each_act_is_drawn_disabled_for_a_person_who_may_not_make_its_call(): void
     {
         $this->signInHolding(['system.feedbackReport.view']);
-        $this->api->answer('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
 
         $html = (string) $this->get('/admin/feedback/reports/'.A::id('first'))->assertOk()->getContent();
 
@@ -226,15 +226,15 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_the_menu_entry_is_drawn_disabled_for_a_person_who_may_not_list_reports(): void
     {
         $this->signInHolding(['members.person.view']);
-        $this->api->answer('GET', '/api/v1/feedbackReports', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.feedbackReport.view'));
+        $this->api->respond('GET', '/api/v1/feedbackReports', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.feedbackReport.view'));
         self::assertMenuDisables($this->get('/admin/feedback/reports'), 'Feedback');
     }
 
     public function test_the_screenshot_is_passed_on_as_inert_bytes_and_any_other_type_is_not_found(): void
     {
         $this->signInHolding(self::WORKING);
-        $this->api->answerFile('GET', '/api/v1/feedbackReports/'.A::id('first').'/screenshot', 'PNGBYTES', 'image/png', 'screenshot.png');
-        $this->api->answerFile('GET', '/api/v1/feedbackReports/'.A::id('first').'/video', '<html></html>', 'text/html', 'recording.html');
+        $this->api->respondWithFile('GET', '/api/v1/feedbackReports/'.A::id('first').'/screenshot', 'PNGBYTES', 'image/png', 'screenshot.png');
+        $this->api->respondWithFile('GET', '/api/v1/feedbackReports/'.A::id('first').'/video', '<html></html>', 'text/html', 'recording.html');
 
         $this->get('/admin/feedback/reports/'.A::id('first').'/screenshot')->assertOk()->assertHeader('Content-Type', 'image/png')
             ->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox")->assertSee('PNGBYTES', false);

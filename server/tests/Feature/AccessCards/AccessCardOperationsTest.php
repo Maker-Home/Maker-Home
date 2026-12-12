@@ -212,7 +212,7 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $this->assertContains(Permission::AccessAccessCardDelete, $role->permissions);
         $signedIn = $this->callers->admin();
         $made = $this->app->make(RoleService::class)->create(new RoleDefinition('Membership '.$this->ids->next()->value, $role->permissions));
-        $this->app->make(RoleGrantService::class)->give($signedIn['person'], $made, null, ActedBy::system());
+        $this->app->make(RoleGrantService::class)->grantRole($signedIn['person'], $made, null, ActedBy::system());
         $person = $this->people->person();
 
         $assigned = $this->callOperation('POST', $this->cardsOf($person), ['number' => $this->newNumber()], $signedIn['headers'])->assertStatus(201);

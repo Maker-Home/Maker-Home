@@ -10,9 +10,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\Memberships\MembershipBiller;
-use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentAnswer;
+use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentResource;
 use App\Http\Resources\LegacySubscriptions\HeldPaymentAssignment;
-use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Models\Ledger\Payment;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Models\LegacySubscriptions\LegacySubscription;
@@ -145,7 +145,7 @@ final readonly class HeldPayments
      *
      * @param  HeldPayment  $held  The held payment.
      */
-    public function answerOf(HeldPayment $held): HeldPaymentAnswer
+    public function getResource(HeldPayment $held): HeldPaymentResource
     {
         $assignment = null;
         if ($held->assigned_membership_id !== null && $held->assigned_payment_id !== null) {
@@ -154,12 +154,12 @@ final readonly class HeldPayments
             $assignment = new HeldPaymentAssignment($membership->publicId(), $payment->publicId());
         }
 
-        return new HeldPaymentAnswer(
+        return new HeldPaymentResource(
             $held->publicId(),
             self::idOf((string) $this->methods->pluginIdOf($held->plugin_id)),
             $held->subscription_reference,
             $held->payment_reference,
-            MoneyAnswer::of(new Money($held->amount, $held->currency)),
+            MoneyResource::of(new Money($held->amount, $held->currency)),
             $held->received_at,
             $held->payer_email,
             $held->reason,

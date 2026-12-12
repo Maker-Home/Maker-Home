@@ -204,8 +204,8 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected function assertTheCheckoutPageAllowsItsPluginsHosts(array $checkout): void
     {
-        $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $checkout);
-        $this->api->answer('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script(self::SCRIPT_HOSTS));
+        $this->api->respond('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $checkout);
+        $this->api->respond('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script(self::SCRIPT_HOSTS));
 
         $page = $this->get('/checkout/'.$this->checkoutId);
 

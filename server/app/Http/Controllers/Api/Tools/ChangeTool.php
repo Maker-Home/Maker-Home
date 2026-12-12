@@ -26,12 +26,12 @@ final readonly class ChangeTool
     /**
      * @param  Tools  $tools  The tools.
      * @param  NamedPlaces  $places  The area the body names.
-     * @param  PlaceResources  $answers  The tool's answer.
+     * @param  PlaceResources  $resources  The tool's answer.
      */
     public function __construct(
         private Tools $tools,
         private NamedPlaces $places,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -52,6 +52,6 @@ final readonly class ChangeTool
         }
         $tool = $this->tools->change($toolId, new ToolChange($request->name(), $request->changesArea(), $area, $request->sessionMode(), $request->sessionSeconds()));
 
-        return $tool instanceof Refusal ? $tool : $this->answers->tool($tool, $caller);
+        return $tool instanceof Refusal ? $tool : $this->resources->tool($tool, $caller);
     }
 }

@@ -114,7 +114,7 @@ func Cards() []Card {
 			Line1: "Out of order", Line2: "The server has blocked this reader: tell a volunteer", Does: "It comes back by itself within about 10 seconds."},
 		Card{Scan: "caller-overLimit", Label: "The reader asked too often", Group: GroupCallers, Scene: "frontDoor",
 			Line1: "Too busy", Line2: "Try again in a minute", Does: "Every scan is refused so for the next 30 seconds."},
-		Card{Scan: "caller-malformed", Label: "A request the server cannot read", Group: GroupCallers, Scene: "frontDoor",
+		Card{Scan: "caller-invalidArgument", Label: "A request the server cannot read", Group: GroupCallers, Scene: "frontDoor",
 			Line1: "Out of order", Line2: "The reader needs a look: tell a volunteer", Does: "It comes back by itself within about 10 seconds."},
 		Card{Scan: "caller-requestTooLarge", Label: "A request too large", Group: GroupCallers, Scene: "frontDoor",
 			Line1: "Out of order", Line2: "The reader needs a look: tell a volunteer", Does: "It comes back by itself within about 10 seconds."},

@@ -95,7 +95,7 @@ final readonly class SecondFactorPagesFixture
     {
         $made = $this->signInPages->withoutPassword();
         $this->systemAdmins->grant($made['person']);
-        $link = $this->links->issue($made['person'], LinkType::SetUp)->address;
+        $link = $this->links->issue($made['person'], LinkType::SetUp)->url;
 
         return [...$made, 'link' => (string) parse_url($link, PHP_URL_PATH).'?'.(string) parse_url($link, PHP_URL_QUERY)];
     }

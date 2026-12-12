@@ -400,7 +400,7 @@ final class EventReportsTest extends AttendanceTestCase
         $days = $definition->period()->value === 'day' ? ['on' => $this->days()->today()] : ['from' => $this->firstDay(), 'to' => $this->days()->today()];
         $response = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', [...$days, ...$body], $headers);
         $this->assertSame(202, $response->getStatusCode(), (string) $response->getContent());
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

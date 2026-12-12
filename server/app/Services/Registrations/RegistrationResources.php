@@ -18,15 +18,15 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\CanceledRegistration;
-use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
+use App\Http\Resources\Registrations\EventCheckIn as CheckInResource;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\NotCompletedBefore;
 use App\Http\Resources\Registrations\PricingLevelChangeOption;
 use App\Http\Resources\Registrations\Registrant;
 use App\Http\Resources\Registrations\RegistrantMoney;
-use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
+use App\Http\Resources\Registrations\Registration as RegistrationResource;
 use App\Http\Resources\Registrations\RegistrationCancellation;
-use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeAnswer;
+use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeResource;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -89,11 +89,11 @@ final readonly class RegistrationResources
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
      * @param  CourseStudents  $courseStudents  Who has completed a class's course.
      * @param  Authorizer  $permissions  Whether the caller may view the holdings of what the course grants.
-     * @param  RosterAuthorization  $rosterReach  Whose private photo the roster gives the caller.
+     * @param  RosterAuthorization  $rosterAuthorization  Whose private photo the roster gives the caller.
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      * @param  AttachedDocumentResources  $documents  The documents each class's course carries.
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
-     * @param  RecordAuthorization  $reach  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
+     * @param  RecordAuthorization  $authorization  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
      * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
      * @param  ListedItems  $items  The Store items each event lists.
      * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its class's instructors now, and how many messages each has.
@@ -120,11 +120,11 @@ final readonly class RegistrationResources
         private RefundsNotMade $refundsNotMade,
         private CourseStudents $courseStudents,
         private Authorizer $permissions,
-        private RosterAuthorization $rosterReach,
+        private RosterAuthorization $rosterAuthorization,
         private RegistrationReader $reader,
         private AttachedDocumentResources $documents,
         private EventLinks $links,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private PricingLevelChangeRules $changes,
         private ListedItems $items,
         private RegistrationMessages $messages,
@@ -141,12 +141,12 @@ final readonly class RegistrationResources
      * @param  Registration  $registration  The registration.
      * @param  Caller  $caller  Who reads it.
      */
-    public function read(Registration $registration, Caller $caller): RegistrationAnswer
+    public function read(Registration $registration, Caller $caller): RegistrationResource
     {
         $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true) || in_array(TokenScope::NoShowAppealLink, $caller->scopes, true);
         $registrarAlone = ! $byLink
-            && $this->reach->listGrantingRelationships($caller, [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView], $registration) === [Relationship::Registrar]
-            && $this->reach->checkRecordUnstamped($caller, Permission::EventsEventRegistrationView, $registration) !== true;
+            && $this->authorization->listGrantingRelationships($caller, [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView], $registration) === [Relationship::Registrar]
+            && $this->authorization->checkRecordUnstamped($caller, Permission::EventsEventRegistrationView, $registration) !== true;
 
         $answer = $this->registrations([$registration], $byLink, linkedGiven: ! $registrarAlone, changer: $byLink ? null : $caller, teachingAsked: true)[0];
 
@@ -201,7 +201,7 @@ final readonly class RegistrationResources
     public function changesAsStaff(Caller $caller, Registration $registration): bool
     {
         return $this->changesAsAdmin($caller)
-            || in_array(Relationship::Instructor, $this->reach->listGrantingRelationships($caller, [Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationMineChangePricingLevel], $registration), true);
+            || in_array(Relationship::Instructor, $this->authorization->listGrantingRelationships($caller, [Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationMineChangePricingLevel], $registration), true);
     }
 
     /**
@@ -210,7 +210,7 @@ final readonly class RegistrationResources
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @param  Caller  $caller  Who reads them.
-     * @return list<RegistrationAnswer> In the order given.
+     * @return list<RegistrationResource> In the order given.
      */
     public function reads(array $registrations, Caller $caller): array
     {
@@ -237,7 +237,7 @@ final readonly class RegistrationResources
      * @param  bool  $teachingAsked  Whether the changer is asked whether they teach each one's class, as the
      *                               read of one registration asks; otherwise they are answered as an admin
      *                               where they are one, and as the person otherwise.
-     * @return list<RegistrationAnswer>
+     * @return list<RegistrationResource>
      */
     public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null, bool $linkedGiven = true, ?Caller $changer = null, bool $teachingAsked = false): array
     {
@@ -283,7 +283,7 @@ final readonly class RegistrationResources
         $messageCounts = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $reviews = $this->reviews->of(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $linkedGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses, $linkedGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews): RegistrationResource {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -294,7 +294,7 @@ final readonly class RegistrationResources
             $invoiceId = $registration->invoice_id === null ? null : PublicId::fromText((string) ($invoices[$registration->invoice_id] ?? ''));
             $invoiceId = $invoiceId instanceof PublicId ? $invoiceId : null;
 
-            return new RegistrationAnswer(
+            return new RegistrationResource(
                 $registration->publicId(),
                 Reference::byId($event->publicId(), $titles[$event->id]),
                 $terms[$registration->id]->startsAt,
@@ -409,9 +409,9 @@ final readonly class RegistrationResources
      *
      * @param  RegistrationsMade  $made  What it made.
      */
-    public function made(RegistrationsMade $made): RegistrationsMadeAnswer
+    public function made(RegistrationsMade $made): RegistrationsMadeResource
     {
-        return new RegistrationsMadeAnswer(
+        return new RegistrationsMadeResource(
             $this->registrations($made->registrations),
             $made->charge === null ? null : PaymentsCharge::of($this->payments->chargeView($made->charge)),
         );
@@ -430,7 +430,7 @@ final readonly class RegistrationResources
     {
         $refund = $canceled->refund;
         $every = [$canceled, ...$canceled->withIt];
-        $answers = $this->registrations(array_map(static fn (RegistrationCanceled $each): Registration => $each->registration, $every), $byLink);
+        $resources = $this->registrations(array_map(static fn (RegistrationCanceled $each): Registration => $each->registration, $every), $byLink);
         $held = $this->heldAsCredit(array_map(static fn (RegistrationCanceled $each): Registration => $each->registration, $every));
         $heldOf = static fn (Registration $registration): ?Money => ($held[$registration->id]['amount'] ?? 0) > 0 ? Money::of(new MoneyValue($held[$registration->id]['amount'], $registration->price_currency)) : null;
         $heldPayers = static fn (Registration $registration): array => $held[$registration->id]['payers'] ?? [];
@@ -443,10 +443,10 @@ final readonly class RegistrationResources
         $payerOf = static fn (?int $key): ?PublicId => $key === null ? null : ($payers[$key] ?? null)?->publicId();
 
         return new RegistrationCancellation(
-            $answers[0],
+            $resources[0],
             $refund === null ? null : Money::of(new MoneyValue($refund->amount, $refund->currency)),
             $refund?->publicId(),
-            array_map(static function (RegistrationCanceled $each, RegistrationAnswer $answer) use ($payerOf, $heldOf, $heldPayers): CanceledRegistration {
+            array_map(static function (RegistrationCanceled $each, RegistrationResource $answer) use ($payerOf, $heldOf, $heldPayers): CanceledRegistration {
                 $payers = array_values(array_unique([...($each->refund === null ? [] : [$each->refund->person_id]), ...$heldPayers($each->registration)]));
 
                 return new CanceledRegistration(
@@ -458,7 +458,7 @@ final readonly class RegistrationResources
                     $answer->personId(),
                     count($payers) === 1 ? $payerOf($payers[0]) : null,
                 );
-            }, $every, $answers),
+            }, $every, $resources),
             $heldOf($canceled->registration),
             // Billed to one payer only where every refund and every credit of the cancel goes to that one.
             count($payerKeys) === 1 ? $payerOf($payerKeys[0]) : null,
@@ -527,7 +527,7 @@ final readonly class RegistrationResources
         $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
         $confirmedPeople = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)));
         $privateKeptAt = $this->photos->getPrivatePhotosUpdatedAt($confirmedPeople);
-        $privatePhotos = $caller === null ? [] : $this->rosterReach->privatePhotosGiven($caller, $event, array_values(array_intersect_key($people, $privateKeptAt)));
+        $privatePhotos = $caller === null ? [] : $this->rosterAuthorization->privatePhotosGiven($caller, $event, array_values(array_intersect_key($people, $privateKeptAt)));
         // When the picture the roster gives was kept: the private photo where it is given, else the one the person gave.
         $withPhoto = array_intersect_key($privateKeptAt, $privatePhotos) + array_map(static fn (GivenPhoto $photo): \DateTimeImmutable => $photo->keptAt, $this->photos->getGivenPhotos($confirmedPeople));
 
@@ -704,7 +704,7 @@ final readonly class RegistrationResources
      *
      * @param  Event  $event  The event.
      * @param  list<EventCheckIn>  $checkIns  Its check-ins.
-     * @return list<CheckInAnswer>
+     * @return list<CheckInResource>
      */
     public function checkIns(Event $event, array $checkIns): array
     {
@@ -720,11 +720,11 @@ final readonly class RegistrationResources
         }
         $toSign = $this->checks->toSignOfPeople($event, array_values($registered));
 
-        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $meetings, $toSign): CheckInAnswer {
+        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $meetings, $toSign): CheckInResource {
             $registration = $registrations[$checkIn->event_registration_id] ?? throw new \LogicException('A check-in names a registration on file.');
             $person = $registered[$registration->person_id];
 
-            return new CheckInAnswer(
+            return new CheckInResource(
                 $checkIn->publicId(),
                 ($meetings[$checkIn->event_meeting_id] ?? throw new \LogicException('A check-in names a meeting on file.'))->publicId(),
                 $registration->publicId(),

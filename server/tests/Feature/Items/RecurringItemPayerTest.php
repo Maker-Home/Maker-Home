@@ -35,7 +35,7 @@ final class RecurringItemPayerTest extends RecurringItemsTestCase
         $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($family['household'], $adult));
         $stored = $this->stored(Person::class)->whereKey($adult->id)->sole();
         $this->assertNull($this->app->make(HouseholdRepository::class)->findForPerson($stored), 'The adult has left the household.');
-        $next = $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
+        $next = $this->app->make(RecurringItemReader::class)->view($holding)->details->nextDueOn();
         $this->assertNotNull($next);
         $this->assertSame([$holding->public_id], $this->dueFor($payer, $next), 'The payer is still billed for it.');
 

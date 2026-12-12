@@ -299,7 +299,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->asPayment($this->ledger()->recordPayment(new NewPayment($payer, $this->ledgerRows->money(800), LedgerPaymentMethod::Cash, 'outside.'.$this->unknownId()->value, $this->ledgerRows->day(0), [$lines[1]])));
         $payment = $this->settled($charge);
         $this->assertSame(800, $this->creditOf($payment)->amount);
-        $this->company->refundsEnd[$charge->public_id] = $later ?? $refunds;
+        $this->provider->refundsEnd[$charge->public_id] = $later ?? $refunds;
 
         return ['payment' => $payment, 'lines' => $lines];
     }
@@ -323,7 +323,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
         $this->assertNotInstanceOf(Refusal::class, $void);
 
         $payment = $this->settled($charge);
-        $this->company->refundsEnd[$charge->public_id] = $later ?? $refunds;
+        $this->provider->refundsEnd[$charge->public_id] = $later ?? $refunds;
 
         return ['payment' => $payment, 'charge' => $this->stored(Charge::class)->whereKey($charge->id)->sole(), 'invoice' => $invoice, 'line' => $line, 'payer' => $payer];
     }
@@ -338,7 +338,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
     {
         $payer = $this->people->person(name: 'Not Applied Payer');
         $method = $this->fakeMethod();
-        $this->company->methodRefundsEnd[$method->token] = $refunds;
+        $this->provider->methodRefundsEnd[$method->token] = $refunds;
         $this->payments->savedMethod($payer, $plugin, $method);
 
         return $payer;
@@ -352,7 +352,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
     private function outCharge(Invoice $invoice): Charge
     {
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
 
@@ -366,7 +366,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
      */
     private function settled(Charge $charge): Payment
     {
-        $this->company->actsWithoutAnswering = [];
+        $this->provider->actsWithoutAnswering = [];
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
         $this->settle();
         $this->work();
@@ -431,13 +431,13 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
     /**
      * A payment the ledger answered, never a refusal.
      *
-     * @param  Payment|Refusal  $answer  The answer.
+     * @param  Payment|Refusal  $result  The answer.
      */
-    private function asPayment(Payment|Refusal $answer): Payment
+    private function asPayment(Payment|Refusal $result): Payment
     {
-        $this->assertInstanceOf(Payment::class, $answer);
+        $this->assertInstanceOf(Payment::class, $result);
 
-        return $answer;
+        return $result;
     }
 
     /**

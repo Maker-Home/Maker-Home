@@ -41,13 +41,13 @@ use App\Support\Permissions\PersonGrants;
  * permissions only state callers' addresses and pass on sign-ins, is also given its shape by a maker who
  * holds global admin with no limit, whatever their role's other permissions: such a maker may be named as
  * a frontend key's maker at the server's own command line, where the operator is the root of trust
- * ({@see makerGives()}).
+ * ({@see isGrantedToMaker()}).
  */
 final readonly class KeyStatus
 {
     /**
      * @param  IntegrationKeyState  $state  Whether it is accepted now.
-     * @param  list<Permission>  $held  What it holds now; none where it is not working.
+     * @param  list<Permission>  $granted  What it holds now; none where it is not working.
      * @param  bool  $outlivesMaker  Whether it is working and its maker is gone, suspended, or no longer
      *                               holds every permission it was given.
      * @param  ?HardwareType  $hardwareType  For a key tied to hardware, the type of its hardware, which says
@@ -55,7 +55,7 @@ final readonly class KeyStatus
      */
     public function __construct(
         public IntegrationKeyState $state,
-        public array $held,
+        public array $granted,
         public bool $outlivesMaker,
         public ?HardwareType $hardwareType = null,
     ) {}
@@ -78,9 +78,9 @@ final readonly class KeyStatus
         if ($state !== IntegrationKeyState::Working) {
             return new self($state, [], false, $hardwareType);
         }
-        $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => self::makerGives($maker, $type, $permission)));
+        $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => self::isGrantedToMaker($maker, $type, $permission)));
 
-        return new self($state, self::heldOf($state, $given, $hardwareType, $layout), $maker === null || count($makerGives) !== count($given), $hardwareType);
+        return new self($state, self::listGrantedPermissions($state, $given, $hardwareType, $layout), $maker === null || count($makerGives) !== count($given), $hardwareType);
     }
 
     /**
@@ -94,7 +94,7 @@ final readonly class KeyStatus
      * @param  string  $layout  For a key tied to hardware, the layout set on its hardware's record; empty for none.
      * @return list<Permission>
      */
-    public static function heldOf(IntegrationKeyState $state, array $given, ?HardwareType $hardwareType, string $layout): array
+    public static function listGrantedPermissions(IntegrationKeyState $state, array $given, ?HardwareType $hardwareType, string $layout): array
     {
         if ($state !== IntegrationKeyState::Working) {
             return [];
@@ -116,8 +116,8 @@ final readonly class KeyStatus
      * @param  IntegrationKeyType  $type  The key's type.
      * @param  Permission  $permission  One of the permissions it was given.
      */
-    public static function makerGives(PersonGrants $maker, IntegrationKeyType $type, Permission $permission): bool
+    public static function isGrantedToMaker(PersonGrants $maker, IntegrationKeyType $type, Permission $permission): bool
     {
-        return $maker->gives($permission) || ($type === IntegrationKeyType::Frontend && $maker->gives(Permission::SystemGlobalAdmin));
+        return $maker->isGranted($permission) || ($type === IntegrationKeyType::Frontend && $maker->isGranted(Permission::SystemGlobalAdmin));
     }
 }

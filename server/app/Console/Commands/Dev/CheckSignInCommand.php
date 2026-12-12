@@ -98,8 +98,8 @@ final class CheckSignInCommand extends Command
 
             return self::FAILURE;
         }
-        $serverAddress = $config->get('app.url');
-        $server = self::origin(is_string($serverAddress) ? $serverAddress : '');
+        $serverUrl = $config->get('app.url');
+        $server = self::origin(is_string($serverUrl) ? $serverUrl : '');
         $frontends = array_values(array_filter(array_map(self::origin(...), $site->frontendOrigins())));
         if ($server === null || $frontends === []) {
             $this->error('The server\'s address (MH_SERVER_URL) is not an https address.');
@@ -196,20 +196,20 @@ final class CheckSignInCommand extends Command
      *
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  string  $method  GET or POST.
-     * @param  string  $address  The full address.
+     * @param  string  $url  The full address.
      * @param  array<string, string>  $form  The form's fields, for a POST.
      *
      * @throws HttpClientException When the request cannot be made at all.
      */
-    private function send(Factory $http, string $method, string $address, array $form = []): Response
+    private function send(Factory $http, string $method, string $url, array $form = []): Response
     {
-        $host = self::hostOf($address);
+        $host = self::hostOf($url);
         $cookies = $this->cookies[$host] ?? [];
         $request = $http->withOptions($this->options)->withoutRedirecting()->timeout(self::TIMEOUT_SECONDS)->withHeaders(array_filter([
             'Accept' => 'text/html',
             'Cookie' => implode('; ', array_map(static fn (string $name, string $value): string => $name.'='.$value, array_keys($cookies), $cookies)),
         ], static fn (string $value): bool => $value !== ''));
-        $response = $method === 'POST' ? $request->asForm()->post($address, $form) : $request->get($address);
+        $response = $method === 'POST' ? $request->asForm()->post($url, $form) : $request->get($url);
         foreach ($response->headers()['Set-Cookie'] ?? [] as $setCookie) {
             $pair = explode(';', $setCookie, 2)[0];
             if (str_contains($pair, '=')) {
@@ -293,12 +293,12 @@ final class CheckSignInCommand extends Command
     /**
      * An address's origin, its host and its port, when it is an https address.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return ?array{origin: string, host: string, port: int} Null when it is not an https address with a host.
      */
-    private static function origin(string $address): ?array
+    private static function origin(string $url): ?array
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') === '') {
             return null;
         }
@@ -310,11 +310,11 @@ final class CheckSignInCommand extends Command
     /**
      * The host an address names, which its cookies are kept under.
      *
-     * @param  string  $address  The full address.
+     * @param  string  $url  The full address.
      */
-    private static function hostOf(string $address): string
+    private static function hostOf(string $url): string
     {
-        $host = parse_url($address, PHP_URL_HOST);
+        $host = parse_url($url, PHP_URL_HOST);
 
         return is_string($host) ? $host : '';
     }
@@ -322,11 +322,11 @@ final class CheckSignInCommand extends Command
     /**
      * An address without its query, which is not printed.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
-    private static function withoutQuery(string $address): string
+    private static function withoutQuery(string $url): string
     {
-        return explode('?', $address, 2)[0];
+        return explode('?', $url, 2)[0];
     }
 
     /**

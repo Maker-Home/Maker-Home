@@ -22,25 +22,25 @@ final class FakeBuildingHttp implements BuildingHttp
     public ?\Closure $listener = null;
 
     /** @var list<OutboundResponse> The answers still to give, in order. */
-    private array $answers = [];
+    private array $responses = [];
 
     /**
      * Answer the next calls with these, in order.
      *
-     * @param  OutboundResponse  ...$answers  The answers.
+     * @param  OutboundResponse  ...$responses  The answers.
      */
-    public function answer(OutboundResponse ...$answers): void
+    public function respond(OutboundResponse ...$responses): void
     {
-        $this->answers = [...$this->answers, ...array_values($answers)];
+        $this->responses = [...$this->responses, ...array_values($responses)];
     }
 
     /**
      * Every address passes.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      */
     #[\Override]
-    public function check(string $address): true|Refusal
+    public function check(string $url): true|Refusal
     {
         return true;
     }
@@ -48,30 +48,30 @@ final class FakeBuildingHttp implements BuildingHttp
     /**
      * Keep the call and give the next answer.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  string  $body  The body.
      * @param  array<string, string>  $headers  The headers.
      * @param  int  $seconds  How long the whole call may take.
      */
     #[\Override]
-    public function post(string $address, string $body, array $headers, int $seconds = 3): OutboundResponse
+    public function post(string $url, string $body, array $headers, int $seconds = 3): OutboundResponse
     {
-        $this->calls[] = ['method' => 'POST', 'address' => $address, 'body' => $body, 'headers' => $headers, 'seconds' => $seconds];
+        $this->calls[] = ['method' => 'POST', 'address' => $url, 'body' => $body, 'headers' => $headers, 'seconds' => $seconds];
 
-        return $this->listener !== null ? ($this->listener)($address, $body) : array_shift($this->answers) ?? new OutboundResponse(204, null);
+        return $this->listener !== null ? ($this->listener)($url, $body) : array_shift($this->responses) ?? new OutboundResponse(204, null);
     }
 
     /**
      * Keep the call and give the next answer.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @param  int  $seconds  How long the whole call may take.
      */
     #[\Override]
-    public function get(string $address, int $seconds): OutboundResponse
+    public function get(string $url, int $seconds): OutboundResponse
     {
-        $this->calls[] = ['method' => 'GET', 'address' => $address, 'body' => '', 'headers' => [], 'seconds' => $seconds];
+        $this->calls[] = ['method' => 'GET', 'address' => $url, 'body' => '', 'headers' => [], 'seconds' => $seconds];
 
-        return array_shift($this->answers) ?? new OutboundResponse(204, null);
+        return array_shift($this->responses) ?? new OutboundResponse(204, null);
     }
 }

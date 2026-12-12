@@ -68,12 +68,12 @@ final readonly class SignInWithPassword
         if ($outcome->state !== FrontendSignInState::NewPasswordNeeded) {
             return FrontendSignIn::of($outcome);
         }
-        $facts = $this->flows->openedFacts($request, LinkType::TemporaryPassword);
+        $details = $this->flows->getOpenedDetails($request, LinkType::TemporaryPassword);
         $openingId = OpenedLink::openingOf($request->session());
-        if (! $facts instanceof LinkDetails || $openingId === null) {
+        if (! $details instanceof LinkDetails || $openingId === null) {
             throw new \LogicException('A temporary password that stands opens its link in the browser it was typed in.');
         }
 
-        return FrontendSignIn::of($outcome, OpenedSignInLink::of($facts, $openingId));
+        return FrontendSignIn::of($outcome, OpenedSignInLink::of($details, $openingId));
     }
 }

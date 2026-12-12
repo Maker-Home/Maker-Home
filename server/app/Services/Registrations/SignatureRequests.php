@@ -89,10 +89,10 @@ final readonly class SignatureRequests
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a request is made and signed in. Its default connection is asked at each call.
      * @param  Teaching  $teaching  Whether its maker teaches the class.
-     * @param  RoleGrantReader  $holdings  Whether its maker checks people in to every class by a role.
+     * @param  RoleGrantReader  $grants  Whether its maker checks people in to every class by a role.
      * @param  SuspensionRepository  $suspensions  Whether its maker is suspended.
      * @param  RegistrationChecks  $checks  What an event asks to be signed, and who is current in it.
-     * @param  AgreementDocuments  $book  The agreements and their versions.
+     * @param  AgreementDocuments  $repository  The agreements and their versions.
      * @param  AgreementRepository  $agreements  Records the signature.
      * @param  RandomSource  $random  The secret.
      * @param  SettingsReader  $settings  How long a code is good for.
@@ -111,10 +111,10 @@ final readonly class SignatureRequests
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Teaching $teaching,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private SuspensionRepository $suspensions,
         private RegistrationChecks $checks,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private AgreementRepository $agreements,
         private RandomSource $random,
         private SettingsReader $settings,
@@ -504,11 +504,11 @@ final readonly class SignatureRequests
             if ($asked === null) {
                 return self::refused();
             }
-            $agreement = $this->book->find($documentId);
+            $agreement = $this->repository->find($documentId);
             if ($agreement === null || $agreement->id !== $asked->document_id) {
                 return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'documentId is not the id of the document the request asks.', ['documentId' => 'Not the agreement this request asks.']);
             }
-            $version = $this->book->findVersion($agreement, $versionNumber);
+            $version = $this->repository->findVersion($agreement, $versionNumber);
             if ($version === null) {
                 return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
             }
@@ -615,11 +615,11 @@ final readonly class SignatureRequests
     private function signForPerson(SignatureRequest $locked, string $documentId, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer): SignatureRequest|Refusal
     {
         ['person' => $person, 'agreement' => $own] = $this->subjectOf($locked) ?? throw new \LogicException('A request made for a person names one.');
-        $agreement = $this->book->find($documentId);
+        $agreement = $this->repository->find($documentId);
         if ($agreement === null || $agreement->id !== $own->id) {
             return new Refusal(RefusalCode::UnknownReference, 'That is not the agreement this asks you to sign.', 'documentId is not the id of the agreement the request asks.', ['documentId' => 'Not the agreement this request asks.']);
         }
-        $version = $this->book->findVersion($agreement, $versionNumber);
+        $version = $this->repository->findVersion($agreement, $versionNumber);
         if ($version === null) {
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
@@ -940,7 +940,7 @@ final readonly class SignatureRequests
             if (isset($suspended[$makerKey])) {
                 continue;
             }
-            $everywhere = $this->holdings->of($makerKey)->gives(Permission::EventsCheckInSignatureRequestCreate);
+            $everywhere = $this->grants->of($makerKey)->isGranted(Permission::EventsCheckInSignatureRequestCreate);
             foreach ($everywhere ? $eventKeys : $this->teaching->listTaught($makerKey, $eventKeys) as $eventKey) {
                 $may[$eventKey.':'.$makerKey] = true;
             }
@@ -962,7 +962,7 @@ final readonly class SignatureRequests
     {
         $suspended = array_fill_keys($this->suspensions->listSuspendedAt($makerKeys, $now), true);
         $everywhere = [];
-        foreach ($this->holdings->holders(Permission::MembersSignatureRequestCreate) as $holding) {
+        foreach ($this->grants->listHolders(Permission::MembersSignatureRequestCreate) as $holding) {
             if ($holding->limitedTo === []) {
                 $everywhere[$holding->person->id] = true;
             }
@@ -1067,7 +1067,7 @@ final readonly class SignatureRequests
             $documentOf[$request->id] = $request->document_id;
         }
         $documents = $documentOf === [] ? [] : array_values(Document::query()->whereKey(array_values(array_unique($documentOf)))->where('signing', true)->whereNull('retired_at')->get()->all());
-        $current = $this->book->currentVersions($documents);
+        $current = $this->repository->currentVersions($documents);
         $asked = [];
         foreach ($documentOf as $requestKey => $documentKey) {
             if (isset($current[$documentKey])) {

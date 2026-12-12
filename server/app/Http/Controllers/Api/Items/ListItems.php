@@ -32,13 +32,13 @@ final readonly class ListItems
 {
     /**
      * @param  Items  $items  The items.
-     * @param  ItemResources  $answers  The answer for each, and whether the caller is answered whole.
+     * @param  ItemResources  $resources  The answer for each, and whether the caller is answered whole.
      * @param  PersonRepository  $people  The person signed in, whom each price's checkout is answered for.
      * @param  ListedItems  $listed  The items a course or an event lists.
      */
     public function __construct(
         private Items $items,
-        private ItemResources $answers,
+        private ItemResources $resources,
         private PersonRepository $people,
         private ListedItems $listed,
     ) {}
@@ -52,7 +52,7 @@ final readonly class ListItems
     public function __invoke(ListItemsRequest $request): ItemList|Refusal
     {
         $caller = Caller::of($request);
-        $whole = $this->answers->wholeFor($caller);
+        $whole = $this->resources->wholeFor($caller);
         $courseId = $request->courseId();
         $eventId = $request->eventId();
         $page = match (true) {
@@ -65,6 +65,6 @@ final readonly class ListItems
         }
         $signedIn = $caller->signedInPersonId();
 
-        return new ItemList($this->answers->items($page->items, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)), $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new ItemList($this->resources->items($page->items, $whole, new ItemBuyer($signedIn === null ? null : $this->people->find($signedIn->value)), $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

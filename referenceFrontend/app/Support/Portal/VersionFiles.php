@@ -17,7 +17,7 @@ use Closure;
 final readonly class VersionFiles
 {
     /** The frontend's address of a file as a version held it, the route `documents.versions.file` (routes/web/documentPdfs.php). */
-    public const string ADDRESS = '/documents/{documentId}/versions/{versionNumber}/files/{fileId}';
+    public const string URL = '/documents/{documentId}/versions/{versionNumber}/files/{fileId}';
 
     /**
      * The files of a version by their ids, which the text may name.
@@ -53,8 +53,8 @@ final readonly class VersionFiles
      * @param  int  $number  The version's number.
      * @return Closure(string): string
      */
-    public static function address(string $documentId, int $number): Closure
+    public static function url(string $documentId, int $number): Closure
     {
-        return static fn (string $fileId): string => strtr(self::ADDRESS, ['{documentId}' => rawurlencode($documentId), '{versionNumber}' => (string) $number, '{fileId}' => rawurlencode($fileId)]);
+        return static fn (string $fileId): string => strtr(self::URL, ['{documentId}' => rawurlencode($documentId), '{versionNumber}' => (string) $number, '{fileId}' => rawurlencode($fileId)]);
     }
 }

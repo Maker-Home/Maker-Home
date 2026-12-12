@@ -58,7 +58,7 @@ final readonly class OutsideSales
      * @param  ConnectionResolverInterface  $connections  The transaction of each sale. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Keeps two writes of one sale apart.
      * @param  AddressOnFile  $addresses  The people an address is on file for.
-     * @param  MembershipStatuses  $standings  Who holds a membership at a moment.
+     * @param  MembershipStatuses  $statuses  Who holds a membership at a moment.
      * @param  MembershipDays  $days  The organization's day of a moment.
      * @param  ClockInterface  $clock  The moment of a read, for a refund the company gives no time for.
      * @param  LoggerInterface  $log  The log.
@@ -67,7 +67,7 @@ final readonly class OutsideSales
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private AddressOnFile $addresses,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -340,11 +340,11 @@ final readonly class OutsideSales
         if ($people === []) {
             return null;
         }
-        $standings = $this->standings->getPersonStatusesAt($people, $payment->at);
-        $members = array_values(array_filter($people, static function (Person $person) use ($standings): bool {
-            $standing = $standings[$person->id] ?? null;
+        $statuses = $this->statuses->getPersonStatusesAt($people, $payment->at);
+        $members = array_values(array_filter($people, static function (Person $person) use ($statuses): bool {
+            $status = $statuses[$person->id] ?? null;
 
-            return $standing !== null && $standing->membership !== null && $standing->standing !== null && $standing->standing !== Standing::Ended;
+            return $status !== null && $status->membership !== null && $status->standing !== null && $status->standing !== Standing::Ended;
         }));
 
         return count($members) === 1 ? $this->heldForTheWrite($members[0]) : null;

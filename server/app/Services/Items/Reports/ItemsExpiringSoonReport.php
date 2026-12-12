@@ -195,7 +195,7 @@ final readonly class ItemsExpiringSoonReport implements ReportDefinition
         foreach ($this->holdings->chunks($query->at, false) as $views) {
             foreach ($views as $view) {
                 $state = $view->stateOn($query->to);
-                $paidThrough = $view->facts->paidThrough;
+                $paidThrough = $view->details->paidThrough;
                 if ($paidThrough === null || $paidThrough >= $before || ! in_array($state, [RecurringItemState::Active, RecurringItemState::Grace], true)) {
                     continue;
                 }

@@ -198,8 +198,8 @@ final readonly class ReportNotices
      */
     private function link(string $path): string
     {
-        $address = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
 
-        return $address === '' ? '' : $address.$path;
+        return $url === '' ? '' : $url.$path;
     }
 }

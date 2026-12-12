@@ -106,12 +106,12 @@ final class HiddenEventRefusedTest extends EventsTestCase
      * An event in the test's category a week on.
      *
      * @param  string  $title  Its title.
-     * @param  array<string, mixed>  $facts  Any other facts, as the events fixture takes them.
+     * @param  array<string, mixed>  $details  Any other facts, as the events fixture takes them.
      * @param  bool  $publish  Whether it is published.
      */
-    private function event(string $title, array $facts = [], bool $publish = true): Event
+    private function event(string $title, array $details = [], bool $publish = true): Event
     {
-        return $this->events->event($title, [$this->category], self::elsewhere(), $this->at(7), ['registration' => EventRegistration::None, ...$facts], publish: $publish);
+        return $this->events->event($title, [$this->category], self::elsewhere(), $this->at(7), ['registration' => EventRegistration::None, ...$details], publish: $publish);
     }
 
     /**

@@ -67,7 +67,7 @@ final class ConcurrentPaySet
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $arrangements->setForEvent($event, new PayTerms(PayArrangementType::None), null);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'set');
+        $result = $arrangements->setForEvent($event, new PayTerms(PayArrangementType::None), null);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'set');
     }
 }

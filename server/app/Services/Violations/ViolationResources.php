@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Violations;
 
 use App\Http\Resources\Reference;
-use App\Http\Resources\Violations\Violation as ViolationAnswer;
+use App\Http\Resources\Violations\Violation as ViolationResource;
 use App\Http\Resources\Violations\ViolationFile;
 use App\Http\Resources\Violations\ViolationReview;
 use App\Models\Areas\Area;
@@ -18,7 +18,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 /**
  * The answers for violations (docs/design.md VIO-7), each with its type, its person, its place, who recorded,
  * withdrew and reviewed it, and, for a read of one, its files, read together for a page in a fixed number of
- * statements. The admins' fields are cut by the answer writer for each caller ({@see ViolationAnswer}).
+ * statements. The admins' fields are cut by the answer writer for each caller ({@see ViolationResource}).
  */
 final readonly class ViolationResources
 {
@@ -40,7 +40,7 @@ final readonly class ViolationResources
      *
      * @param  Violation  $violation  The violation.
      */
-    public function one(Violation $violation): ViolationAnswer
+    public function one(Violation $violation): ViolationResource
     {
         return $this->of([$violation], true)[0];
     }
@@ -50,7 +50,7 @@ final readonly class ViolationResources
      *
      * @param  list<Violation>  $violations  The violations.
      * @param  bool  $withFiles  Whether their files are read: for a read of one, and not for a row.
-     * @return list<ViolationAnswer>
+     * @return list<ViolationResource>
      */
     public function of(array $violations, bool $withFiles = false): array
     {
@@ -85,14 +85,14 @@ final readonly class ViolationResources
         $tools = $toolKeys === [] ? [] : Tool::query()->whereKey(array_keys($toolKeys))->get()->keyBy('id')->all();
         $keys = $this->keys->referencesOf($keyIds);
         $files = $withFiles ? $this->files->ofMany(array_map(static fn (Violation $violation): int => $violation->id, $violations)) : [];
-        $answers = [];
+        $resources = [];
         foreach ($violations as $violation) {
             $type = $types[$violation->violation_type_id] ?? throw new \LogicException('A violation names a type on file.');
             $person = $people[$violation->person_id] ?? throw new \LogicException('A violation names a person on file.');
             $mention = static fn (?int $key): ?Reference => $key === null || ! isset($people[$key]) ? null : Reference::of($people[$key]);
             $area = $violation->area_id === null ? null : ($areas[$violation->area_id] ?? null);
             $tool = $violation->tool_id === null ? null : ($tools[$violation->tool_id] ?? null);
-            $answers[] = new ViolationAnswer(
+            $resources[] = new ViolationResource(
                 $violation->publicId(),
                 $person->publicId(),
                 Reference::byId($type->publicId(), $type->name),
@@ -125,6 +125,6 @@ final readonly class ViolationResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 }

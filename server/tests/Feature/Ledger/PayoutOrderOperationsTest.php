@@ -88,13 +88,13 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
         foreach ([VisibilityClass::Money] as $class) {
             $hidden = $this->people->person();
             $hiddenOrder = $this->order($hidden, 100, $admin);
-            [, $blind] = $this->signedIn(array_values(array_filter(self::ADMIN, static fn (Permission $held): bool => $held !== $class->seenWith())));
+            [, $blind] = $this->signedIn(array_values(array_filter(self::ADMIN, static fn (Permission $granted): bool => $granted !== $class->getVisibilityPermission())));
 
             $read = $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$hiddenOrder->public_id, headers: $blind);
             $list = $this->callOperation('GET', '/api/v1/people/'.$hidden->public_id.'/creditPayoutOrders', headers: $blind);
             $unknownList = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/creditPayoutOrders', headers: $blind);
 
-            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $read->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->getVisibilityPermission()->value);
             $this->assertSame($read->getContent(), $this->callOperation('GET', '/api/v1/creditPayoutOrders/'.$this->unknownId()->value, headers: $blind)->getContent(), $class->value);
             $this->assertSame([403, $list->getContent()], [$unknownList->getStatusCode(), $unknownList->getContent()], $class->value);
         }

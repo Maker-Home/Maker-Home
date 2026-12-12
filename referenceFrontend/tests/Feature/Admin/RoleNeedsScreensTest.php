@@ -43,7 +43,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser engraver', 'wood' => 'Wood shop']));
+        $this->api->respond('GET', '/api/v1/roles/'.$roleId, 200, self::role('steward', 'Shop steward', ['laser' => 'Laser engraver', 'wood' => 'Wood shop']));
 
         $needs = $this->get('/admin/roles/'.$roleId);
 
@@ -84,11 +84,11 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', self::ADMIN]);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/roles', 422, A::refusal('unknownReference', 'The role could not be created.', ['needsCertifications.0' => 'There is no such certification.']));
+        $this->api->respond('POST', '/api/v1/roles', 422, A::refusal('unknownReference', 'The role could not be created.', ['needsCertifications.0' => 'There is no such certification.']));
 
-        $answer = $this->from('/admin/roles/new')->post('/admin/roles', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
+        $response = $this->from('/admin/roles/new')->post('/admin/roles', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
 
-        $answer->assertRedirect('/admin/roles/new');
+        $response->assertRedirect('/admin/roles/new');
         $this->get('/admin/roles/new')->assertSee('id="needsCertificationsError">There is no such certification.</div>', false);
     }
 
@@ -102,8 +102,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'steward', 'Shop steward')]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver'), self::certification('wood', 'Wood shop')]));
         $sent = ['name' => 'Shop steward', 'drawnName' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('laser'), A::id('wood')], 'drawnNeeds' => [A::id('laser')], 'etag' => self::TAG];
-        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => [A::personSummary('sam', 'Sample Holder'), A::personSummary('alex', 'Another Holder')]]);
-        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => []]);
+        $this->api->respond('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => [A::personSummary('sam', 'Sample Holder'), A::personSummary('alex', 'Another Holder')]]);
+        $this->api->respond('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 200, ['stopping' => []]);
 
         $review = $this->patch('/admin/roles/'.$roleId, $sent);
 
@@ -133,11 +133,11 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 422, A::refusal('unknownReference', 'There is no such certification.'));
+        $this->api->respond('POST', '/api/v1/roles/'.$roleId.'/previewNeeds', 422, A::refusal('unknownReference', 'There is no such certification.'));
 
-        $answer = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'Shop steward', 'drawnName' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')], 'etag' => self::TAG]);
+        $response = $this->from('/admin/roles/'.$roleId)->patch('/admin/roles/'.$roleId, ['name' => 'Shop steward', 'drawnName' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')], 'etag' => self::TAG]);
 
-        $this->assertBackWithRefusal($answer, '/admin/roles/'.$roleId, 'There is no such certification.');
+        $this->assertBackWithRefusal($response, '/admin/roles/'.$roleId, 'There is no such certification.');
     }
 
     public function test_the_report_lists_the_roles_stopped_by_training_ten_at_a_time_and_says_when_one_due_stops(): void
@@ -148,8 +148,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $stopped = ['status' => 'stopped', 'unmetNeeds' => [['certificationId' => A::id('laser'), 'name' => 'Laser engraver', 'since' => $ran, 'reason' => 'expired'], ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null, 'reason' => 'neverHeld']]] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
         $keeps = ['unmetNeeds' => [['certificationId' => A::id('first'), 'name' => 'First aid', 'since' => $ran, 'reason' => 'expired']]] + A::givenRole('lee', 'lee', 'Lee Sample', 'admins', 'System admin');
         $due = ['stopsOn' => $stops] + A::givenRole('max', 'max', 'Max Sample', 'steward', 'Shop steward');
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([$keeps, $due, $stopped]));
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([$stopped], 'nextStopped'));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([$keeps, $due, $stopped]));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([$stopped], 'nextStopped'));
 
         $page = $this->get('/admin/roles/holdings')->assertOk();
 
@@ -165,8 +165,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Stops on '.MembershipWords::day($stops).' unless its training is renewed.', $main);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles/'.A::id('steward')), 'No role is read for the report.');
 
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([]));
         $next = $this->get('/admin/roles/holdings?'.ListGivenRoles::STOPPED_CURSOR.'=nextStopped', InPlace::read('stoppedList'))->assertOk();
 
         $this->assertStringContainsString('No role is stopped by training.', InPlace::part((string) $next->getContent(), 'stoppedList'));
@@ -188,8 +188,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
             ['certificationId' => A::id('kiln'), 'name' => 'Kiln', 'since' => null, 'reason' => 'replaced'],
         ];
         $holding = ['unmetNeeds' => $needs] + A::givenRole('lee', 'lee', 'Lee Sample', 'steward', 'Shop steward');
-        $this->api->answerWithAValueAdded('GET', '/api/v1/givenRoles', 200, A::list([$holding]));
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->respondWithAValueAdded('GET', '/api/v1/givenRoles', 200, A::list([$holding]));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([]));
 
         $main = InPlace::part((string) $this->get('/admin/roles/holdings')->assertOk()->getContent(), 'holdingsList');
 
@@ -211,8 +211,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $one = ['stopsOn' => $stops, 'stopsOnCertifications' => $named(['laser' => 'Laser engraver'])] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
         $three = ['stopsOn' => $stops, 'stopsOnCertifications' => $named(['first' => 'First aid', 'laser' => 'Laser engraver', 'wood' => 'Wood shop'])] + A::givenRole('lee', 'lee', 'Lee Sample', 'steward', 'Shop steward');
         $none = ['stopsOn' => $stops] + A::givenRole('max', 'max', 'Max Sample', 'steward', 'Shop steward');
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([$one, $three, $none]));
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([$one, $three, $none]));
+        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([]));
 
         $main = InPlace::part((string) $this->get('/admin/roles/holdings')->assertOk()->getContent(), 'holdingsList');
 
@@ -226,7 +226,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create']);
         $id = A::id('laser');
         $words = 'Laser engraver is needed by the role Shop steward. Remove it there first.';
-        $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', $words));
+        $this->api->respond('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', $words));
         $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
 
         $this->from('/admin/certifications/'.$id)->delete('/admin/certifications/'.$id, ['etag' => self::certification('laser', 'Laser engraver')['etag']])->assertRedirect('/admin/certifications/'.$id);

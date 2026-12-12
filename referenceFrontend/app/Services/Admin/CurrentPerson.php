@@ -181,7 +181,7 @@ final class CurrentPerson
      * good standing who holds no role holds the website directory's search, and nothing that leads to the admin
      * pages.
      */
-    public function holdsRolePermission(): bool
+    public function hasRolePermission(): bool
     {
         foreach ($this->permissions() as $held) {
             $permission = PermissionKey::tryFrom($held);

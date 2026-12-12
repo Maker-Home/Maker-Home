@@ -137,7 +137,7 @@ final readonly class DocumentVersions
      */
     public function write(Document $document, DocumentWriting $writing, int $number, ActedBy $by, array $files, ?PeopleSetChoice $audience, ?string $signAgainBy = null, DocumentBodyFormat $format = DocumentBodyFormat::Markdown): DocumentVersion
     {
-        if (($format === DocumentBodyFormat::Link) !== ($writing->linkAddress !== null)) {
+        if (($format === DocumentBodyFormat::Link) !== ($writing->linkUrl !== null)) {
             throw new \LogicException('A link names its address, and nothing else does.');
         }
         $version = new DocumentVersion([
@@ -147,7 +147,7 @@ final readonly class DocumentVersions
             'body' => $writing->body,
             // Every text published now is Markdown; an older one keeps its marks, and one moved from an agreement is plain.
             'body_format' => $format,
-            'link_address' => $writing->linkAddress,
+            'link_address' => $writing->linkUrl,
             ...$this->keyColumns->columns($by, 'document_versions', 'made'),
         ]);
         if ($this->signing->isThere()) {

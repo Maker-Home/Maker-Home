@@ -74,7 +74,7 @@ final class ReadDiscountCodeNeighborsTest extends PricingTestCase
         [$viewer] = $this->signedIn([Permission::MoneyDiscountCodeView]);
         $narrowed = $this->callers->withPersonalToken($viewer, [TokenScope::MembersRead, TokenScope::RolePowers])['headers'];
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [Permission::MoneyDiscountCodeView]);
+        $this->grantPermissionsTo($lapsed['person'], [Permission::MoneyDiscountCodeView]);
         $callers = [
             'no credential' => [[], 401],
             'a person without the permission' => [$this->signedIn()[1], 403],

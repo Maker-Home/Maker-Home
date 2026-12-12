@@ -78,12 +78,12 @@ final class ConcurrentChatTie
         $locks->releaseForSession($gate);
         $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoTiesAtOnce');
         try {
-            $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $accounts->link($person, $plugin, $account, TiedBy::Hand));
+            $result = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $accounts->link($person, $plugin, $account, TiedBy::Hand));
         } catch (QueryException) {
             fwrite(STDOUT, 'databaseError');
 
             return;
         }
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'tied');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'tied');
     }
 }

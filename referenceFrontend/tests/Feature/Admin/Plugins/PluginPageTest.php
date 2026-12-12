@@ -45,9 +45,9 @@ final class PluginPageTest extends IntegrationScreenTestCase
     public function test_the_page_is_its_form_under_the_head_and_steps_through_the_list_as_it_was_filtered(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', '/api/v1/plugins', 200, ['items' => [self::plugin()], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/plugins', 200, ['items' => [self::plugin()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->scriptPage();
-        $this->api->answer('GET', self::PLUGIN_PATH.'/neighbors', 200, self::neighbors());
+        $this->api->respond('GET', self::PLUGIN_PATH.'/neighbors', 200, self::neighbors());
         $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
 
         $list = (string) $this->get('/admin/plugins?state=inUse')->assertOk()->getContent();
@@ -99,7 +99,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $html = (string) $this->get($page)->assertOk()->getContent();
         $drawn = self::sentAsDrawn($html);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
         $this->from($page)->patch(self::PAGE, $drawn)->assertRedirect($page)->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings'), 'The page sent as drawn sends nothing.');
@@ -120,8 +120,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('invalidArgument', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('invalidArgument', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
+        $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
         $page = url(self::PAGE);
         $form = ['etag' => self::TAG, 'settings' => ['senderAddress' => 'not an address', 'apiKey' => $key], 'drawn' => ['senderAddress' => 'sender@example.org']];
 
@@ -149,8 +149,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $page = url(self::PAGE).'?'.ListAddress::FIELD.'='.rawurlencode(self::FROM);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
+        $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
+        $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
         $form = ['etag' => self::TAG, 'settings' => ['apiKey' => $key], ListAddress::FIELD => self::FROM];
 
@@ -161,7 +161,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $cancelled = (string) json_encode($this->sessionNow());
         $this->reauthenticationAddressAnswered();
         $this->from($page)->patch(self::PAGE, $form)->assertRedirect($page);
-        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
         $this->sendAgainAfterTheReauthentication('PATCH', self::PAGE)->assertRedirect($page)->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertFalse(str_contains($waiting, $key), 'The form waits for the dialog with nothing of the key in the clear.');
@@ -176,8 +176,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->scriptPage();
         $withKey = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPlugin::FORM_PART);
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => [self::setting('batchSize', 'integer', 10)]]));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => [self::setting('batchSize', 'integer', 10)]]));
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $withoutKey = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPlugin::FORM_PART);
 
         $this->assertMatchesRegularExpression('#<input type="password"[^>]*name="settings\[apiKey\]" value="" autocomplete="new-password"#', $withKey, 'The script sends a form with a password field as a page.');
@@ -190,16 +190,16 @@ final class PluginPageTest extends IntegrationScreenTestCase
     public function test_enable_acts_at_once_and_disable_asks_first_each_from_more_redrawing_the_form_and_keeping_where_the_page_was_opened_from(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off']));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off']));
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', self::PLUGIN_PATH.'/neighbors', 200, self::neighbors());
         $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
         $off = InPlace::part((string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent(), 'pluginHead');
         $this->scriptPage();
         $onPage = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
         $on = InPlace::part($onPage, 'pluginHead');
-        $this->api->answer('POST', self::PLUGIN_PATH.'/enable', 200, self::plugin());
-        $this->api->answer('POST', self::PLUGIN_PATH.'/disable', 200, self::plugin(['state' => 'off']));
+        $this->api->respond('POST', self::PLUGIN_PATH.'/enable', 200, self::plugin());
+        $this->api->respond('POST', self::PLUGIN_PATH.'/disable', 200, self::plugin(['state' => 'off']));
         $page = url(self::PAGE).'?'.$kept;
         $untrusted = url(self::PAGE).'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/plugins');
 
@@ -222,7 +222,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::MANAGES);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('POST', self::PLUGIN_PATH.'/test', 200, ['passed' => true, 'detail' => 'The key can send.']);
+        $this->api->respond('POST', self::PLUGIN_PATH.'/test', 200, ['passed' => true, 'detail' => 'The key can send.']);
         $page = url(self::PAGE).'?'.ListAddress::FIELD.'='.rawurlencode(self::FROM);
 
         $this->from($page)->post(self::PAGE.'/tests', ['idempotencyKey' => 'pageDrawnKey', ListAddress::FIELD => self::FROM])->assertRedirect($page);
@@ -235,8 +235,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->scriptPage();
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => [[...self::setting('sandbox', 'boolean', true), 'changeable' => false]]]));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => [[...self::setting('sandbox', 'boolean', true), 'changeable' => false]]]));
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $none = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertSame('saveOnEnter', DefaultButton::of($html, ShowPlugin::FORM_ID)?->getAttribute('data-testid'), 'Enter presses Save\'s twin, not Test, Enable or Disable in More.');
@@ -253,9 +253,9 @@ final class PluginPageTest extends IntegrationScreenTestCase
             PluginAnswers::section('facts', ['lines' => [['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null]]]),
             ...$answer['sections'],
         ];
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, $answer);
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, $answer);
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -266,14 +266,14 @@ final class PluginPageTest extends IntegrationScreenTestCase
     public function test_a_plugin_with_no_setting_to_change_and_a_person_shown_no_settings_have_no_form_and_no_save(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => [[...self::setting('sandbox', 'boolean', true), 'changeable' => false]]]));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => [[...self::setting('sandbox', 'boolean', true), 'changeable' => false]]]));
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $none = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->holding(PermissionKey::SystemImportRunView);
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, PluginAnswers::without(self::PLUGIN_ID, 'Test plugin', 'importSourceInterface', [
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, PluginAnswers::without(self::PLUGIN_ID, 'Test plugin', 'importSourceInterface', [
             PluginAnswers::section('importRuns', ['pluginId' => self::PLUGIN_ID, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
         ]));
-        $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $runsOnly = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertStringContainsString('This plugin has no settings.', $none);
@@ -293,8 +293,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->scriptPage();
         $on = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off']));
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off']));
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $off = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $words = preg_quote(NoPermission::WORDS, '#');
 
@@ -337,8 +337,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
      */
     private function scriptPage(): void
     {
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin());
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
     }
 
     /**

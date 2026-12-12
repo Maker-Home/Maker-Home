@@ -68,7 +68,7 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(JobQueueItems::class)->retry($item)));
         $retried = $this->faults();
         $this->calls->throwOn($this->listener, null);
-        $this->permissions->reach($this->adminId, $delivery->public_id);
+        $this->permissions->authorize($this->adminId, $delivery->public_id);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$delivery->public_id.'/replay', headers: $this->admin)->assertStatus(202);
         $replayed = $this->faults();
 
@@ -104,9 +104,9 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
     {
         $reader = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SystemFaults)?->reader();
         $this->assertNotNull($reader);
-        $records = array_map(static fn (TaskDetails $fact): string => $fact->type->value.':'.$fact->recordId->value, $reader->list());
+        $records = array_map(static fn (TaskDetails $detail): string => $detail->type->value.':'.$detail->recordId->value, $reader->list());
 
-        return $titles ? array_combine($records, array_map(static fn (TaskDetails $fact): ?string => $fact->title, $reader->list())) : $records;
+        return $titles ? array_combine($records, array_map(static fn (TaskDetails $detail): ?string => $detail->title, $reader->list())) : $records;
     }
 
     /**

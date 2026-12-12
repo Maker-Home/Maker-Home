@@ -60,7 +60,7 @@ interface MembershipStatuses
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipDetails> By the memberships' row keys.
      */
-    public function getFactsByMembership(array $memberships): array;
+    public function getDetailsByMembership(array $memberships): array;
 
     /**
      * Where a person stands at a moment: the best standing of the memberships that cover them, as

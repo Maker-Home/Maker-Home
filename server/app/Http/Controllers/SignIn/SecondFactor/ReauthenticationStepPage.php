@@ -44,7 +44,7 @@ final readonly class ReauthenticationStepPage extends StepPageController
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
-     * @param  Reauthenticating  $giving  Finds the reauthentication, checks the answer and gives it.
+     * @param  Reauthenticating  $reauthenticating  Finds the reauthentication, checks the answer and gives it.
      * @param  ReauthenticationWords  $words  What it is for.
      * @param  SignInAccounts  $accounts  The person who proves.
      * @param  SecondFactorStates  $factors  Whether they have a second factor.
@@ -53,7 +53,7 @@ final readonly class ReauthenticationStepPage extends StepPageController
         Factory $views,
         Redirector $redirect,
         SecondFactorChecks $checks,
-        private Reauthenticating $giving,
+        private Reauthenticating $reauthenticating,
         private ReauthenticationWords $words,
         private SignInAccounts $accounts,
         private SecondFactorStates $factors,
@@ -69,8 +69,8 @@ final readonly class ReauthenticationStepPage extends StepPageController
      */
     public function show(Request $request, string $reauthenticationId): Response|RedirectResponse
     {
-        $waiting = $this->giving->waiting($request, $reauthenticationId);
-        $reauthentication = $waiting->answer;
+        $waiting = $this->reauthenticating->waiting($request, $reauthenticationId);
+        $reauthentication = $waiting->result;
         $person = $reauthentication instanceof Reauthentication ? $this->accounts->ofReauthentication($reauthentication) : null;
         if (! $reauthentication instanceof Reauthentication || $person === null) {
             return $this->onTo($waiting->next ?? SignInPagesAddresses::LINK_NOT_WORKING);
@@ -106,7 +106,7 @@ final readonly class ReauthenticationStepPage extends StepPageController
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 
-        return $this->answer($this->giving->bySecondFactor($form, $reauthenticationId, $way, $answer, $ceremony));
+        return $this->respond($this->reauthenticating->bySecondFactor($form, $reauthenticationId, $way, $answer, $ceremony));
     }
 
     /**
@@ -124,10 +124,10 @@ final readonly class ReauthenticationStepPage extends StepPageController
      *
      * @param  ReauthenticationOutcome  $outcome  The flow's outcome.
      */
-    private function answer(ReauthenticationOutcome $outcome): RedirectResponse
+    private function respond(ReauthenticationOutcome $outcome): RedirectResponse
     {
         $next = $outcome->next ?? SignInPagesAddresses::LINK_NOT_WORKING;
 
-        return $outcome->back && $outcome->answer instanceof Refusal ? $this->wrong($next, $outcome->answer) : $this->onTo($next);
+        return $outcome->back && $outcome->result instanceof Refusal ? $this->wrong($next, $outcome->result) : $this->onTo($next);
     }
 }

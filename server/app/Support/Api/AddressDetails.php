@@ -70,12 +70,12 @@ final readonly class AddressDetails
      */
     public static function of(Request $request): self
     {
-        $facts = $request->attributes->get(self::ATTRIBUTE);
-        if (! $facts instanceof self) {
+        $details = $request->attributes->get(self::ATTRIBUTE);
+        if (! $details instanceof self) {
             throw new \LogicException('The address is asked for before the API layer read the connection.');
         }
 
-        return $facts;
+        return $details;
     }
 
     /**

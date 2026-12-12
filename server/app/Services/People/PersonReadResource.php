@@ -6,7 +6,7 @@ namespace App\Services\People;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\People\ReadPerson;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
@@ -51,7 +51,7 @@ final readonly class PersonReadResource implements PathRecordResource
      * @throws RecordGone When the person, or the caller's own person, was merged into another.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PersonAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PersonResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Person || ! $this->readsFor($caller, $named)) {
@@ -59,7 +59,7 @@ final readonly class PersonReadResource implements PathRecordResource
         }
         $this->standing->hold($named, ...self::othersHeld($named, $caller));
 
-        return $this->answer($named, $caller);
+        return $this->getResource($named, $caller);
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class PersonReadResource implements PathRecordResource
      */
     public function readsFor(Caller $caller, Person $person): bool
     {
-        return $this->reads->holdsFor($caller, ReadPerson::class, $person);
+        return $this->reads->isGrantedFor($caller, ReadPerson::class, $person);
     }
 
     /**
@@ -79,9 +79,9 @@ final readonly class PersonReadResource implements PathRecordResource
      * @param  Person  $person  The person, whose row the transaction holds.
      * @param  Caller  $caller  Who is calling.
      */
-    public function answer(Person $person, Caller $caller): PersonAnswer
+    public function getResource(Person $person, Caller $caller): PersonResource
     {
-        return PersonAnswer::of($this->views->of($person->fresh() ?? $person, $caller));
+        return PersonResource::of($this->views->of($person->fresh() ?? $person, $caller));
     }
 
     /**

@@ -14,9 +14,9 @@ final class SecondFactorFirstTest extends FrontendSignInTestCase
     public function test_after_the_password_alone_no_code_is_given_and_nothing_is_signed_in(): void
     {
         $made = $this->withAuthenticator();
-        $answer = $this->signIn($this->addressOf($made['person']));
-        $answer->assertStatus(200)->assertJsonPath('state', 'secondFactorNeeded');
-        $handle = $this->handleOf($answer);
+        $response = $this->signIn($this->addressOf($made['person']));
+        $response->assertStatus(200)->assertJsonPath('state', 'secondFactorNeeded');
+        $handle = $this->handleOf($response);
 
         foreach (range(1, 2) as $ask) {
             $asked = $this->askCode($handle)['response'];

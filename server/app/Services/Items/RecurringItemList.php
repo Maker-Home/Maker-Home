@@ -121,7 +121,7 @@ final readonly class RecurringItemList
     private function filter(RecurringItemListFilters $filters, Caller $caller, array $classes): RecurringItemFilter|Refusal
     {
         foreach ($classes as $class) {
-            $everyone = $this->permissions->checkAllRecords($caller, $class->seenWith());
+            $everyone = $this->permissions->checkAllRecords($caller, $class->getVisibilityPermission());
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->countPermissionRefusal($caller->logName());

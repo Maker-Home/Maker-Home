@@ -34,7 +34,7 @@ trait GivesPermissions
      *
      * @throws \LogicException When the role cannot be given.
      */
-    protected function givePermissions(Person $person, array $permissions, ?GrantLimit $limit = null): Role
+    protected function grantRoleWithPermissions(Person $person, array $permissions, ?GrantLimit $limit = null): Role
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(6)), $permissions));
         $this->grantRole($person, $role, $limit);
@@ -87,9 +87,9 @@ trait GivesPermissions
      *
      * @throws \LogicException When the role cannot be given.
      */
-    protected function giveEveryPermission(Person $person, ?GrantLimit $limit = null): Role
+    protected function grantRoleWithEveryPermission(Person $person, ?GrantLimit $limit = null): Role
     {
-        return $this->givePermissions($person, self::everyPermissionARoleCanBeGiven(), $limit);
+        return $this->grantRoleWithPermissions($person, self::everyPermissionARoleCanBeGranted(), $limit);
     }
 
     /**
@@ -102,7 +102,7 @@ trait GivesPermissions
      */
     protected static function everyPermissionOf(array $areas, array $except = []): array
     {
-        return array_values(array_filter(self::everyPermissionARoleCanBeGiven(), static fn (Permission $permission): bool => in_array($permission->area(), $areas, true) && ! in_array($permission, $except, true)));
+        return array_values(array_filter(self::everyPermissionARoleCanBeGranted(), static fn (Permission $permission): bool => in_array($permission->area(), $areas, true) && ! in_array($permission, $except, true)));
     }
 
     /**
@@ -116,7 +116,7 @@ trait GivesPermissions
      */
     private function grantRole(Person $person, Role $role, ?GrantLimit $limit): RoleGrant
     {
-        $given = $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), $limit);
+        $given = $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), $limit);
         if ($given instanceof Refusal) {
             throw new \LogicException("The role was not given: {$given->devMessage}");
         }
@@ -130,8 +130,8 @@ trait GivesPermissions
      *
      * @return list<Permission>
      */
-    protected static function everyPermissionARoleCanBeGiven(): array
+    protected static function everyPermissionARoleCanBeGranted(): array
     {
-        return array_values(array_filter(GivenPermissions::givenByAnyRole(), static fn (Permission $permission): bool => ! in_array($permission, [Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], true)));
+        return array_values(array_filter(GivenPermissions::listGrantableToRoles(), static fn (Permission $permission): bool => ! in_array($permission, [Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], true)));
     }
 }

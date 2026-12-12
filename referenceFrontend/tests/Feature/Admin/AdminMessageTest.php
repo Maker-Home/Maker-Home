@@ -31,10 +31,10 @@ final class AdminMessageTest extends AdminTestCase
     public function test_message_offers_the_sender_with_the_setting_s_choice_ticked_and_send_sends_it_and_redraws_the_card(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesMessageView, PermissionKey::MembersAdminMessageCreate);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::given()));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::PERSON.'/adminMessages', 201, ['id' => 'AdminMessageAdminMes01', 'etag' => '"r1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f"', 'personId' => self::OTHER, 'writtenBy' => ['id' => self::ME, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Admin'], 'writtenByIntegrationKey' => null, 'text' => 'See you Saturday.', 'sentAs' => 'admin', 'senderShown' => 'Sample Admin', 'createdAt' => self::at('-1 minute')]);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::given()));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::given()));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('POST', self::PERSON.'/adminMessages', 201, ['id' => 'AdminMessageAdminMes01', 'etag' => '"r1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f"', 'personId' => self::OTHER, 'writtenBy' => ['id' => self::ME, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Admin'], 'writtenByIntegrationKey' => null, 'text' => 'See you Saturday.', 'sentAs' => 'admin', 'senderShown' => 'Sample Admin', 'createdAt' => self::at('-1 minute')]);
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::given()));
 
         $page = $this->get(self::PAGE)->assertOk();
         $form = $this->get(self::PAGE.'/adminMessages/new')->assertOk();
@@ -56,7 +56,7 @@ final class AdminMessageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAdminMessageCreate);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::PERSON.'/adminMessages', 422, self::refusal('channelUnsupported', "You can't message this person. They have no email or chat account that works."));
+        $this->api->respond('POST', self::PERSON.'/adminMessages', 422, self::refusal('channelUnsupported', "You can't message this person. They have no email or chat account that works."));
         $form = self::PAGE.'/adminMessages/new';
 
         $this->post(self::PAGE.'/adminMessages', ['text' => 'Are you there?', 'sentAs' => 'admin', IdempotencyKeys::FIELD => 'key-two'])->assertRedirect('http://localhost'.$form);

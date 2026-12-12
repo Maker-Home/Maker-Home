@@ -34,7 +34,7 @@ final class PendingReauthenticationTest extends TestCase
 
         $this->assertEquals($pending, PendingReauthentication::fromStored($pending->toArray()));
         $this->assertTrue($pending->isPage());
-        $this->assertSame('/admin/roles?cursor=next', $pending->pageAddress());
+        $this->assertSame('/admin/roles?cursor=next', $pending->pageUrl());
     }
 
     public function test_one_that_would_send_the_browser_to_another_site_is_not_read_back(): void

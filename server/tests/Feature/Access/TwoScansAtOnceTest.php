@@ -29,13 +29,13 @@ final class TwoScansAtOnceTest extends BadgesTestCase
         DB::transaction(fn (): ScannedCredential => $this->app->make(CredentialScan::class)->scan($this->codeOfPhone($phone, $person, 3), now()->toDateTimeImmutable()));
         $code = $this->codeOfPhone($phone, $person, 1);
 
-        $answers = $this->together($code, 2);
+        $responses = $this->together($code, 2);
 
-        sort($answers);
+        sort($responses);
         $this->assertSame([
             '{"type":"badge","refusal":"badgeReplayed","notice":null}',
             '{"type":"badge","refusal":null,"notice":null}',
-        ], $answers);
+        ], $responses);
         $this->assertSame(1, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count());
     }
 
@@ -71,7 +71,7 @@ final class TwoScansAtOnceTest extends BadgesTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A scanner did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($scanners as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -79,9 +79,9 @@ final class TwoScansAtOnceTest extends BadgesTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A scanner failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

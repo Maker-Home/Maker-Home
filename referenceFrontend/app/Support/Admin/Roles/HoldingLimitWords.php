@@ -19,17 +19,17 @@ final class HoldingLimitWords
     /**
      * The line under the holding's role; null for a holding with no limit.
      *
-     * @param  GivenRole  $holding  The holding, as the API answers it.
+     * @param  GivenRole  $grant  The holding, as the API answers it.
      * @param  LimitChoices  $read  The records the page read.
      */
-    public static function line(GivenRole $holding, LimitChoices $read): ?string
+    public static function line(GivenRole $grant, LimitChoices $read): ?string
     {
-        if ($holding->limit === null) {
+        if ($grant->limit === null) {
             return null;
         }
-        $name = $read->nameOf($holding->limit);
+        $name = $read->nameOf($grant->limit);
 
-        return 'Limited to '.($name === null ? self::one($holding->limit) : 'the '.self::type($holding->limit).' '.$name);
+        return 'Limited to '.($name === null ? self::one($grant->limit) : 'the '.self::type($grant->limit).' '.$name);
     }
 
     /**

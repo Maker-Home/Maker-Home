@@ -6,7 +6,7 @@ namespace App\Services\LegacySubscriptions;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadLegacySubscription;
-use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
+use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionResource;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
@@ -28,12 +28,12 @@ final readonly class LegacySubscriptionRecordResource implements PathRecordResou
 
     /**
      * @param  LegacySubscriptionChanges  $changes  The subscription under its locks.
-     * @param  LegacySubscriptionResources  $answers  The read's answer.
+     * @param  LegacySubscriptionResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
         private LegacySubscriptionChanges $changes,
-        private LegacySubscriptionResources $answers,
+        private LegacySubscriptionResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -44,14 +44,14 @@ final readonly class LegacySubscriptionRecordResource implements PathRecordResou
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?LegacySubscriptionAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?LegacySubscriptionResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof LegacySubscription || ! $this->reads->holdsFor($caller, ReadLegacySubscription::class, $named)) {
+        if (! $named instanceof LegacySubscription || ! $this->reads->isGrantedFor($caller, ReadLegacySubscription::class, $named)) {
             return null;
         }
         $locked = $this->changes->locked($named);
 
-        return $this->answers->of($locked instanceof Refusal ? ($named->fresh() ?? $named) : $locked);
+        return $this->resources->of($locked instanceof Refusal ? ($named->fresh() ?? $named) : $locked);
     }
 }

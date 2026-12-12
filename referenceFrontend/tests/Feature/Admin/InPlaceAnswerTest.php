@@ -53,7 +53,7 @@ final class InPlaceAnswerTest extends AdminTestCase
     public function test_a_form_saved_in_place_is_a_204_naming_the_page_to_read_and_the_sentence_is_kept_for_it(): void
     {
         $this->mayAssign();
-        $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $saved = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::IN_PLACE);
 
@@ -64,7 +64,7 @@ final class InPlaceAnswerTest extends AdminTestCase
     public function test_a_form_refused_in_place_keeps_its_redirect_so_the_page_is_read_with_the_refusal(): void
     {
         $this->mayAssign();
-        $this->api->answer('POST', '/api/v1/memberships', 422, self::refusal('unknownReference', 'There is no such plan.', ['planId' => 'Choose a plan that is on file.']));
+        $this->api->respond('POST', '/api/v1/memberships', 422, self::refusal('unknownReference', 'There is no such plan.', ['planId' => 'Choose a plan that is on file.']));
 
         $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::IN_PLACE)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new');
@@ -74,8 +74,8 @@ final class InPlaceAnswerTest extends AdminTestCase
     public function test_a_reauthentication_asked_in_place_is_a_204_to_the_page_that_draws_the_dialog(): void
     {
         $this->mayAssign();
-        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r1b39d99700bffa2cd4ff94c428a8ff30"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r1b39d99700bffa2cd4ff94c428a8ff30"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
 
         $asked = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::IN_PLACE);
 
@@ -87,7 +87,7 @@ final class InPlaceAnswerTest extends AdminTestCase
     public function test_without_the_header_the_form_is_answered_as_it_always_was(): void
     {
         $this->mayAssign();
-        $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled())
             ->assertStatus(303)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP.'?from=%2Fadmin%2Fpeople%2F'.self::OTHER)->assertHeaderMissing(RespondToModal::GO_HEADER);

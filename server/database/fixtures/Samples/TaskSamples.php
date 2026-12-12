@@ -354,17 +354,17 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
      *
      * @template TAnswer
      *
-     * @param  TAnswer|Refusal  $answer  The answer.
+     * @param  TAnswer|Refusal  $result  The answer.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample task was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample task was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

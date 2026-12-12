@@ -40,6 +40,6 @@ final readonly class ClearTaskAssignee
      */
     public function __invoke(Request $request, TaskListInPath $taskListKey, TaskInPath $taskId): Task
     {
-        return Task::of($taskListKey->declaration->key, $this->items->unassign($taskId), $this->mentions->givenTo(Caller::of($request)), $this->given->factsFor(Caller::of($request)));
+        return Task::of($taskListKey->declaration->key, $this->items->unassign($taskId), $this->mentions->givenTo(Caller::of($request)), $this->given->getDetailsFor(Caller::of($request)));
     }
 }

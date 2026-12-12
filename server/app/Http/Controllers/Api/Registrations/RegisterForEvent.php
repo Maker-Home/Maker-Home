@@ -82,7 +82,7 @@ final readonly class RegisterForEvent
      * @param  PersonRepository  $people  The caller and the other people named.
      * @param  Authorizer  $permissions  Whether the caller may register each other person named.
      * @param  Registrations  $registrations  Registers them.
-     * @param  RegistrationResources  $answers  The answer.
+     * @param  RegistrationResources  $resources  The answer.
      * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.
      * @param  FailureLimit  $failures  Records each refused discount code against the caller's address.
      * @param  DiscountRedemptions  $redemptions  Whether a code sent exists and may be used by the caller today.
@@ -92,7 +92,7 @@ final readonly class RegisterForEvent
         private PersonRepository $people,
         private Authorizer $permissions,
         private Registrations $registrations,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private EventWalkInCodes $walkInCodes,
         private FailureLimit $failures,
         private DiscountRedemptions $redemptions,
@@ -169,6 +169,6 @@ final readonly class RegisterForEvent
         // refusal rolls back the registration with the charge it ordered.
         $unpaid = $made->charge === null ? null : TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true);
 
-        return $unpaid ?? $this->answers->made($made);
+        return $unpaid ?? $this->resources->made($made);
     }
 }

@@ -51,7 +51,7 @@ final class CheckedOwnServiceHttpTest extends TestCase
      *
      * @return array<string, array{0: string}>
      */
-    public static function refusedAddresses(): array
+    public static function refusedUrls(): array
     {
         return [
             'a host the environment does not name' => ['http://elsewhere.example.org:8108/health'],
@@ -69,14 +69,14 @@ final class CheckedOwnServiceHttpTest extends TestCase
         ];
     }
 
-    #[DataProvider('refusedAddresses')]
-    public function test_an_address_it_may_not_call_is_refused_and_not_called(string $address): void
+    #[DataProvider('refusedUrls')]
+    public function test_an_address_it_may_not_call_is_refused_and_not_called(string $url): void
     {
         Http::fake();
         $http = $this->http();
 
-        $checked = $http->check($address);
-        $sent = $http->send(HttpMethod::Get, $address);
+        $checked = $http->check($url);
+        $sent = $http->send(HttpMethod::Get, $url);
 
         $this->assertInstanceOf(Refusal::class, $checked);
         $this->assertSame('addressRefused', $checked->code->value);
@@ -88,12 +88,12 @@ final class CheckedOwnServiceHttpTest extends TestCase
     {
         Http::fake(['http://mh-search:8108/*' => Http::response('{"ok":true}', 200)]);
 
-        $answer = $this->http()->send(HttpMethod::Post, 'http://mh-search:8108/multi_search', ['Content-Type' => 'application/json', 'X-Key' => 'k'], '{"searches":[]}');
+        $result = $this->http()->send(HttpMethod::Post, 'http://mh-search:8108/multi_search', ['Content-Type' => 'application/json', 'X-Key' => 'k'], '{"searches":[]}');
         $other = $this->http()->check('http://MH-OTHER/anything');
 
-        $this->assertInstanceOf(OwnServiceResponse::class, $answer);
-        $this->assertEquals(new OwnServiceResponse(200, null, '{"ok":true}'), $answer);
-        $this->assertTrue($answer->succeeded());
+        $this->assertInstanceOf(OwnServiceResponse::class, $result);
+        $this->assertEquals(new OwnServiceResponse(200, null, '{"ok":true}'), $result);
+        $this->assertTrue($result->succeeded());
         $this->assertTrue($other, 'A service named with no port is reached on any, and its name is matched without regard to case.');
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'http://mh-search:8108/multi_search' && $request->method() === 'POST'
             && $request->body() === '{"searches":[]}' && $request->header('X-Key') === ['k']);
@@ -106,10 +106,10 @@ final class CheckedOwnServiceHttpTest extends TestCase
             'http://93.184.215.14/*' => Http::response('', 200),
         ]);
 
-        $answer = $this->http()->send(HttpMethod::Get, 'http://mh-search:8108/collections');
+        $result = $this->http()->send(HttpMethod::Get, 'http://mh-search:8108/collections');
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('addressRefused', $answer->code->value);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame('addressRefused', $result->code->value);
         Http::assertSentCount(1);
         Http::assertNotSent(static fn (Request $request): bool => str_starts_with($request->url(), 'http://93.184.215.14'));
     }
@@ -134,7 +134,7 @@ final class CheckedOwnServiceHttpTest extends TestCase
         $this->assertSame(['mh-search:8108:192.0.2.1'], $options['curl'][CURLOPT_RESOLVE]);
         $this->assertIsCallable($options['progress']);
         try {
-            ($options['progress'])(0, OwnServiceHttp::MAX_ANSWER_BYTES + 1, 0, 0);
+            ($options['progress'])(0, OwnServiceHttp::MAX_RESPONSE_BYTES + 1, 0, 0);
             $this->fail('An answer past the limit is cut off.');
         } catch (\RuntimeException) {
             $this->assertCount(1, $tooLarge);

@@ -142,23 +142,23 @@ abstract class BillingSwitchTestCase extends BillingTestCase
     protected function fromSource(Person $payer, string $startsOn, ?string $paidThrough, ?bool $renews = false, ?Plan $plan = null, ?Household $household = null, bool $refreshed = true): Membership
     {
         $plan ??= $this->planOf();
-        $outsideId = 'member-'.$this->ids->next()->value;
+        $externalId = 'member-'.$this->ids->next()->value;
         $personReference = 'contact-'.$payer->public_id;
-        $membership = $this->asImport(function () use ($payer, $plan, $household, $startsOn, $paidThrough, $outsideId, $personReference, $renews): Membership {
+        $membership = $this->asImport(function () use ($payer, $plan, $household, $startsOn, $paidThrough, $externalId, $personReference, $renews): Membership {
             $memberships = $this->app->make(MembershipRepository::class);
             $membership = $memberships->create(new NewMembership($payer, $plan, household: $household, billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             if ($paidThrough !== null) {
                 $this->assertInstanceOf(MembershipPeriod::class, $memberships->recordPeriod($membership, $startsOn, $paidThrough, MembershipWriter::Import));
             }
-            DB::transaction(function () use ($membership, $household, $payer, $outsideId, $personReference): void {
+            DB::transaction(function () use ($membership, $household, $payer, $externalId, $personReference): void {
                 $links = $this->app->make(ImportLinks::class);
-                $links->linkMembership($this->sourceKey(), $outsideId, $membership->id, $personReference);
+                $links->linkMembership($this->sourceKey(), $externalId, $membership->id, $personReference);
                 if ($household !== null) {
                     $links->link($this->sourceKey(), ImportLinkType::Person, $personReference, $payer->id);
                 }
             });
-            $this->sourceSays($outsideId, $personReference, $startsOn, $paidThrough, $renews);
+            $this->sourceSays($externalId, $personReference, $startsOn, $paidThrough, $renews);
 
             return $membership;
         });
@@ -280,14 +280,14 @@ abstract class BillingSwitchTestCase extends BillingTestCase
     /**
      * Keep what the source says of a record.
      *
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      * @param  string  $personReference  The source's id for its person's record.
      * @param  string  $startsOn  The first day of its span, `Y-m-d`.
      * @param  ?string  $paidThrough  Its last paid day, `Y-m-d`; null for none.
      * @param  ?bool  $renews  Whether it renews automatically; null where the source says nothing.
      */
-    private function sourceSays(string $outsideId, string $personReference, string $startsOn, ?string $paidThrough, ?bool $renews): void
+    private function sourceSays(string $externalId, string $personReference, string $startsOn, ?string $paidThrough, ?bool $renews): void
     {
-        $this->app->make(ImportedMembershipRecords::class)->keep($this->sourceKey(), new ImportedMembership($outsideId, $personReference, 'level-1', $startsOn, $paidThrough, null, true, true, null, $renews));
+        $this->app->make(ImportedMembershipRecords::class)->keep($this->sourceKey(), new ImportedMembership($externalId, $personReference, 'level-1', $startsOn, $paidThrough, null, true, true, null, $renews));
     }
 }

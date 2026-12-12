@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners\Tasks;
 
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\Tasks\ReportedFaults;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 

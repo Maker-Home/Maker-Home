@@ -209,7 +209,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $this->cookie = null;
-        $this->browse('GET', self::linkPath($issued->address));
+        $this->browse('GET', self::linkPath($issued->url));
 
         $begun = $this->probe('GET', 'link');
 
@@ -221,7 +221,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset);
         $this->cookie = null;
-        $this->browse('GET', self::linkPath($issued->address));
+        $this->browse('GET', self::linkPath($issued->url));
         $this->assertSame(['offer' => true, 'ways' => ['authenticatorCode', 'recoveryCode'], 'options' => false], ApiTestCase::withoutTags($this->probe('GET', 'link')));
 
         $wrong = $this->probe('POST', 'link/authenticatorCode', ['answer' => $this->wrongCode($made['secret'])]);
@@ -254,14 +254,14 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $person = $this->withPasskeyElsewhere();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $this->cookie = null;
-        $this->browse('GET', self::linkPath($issued->address));
+        $this->browse('GET', self::linkPath($issued->url));
 
         $begun = $this->probe('GET', 'link');
         $page = $this->browse('GET', '/signIn/secondFactor/link');
 
         $this->assertSame(['offer' => false, 'state' => null, 'address' => '/signIn', 'code' => 'signInRanOut', 'fields' => [], 'wrong' => false, 'notice' => StepFlows::NO_WAY_HERE], ApiTestCase::withoutTags($begun));
         $this->assertSame('/signIn', $this->pathOf($page), 'The step\'s page sends the browser to sign in, not round to the new password.');
-        $this->assertNotNull($this->app->make(SignInLinks::class)->opened(self::secretOf($issued->address)), 'The link is left unused and still works.');
+        $this->assertNotNull($this->app->make(SignInLinks::class)->opened(self::secretOf($issued->url)), 'The link is left unused and still works.');
     }
 
     /**
@@ -312,9 +312,9 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
      */
     private function probe(string $method, string $path, array $form = [], array $server = []): array
     {
-        $answer = $this->browse($method, self::PROBE.$path, $form, $server);
-        $answer->assertStatus(200);
-        $described = json_decode((string) $answer->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $response = $this->browse($method, self::PROBE.$path, $form, $server);
+        $response->assertStatus(200);
+        $described = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($described);
 
         return $described;
@@ -334,7 +334,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         return new JsonResponse([
             'offer' => false,
             'state' => $answered->state?->value,
-            'address' => $answered->address,
+            'address' => $answered->url,
             'code' => $answered->refusal?->codeText(),
             'fields' => $answered->refusal === null ? [] : $answered->refusal->fields,
             'wrong' => $answered->answeredWrong,

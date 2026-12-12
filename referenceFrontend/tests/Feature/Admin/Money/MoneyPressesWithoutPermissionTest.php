@@ -57,17 +57,17 @@ final class MoneyPressesWithoutPermissionTest extends AdminScreenTestCase
 
     /**
      * @param  string  $method  The press's method.
-     * @param  string  $address  Where it is posted.
+     * @param  string  $url  Where it is posted.
      * @param  array<string, mixed>  $form  What it sends.
      */
     #[DataProvider('presses')]
-    public function test_a_press_posted_without_its_permission_sends_nothing_and_says_so_in_the_kits_words(string $method, string $address, array $form): void
+    public function test_a_press_posted_without_its_permission_sends_nothing_and_says_so_in_the_kits_words(string $method, string $url, array $form): void
     {
         $this->signInHolding(['money.taxTable.view']);
 
-        $answer = $this->call($method, $address, $form);
+        $response = $this->call($method, $url, $form);
 
-        $answer->assertStatus(303)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
+        $response->assertStatus(303)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
         $this->assertSame([], array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET')), 'Nothing is sent.');
     }
 }

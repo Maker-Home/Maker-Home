@@ -35,11 +35,11 @@ final class AnotherPersonTest extends FrontendPasskeysTestCase
             $passkey = $this->passkeyOf($subject);
             $kept = $this->passkeyIdsOf($subject);
             $device = new SoftwareAuthenticator($this->frontend->origin);
-            $answer = $device->register($this->optionsOf($this->beginSetUp($caller)));
+            $response = $device->register($this->optionsOf($this->beginSetUp($caller)));
 
             $answers = [
                 'beginPasskeySetUp' => $this->callOperation('POST', $this->setUpsPath($subject), headers: $caller['headers']),
-                'registerPasskey' => $this->callOperation('POST', $this->passkeysPath($subject), ['setUpId' => $this->setUpIdOf($caller), 'name' => 'Their laptop', 'answer' => $answer], $caller['headers']),
+                'registerPasskey' => $this->callOperation('POST', $this->passkeysPath($subject), ['setUpId' => $this->setUpIdOf($caller), 'name' => 'Their laptop', 'answer' => $response], $caller['headers']),
                 'removePasskey' => $this->callOperation('DELETE', $this->passkeysPath($subject, $passkey->public_id), headers: $caller['headers']),
             ];
 
@@ -91,24 +91,24 @@ final class AnotherPersonTest extends FrontendPasskeysTestCase
     /**
      * Assert an answer is refused as not permitted, in the one envelope.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  string  $case  Which call it was.
      */
-    private function assertRefused(TestResponse $answer, string $case): void
+    private function assertRefused(TestResponse $response, string $case): void
     {
-        $this->assertSame(403, $answer->getStatusCode(), $case);
-        $this->assertSame('permissionMissing', $answer->json('error.code'), $case);
+        $this->assertSame(403, $response->getStatusCode(), $case);
+        $this->assertSame('permissionMissing', $response->json('error.code'), $case);
     }
 
     /**
      * Assert an answer is not found, in the one envelope.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  string  $case  Which call it was.
      */
-    private function assertNotFound(TestResponse $answer, string $case): void
+    private function assertNotFound(TestResponse $response, string $case): void
     {
-        $this->assertSame(404, $answer->getStatusCode(), $case);
-        $this->assertSame('notFound', $answer->json('error.code'), $case);
+        $this->assertSame(404, $response->getStatusCode(), $case);
+        $this->assertSame('notFound', $response->json('error.code'), $case);
     }
 }

@@ -123,7 +123,7 @@ final class ItemReportWords
             'unit' => $view->unit?->number,
             'term' => $view->term->term->value,
             'state' => $state->value,
-            'paidThrough' => $view->facts->paidThrough,
+            'paidThrough' => $view->details->paidThrough,
             ...$more,
         ]);
     }

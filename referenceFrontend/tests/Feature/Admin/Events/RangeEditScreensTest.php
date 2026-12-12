@@ -61,12 +61,12 @@ final class RangeEditScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/eventPublishers', 200, A::list([['id' => self::BOARD, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => 'Sample board', 'defaults' => ['class' => true, 'generalEvent' => true]]]));
+        $this->api->respond('GET', '/api/v1/eventPublishers', 200, A::list([['id' => self::BOARD, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => 'Sample board', 'defaults' => ['class' => true, 'generalEvent' => true]]]));
         $event = self::managed([
             'recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU'], 'byMonthDay' => [], 'count' => 4, 'until' => null],
             'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 4, 'people' => 0], 'allEvents' => ['events' => 4, 'people' => 0]],
         ]);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $place = ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '1'], 'drawn' => '1', 'posted' => []];
         $form = [...self::DRAWN, 'type' => 'class', 'drawn' => self::DRAWN, 'etag' => self::EVENT_TAG, 'note' => 'Bring gloves.', 'listing' => [self::BOARD => $place]];
@@ -136,7 +136,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->fallback('PUT', self::SET, 200, $event);
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
         $thisEvent = '#data-testid="range-thisEvent">\s*<input[^>]*value="thisEvent"\s+checked(="")?\s*>#';
 
         $edit = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -170,8 +170,8 @@ final class RangeEditScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsCourseInstructorView, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $event = self::ofRun(['thisEvent' => [1, 0], 'thisAndFollowing' => [2, 0], 'allEvents' => [5, 0]], [], ['type' => 'generalEvent', 'course' => null]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example'), A::person('dana', 'Dana Example')]));
-        $this->api->answer('PUT', self::SET, 200, $event);
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example'), A::person('dana', 'Dana Example')]));
+        $this->api->respond('PUT', self::SET, 200, $event);
 
         $found = $this->get('/admin/events/'.self::EVENT.'/instructors/new?search=ex')->assertOk();
         $this->post('/admin/events/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddEventInstructor::PERSON => A::id('dana'), 'range' => 'allEvents'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
@@ -187,7 +187,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
     public function test_an_admin_who_may_not_manage_events_sees_add_and_remove_of_a_run_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::ofRun(['thisEvent' => [1, 0], 'thisAndFollowing' => [3, 0], 'allEvents' => [3, 0]], [], ['instructors' => [self::named('avery', 'Avery Example')]]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::ofRun(['thisEvent' => [1, 0], 'thisAndFollowing' => [3, 0], 'allEvents' => [3, 0]], [], ['instructors' => [self::named('avery', 'Avery Example')]]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 

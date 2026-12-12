@@ -83,7 +83,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      * @param  PaymentMethods  $methods  Whether a member holds a saved card.
      * @param  PaymentReports  $payments  Takes the reports of the disputes.
      * @param  SubscriptionReports  $subscriptions  Takes the report of the payment that matched nobody.
-     * @param  MembershipStatuses  $standings  Each member's membership and last paid day.
+     * @param  MembershipStatuses  $statuses  Each member's membership and last paid day.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  ConnectionInterface  $database  The transaction of each write.
      */
@@ -96,7 +96,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
         private readonly PaymentMethods $methods,
         private readonly PaymentReports $payments,
         private readonly SubscriptionReports $subscriptions,
-        private readonly MembershipStatuses $standings,
+        private readonly MembershipStatuses $statuses,
         private readonly SettingsReader $settings,
         private readonly ConnectionInterface $database,
     ) {}
@@ -268,8 +268,8 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      */
     private function nextTerm(SampleContext $context, Person $person): ?DueItem
     {
-        $membership = $this->standings->getStatusNow($person)->membership;
-        $through = $membership === null ? null : $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough();
+        $membership = $this->statuses->getStatusNow($person)->membership;
+        $through = $membership === null ? null : $this->statuses->getDetailsByMembership([$membership])[$membership->id]->paidThrough();
         $plan = null;
         foreach ($context->plans as $one) {
             if ($one->id === $membership?->plan_id) {
@@ -343,17 +343,17 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      *
      * @template TAnswer
      *
-     * @param  TAnswer|Refusal  $answer  The answer.
+     * @param  TAnswer|Refusal  $result  The answer.
      * @return TAnswer
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(mixed $answer): mixed
+    private static function accepted(mixed $result): mixed
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample payment report was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample payment report was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

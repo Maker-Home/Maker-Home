@@ -41,7 +41,7 @@ final class ListingWords
     public const string POSTED_TO = 'Posted to';
 
     /** The field of the modal that marks a listing posted. */
-    public const string ADDRESS = 'Address of the listing';
+    public const string URL = 'Address of the listing';
 
     /** What a waiting row says where the listing carries no picture. */
     public const string NO_PICTURE = 'No picture.';

@@ -18,9 +18,9 @@ use App\Support\Memberships\PersonStatus;
 final readonly class EventMembers implements PeopleSetOfStatus
 {
     /**
-     * @param  PeopleStatusReader  $standing  Where people stand.
+     * @param  PeopleStatusReader  $status  Where people stand.
      */
-    public function __construct(private PeopleStatusReader $standing) {}
+    public function __construct(private PeopleStatusReader $status) {}
 
     /**
      * The set of members as events count them.
@@ -41,7 +41,7 @@ final readonly class EventMembers implements PeopleSetOfStatus
     #[\Override]
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
-        return $this->standing->at($person, $at)->isEventMember();
+        return $this->status->at($person, $at)->isEventMember();
     }
 
     /**
@@ -53,20 +53,20 @@ final readonly class EventMembers implements PeopleSetOfStatus
     #[\Override]
     public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
     {
-        return $this->standing->at($person, $at);
+        return $this->status->at($person, $at);
     }
 
     /**
      * The one choice, null, where the person is a member as events count one.
      *
-     * @param  PersonStatus  $standing  Where the person stands.
+     * @param  PersonStatus  $status  Where the person stands.
      * @param  list<?string>  $recordIds  The ids asked: the set names no record.
      * @return list<?string>
      */
     #[\Override]
-    public function listRecordsForStatus(PersonStatus $standing, array $recordIds): array
+    public function listRecordsForStatus(PersonStatus $status, array $recordIds): array
     {
-        return $standing->isEventMember() ? [null] : [];
+        return $status->isEventMember() ? [null] : [];
     }
 
     /**
@@ -89,7 +89,7 @@ final readonly class EventMembers implements PeopleSetOfStatus
     #[\Override]
     public function listPeople(?string $recordId): array
     {
-        return $this->standing->everyoneStandingNow(static fn (PersonStatus $standing): bool => $standing->isEventMember());
+        return $this->status->listEveryoneByStatusNow(static fn (PersonStatus $status): bool => $status->isEventMember());
     }
 
     /**

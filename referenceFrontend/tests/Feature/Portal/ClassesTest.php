@@ -150,7 +150,7 @@ final class ClassesTest extends PortalTestCase
      */
     private function scriptAreas(): void
     {
-        $this->api->answer('GET', '/api/v1/eventAreas', 200, A::list([
+        $this->api->respond('GET', '/api/v1/eventAreas', 200, A::list([
             ['id' => A::id('wood'), 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => 'Wood shop'],
             ['id' => A::id('metal'), 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff02"', 'name' => 'Metal shop'],
         ]));
@@ -175,8 +175,8 @@ final class ClassesTest extends PortalTestCase
     private function scriptList(array $courses, array $requests = []): void
     {
         $this->scriptNoTeaching();
-        $this->api->answer('GET', self::COURSES, 200, A::list($courses));
-        $this->api->answer('GET', $this->requestsPath(), 200, A::list($requests));
+        $this->api->respond('GET', self::COURSES, 200, A::list($courses));
+        $this->api->respond('GET', $this->requestsPath(), 200, A::list($requests));
     }
 
     /**
@@ -188,8 +188,8 @@ final class ClassesTest extends PortalTestCase
     {
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
-        $this->api->answer('GET', self::COURSES, 200, A::list([]));
-        $this->api->answer('GET', self::COURSES, 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([]));
     }
 
     /**
@@ -199,7 +199,7 @@ final class ClassesTest extends PortalTestCase
      */
     private function scriptCourse(array $course): void
     {
-        $this->api->answer('GET', self::COURSES.'/'.$course['id'], 200, $course);
+        $this->api->respond('GET', self::COURSES.'/'.$course['id'], 200, $course);
     }
 
     public function test_the_menu_offers_classes_to_every_person_signed_in(): void
@@ -261,9 +261,9 @@ final class ClassesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptNoTeaching();
-        $this->api->answer('GET', self::COURSES, 200, A::list([self::course('first', 'Laser basics')], 'nextPage'));
-        $this->api->answer('GET', self::COURSES, 200, A::list([self::course('second', 'Lathe basics')]));
-        $this->api->answer('GET', $this->requestsPath(), 200, A::list([]));
+        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('first', 'Laser basics')], 'nextPage'));
+        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('second', 'Lathe basics')]));
+        $this->api->respond('GET', $this->requestsPath(), 200, A::list([]));
 
         $this->get('/portal/classes')->assertOk()->assertSeeTextInOrder(['Laser basics', 'Lathe basics']);
 
@@ -365,7 +365,7 @@ final class ClassesTest extends PortalTestCase
     public function test_a_course_the_server_does_not_give_the_person_is_not_found(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::COURSES.'/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such course.'));
+        $this->api->respond('GET', self::COURSES.'/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such course.'));
 
         $this->get('/portal/classes/'.A::id('gone'))->assertNotFound();
     }
@@ -373,7 +373,7 @@ final class ClassesTest extends PortalTestCase
     public function test_submit_sends_the_days_and_times_ticked_and_the_page_says_request_sent_once(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday', 'saturday'], ['evening']));
+        $this->api->respond('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday', 'saturday'], ['evening']));
 
         $this->post('/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32), 'weekdays' => ['saturday', 'monday'], 'timesOfDay' => ['evening']])
             ->assertStatus(303)->assertRedirect(url('/portal/classes/'.A::id('quiet')));
@@ -389,7 +389,7 @@ final class ClassesTest extends PortalTestCase
     public function test_submit_with_nothing_ticked_sends_empty_lists_for_any(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics']));
+        $this->api->respond('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics']));
 
         $this->post('/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32)])->assertStatus(303);
 
@@ -399,7 +399,7 @@ final class ClassesTest extends PortalTestCase
     public function test_a_refusal_is_shown_on_the_form_in_the_servers_words_with_the_boxes_kept(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', $this->requestsPath(), 409, A::refusal('alreadyRequested', 'You have already asked for this class.'));
+        $this->api->respond('POST', $this->requestsPath(), 409, A::refusal('alreadyRequested', 'You have already asked for this class.'));
 
         $this->post('/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32), 'weekdays' => ['friday']])
             ->assertRedirect(url('/portal/classes/'.A::id('quiet')));
@@ -414,7 +414,7 @@ final class ClassesTest extends PortalTestCase
     public function test_withdraw_on_the_list_comes_back_to_the_list_which_says_so_once(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+        $this->api->respond('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
         $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertStatus(303)->assertRedirect(url('/portal/classes'));
 
@@ -427,7 +427,7 @@ final class ClassesTest extends PortalTestCase
     public function test_withdraw_on_the_list_acts_in_place_redrawing_both_lists_and_saying_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+        $this->api->respond('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
         $this->call('DELETE', '/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowClasses::LISTS, url('/portal/classes')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
@@ -443,7 +443,7 @@ final class ClassesTest extends PortalTestCase
     public function test_withdraw_on_a_course_page_comes_back_to_the_course_page(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r7ad9292b87d0f7b874c0c9e600ab9ed0"', ...self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+        $this->api->respond('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r7ad9292b87d0f7b874c0c9e600ab9ed0"', ...self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
         $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'courseId' => A::id('asked')])->assertRedirect(url('/portal/classes/'.A::id('asked')));
 
@@ -469,7 +469,7 @@ final class ClassesTest extends PortalTestCase
     public function test_a_suggestion_sends_the_area_chosen(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', $this->requestsPath(), 201, self::request('suggested', null));
+        $this->api->respond('POST', $this->requestsPath(), 201, self::request('suggested', null));
 
         $this->post('/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => A::id('wood')]])
             ->assertStatus(303)->assertRedirect(url('/portal/classes'));
@@ -492,8 +492,8 @@ final class ClassesTest extends PortalTestCase
     public function test_the_thread_of_a_suggestion_draws_its_messages_newest_first_and_send_writes_one(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', $this->requestsPath(), 200, A::list([self::suggestionInArea('inArea', 2)]));
-        $this->api->answer('GET', '/api/v1/classRequests/'.A::id('inArea').'/messages', 200, A::list([
+        $this->api->respond('GET', $this->requestsPath(), 200, A::list([self::suggestionInArea('inArea', 2)]));
+        $this->api->respond('GET', '/api/v1/classRequests/'.A::id('inArea').'/messages', 200, A::list([
             self::suggestionMessage('reply', A::personSummary('steward', 'Sample Steward'), 'steward', 'Yes, on Saturdays.'),
             self::suggestionMessage('asked', A::personSummary('signedIn', 'Sample Member'), 'member', 'Could it use the bench room?'),
         ]));
@@ -503,7 +503,7 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['Messages about Dovetails', 'With the stewards of Wood shop', 'Sample Steward', 'Yes, on Saturdays.', 'You', 'Could it use the bench room?', 'Your message', 'Send']);
 
-        $this->api->answer('POST', '/api/v1/classRequests/'.A::id('inArea').'/messages', 201, self::suggestionMessage('third', A::personSummary('signedIn', 'Sample Member'), 'member', 'Thanks.'));
+        $this->api->respond('POST', '/api/v1/classRequests/'.A::id('inArea').'/messages', 201, self::suggestionMessage('third', A::personSummary('signedIn', 'Sample Member'), 'member', 'Thanks.'));
         $this->post('/portal/classes/suggestions/'.A::id('inArea').'/messages', ['idempotencyKey' => str_repeat('m', 32), 'text' => 'Thanks.'])
             ->assertRedirect(url('/portal/classes/suggestions/'.A::id('inArea').'/messages'));
         $this->assertSame(['text' => 'Thanks.'], $this->api->callsTo('POST', '/api/v1/classRequests/'.A::id('inArea').'/messages')[0]['body']);
@@ -512,7 +512,7 @@ final class ClassesTest extends PortalTestCase
     public function test_a_suggestion_is_sent_and_the_list_says_suggestion_sent_once(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', $this->requestsPath(), 201, self::request('suggested', null, ['sunday']));
+        $this->api->respond('POST', $this->requestsPath(), 201, self::request('suggested', null, ['sunday']));
 
         $this->post('/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => ' Sample suggested class ', 'description' => 'Something new.'], 'weekdays' => ['sunday']])
             ->assertStatus(303)->assertRedirect(url('/portal/classes'));
@@ -526,7 +526,7 @@ final class ClassesTest extends PortalTestCase
     public function test_a_suggestion_sent_from_the_modal_closes_it_and_redraws_your_requests_saying_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', $this->requestsPath(), 201, self::request('suggested', null, ['sunday']));
+        $this->api->respond('POST', $this->requestsPath(), 201, self::request('suggested', null, ['sunday']));
 
         $this->call('POST', '/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => 'Sample suggested class', 'description' => 'Something new.']], [], [], InPlace::fromModal(url('/portal/classes')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
@@ -541,7 +541,7 @@ final class ClassesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $course = url('/portal/classes/'.A::id('quiet'));
-        $this->api->answer('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday'], ['evening']));
+        $this->api->respond('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday'], ['evening']));
 
         $this->call('POST', '/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32), 'weekdays' => ['monday'], 'timesOfDay' => ['evening']], [], [], InPlace::pressed(ShowCourse::SIDE, $course))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $course);
@@ -557,7 +557,7 @@ final class ClassesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptAreas();
-        $this->api->answer('POST', $this->requestsPath(), 429, A::refusal('overLimit', 'You have five suggestions waiting already.'));
+        $this->api->respond('POST', $this->requestsPath(), 429, A::refusal('overLimit', 'You have five suggestions waiting already.'));
 
         $this->post('/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => 'Sample suggested class', 'description' => 'Something new.']])
             ->assertRedirect(url('/portal/classes/suggest'));

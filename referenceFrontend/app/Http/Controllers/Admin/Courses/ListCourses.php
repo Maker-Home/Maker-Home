@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * operation allows, and an address it had to mend is answered with a redirect to the address as mended.
  * Its Views holds the saved views of the report `courseList`, and the open one is kept from the address
  * while the bar names it.
- * It opens only for a person whose role reads every course ({@see AdminResponses::unlessRoleGives()}).
+ * It opens only for a person whose role reads every course ({@see AdminResponses::unlessRoleGrants()}).
  */
 final readonly class ListCourses
 {
@@ -55,7 +55,7 @@ final readonly class ListCourses
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives('readCourseNeighbors', 'Courses');
+        $unopened = $this->pages->unlessRoleGrants('readCourseNeighbors', 'Courses');
         if ($unopened !== null) {
             return $unopened;
         }
@@ -71,7 +71,7 @@ final readonly class ListCourses
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $courses = $this->courses->page($query);
         if ($courses instanceof Refusal) {

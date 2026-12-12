@@ -47,9 +47,9 @@
             </div>
         </x-slot:side>
         <div>
-            @if ($panel->facts !== [])
+            @if ($panel->details !== [])
                 <x-facts testid="eventFacts">
-                    @foreach ($panel->facts as $fact)
+                    @foreach ($panel->details as $fact)
                         <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
                     @endforeach
                 </x-facts>

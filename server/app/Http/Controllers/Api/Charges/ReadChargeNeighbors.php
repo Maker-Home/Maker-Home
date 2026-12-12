@@ -37,12 +37,12 @@ final readonly class ReadChargeNeighbors
     /**
      * @param  ChargeList  $charges  The list.
      * @param  PaymentsReader  $reader  A charge as the list's row reads it.
-     * @param  PayerListVisibility  $sight  Whether the caller may be given every payer's charges.
+     * @param  PayerListVisibility  $visibility  Whether the caller may be given every payer's charges.
      */
     public function __construct(
         private ChargeList $charges,
         private PaymentsReader $reader,
-        private PayerListVisibility $sight,
+        private PayerListVisibility $visibility,
     ) {}
 
     /**
@@ -56,7 +56,7 @@ final readonly class ReadChargeNeighbors
      */
     public function __invoke(ReadChargeNeighborsRequest $request, Charge $chargeId): ListNeighbors|Refusal
     {
-        $refused = $this->sight->refusal(Caller::of($request));
+        $refused = $this->visibility->refusal(Caller::of($request));
         if ($refused !== null) {
             return $refused;
         }

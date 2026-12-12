@@ -18,15 +18,15 @@ use App\Models\Permissions\Role;
  * each listed under the limit with its source, reaching only what is under that limit, and nothing else.
  * A permission a source with no limit gives as well is held everywhere, and its limits no longer matter.
  *
- * A certification never counts as the role held: what reads the roles held ({@see rolesHeldWhole()},
- * {@see holdingsOf()}, `whole`) reads roles alone, so a certification puts nobody in a set of people, a
+ * A certification never counts as the role held: what reads the roles held ({@see listWholeRoles()},
+ * {@see listGrantsForRoles()}, `whole`) reads roles alone, so a certification puts nobody in a set of people, a
  * notice's audience or a queue's workers, reaches no record given to a role, and makes nobody a system
  * admin.
  */
 final readonly class PersonGrants
 {
     /**
-     * @param  array<string, list<Role>>  $given  Permission key to the roles that give it everywhere, in the catalogue's order.
+     * @param  array<string, list<Role>>  $granted  Permission key to the roles that give it everywhere, in the catalogue's order.
      * @param  list<Role>  $roles  The roles the person holds, oldest first, by any holding that gives something,
      *                             limited or not.
      * @param  array<string, list<LimitedGrant>>  $limited  Permission key to the limited sources that give it only under their limit,
@@ -40,7 +40,7 @@ final readonly class PersonGrants
      *                                                    it that give its permissions everywhere.
      */
     public function __construct(
-        public array $given,
+        public array $granted,
         public array $roles,
         public array $limited = [],
         public array $whole = [],
@@ -62,9 +62,9 @@ final readonly class PersonGrants
      *
      * @param  Permission  $permission  The permission.
      */
-    public function gives(Permission $permission): bool
+    public function isGranted(Permission $permission): bool
     {
-        return isset($this->given[$permission->value]) || isset($this->certified[$permission->value]);
+        return isset($this->granted[$permission->value]) || isset($this->certified[$permission->value]);
     }
 
     /**
@@ -72,9 +72,9 @@ final readonly class PersonGrants
      *
      * @param  Permission  $permission  The permission.
      */
-    public function givesByRole(Permission $permission): bool
+    public function isGrantedByRole(Permission $permission): bool
     {
-        return isset($this->given[$permission->value]);
+        return isset($this->granted[$permission->value]);
     }
 
     /**
@@ -83,9 +83,9 @@ final readonly class PersonGrants
      * @param  Permission  $permission  The permission.
      * @return list<Role>
      */
-    public function rolesGiving(Permission $permission): array
+    public function listRolesGranting(Permission $permission): array
     {
-        return $this->given[$permission->value] ?? [];
+        return $this->granted[$permission->value] ?? [];
     }
 
     /**
@@ -94,7 +94,7 @@ final readonly class PersonGrants
      * @param  Permission  $permission  The permission.
      * @return list<Certification>
      */
-    public function certificationsGiving(Permission $permission): array
+    public function listCertificationsGranting(Permission $permission): array
     {
         return $this->certified[$permission->value] ?? [];
     }
@@ -106,10 +106,10 @@ final readonly class PersonGrants
      * @param  Permission  $permission  The permission.
      * @return list<GrantRef>
      */
-    public function holdingsGiving(Permission $permission): array
+    public function listGrantsFor(Permission $permission): array
     {
-        $refs = $this->holdingsOf($this->rolesGiving($permission));
-        foreach ($this->certificationsGiving($permission) as $certification) {
+        $refs = $this->listGrantsForRoles($this->listRolesGranting($permission));
+        foreach ($this->listCertificationsGranting($permission) as $certification) {
             foreach ($this->certifiedHoldings[$certification->id] ?? [] as $holdingKey) {
                 $refs[] = GrantRef::certificationHolding($holdingKey);
             }
@@ -124,7 +124,7 @@ final readonly class PersonGrants
      * @param  list<Role>  $roles  The roles.
      * @return list<GrantRef>
      */
-    public function holdingsOf(array $roles): array
+    public function listGrantsForRoles(array $roles): array
     {
         $refs = [];
         foreach ($roles as $role) {
@@ -143,7 +143,7 @@ final readonly class PersonGrants
      * @param  Permission  $permission  The permission.
      * @return list<LimitedGrant>
      */
-    public function givesWithin(Permission $permission): array
+    public function listLimitedGrants(Permission $permission): array
     {
         return $this->limited[$permission->value] ?? [];
     }
@@ -154,7 +154,7 @@ final readonly class PersonGrants
      *
      * @return list<Role>
      */
-    public function rolesHeldWhole(): array
+    public function listWholeRoles(): array
     {
         return array_values(array_filter($this->roles, fn (Role $role): bool => isset($this->whole[$role->id])));
     }
@@ -174,7 +174,7 @@ final readonly class PersonGrants
      * hold an admin's powers, which ask a second factor (SEC-2). A certification that carries nothing
      * gives nothing, and asks nothing.
      */
-    public function holdsAnySource(): bool
+    public function hasAnySource(): bool
     {
         return $this->roles !== [] || $this->certifications !== [];
     }

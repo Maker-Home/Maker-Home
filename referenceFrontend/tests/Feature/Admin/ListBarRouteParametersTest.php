@@ -53,7 +53,7 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('name="discountCodeId"', $html, 'The record has no pill, no line and no hidden field.');
         $this->assertSame($at.'?state=counts&orderReference=ORDER-1', $bars->mended($list, ['state' => 'counts', 'orderReference' => 'ORDER-1', 'bogus' => '1'], $query, null));
         $this->assertNull($bars->mended($list, ['state' => 'counts', 'orderReference' => 'ORDER-1'], $query, null));
-        $this->assertSame($at.'?state=counts&orderReference=ORDER-1', $bars->address($list, $query, null));
+        $this->assertSame($at.'?state=counts&orderReference=ORDER-1', $bars->url($list, $query, null));
     }
 
     public function test_the_registered_lists_read_a_records_page_by_its_routes_pattern(): void
@@ -83,8 +83,8 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::LISTS);
         $id = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
-        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
+        $this->api->respond('GET', '/api/v1/recurringItems', 200, A::list([]));
 
         $this->get('/admin/store/'.$id.'?itemId='.A::id('other').'&state=active')->assertRedirect('http://localhost/admin/store/'.$id.'?state=active');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/recurringItems'), 'The address is mended before the list is read.');
@@ -99,9 +99,9 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::LISTS);
         $id = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
-        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([
+        $this->api->respond('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
+        $this->api->respond('GET', '/api/v1/recurringItems', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([
             self::savedView('here', 'Late here', ['itemId' => $id, 'state' => 'grace']),
             self::savedView('there', 'Late there', ['itemId' => A::id('other'), 'state' => 'grace']),
             self::savedView('report', 'Every item', ['state' => 'grace']),

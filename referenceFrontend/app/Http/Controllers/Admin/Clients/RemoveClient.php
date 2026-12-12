@@ -28,12 +28,12 @@ final readonly class RemoveClient
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminResponses  $answers  On to the clients, or back to the client.
+     * @param  AdminResponses  $responses  On to the clients, or back to the client.
      * @param  UrlGenerator  $urls  The app's page and the list of apps.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -48,13 +48,13 @@ final readonly class RemoveClient
         $backTo = $this->urls->route('admin.clients.show', ['clientId' => $clientId, ...OpenedFrom::keptOrSent($request)]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->answers->untagged('removeClient', $request, $backTo);
+            return $this->responses->untagged('removeClient', $request, $backTo);
         }
         $removed = $this->api->removeClient($clientId, $etag);
         if ($removed instanceof Refusal) {
-            return $this->answers->actionRefused($removed, 'removeClient', ['clientId' => $clientId], $request, $backTo);
+            return $this->responses->actionRefused($removed, 'removeClient', ['clientId' => $clientId], $request, $backTo);
         }
 
-        return $this->answers->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(AppList::ROUTE, [], false))));
+        return $this->responses->to($this->urls->to(OpenedFrom::afterGone($request, $this->urls->route(AppList::ROUTE, [], false))));
     }
 }

@@ -44,14 +44,14 @@ final class PurchaseRepeatedPressRacesTest extends PurchasesTestCase
         $ids = [(string) $this->startCheckout($started)->assertStatus(201)->json('checkout.id'), (string) $this->startCheckout($started)->assertStatus(201)->json('checkout.id')];
         $gate = 'test.gate:purchaseCompletion-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(fn (string $id): string => ConcurrentCompletion::command($id, $this->entryOf($id), $this->folders->root, $this->queue, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY), $gate), $ids));
+        $responses = $this->runTogether($gate, array_map(fn (string $id): string => ConcurrentCompletion::command($id, $this->entryOf($id), $this->folders->root, $this->queue, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY), $gate), $ids));
 
-        sort($answers);
-        $this->assertSame(['paymentUnderWay', 'pending'], $answers);
+        sort($responses);
+        $this->assertSame(['paymentUnderWay', 'pending'], $responses);
         $references = array_map(fn (string $id): string => $this->checkoutOf($id)->charge_reference, $ids);
         $this->assertSame(1, $this->stored(Charge::class)->whereIn('public_id', $references)->count());
         $this->workNow();
-        $this->assertSame(1, array_sum(array_map(fn (string $reference): int => $this->company->taken[$reference] ?? 0, $references)), 'The company took money once.');
+        $this->assertSame(1, array_sum(array_map(fn (string $reference): int => $this->provider->taken[$reference] ?? 0, $references)), 'The company took money once.');
         $this->assertSame(1, $this->stored(Payment::class)->whereIn('reference', $references)->count());
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
     }

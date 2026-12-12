@@ -93,7 +93,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The account's lock.
      * @param  MembershipRepository  $memberships  A span's paid-through day as read now.
-     * @param  MembershipStatuses  $standings  Whether a membership has ended, and its facts.
+     * @param  MembershipStatuses  $statuses  Whether a membership has ended, and its facts.
      * @param  StandingPeople  $people  The person whose account a write is, held.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  float  $lockWaitSeconds  How long a write waits for another write of the same account, in seconds.
@@ -102,7 +102,7 @@ final readonly class BillingDays implements PersonReferenceHolder
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private MembershipRepository $memberships,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private StandingPeople $people,
         private MembershipDays $days,
         private float $lockWaitSeconds = 10.0,
@@ -239,7 +239,7 @@ final readonly class BillingDays implements PersonReferenceHolder
         if (! $isNamed) {
             return $this->write($account, $this->carriedDay($account, $stored) ?? $day, $stored->id);
         }
-        if ($newest->counted_from === $day || ! in_array($this->standings->getOwnStatusesAt([$stored], $eve)[$stored->id], self::ENDED, true)) {
+        if ($newest->counted_from === $day || ! in_array($this->statuses->getOwnStatusesAt([$stored], $eve)[$stored->id], self::ENDED, true)) {
             return new BillingDay($newest->counted_from);
         }
         $paid = $this->lastPaid($this->billedOn($account, $named), $stored, $day);
@@ -345,7 +345,7 @@ final readonly class BillingDays implements PersonReferenceHolder
                 $everyOther[$other->id] = $other;
             }
         }
-        $standings = $everyOther === [] ? [] : $this->standings->getOwnStatusesAt(array_values($everyOther), $this->days->now());
+        $statuses = $everyOther === [] ? [] : $this->statuses->getOwnStatusesAt(array_values($everyOther), $this->days->now());
         $days = [];
         foreach ($memberships as $membership) {
             $mirrored = self::mirrorDay($periods[$membership->id] ?? [], $paidThrough);
@@ -360,7 +360,7 @@ final readonly class BillingDays implements PersonReferenceHolder
                 $mirrored,
                 $newest?->counted_from,
                 fn (): bool => $this->handedOverIn($accountRows, $membership),
-                static fn (): bool => self::runningAmong($others[$membership->id], $standings),
+                static fn (): bool => self::runningAmong($others[$membership->id], $statuses),
             );
             $days[$membership->id] = new BillingDay($day);
         }
@@ -553,7 +553,7 @@ final readonly class BillingDays implements PersonReferenceHolder
             ->whereIn('payer_person_id', [$merge->from->id, $merge->to->id])
             ->where('billed_by', MembershipBiller::Here)->orderBy('id')->get()->all());
         $running = null;
-        foreach ($this->standings->getOwnStatusesAt($memberships, $this->days->now()) as $id => $standing) {
+        foreach ($this->statuses->getOwnStatusesAt($memberships, $this->days->now()) as $id => $standing) {
             if (in_array($standing, self::NOT_ENDED, true)) {
                 foreach ($memberships as $membership) {
                     if ($membership->id === $id) {
@@ -824,7 +824,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     {
         $others = self::otherBilledOn($this->membershipsOn($account), $membership, $named);
 
-        return self::runningAmong($others, $this->standings->getOwnStatusesAt($others, $at));
+        return self::runningAmong($others, $this->statuses->getOwnStatusesAt($others, $at));
     }
 
     /**
@@ -844,12 +844,12 @@ final readonly class BillingDays implements PersonReferenceHolder
      * Whether one of some memberships has not ended, by their standings.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @param  array<int, Standing>  $standings  Their own standings at the moment asked, by row key.
+     * @param  array<int, Standing>  $statuses  Their own standings at the moment asked, by row key.
      */
-    private static function runningAmong(array $memberships, array $standings): bool
+    private static function runningAmong(array $memberships, array $statuses): bool
     {
         foreach ($memberships as $membership) {
-            if (in_array($standings[$membership->id] ?? null, self::NOT_ENDED, true)) {
+            if (in_array($statuses[$membership->id] ?? null, self::NOT_ENDED, true)) {
                 return true;
             }
         }
@@ -911,9 +911,9 @@ final readonly class BillingDays implements PersonReferenceHolder
     private function lastPaid(array $memberships, ?Membership $leaveOutOf, ?string $fromDay): array
     {
         $answer = ['open' => false, 'last' => null, 'membership' => null];
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $details = $this->statuses->getDetailsByMembership($memberships);
         foreach ($memberships as $membership) {
-            $own = $facts[$membership->id];
+            $own = $details[$membership->id];
             if ($leaveOutOf !== null && $fromDay !== null && $membership->id === $leaveOutOf->id) {
                 $own = new MembershipDetails(array_values(array_filter($own->spans, static fn (PaidSpan $span): bool => $span->startsOn !== $fromDay)), $own->grace, $own->endsOn, $own->canceledOn, $own->extensions);
             }

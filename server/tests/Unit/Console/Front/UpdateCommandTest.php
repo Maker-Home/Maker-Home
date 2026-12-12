@@ -334,7 +334,7 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_last_step_that_half_starts_the_services_stops_them_again_and_the_rerun_finishes_the_one_line(): void
     {
-        // fetch, tunnel stop, stop, pull, up, install, trim, both discoveries, the routes, views and catalogue, migrations, the waiting plugins and seams, the restart, then the last up fails.
+        // fetch, tunnel stop, stop, pull, up, install, trim, both discoveries, the routes, views and catalogue, migrations, the waiting plugins and stubs, the restart, then the last up fails.
         $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run());
@@ -528,13 +528,13 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_seam_still_at_its_default_once_the_phase_is_whole_is_shown_and_does_not_fail_the_update(): void
     {
-        // The fetch, the pull, the install, the routes, views and catalogue, the migrations and the waiting plugins work; the list of waiting seams fails.
+        // The fetch, the pull, the install, the routes, views and catalogue, the migrations and the waiting plugins work; the list of waiting stubs fails.
         $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
         $this->assertSame('php -d memory_limit=1G artisan mh:stubs:waiting --once-whole', $processes->commandLines()[15]);
-        $this->assertStringContainsString('A seam or a registration is still missing', $terminal->errors());
+        $this->assertStringContainsString('A stub or a registration is still missing', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
 

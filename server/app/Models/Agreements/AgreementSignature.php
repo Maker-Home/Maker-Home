@@ -10,7 +10,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\AuditClass;
-use App\Http\Resources\Agreements\AgreementSignature as AgreementSignatureAnswer;
+use App\Http\Resources\Agreements\AgreementSignature as AgreementSignatureResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -118,7 +118,7 @@ final class AgreementSignature extends Model implements AuditedRecord, RecordOfP
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
-        return new PersonFields(['name_as_signed' => [new PersonField(AgreementSignatureAnswer::class, 'nameAsSigned')]], 'person_id');
+        return new PersonFields(['name_as_signed' => [new PersonField(AgreementSignatureResource::class, 'nameAsSigned')]], 'person_id');
     }
 
     /**

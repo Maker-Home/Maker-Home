@@ -32,16 +32,16 @@ final readonly class PersonReads
     private const string PERSON = self::class.'::person';
 
     /**
-     * @param  RecordAuthorization  $reach  The permission function, asked without stamping a use.
+     * @param  RecordAuthorization  $authorization  The permission function, asked without stamping a use.
      * @param  SeenClasses  $seen  What the request's caller was already answered.
      * @param  Authorizer  $classes  The classes a token issued for one record sees of its own subject. Where it
      *                               answers records too, as the permission function does, it is the one asked
-     *                               in place of `$reach`, so the person check and the rest of the request ask
+     *                               in place of `$authorization`, so the person check and the rest of the request ask
      *                               one answer.
      * @param  RequestMemo  $memo  Keeps the people a request that only reads has read already.
      */
     public function __construct(
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
         private SeenClasses $seen,
         private Authorizer $classes,
         private RequestMemo $memo,
@@ -66,10 +66,10 @@ final readonly class PersonReads
      * @param  Caller  $caller  Who is calling.
      * @param  Person  $person  The person.
      */
-    public function reaches(Caller $caller, Person $person): bool
+    public function isAuthorized(Caller $caller, Person $person): bool
     {
         // A link's or a hand-over's token reaches its own subject as it always did, by the classes it sees of them (SEC-32).
-        return $this->seen->holds($caller, $person, Permission::MembersPersonMineView, fn (): bool => $this->reach()->checkRecordUnstamped($caller, self::KEYS, $person) === true
+        return $this->seen->holds($caller, $person, Permission::MembersPersonMineView, fn (): bool => $this->getAuthorization()->checkRecordUnstamped($caller, self::KEYS, $person) === true
             || ($caller->type() === CallerType::Nobody && $caller->personId !== null && $this->classes->visibleClasses($caller, $person->publicId()) !== []));
     }
 
@@ -77,14 +77,14 @@ final readonly class PersonReads
      * Whether the caller reaches the person an id names, for an answer that holds a person read whole; false for
      * an id that names nobody. A caller who reads every person, or the person's own, is answered without the
      * person being looked up, so a read by such a caller costs nothing more; anyone else is asked as
-     * {@see self::reaches()} asks.
+     * {@see self::isAuthorized()} asks.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  The person's id.
      */
-    public function reachesId(Caller $caller, PublicId $personId): bool
+    public function isAuthorizedForId(Caller $caller, PublicId $personId): bool
     {
-        if ($this->seen->holdsForEvery($caller, Permission::MembersPersonView, false, fn (): bool => $this->reach()->checkAllRecordsUnstamped($caller, Permission::MembersPersonView) === true)) {
+        if ($this->seen->holdsForEvery($caller, Permission::MembersPersonView, false, fn (): bool => $this->getAuthorization()->checkAllRecordsUnstamped($caller, Permission::MembersPersonView) === true)) {
             return true;
         }
         $read = static fn (): ?Person => Person::query()->where('public_id', $personId->value)->first();
@@ -94,14 +94,14 @@ final readonly class PersonReads
             $person = $read();
         }
 
-        return $person instanceof Person && $this->reaches($caller, $person);
+        return $person instanceof Person && $this->isAuthorized($caller, $person);
     }
 
     /**
      * The answer that reaches records: the permission answer where it reaches them, else the permission function.
      */
-    private function reach(): RecordAuthorization
+    private function getAuthorization(): RecordAuthorization
     {
-        return $this->classes instanceof RecordAuthorization ? $this->classes : $this->reach;
+        return $this->classes instanceof RecordAuthorization ? $this->classes : $this->authorization;
     }
 }

@@ -71,7 +71,7 @@ final readonly class CaseForms
 
         return self::sentInPlace($request)
             ? OpenedFrom::on($request, $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $recoveryCaseId]), $this->urls->route(RecoveryCaseList::ROUTE, [], false))
-            : $this->board->openAddress();
+            : $this->board->openUrl();
     }
 
     /**

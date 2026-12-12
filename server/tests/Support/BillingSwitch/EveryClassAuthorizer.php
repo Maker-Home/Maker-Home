@@ -28,7 +28,7 @@ final readonly class EveryClassAuthorizer implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -41,7 +41,7 @@ final readonly class EveryClassAuthorizer implements AnswersOneKey, Authorizer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         return true;
     }

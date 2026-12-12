@@ -101,10 +101,10 @@ final class SectionPagerTest extends TestCase
         $first = $this->read([$this->listed(['q1', 'q2', 'q3'])], null);
         $this->assertIsString($first->nextCursor);
 
-        $answer = $this->app->make(SectionPager::class)->page([$this->listed(['q1', 'q2', 'q3'], 'name')], new PageRequest($first->nextCursor, 2, false));
+        $result = $this->app->make(SectionPager::class)->page([$this->listed(['q1', 'q2', 'q3'], 'name')], new PageRequest($first->nextCursor, 2, false));
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::InvalidArgument, $result->code);
     }
 
     /**

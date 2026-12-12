@@ -9,7 +9,7 @@ use App\Contracts\Permissions\LimitedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Http\Resources\Violations\Violation as ViolationAnswer;
+use App\Http\Resources\Violations\Violation as ViolationResource;
 use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -149,7 +149,7 @@ final class Violation extends Model implements AuditedRecord, LimitedRecord, Rec
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
-        $read = static fn (string $property): array => [new PersonField(ViolationAnswer::class, $property, readAs: VisibilityClass::Violations)];
+        $read = static fn (string $property): array => [new PersonField(ViolationResource::class, $property, readAs: VisibilityClass::Violations)];
 
         return new PersonFields(
             [

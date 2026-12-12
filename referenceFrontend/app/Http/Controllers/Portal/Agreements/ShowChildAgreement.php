@@ -61,7 +61,7 @@ final readonly class ShowChildAgreement
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  PortalPerson  $person  The guardian, and their children.
-     * @param  PortalResponses  $answers  The page when the child is not theirs or the API refuses.
+     * @param  PortalResponses  $responses  The page when the child is not theirs or the API refuses.
      * @param  RefusalsForPeople  $refusals  Whether a refusal is not-found.
      * @param  IdempotencyKeys  $keys  The key of the page's form.
      * @param  Session  $session  What the last press left.
@@ -72,7 +72,7 @@ final readonly class ShowChildAgreement
     public function __construct(
         private ApiPool $pool,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -95,7 +95,7 @@ final readonly class ShowChildAgreement
     {
         $child = self::child($this->person, $personId);
         if ($child === null) {
-            return $this->answers->refusedPage(PortalRefusals::notAChild(), 'listPersonAgreements', 'Your child');
+            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'listPersonAgreements', 'Your child');
         }
         $back = ChildAgreementReturn::of($request);
         if (preg_match(ShowSignAgreement::DOCUMENT_ID, $documentId) !== 1) {
@@ -107,7 +107,7 @@ final readonly class ShowChildAgreement
                 return $this->moved($request, $personId);
             }
 
-            return $this->answers->refusedPage($document, 'readDocument', self::PLAIN_TITLE);
+            return $this->responses->refusedPage($document, 'readDocument', self::PLAIN_TITLE);
         }
         if ($document->signing === null) {
             return $this->moved($request, $personId);
@@ -121,7 +121,7 @@ final readonly class ShowChildAgreement
                 throw new NotFoundHttpException;
             }
 
-            return $this->answers->refusedPage($version, 'readDocumentVersion', $document->title);
+            return $this->responses->refusedPage($version, 'readDocumentVersion', $document->title);
         }
         $standing = $this->standing($personId, $documentId);
 
@@ -130,10 +130,10 @@ final readonly class ShowChildAgreement
             'childName' => $child->name,
             'text' => VersionBody::of($version->body, $version->bodyFormat, VersionFiles::ids($version->files), $version->pdf === null ? null : VersionPdf::of($version->documentId, $version->number, $version->title, $version->pdf, true)),
             'files' => VersionFiles::byId($version->files),
-            'address' => VersionFiles::address($version->documentId, $version->number),
+            'address' => VersionFiles::url($version->documentId, $version->number),
             'signedBy' => $standing === null ? null : MinorSignatures::sentence($standing, $child->name),
             'signed' => $standing !== null && ! MinorSignatures::guardianToSign($standing),
-            'back' => $back->address($this->urls, $personId),
+            'back' => $back->url($this->urls, $personId),
             'backLabel' => $back->label($child->name),
             'carried' => $back->carried(),
             'action' => $this->urls->route('portal.profile.child.agreementSignature', ['personId' => $personId, 'documentId' => $documentId, 'versionNumber' => $version->number]),

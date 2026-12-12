@@ -34,7 +34,7 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
     public function test_the_document_page_of_an_agreement_given_as_a_pdf_draws_its_title_size_and_link(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document());
 
         $html = (string) $this->get('/admin/documents/'.A::id('pelican'))->assertOk()->getContent();
 
@@ -44,8 +44,8 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
     public function test_the_version_page_of_an_agreement_given_as_a_pdf_draws_its_title_size_and_link(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican').'/versions/2', 200, self::version(2, VersionPdfs::fields()));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('pelican').'/versions/2', 200, self::version(2, VersionPdfs::fields()));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document());
 
         $html = (string) $this->get('/admin/documents/'.A::id('pelican').'/versions/2')->assertOk()->getContent();
 
@@ -55,8 +55,8 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
     public function test_the_version_page_of_a_pdf_of_a_document_no_longer_an_agreement_says_it_opens_a_pdf(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican').'/versions/2', 200, self::version(2, VersionPdfs::fields()));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document(['signing' => null]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('pelican').'/versions/2', 200, self::version(2, VersionPdfs::fields()));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document(['signing' => null]));
 
         $html = (string) $this->get('/admin/documents/'.A::id('pelican').'/versions/2')->assertOk()->getContent();
 
@@ -66,8 +66,8 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
     public function test_a_version_given_as_text_is_drawn_as_before_its_document_read_in_the_same_round(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican').'/versions/2', 200, self::version(2, ['body' => "Hold the pelican by its wings.\n"]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document(['signing' => null]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('pelican').'/versions/2', 200, self::version(2, ['body' => "Hold the pelican by its wings.\n"]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('pelican'), 200, self::document(['signing' => null]));
 
         $html = (string) $this->get('/admin/documents/'.A::id('pelican').'/versions/2')->assertOk()->getContent();
 

@@ -74,7 +74,7 @@ final readonly class AnswerSecondFactorStep
                 ? $this->page->stopped($refused, $step)
                 : $this->page->draw($request, $step, $refused);
         }
-        $next = SecondFactorStepPage::nextAddress($answered->state);
+        $next = SecondFactorStepPage::nextUrl($answered->state);
 
         return $next !== null ? SecondFactorStepPage::sendOn($next) : $this->page->draw($request, $step);
     }

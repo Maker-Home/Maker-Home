@@ -135,7 +135,7 @@ final readonly class SignInFlow
      *
      * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
      */
-    public function returnAddress(): string
+    public function returnUrl(): string
     {
         return $this->wiring->addressToState($this->request->getSchemeAndHttpHost()).self::RETURN_PATH;
     }
@@ -157,27 +157,27 @@ final readonly class SignInFlow
     public function withPassword(string $address, #[\SensitiveParameter] string $password): string|OpenedSignInLink|ShownRefusal|SignInRefusal
     {
         try {
-            $answer = $this->api->signInWithPassword(new SignInWithPasswordRequest($address, $password));
+            $result = $this->api->signInWithPassword(new SignInWithPasswordRequest($address, $password));
         } catch (UnexpectedAnswer $failure) {
             return $this->handle->toWrite() !== null ? $this->finishUnderTheNewHandle($failure->getMessage()) : $this->answerLost($failure->getMessage());
         }
-        if ($answer instanceof Refusal) {
-            return match ($answer->error->code) {
+        if ($result instanceof Refusal) {
+            return match ($result->error->code) {
                 RefusalCode::PermissionMissing->value => $this->keyMayNotSignIn('signInWithPassword'),
-                RefusalCode::Unexpected->value => $this->answerLost($answer->error->devMessage),
-                default => $this->refusals->forPerson($answer, 'signInWithPassword'),
+                RefusalCode::Unexpected->value => $this->answerLost($result->error->devMessage),
+                default => $this->refusals->forPerson($result, 'signInWithPassword'),
             };
         }
 
-        if ($answer->state === FrontendSignInState::NewPasswordNeeded && $answer->link !== null) {
-            return $answer->link;
+        if ($result->state === FrontendSignInState::NewPasswordNeeded && $result->link !== null) {
+            return $result->link;
         }
 
-        return match ($answer->state) {
+        return match ($result->state) {
             FrontendSignInState::SignedIn => $this->finish(),
             FrontendSignInState::SecondFactorNeeded => self::SECOND_FACTOR_STEP,
             FrontendSignInState::NewPasswordNeeded => self::NEW_PASSWORD,
-            default => $this->unknownState($answer->state),
+            default => $this->unknownState($result->state),
         };
     }
 
@@ -201,7 +201,7 @@ final readonly class SignInFlow
         if ($handle === null) {
             return SignInRefusal::NotSignedIn;
         }
-        $redirectUri = $this->returnAddress();
+        $redirectUri = $this->returnUrl();
         $pending = PendingSignIn::start($this->random);
         try {
             $issued = $this->api->issueSignInCode(new IssueSignInCodeRequest($redirectUri, $pending->challenge()));

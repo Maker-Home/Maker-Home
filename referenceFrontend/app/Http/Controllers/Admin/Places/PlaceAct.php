@@ -47,13 +47,13 @@ final readonly class PlaceAct
     /**
      * @param  Places  $places  The tools and areas.
      * @param  UrlGenerator  $urls  The page to go back to.
-     * @param  AdminResponses  $answers  Where the browser goes next.
+     * @param  AdminResponses  $responses  Where the browser goes next.
      * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the part it is drawn in.
      */
     public function __construct(
         private Places $places,
         private UrlGenerator $urls,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private FormOutcome $outcome,
     ) {}
 
@@ -82,7 +82,7 @@ final readonly class PlaceAct
             return $this->outcome->refused($request, $done, $operation, self::FORM, $backTo, [($type->value).'Id' => $placeId]);
         }
 
-        return $this->answers->shown($backTo, ShowPlace::WHOLE);
+        return $this->responses->shown($backTo, ShowPlace::WHOLE);
     }
 
     /**

@@ -114,7 +114,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_a_class_in_two_areas_keeps_the_first_as_its_place_and_says_each_meetings_areas_on_a_line(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $area = static fn (string $word, string $name, ?CarbonImmutable $from = null, ?CarbonImmutable $until = null): array => [
             'area' => ['id' => A::id($word), 'etag' => '"r2333a69a7152af103834a4e005f9a5a5"', 'name' => $name], 'startsAt' => $from?->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $until?->format('Y-m-d\TH:i:s\Z'),
@@ -167,16 +167,16 @@ final class EventPageTest extends PortalTestCase
     {
         $this->scriptEvent(['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
 
-        $facts = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $details = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertMatchesRegularExpression('#Location</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Online</span>#', $facts);
-        $this->assertStringNotContainsString('Seats', $facts);
+        $this->assertMatchesRegularExpression('#Location</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Online</span>#', $details);
+        $this->assertStringNotContainsString('Seats', $details);
     }
 
     public function test_a_series_says_its_type_and_count_from_its_first_day_and_each_meetings_day_in_the_organizations_time(): void
     {
         $zone = new \DateTimeZone('America/New_York');
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization($zone->getName()));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization($zone->getName()));
         $first = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(3, 30);
         $meetings = array_map(static fn (int $week): array => self::meeting($first->addWeeks($week), $first->addWeeks($week)->addMinutes(150)), [0, 1, 2]);
         $this->scriptEvent(['meetings' => $meetings]);
@@ -230,13 +230,13 @@ final class EventPageTest extends PortalTestCase
 
         $response = $this->get($this->path());
         self::assertPortalPage($response);
-        $facts = self::part((string) $response->getContent(), 'eventFacts');
+        $details = self::part((string) $response->getContent(), 'eventFacts');
 
         $photo = '/photos/events/'.$this->eventId.'/instructors/'.A::id('blake').'/photo?v=0123456789abcdef';
         $this->assertMatchesRegularExpression('#Instructors</dt>\s*<dd class="mh-fact__value">\s*'
             .'<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<img class="mh-instructor__photo" src="'.preg_quote($photo, '#').'" alt="" loading="lazy">\s*<span>Blake Example</span>\s*</span>\s*'
-            .'<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<span>Avery Example</span>\s*</span>#', $facts);
-        $this->assertSame(1, substr_count($facts, '<img'), 'Only the instructor who gave a photo has one beside their name.');
+            .'<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<span>Avery Example</span>\s*</span>#', $details);
+        $this->assertSame(1, substr_count($details, '<img'), 'Only the instructor who gave a photo has one beside their name.');
         $this->assertSame([], $this->api->callsTo('GET', $photo), 'The page reads no photo: the browser asks for each.');
     }
 
@@ -338,7 +338,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_an_event_for_members_leads_its_side_for_joining_with_the_reasons_to_join_each_line_kept_and_no_markup_read(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rcec3e7e5121761884b030c96ab7fac6e"', ...A::organization(), 'reasonsToJoin' => "Tools for <b>members</b>.\nClasses & people who build things."]);
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rcec3e7e5121761884b030c96ab7fac6e"', ...A::organization(), 'reasonsToJoin' => "Tools for <b>members</b>.\nClasses & people who build things."]);
         $this->scriptMembersEvent();
         $this->scriptPlans();
 
@@ -355,7 +355,7 @@ final class EventPageTest extends PortalTestCase
     public function test_an_event_for_members_whose_plans_cannot_be_read_still_leads_to_the_join_page(): void
     {
         $this->scriptMembersEvent();
-        $this->api->answer('GET', '/api/v1/plans', 503, A::refusal('unavailable', 'This is not available just now.'));
+        $this->api->respond('GET', '/api/v1/plans', 503, A::refusal('unavailable', 'This is not available just now.'));
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
@@ -394,7 +394,7 @@ final class EventPageTest extends PortalTestCase
     {
         foreach (['draftEvent', 'privateEvent'] as $word) {
             $this->eventId = A::id($word);
-            $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.event.view'));
+            $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.event.view'));
 
             $response = $this->get($this->path());
 
@@ -409,7 +409,7 @@ final class EventPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->eventId = A::id('draftEvent');
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.event.view'));
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.event.view'));
 
         $response = $this->get($this->path());
 
@@ -420,7 +420,7 @@ final class EventPageTest extends PortalTestCase
     public function test_an_id_the_server_has_no_event_for_is_the_not_found_page(): void
     {
         $this->eventId = A::id('nobodysEvent');
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 404, A::refusal('notFound', 'There is no such event.'));
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 404, A::refusal('notFound', 'There is no such event.'));
 
         $response = $this->get($this->path());
 
@@ -439,7 +439,7 @@ final class EventPageTest extends PortalTestCase
     public function test_a_refusal_that_is_neither_draws_the_servers_words(): void
     {
         $this->eventId = A::id('busyEvent');
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 503, A::refusal('unavailable', 'The member system cannot answer now. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 503, A::refusal('unavailable', 'The member system cannot answer now. Try again in a minute.'));
 
         $response = $this->get($this->path());
 
@@ -473,7 +473,7 @@ final class EventPageTest extends PortalTestCase
     {
         $this->eventId = A::id('event');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::given([
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::given([
             'id' => $this->eventId,
             'etag' => '"r2f18bab9c605557394ba5a31c6f580e0"',
             'title' => 'Sample class',
@@ -511,7 +511,7 @@ final class EventPageTest extends PortalTestCase
     {
         $this->eventId = A::id('membersEvent');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(18, 30);
-        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, [
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, [
             'id' => $this->eventId,
             'etag' => '"r2f18bab9c605557394ba5a31c6f580e0"',
             'title' => 'Members night',
@@ -531,7 +531,7 @@ final class EventPageTest extends PortalTestCase
     {
         $plan = static fn (string $word, string $name, int $amount, string $term, array $fields = []): array => ['id' => A::id($word), 'etag' => '"re7ef7214c2083c039ef8874c8bc53da5"', 'name' => $name, 'price' => C::money($amount), 'term' => $term,
             'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => [], ...$fields];
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([
             $plan('monthlyPlan', 'Sample monthly plan', 5000, 'monthly'),
             $plan('approvedPlan', 'Sample approved plan', 9000, 'monthly', ['needsApproval' => true]),
             $plan('deskPlan', 'Sample desk plan', 7000, 'monthly', ['publicCanBuy' => false]),

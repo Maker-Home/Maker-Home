@@ -71,7 +71,7 @@ final readonly class ListIntegrationKeys
      * @param  IntegrationKeyList  $list  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  RegisteredClients  $clients  The names of the clients the keys serve.
      * @param  CurrentPerson  $access  Whether the person may make a key, and whether people's tokens are read.
      * @param  Factory  $views  Blade.
@@ -83,7 +83,7 @@ final readonly class ListIntegrationKeys
         private IntegrationKeyList $list,
         private ListRegistry $lists,
         private ListBars $bars,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private RegisteredClients $clients,
         private CurrentPerson $access,
         private Factory $views,
@@ -112,13 +112,13 @@ final readonly class ListIntegrationKeys
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         // The keys and the people's personal tokens under them, together.
         $askedTokens = $this->access->mayCall('listAllPersonalTokens') ? $this->pool->listAllPersonalTokens(null, FormInput::query($request, self::TOKENS_CURSOR), returnTotalSize: true) : null;
         $keys = $this->list->page($query);
         if ($keys instanceof Refusal) {
-            return $this->answers->refusedPage($keys, 'listIntegrationKeys', 'API keys');
+            return $this->responses->refusedPage($keys, 'listIntegrationKeys', 'API keys');
         }
         $filters = $query->withoutPage();
 

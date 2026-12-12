@@ -82,7 +82,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
         $this->assertIsString($paid);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
-        $this->assertSame(1, count(array_filter(array_keys($this->company->charges), static fn (string $reference): bool => $reference === $charge->public_id)), 'The company took one charge.');
+        $this->assertSame(1, count(array_filter(array_keys($this->provider->charges), static fn (string $reference): bool => $reference === $charge->public_id)), 'The company took one charge.');
         $this->assertNull($this->checkoutOf($id)->encrypted_entry, 'The entry is cleared once the charge is settled.');
         $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($payer), 'Nothing was saved.');
 
@@ -148,7 +148,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
 
     public function test_a_redirect_comes_back_only_to_an_address_a_registered_client_holds(): void
     {
-        $this->company->presents = PaymentPresentationType::Redirect;
+        $this->provider->presents = PaymentPresentationType::Redirect;
         $plugin = $this->fakePlugin(['presents' => 'redirect', 'checkoutScript' => null, 'scriptHosts' => [], 'frameHosts' => [], 'connectHosts' => [], 'redirectHosts' => [FakePaymentGateway::PAGE_HOST]]);
         $host = 'https://checkout-'.strtolower($this->unknownId()->value).'.example.org';
         DB::transaction(fn (): mixed => $this->app->make(ClientService::class)->register('Checkout frontend', FrontendReturnAddresses::withReauthentications([$host.'/signIn/return'])));
@@ -181,13 +181,13 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
 
         $given = $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as, ['redirect' => $wayBack])->assertStatus(201)->assertJsonPath('checkout.presentation.type', 'fields');
         $checkout = $this->checkoutOf((string) $given->json('checkout.id'));
-        $asked = $this->company->checkouts[$checkout->charge_reference] ?? null;
+        $asked = $this->provider->checkouts[$checkout->charge_reference] ?? null;
         $this->assertNotNull($asked);
         $this->assertSame([$wayBack['returnAddress'], $wayBack['cancelAddress'], $state], [$asked->returnUrl, $asked->cancelUrl, $asked->state], 'The plugin is given the way back.');
         $this->assertSame($state, $checkout->return_state);
 
         $none = $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201)->assertJsonPath('checkout.presentation.type', 'fields');
-        $unasked = $this->company->checkouts[$this->checkoutOf((string) $none->json('checkout.id'))->charge_reference] ?? null;
+        $unasked = $this->provider->checkouts[$this->checkoutOf((string) $none->json('checkout.id'))->charge_reference] ?? null;
         $this->assertNotNull($unasked);
         $this->assertFalse($unasked->givesReturn(), 'A client that gives no way back still starts a checkout of fields, as before.');
     }
@@ -199,7 +199,7 @@ final class CheckoutOperationsTest extends CheckoutsTestCase
 
         $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201)->assertJsonPath('checkout.presentation.nonceAttribute', null);
 
-        $this->company->nonceAttribute = 'data-csp-nonce';
+        $this->provider->nonceAttribute = 'data-csp-nonce';
         $this->start($this->ledgerRows->invoice($payer, [700]), $plugin, $as)->assertStatus(201)->assertJsonPath('checkout.presentation.nonceAttribute', 'data-csp-nonce');
     }
 

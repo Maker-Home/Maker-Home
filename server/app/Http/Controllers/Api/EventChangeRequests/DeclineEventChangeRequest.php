@@ -27,14 +27,14 @@ final readonly class DeclineEventChangeRequest
 {
     /**
      * @param  EventChangeRequests  $requests  Declines it.
-     * @param  EventChangeRequestResources  $answers  The answer.
+     * @param  EventChangeRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
      * @param  Authorizer  $permissions  Whether the caller may move or cancel a class.
      * @param  KeyColumns  $keyColumns  Whether the records a decision writes keep the key yet.
      */
     public function __construct(
         private EventChangeRequests $requests,
-        private EventChangeRequestResources $answers,
+        private EventChangeRequestResources $resources,
         private ActedByCaller $actors,
         private Authorizer $permissions,
         private KeyColumns $keyColumns,
@@ -66,6 +66,6 @@ final readonly class DeclineEventChangeRequest
         }
         $declined = $this->requests->decline($eventChangeRequestId, $by, $request->reason());
 
-        return $declined instanceof Refusal ? $declined : $this->answers->of([$declined])[0];
+        return $declined instanceof Refusal ? $declined : $this->resources->of([$declined])[0];
     }
 }

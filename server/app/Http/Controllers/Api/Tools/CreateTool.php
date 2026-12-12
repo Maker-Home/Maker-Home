@@ -25,12 +25,12 @@ final readonly class CreateTool
     /**
      * @param  Tools  $tools  The tools.
      * @param  NamedPlaces  $places  The area the body names.
-     * @param  PlaceResources  $answers  The tool's answer.
+     * @param  PlaceResources  $resources  The tool's answer.
      */
     public function __construct(
         private Tools $tools,
         private NamedPlaces $places,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -49,6 +49,6 @@ final readonly class CreateTool
             return $area;
         }
 
-        return $this->answers->tool($this->tools->create($request->name(), $area, $request->sessionMode(), $request->sessionSeconds()), $caller);
+        return $this->resources->tool($this->tools->create($request->name(), $area, $request->sessionMode(), $request->sessionSeconds()), $caller);
     }
 }

@@ -88,7 +88,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         $this->assertSame(1870, $payment->amount);
         $order = $this->refundedAtOnce($payment, 800, [LedgerNotices::PAYMENT_RECEIVED, LedgerNotices::PAYMENT_UNAPPLIED]);
         $this->assertSame($charge->id, $order->charge_id, 'It goes back through the charge that paid.');
-        $this->assertSame($charge->public_id, $this->company->refundOf[$order->public_id], 'The company gave it back of that charge.');
+        $this->assertSame($charge->public_id, $this->provider->refundOf[$order->public_id], 'The company gave it back of that charge.');
         $this->assertSame(1070, $this->orders()->leftOf($payment)[$taxed->id], 'The taxed line keeps all it was paid, tax included.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
     }
@@ -97,9 +97,9 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     {
         ['charge' => $charge, 'plugin' => $plugin] = $this->voidedWhileOut();
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
-        $companyId = (string) $this->company->charges[$charge->public_id]->providerReference;
+        $providerReference = (string) $this->provider->charges[$charge->public_id]->providerReference;
 
-        $this->report($plugin, new PaymentReport(PaymentReportType::Charge, $companyId, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentOutcome::Succeeded, amount: new Money(1300, self::CURRENCY)));
+        $this->report($plugin, new PaymentReport(PaymentReportType::Charge, $providerReference, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentOutcome::Succeeded, amount: new Money(1300, self::CURRENCY)));
         $this->work();
 
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
@@ -114,9 +114,9 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
         [$admin, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
-        $companyId = (string) $this->company->charges[$charge->public_id]->providerReference;
+        $providerReference = (string) $this->provider->charges[$charge->public_id]->providerReference;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $companyId, 'takenOn' => $this->ledgerRows->day(-1)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $providerReference, 'takenOn' => $this->ledgerRows->day(-1)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
         $this->work();
 
@@ -178,7 +178,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         ['payment' => $payment, 'charge' => $charge] = $this->unapplied('payerMustAct');
 
         $this->failedAndHeld($payment);
-        $this->company->refundsEnd[$charge->public_id] = 'succeeded';
+        $this->provider->refundsEnd[$charge->public_id] = 'succeeded';
         $this->confirmed($payment, 1300);
         $this->work();
 
@@ -393,7 +393,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     {
         $payer = $this->people->person(name: 'Not Applied Payer');
         $method = $this->fakeMethod();
-        $this->company->methodRefundsEnd[$method->token] = $refunds;
+        $this->provider->methodRefundsEnd[$method->token] = $refunds;
         $this->payments->savedMethod($payer, $plugin, $method);
 
         return $payer;
@@ -407,9 +407,9 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
     private function outCharge(Invoice $invoice): Charge
     {
         $charge = $this->payments->charge($invoice);
-        $this->company->actsWithoutAnswering = ['chargePaymentMethod'];
+        $this->provider->actsWithoutAnswering = ['chargePaymentMethod'];
         $this->work();
-        $this->company->actsWithoutAnswering = [];
+        $this->provider->actsWithoutAnswering = [];
         $this->assertSame(PaymentsChargeState::Sending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
 
         return $charge;

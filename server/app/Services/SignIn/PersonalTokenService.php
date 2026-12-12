@@ -57,7 +57,7 @@ final readonly class PersonalTokenService
      * @param  PersonalTokenScopesColumn  $scopesColumn  Whether a token's record keeps its choice yet.
      * @param  HookAnnouncer  $hooks  Announces each token revoked.
      * @param  BatchVisibility  $visible  Whose sign-in the caller is shown, for the list of every token.
-     * @param  RecordAuthorization  $reach  Whether the caller is shown everyone's sign-in, for the list of every token.
+     * @param  RecordAuthorization  $authorization  Whether the caller is shown everyone's sign-in, for the list of every token.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -69,7 +69,7 @@ final readonly class PersonalTokenService
         private PersonalTokenScopesColumn $scopesColumn,
         private HookAnnouncer $hooks,
         private BatchVisibility $visible,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
     ) {}
 
     /**
@@ -188,7 +188,7 @@ final readonly class PersonalTokenService
      */
     public function pageOfEveryone(?string $personId, PageRequest $page, Caller $caller): Page|Refusal
     {
-        if ($this->reach->checkAllRecordsUnstamped($caller, VisibilityClass::Private->seenWith()) === true) {
+        if ($this->authorization->checkAllRecordsUnstamped($caller, VisibilityClass::Private->getVisibilityPermission()) === true) {
             $tokens = $this->live();
             if ($personId !== null) {
                 $tokens->whereIn('person_id', Person::query()->select('id')->where('public_id', $personId));

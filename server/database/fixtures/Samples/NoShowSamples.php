@@ -80,7 +80,7 @@ final readonly class NoShowSamples implements SampleChapter
 
     /**
      * @param  Registrations  $registrations  Registers each of them.
-     * @param  EventRepository  $book  Each class's meetings.
+     * @param  EventRepository  $repository  Each class's meetings.
      * @param  CheckIns  $checkIns  Checks everyone else in.
      * @param  AttendanceSubmissions  $submissions  Submits each class's attendance.
      * @param  NoShowLadder  $ladder  Settles each of them.
@@ -91,7 +91,7 @@ final readonly class NoShowSamples implements SampleChapter
      */
     public function __construct(
         private Registrations $registrations,
-        private EventRepository $book,
+        private EventRepository $repository,
         private CheckIns $checkIns,
         private AttendanceSubmissions $submissions,
         private NoShowLadder $ladder,
@@ -142,12 +142,12 @@ final readonly class NoShowSamples implements SampleChapter
     {
         $classes = [];
         foreach ($context->planned as $row => $events) {
-            $facts = SampleSetWords::EVENTS[$row];
-            if (($facts['registration'] ?? 'none') !== EventRegistration::Here->value || ! is_string($facts['course'] ?? null) || ($facts['audience'] ?? EventAudience::Everyone->value) !== EventAudience::Everyone->value) {
+            $details = SampleSetWords::EVENTS[$row];
+            if (($details['registration'] ?? 'none') !== EventRegistration::Here->value || ! is_string($details['course'] ?? null) || ($details['audience'] ?? EventAudience::Everyone->value) !== EventAudience::Everyone->value) {
                 continue;
             }
             foreach ($events as $event) {
-                $state = EventPlan::stateOf($facts, $event->step);
+                $state = EventPlan::stateOf($details, $event->step);
                 $at = $event->start()->modify(self::REGISTERED_AHEAD);
                 if ($event->end() >= $context->now || $at < $context->walkStart || ($state !== null && in_array($state[0], ['canceled', 'draft'], true))) {
                     continue;
@@ -194,9 +194,9 @@ final readonly class NoShowSamples implements SampleChapter
         }
         $made = 0;
         foreach ($classes as $class) {
-            $meetings = $this->book->meetingsOf([$class])[$class->id] ?? [];
+            $meetings = $this->repository->meetingsOf([$class])[$class->id] ?? [];
             $taught = $teacher !== null && (new EventInstructor)->newQuery()->where('event_id', $class->id)->where('person_id', $teacher->id)->exists();
-            if ($meetings === [] || $taught || ! $this->book->isOver($meetings)) {
+            if ($meetings === [] || $taught || ! $this->repository->isOver($meetings)) {
                 continue;
             }
             foreach ((new Registration)->newQuery()->where('event_id', $class->id)->orderBy('id')->get()->all() as $registration) {
@@ -297,9 +297,9 @@ final readonly class NoShowSamples implements SampleChapter
             if ($person === null || (new Registration)->newQuery()->where('person_id', $person->id)->where('reason', $reason)->whereNull('canceled_at')->count() >= self::MISSED[$purpose]) {
                 continue;
             }
-            $answer = $this->registrations->register(new RegistrationAsk($class, $person, [], $context->admin(), adminReason: $reason, withoutCharge: true, pricingLevelIds: [$this->book->rulesOf($class)->first()->id]));
-            if (! $answer instanceof Refusal) {
-                $made += count($answer->registrations);
+            $result = $this->registrations->register(new RegistrationAsk($class, $person, [], $context->admin(), adminReason: $reason, withoutCharge: true, pricingLevelIds: [$this->repository->rulesOf($class)->first()->id]));
+            if (! $result instanceof Refusal) {
+                $made += count($result->registrations);
             }
         }
 

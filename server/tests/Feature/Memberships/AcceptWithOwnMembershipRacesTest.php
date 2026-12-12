@@ -56,10 +56,10 @@ final class AcceptWithOwnMembershipRacesTest extends BillingTestCase
         $refund = (string) $this->read($invited)->json('ownMembership.refundAmount.amount');
         $values = [$invited['id'], (string) $own['person']->date_of_birth, $refund];
 
-        $answers = $this->runTogether([['accept', $values], ['accept', [...$values]]]);
+        $responses = $this->runTogether([['accept', $values], ['accept', [...$values]]]);
 
-        sort($answers);
-        $this->assertSame(['accepted', 'accepted'], $answers, 'The second press is answered as the first was.');
+        sort($responses);
+        $this->assertSame(['accepted', 'accepted'], $responses, 'The second press is answered as the first was.');
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($own)->id)->count(), 'One refund.');
         $this->assertSame(1, $this->stored(Credit::class)->where('given_back_of_line_id', $own['line']->id)->count(), 'One void gave the unused part back once.');
         $this->assertNotNull($this->app->make(HouseholdRepository::class)->findMember($own['person']));
@@ -140,7 +140,7 @@ final class AcceptWithOwnMembershipRacesTest extends BillingTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -148,9 +148,9 @@ final class AcceptWithOwnMembershipRacesTest extends BillingTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

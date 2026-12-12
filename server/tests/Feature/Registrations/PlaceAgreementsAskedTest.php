@@ -139,9 +139,9 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $this->assertSame([$this->named($rules)], $this->yoursToSign($event, $person), 'A class: its course\'s documents alone.');
         $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: false);
         $this->assertSame([], $this->yoursToSign($general, $person), 'A general event with its own off asks nothing.');
-        $answer = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $this->at(10), true, null, AccessCredentialType::Badge, 1, $shop));
-        $this->assertFalse($answer->allowed);
-        $this->assertContains(AccessReason::AgreementMissing, $answer->reasons, 'The door asks what its area lists, whatever the class says.');
+        $result = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $this->at(10), true, null, AccessCredentialType::Badge, 1, $shop));
+        $this->assertFalse($result->allowed);
+        $this->assertContains(AccessReason::AgreementMissing, $result->reasons, 'The door asks what its area lists, whatever the class says.');
     }
 
     public function test_a_class_moved_to_another_area_asks_the_new_place_s_list_from_that_moment(): void

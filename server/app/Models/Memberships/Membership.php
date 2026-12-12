@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Memberships\MembershipBiller;
-use App\Http\Resources\Memberships\Membership as MembershipAnswer;
+use App\Http\Resources\Memberships\Membership as MembershipResource;
 use App\Http\Resources\Memberships\MembershipAssignment;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -126,8 +126,8 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
     {
         return new PersonFields(
             [
-                'assignment_reason' => [new PersonField(MembershipAnswer::class, 'assignment'), new PersonField(MembershipAssignment::class, 'reason')],
-                'end_reason' => [new PersonField(MembershipAnswer::class, 'endReason')],
+                'assignment_reason' => [new PersonField(MembershipResource::class, 'assignment'), new PersonField(MembershipAssignment::class, 'reason')],
+                'end_reason' => [new PersonField(MembershipResource::class, 'endReason')],
             ],
             'person_id',
         );

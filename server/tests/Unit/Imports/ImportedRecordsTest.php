@@ -35,7 +35,7 @@ final class ImportedRecordsTest extends TestCase
         ]));
 
         $this->assertInstanceOf(ImportedPerson::class, $person);
-        $this->assertSame(['17', 'Slate Sample', 'sam@example.org', null, $born, '8', true], [$person->outsideId, $person->name, $person->email, $person->phone, $person->dateOfBirth, $person->householdReference, $person->paysForHousehold]);
+        $this->assertSame(['17', 'Slate Sample', 'sam@example.org', null, $born, '8', true], [$person->externalId, $person->name, $person->email, $person->phone, $person->dateOfBirth, $person->householdReference, $person->paysForHousehold]);
         $this->assertFalse(ImportedPerson::from(new ImportedRecord(ImportType::People, '18', [ImportFields::NAME => 'Teal', ImportFields::HOUSEHOLD_PAYER => 'yes']))->paysForHousehold ?? true, 'Only a yes pays.');
     }
 

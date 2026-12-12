@@ -59,7 +59,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->scan($unknown, $atArea['key']);
 
         $response = $this->list('areaId='.$areaId, $admin['headers']);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $items = $response->json('items');
         $this->assertIsArray($items);
         $this->assertCount(2, $items);
@@ -144,7 +144,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         $as = $admin['headers'];
 
         $whole = $this->list('areaId='.$areaId, $as);
-        $this->assertAnswersAsDeclared($whole);
+        $this->assertRespondsAsDeclared($whole);
         [$notAsked, $asked] = (array) $whole->json('items');
         $this->assertSame([true, $imported->public_id, false], [$notAsked['agreementsNotAsked'], $notAsked['person']['id'], $asked['agreementsNotAsked']]);
         $this->assertSame([$notAsked['id']], $this->ids($this->list('areaId='.$areaId.'&agreementsNotAsked=true', $as)));
@@ -175,7 +175,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         $steward = $this->steward($own);
 
         $response = $this->list('', $steward['headers']);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $items = $response->json('items');
         $this->assertIsArray($items);
         $this->assertSame([$readers['own']['id'], $readers['room tool']['id']], array_map(static fn (array $item): string => (string) $item['hardware']['id'], $items));

@@ -33,11 +33,11 @@ final readonly class ConfirmAndResume
 
     /**
      * @param  Reauthentications  $reauthentications  The forms that wait for the dialog.
-     * @param  ConfirmResponses  $answers  The pages for an answer not given.
+     * @param  ConfirmResponses  $responses  The pages for an answer not given.
      */
     public function __construct(
         private Reauthentications $reauthentications,
-        private ConfirmResponses $answers,
+        private ConfirmResponses $responses,
     ) {}
 
     /**
@@ -58,7 +58,7 @@ final readonly class ConfirmAndResume
         $outcome = $this->reauthentications->answer(is_string($state) ? $state : '', $request);
 
         if ($outcome instanceof ConfirmOutcome) {
-            return $this->answers->to($outcome);
+            return $this->responses->to($outcome);
         }
 
         return $outcome instanceof PendingReauthentication ? $next($request) : $outcome;

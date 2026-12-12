@@ -220,7 +220,7 @@ final readonly class DocumentSearchSource implements SearchSource
                 // Who reads one of these follows the document's courses: the condition names the courses the
                 // person reaches, worked out once, and each line found is asked of the permission function again.
                 if (TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false) && ($person ??= $this->people->find($caller->personId->value)) !== null) {
-                    foreach ($this->sets->recordsReached($named->audience, $person, \DateTimeImmutable::createFromInterface($this->clock->now())) as $recordId) {
+                    foreach ($this->sets->listRecordsContainingPerson($named->audience, $person, \DateTimeImmutable::createFromInterface($this->clock->now())) as $recordId) {
                         $audiences[] = self::followedKey($named->audience->key->value, $recordId);
                     }
                 }

@@ -303,16 +303,16 @@ final class ImportRegistrationsTest extends ImportsTestCase
      * The fields of one registration of an event.
      *
      * @param  int  $index  Its place in the event's list, from 0.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      * @param  string  $personRef  The source's id for its person.
      * @param  int  $guests  Its guests.
      * @param  bool  $canceled  Whether it was canceled.
      * @return array<string, string|int|bool>
      */
-    private static function registration(int $index, string $outsideId, string $personRef, int $guests = 0, bool $canceled = false): array
+    private static function registration(int $index, string $externalId, string $personRef, int $guests = 0, bool $canceled = false): array
     {
         return [
-            ImportFields::registrationField($index, ImportFields::REGISTRATION_ID) => $outsideId,
+            ImportFields::registrationField($index, ImportFields::REGISTRATION_ID) => $externalId,
             ImportFields::registrationField($index, ImportFields::REGISTRATION_PERSON) => $personRef,
             ImportFields::registrationField($index, ImportFields::REGISTRATION_GUESTS) => $guests,
             ImportFields::registrationField($index, ImportFields::REGISTRATION_CANCELED) => $canceled,
@@ -322,14 +322,14 @@ final class ImportRegistrationsTest extends ImportsTestCase
     /**
      * An event as a source holds it in full: for everyone, both prices, twelve seats, a tag and one meeting.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  CarbonImmutable  $start  Its meeting's start.
      * @param  array<string, string|int|bool>  $more  Fields that replace or add to these.
      */
-    private static function eventRecord(string $outsideId, CarbonImmutable $start, array $more = []): ImportedRecord
+    private static function eventRecord(string $externalId, CarbonImmutable $start, array $more = []): ImportedRecord
     {
-        return new ImportedRecord(ImportType::Events, $outsideId, [
-            ImportFields::TITLE => "Sample Gathering {$outsideId}",
+        return new ImportedRecord(ImportType::Events, $externalId, [
+            ImportFields::TITLE => "Sample Gathering {$externalId}",
             ImportFields::DESCRIPTION => 'A sample description.',
             ImportFields::PLACE => 'The sample hall',
             ImportFields::AUDIENCE => ImportFields::AUDIENCE_EVERYONE,
@@ -394,11 +394,11 @@ final class ImportRegistrationsTest extends ImportsTestCase
      * The event a source's record was brought as.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    private function broughtEvent(InstalledPlugin $source, string $outsideId): Event
+    private function broughtEvent(InstalledPlugin $source, string $externalId): Event
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Event->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Event->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Event::class)->whereKey($link->event_id)->sole();
     }
@@ -407,22 +407,22 @@ final class ImportRegistrationsTest extends ImportsTestCase
      * The link of a source's registration; null where none.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    private function registrationLink(InstalledPlugin $source, string $outsideId): ?ImportLink
+    private function registrationLink(InstalledPlugin $source, string $externalId): ?ImportLink
     {
-        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Registration->value)->where('source_reference', $outsideId)->first();
+        return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Registration->value)->where('source_reference', $externalId)->first();
     }
 
     /**
      * The registration a source's registration was brought as.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    private function broughtRegistration(InstalledPlugin $source, string $outsideId): Registration
+    private function broughtRegistration(InstalledPlugin $source, string $externalId): Registration
     {
-        $link = $this->registrationLink($source, $outsideId);
+        $link = $this->registrationLink($source, $externalId);
         $this->assertNotNull($link);
 
         return $this->stored(Registration::class)->whereKey($link->event_registration_id)->sole();

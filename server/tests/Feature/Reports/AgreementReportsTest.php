@@ -145,7 +145,7 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $agreement = $this->agreement(40);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.bin2hex(random_bytes(4)), []));
         $holder = $this->people->person(name: 'Holder Example');
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));
         $outside = $this->people->person(name: 'Outside Example');
         $this->signed($agreement, $holder, at: $this->daysAgo(30));
         $this->signed($agreement, $outside, at: $this->daysAgo(30));

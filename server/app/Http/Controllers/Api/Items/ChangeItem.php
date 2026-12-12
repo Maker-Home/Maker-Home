@@ -23,11 +23,11 @@ final readonly class ChangeItem
 {
     /**
      * @param  Items  $items  The items.
-     * @param  ItemResources  $answers  The answer.
+     * @param  ItemResources  $resources  The answer.
      */
     public function __construct(
         private Items $items,
-        private ItemResources $answers,
+        private ItemResources $resources,
     ) {}
 
     /**
@@ -43,6 +43,6 @@ final readonly class ChangeItem
     {
         $item = $this->items->change($itemId, $request->change());
 
-        return $item instanceof Refusal ? $item : $this->answers->item($item, true, caller: Caller::of($request));
+        return $item instanceof Refusal ? $item : $this->resources->item($item, true, caller: Caller::of($request));
     }
 }

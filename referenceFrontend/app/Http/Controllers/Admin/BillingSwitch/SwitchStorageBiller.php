@@ -70,17 +70,17 @@ final readonly class SwitchStorageBiller
         if ($etag === null) {
             return $this->outcome->untagged($request, 'switchRecurringItemBiller', self::form($recurringItemId), $backTo);
         }
-        $answer = $this->api->switchRecurringItemBiller(
+        $result = $this->api->switchRecurringItemBiller(
             $recurringItemId,
             new SwitchRecurringItemBillerRequest(SwitchRecurringItemBillerRequestBilledBy::Here, trim(FormInput::text($request, self::PAID_THROUGH))),
             $etag,
             FormInput::filled($request, IdempotencyKeys::FIELD),
         );
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'switchRecurringItemBiller', self::form($recurringItemId), $backTo, ['recurringItemId' => $recurringItemId]);
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, 'switchRecurringItemBiller', self::form($recurringItemId), $backTo, ['recurringItemId' => $recurringItemId]);
         }
 
-        $this->outcome->keep(self::SWITCHED, ['words' => "{$answer->holder->name}'s {$answer->item->name} is billed here now. Stop its charge at the store."]);
+        $this->outcome->keep(self::SWITCHED, ['words' => "{$result->holder->name}'s {$result->item->name} is billed here now. Stop its charge at the store."]);
 
         return $this->outcome->shown($request, $backTo, ListStorageAtTheStore::ROWS);
     }

@@ -148,10 +148,10 @@ final class ReadFeedbackReportNeighborsTest extends FeedbackTestCase
      */
     private function neighborsOf(string $reportId, array $headers, string $filter = ''): TestResponse
     {
-        $answer = $this->callOperation('GET', '/api/v1/feedbackReports/'.$reportId.'/neighbors'.($filter === '' ? '' : '?'.$filter), headers: $headers);
+        $response = $this->callOperation('GET', '/api/v1/feedbackReports/'.$reportId.'/neighbors'.($filter === '' ? '' : '?'.$filter), headers: $headers);
         $this->app->forgetInstance(ReadFeedbackReportNeighborsRequest::class);
 
-        return $answer;
+        return $response;
     }
 
     /**

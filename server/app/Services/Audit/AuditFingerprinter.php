@@ -61,7 +61,7 @@ final readonly class AuditFingerprinter
     public function fingerprint(array|object $row): string
     {
         $columns = (array) $row;
-        $facts = [];
+        $details = [];
         foreach (self::CHAINED as $column) {
             $hashedAs = self::HASHED_AS[$column] ?? $column;
             if (array_key_exists($column, $columns)) {
@@ -71,7 +71,7 @@ final readonly class AuditFingerprinter
             } else {
                 throw new \InvalidArgumentException("An audit entry has no {$column}.");
             }
-            $facts[$hashedAs] = match ($column) {
+            $details[$hashedAs] = match ($column) {
                 'sequence' => (int) (is_numeric($value) ? $value : 0),
                 'created_at' => $this->moment($value),
                 'changes' => $this->sorted(is_string($value) ? json_decode($value, true, 32, JSON_THROW_ON_ERROR) : $value),
@@ -81,12 +81,12 @@ final readonly class AuditFingerprinter
         foreach (self::CHAINED_WHEN_SET as $column) {
             $value = $columns[$column] ?? null;
             if ($value !== null) {
-                $facts[$column] = is_scalar($value) ? (string) $value : throw new \InvalidArgumentException("An audit entry's {$column} is not text.");
+                $details[$column] = is_scalar($value) ? (string) $value : throw new \InvalidArgumentException("An audit entry's {$column} is not text.");
             }
         }
-        ksort($facts);
+        ksort($details);
 
-        return hash('sha256', json_encode($facts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        return hash('sha256', json_encode($details, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 
     /**

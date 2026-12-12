@@ -227,9 +227,9 @@ abstract class SampleSetTestCase extends ApiTestCase
         $cursor = null;
         do {
             Once::flush();
-            $answer = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
-            array_push($items, ...(array) $answer->json('items'));
-            $cursor = $answer->json('nextCursor');
+            $response = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            array_push($items, ...(array) $response->json('items'));
+            $cursor = $response->json('nextCursor');
         } while (is_string($cursor));
 
         return $items;

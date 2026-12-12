@@ -49,11 +49,11 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         [$teacher, $as] = $this->instructorOf($course);
         $start = $this->at(5);
 
-        $answer = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(201)
+        $response = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(201)
             ->assertJsonPath('title', $course->name)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('instructors.0.id', $teacher->public_id);
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
 
-        $event = $this->stored(Event::class)->where('public_id', (string) $answer->json('id'))->sole();
+        $event = $this->stored(Event::class)->where('public_id', (string) $response->json('id'))->sole();
         $this->assertNotNull($event->published_at, 'It is published with no admin\'s step between.');
         $this->assertSame([$teacher->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
@@ -85,7 +85,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $course = $this->course();
         $body = ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]];
         [$holder] = $this->instructorOf($course);
-        $this->give($holder, [Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        $this->grantPermissionsTo($holder, [Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $grant = (int) $this->stored(RoleGrant::class)->where('person_id', $holder->id)->value('id');
         $asHolder = $this->live($holder);
         [, $asTeacher] = $this->instructorOf($course);
@@ -99,8 +99,8 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->assertIsString($made->json('createdAt'));
         $this->assertArrayHasKey('access', (array) $made->json());
         $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$taught->json('id'), headers: $asTeacher)->assertStatus(200)->json(), $taught->json(), 'The instructor is answered what the read answers them.');
-        foreach (['state', 'private', 'onlineLink', 'createdAt', 'publishedAt', 'access', 'payArrangement', 'taxClasses', 'listings'] as $fact) {
-            $taught->assertJsonMissingPath($fact);
+        foreach (['state', 'private', 'onlineLink', 'createdAt', 'publishedAt', 'access', 'payArrangement', 'taxClasses', 'listings'] as $detail) {
+            $taught->assertJsonMissingPath($detail);
         }
     }
 
@@ -166,9 +166,9 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         [$teacher] = $this->instructorOf($course);
         $notLive = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
 
-        $answer = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]], $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
-        $this->assertStringContainsString('schedule a class of a course you teach', (string) $answer->json('error.message'));
-        $this->assertStringNotContainsStringIgnoringCase('role', (string) $answer->json('error.message'));
+        $response = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]], $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->assertStringContainsString('schedule a class of a course you teach', (string) $response->json('error.message'));
+        $this->assertStringNotContainsStringIgnoringCase('role', (string) $response->json('error.message'));
     }
 
     public function test_a_key_never_schedules_and_an_instructors_personal_token_reaches_the_course_as_they_do(): void
@@ -196,16 +196,16 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $others = $this->events->event('Another class', [$this->ground->category()], self::elsewhere(), $this->at(9), ['courseId' => $course->id]);
         $this->onCourseList($others, [$colleague = $this->people->person()]);
         $this->assertTrue($this->app->make(EventInstructors::class)->set($others, [$colleague]));
-        $answers = $this->app->make(Authorizer::class);
+        $authorizer = $this->app->make(Authorizer::class);
         $caller = $this->callers->caller($teacher);
 
-        $this->assertTrue($answers->checkRecord($caller, Permission::EventsEventMineCreate, $this->courseRecord($course)));
+        $this->assertTrue($authorizer->checkRecord($caller, Permission::EventsEventMineCreate, $this->courseRecord($course)));
         $this->assertSame([Relationship::CourseInstructor], $this->app->make(PermissionFunction::class)->listGrantingRelationships($caller, Permission::EventsEventMineCreate, $this->courseRecord($course)));
         foreach ([Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView] as $permission) {
-            $this->assertNotTrue($answers->checkRecord($caller, $permission, $others), "{$permission->value} of another's class of the course");
+            $this->assertNotTrue($authorizer->checkRecord($caller, $permission, $others), "{$permission->value} of another's class of the course");
         }
         foreach ([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView] as $permission) {
-            $this->assertNotTrue($answers->checkRecord($caller, $permission, $this->courseRecord($course)), "{$permission->value} of the course");
+            $this->assertNotTrue($authorizer->checkRecord($caller, $permission, $this->courseRecord($course)), "{$permission->value} of the course");
         }
         $this->callOperation('GET', '/api/v1/events/'.$others->public_id.'/registrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PATCH', '/api/v1/events/'.$others->public_id, ['note' => 'Changed.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

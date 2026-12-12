@@ -62,7 +62,7 @@ final readonly class PracticePermissions implements Authorizer, PeopleAuthorizat
     #[\Override]
     public function checkRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
-        return self::ofPractice($record) ? self::gives($permission) : $this->permissions->checkRecord($caller, $permission, $record);
+        return self::ofPractice($record) ? self::checkGranted($permission) : $this->permissions->checkRecord($caller, $permission, $record);
     }
 
     /**
@@ -123,7 +123,7 @@ final readonly class PracticePermissions implements Authorizer, PeopleAuthorizat
     public function listGrantingRelationships(Caller $caller, Permission|array $permission, object $record): array
     {
         if (self::ofPractice($record)) {
-            return self::gives($permission) === true ? [Relationship::Instructor] : [];
+            return self::checkGranted($permission) === true ? [Relationship::Instructor] : [];
         }
 
         return $this->records->listGrantingRelationships($caller, $permission, $record);
@@ -140,7 +140,7 @@ final readonly class PracticePermissions implements Authorizer, PeopleAuthorizat
     public function checkRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
         if (self::ofPractice($record)) {
-            return self::gives($permission);
+            return self::checkGranted($permission);
         }
 
         return $this->records->checkRecordUnstamped($caller, $permission, $record);
@@ -189,11 +189,11 @@ final readonly class PracticePermissions implements Authorizer, PeopleAuthorizat
      *
      * @param  Permission|list<Permission>  $permission  The permission, or the keys.
      */
-    private static function gives(Permission|array $permission): true|Refusal
+    private static function checkGranted(Permission|array $permission): true|Refusal
     {
         $asked = is_array($permission) ? $permission : [$permission];
         foreach ($asked as $one) {
-            if (PracticeAuthorization::gives($one)) {
+            if (PracticeAuthorization::isGrantedByRelationship($one)) {
                 return true;
             }
         }

@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\RequireIfMatch;
-use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
+use App\Http\Resources\Registrations\Registration as RegistrationResource;
 use App\Jobs\Registrations\SendNewClassPass;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
@@ -102,7 +102,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         [, $as] = $this->signedIn(person: $member);
         $refused = $this->callOperationFromRead('POST', $this->passesPath($registration), [], [...$as, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value]);
         $refused->assertStatus(422)->assertJsonPath('error.code', 'passNotIssued');
-        $this->assertAnswersAsDeclared($refused);
+        $this->assertRespondsAsDeclared($refused);
         $this->assertSame(0, $this->jobsOf(SendNewClassPass::class, $registration->public_id));
     }
 
@@ -163,7 +163,7 @@ final class ClassPassTest extends EventPurchasesTestCase
         $ordered = $this->callOperationFromRead('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value]);
 
         $ordered->assertStatus(202)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('id', $registration->public_id);
-        $this->assertAnswersAsDeclared($ordered);
+        $this->assertRespondsAsDeclared($ordered);
         $this->assertNotNull($ordered->json('passIssuedAt'), 'The pass sent before works until the new one is issued.');
         $this->assertNull($this->passesOf($registration)[0]->replaced_at);
         $this->assertCount(1, $this->runJobs(SendNewClassPass::class, $registration->public_id));
@@ -309,18 +309,18 @@ final class ClassPassTest extends EventPurchasesTestCase
     #[Group('slow')]
     public function test_a_page_of_registrants_reads_their_passes_in_the_same_statements_however_many_it_lists(): void
     {
-        $answers = $this->app->make(RegistrationResources::class);
+        $resources = $this->app->make(RegistrationResources::class);
         $few = $this->seatsWithPasses(5);
         $many = $this->seatsWithPasses(50);
-        $answers->registrants($few[0], $few[1]);
-        $answers->registrants($many[0], $many[1]);
+        $resources->registrants($few[0], $few[1]);
+        $resources->registrants($many[0], $many[1]);
 
-        [$fewStatements, $fewPasses] = $this->statementsOf(static fn (): mixed => $answers->registrants($few[0], $few[1]));
-        [$manyStatements, $manyPasses] = $this->statementsOf(static fn (): mixed => $answers->registrants($many[0], $many[1]));
+        [$fewStatements, $fewPasses] = $this->statementsOf(static fn (): mixed => $resources->registrants($few[0], $few[1]));
+        [$manyStatements, $manyPasses] = $this->statementsOf(static fn (): mixed => $resources->registrants($many[0], $many[1]));
 
         $this->assertSame($fewStatements, $manyStatements, 'A page of fifty costs what a page of five does.');
         $this->assertSame($fewPasses, $manyPasses, 'The passes of fifty are read in the statements of five.');
-        $this->assertCount(25, array_filter($answers->registrants($many[0], $many[1]), static fn (mixed $row): bool => $row->passIssuedAt !== null));
+        $this->assertCount(25, array_filter($resources->registrants($many[0], $many[1]), static fn (mixed $row): bool => $row->passIssuedAt !== null));
     }
 
     /**
@@ -434,7 +434,7 @@ final class ClassPassTest extends EventPurchasesTestCase
      *
      * @param  Registration  $registration  The registration.
      */
-    private function readOf(Registration $registration): RegistrationAnswer
+    private function readOf(Registration $registration): RegistrationResource
     {
         return $this->app->make(RegistrationResources::class)->registrations([$registration])[0];
     }

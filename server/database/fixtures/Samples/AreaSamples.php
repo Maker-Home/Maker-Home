@@ -101,7 +101,7 @@ final readonly class AreaSamples implements SampleChapter
                 $category = $this->categories->create($name);
                 $made++;
             }
-            $context->categories[$key] = EventCategories::facts($category);
+            $context->categories[$key] = EventCategories::getDetails($category);
         }
 
         return $made;
@@ -190,16 +190,16 @@ final readonly class AreaSamples implements SampleChapter
     /**
      * What the areas' service answered, where it did not refuse.
      *
-     * @param  Area|Refusal  $answer  The answer.
+     * @param  Area|Refusal  $result  The answer.
      *
      * @throws \LogicException When it refused.
      */
-    private static function accepted(Area|Refusal $answer): Area
+    private static function accepted(Area|Refusal $result): Area
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("A sample area was refused: {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("A sample area was refused: {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

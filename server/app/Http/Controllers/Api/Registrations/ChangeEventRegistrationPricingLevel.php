@@ -64,7 +64,7 @@ final readonly class ChangeEventRegistrationPricingLevel
 
     /**
      * @param  PricingLevelChanges  $changes  Changes it.
-     * @param  RegistrationResources  $answers  The registration as it stands, and whether the caller changes it as an admin or an instructor.
+     * @param  RegistrationResources  $resources  The registration as it stands, and whether the caller changes it as an admin or an instructor.
      * @param  ActedByCaller  $actors  Who changes it: the caller's person, or an integration key.
      * @param  PricingLevelChangeRules  $rules  Who pays the registration.
      * @param  RegistrationReader  $reader  The registration's lines.
@@ -75,7 +75,7 @@ final readonly class ChangeEventRegistrationPricingLevel
      */
     public function __construct(
         private PricingLevelChanges $changes,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private ActedByCaller $actors,
         private PricingLevelChangeRules $rules,
         private RegistrationReader $reader,
@@ -115,7 +115,7 @@ final readonly class ChangeEventRegistrationPricingLevel
             return StandardRefusals::noCredential();
         }
         // A key reaches no registration as its person or an instructor, so it changes it as an admin.
-        $byStaff = $by->isKey() || $this->answers->changesAsStaff($caller, $eventRegistrationId);
+        $byStaff = $by->isKey() || $this->resources->changesAsStaff($caller, $eventRegistrationId);
         $expected = $request->expectedTotal();
         $mayCharge = $expected === null || $expected->amount <= 0 ? null : $this->mayCharge($caller, $by, $eventRegistrationId);
         if ($mayCharge !== null) {
@@ -127,7 +127,7 @@ final readonly class ChangeEventRegistrationPricingLevel
         }
 
         return new RegistrationPricingLevelChange(
-            $this->answers->read($changed->registration, $caller),
+            $this->resources->read($changed->registration, $caller),
             $changed->givenBack === null ? null : Money::of($changed->givenBack),
             $changed->heldAsCredit === null ? null : Money::of($changed->heldAsCredit),
             $changed->purchase === null ? null : PurchaseStarted::of($changed->purchase),

@@ -99,17 +99,17 @@ final readonly class RecurringItemFixture
      *
      * @template TRecord of object
      *
-     * @param  TRecord|Refusal  $answer  The answer.
+     * @param  TRecord|Refusal  $result  The answer.
      * @return TRecord
      *
      * @throws \LogicException When the answer is a refusal.
      */
-    private function accepted(object $answer): object
+    private function accepted(object $result): object
     {
-        if ($answer instanceof Refusal) {
-            throw new \LogicException("The fixture was refused: {$answer->code->value}, {$answer->devMessage}");
+        if ($result instanceof Refusal) {
+            throw new \LogicException("The fixture was refused: {$result->code->value}, {$result->devMessage}");
         }
 
-        return $answer;
+        return $result;
     }
 }

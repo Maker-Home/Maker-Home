@@ -76,7 +76,7 @@ final class HomeCallsTest extends PortalTestCase
     public function test_in_the_month_the_card_yours_asks_for_its_own_with_the_calendar_and_the_busy_times(): void
     {
         $this->signInAs('member');
-        $this->api->answer('GET', '/api/v1/areaBusyTimes', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/areaBusyTimes', 200, A::list([]));
 
         $html = (string) $this->get('/portal?view=month')->assertOk()->getContent();
 
@@ -144,7 +144,7 @@ final class HomeCallsTest extends PortalTestCase
         }
         $this->signInAsMember(
             ['roles' => $admin ? [$role] : []],
-            [self::membershipAnswer('good')],
+            [self::membershipResponse('good')],
             $admin ? [PermissionKey::MembersPersonView->value] : [],
             ['member' => true, 'teaching' => $who === 'instructor', 'rolePowersLive' => $who !== 'adminLapsed'],
         );
@@ -162,11 +162,11 @@ final class HomeCallsTest extends PortalTestCase
             ]);
         }
         if ($calendarRefused) {
-            $this->api->answer('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The calendar could not be read just now.'));
+            $this->api->respond('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The calendar could not be read just now.'));
         } else {
-            $this->api->answer('GET', '/api/v1/events', 200, A::list($registered ? $events : []));
+            $this->api->respond('GET', '/api/v1/events', 200, A::list($registered ? $events : []));
         }
-        $this->api->answer('GET', '/api/v1/events', 200, A::list($registered ? $events : []));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list($registered ? $events : []));
     }
 
     /**

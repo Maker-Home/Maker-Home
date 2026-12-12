@@ -114,17 +114,17 @@ final readonly class TransactionReading
         [$page, $readBefore] = $cursor;
         $size = max(1, intdiv(min($request->page->limit, self::PAGE_SIZE_MAX), 2));
         $utc = new \DateTimeZone('UTC');
-        $answer = $this->api->get('/v1/transactions', [
+        $response = $this->api->get('/v1/transactions', [
             'start_date' => $request->from->setTimezone($utc)->format(self::MOMENT),
             'end_date' => $request->until->setTimezone($utc)->format(self::MOMENT),
             'page' => $page,
             'page_size' => $size,
             'order_by' => 'created',
         ], (string) $settings->secretKey);
-        if (! $answer->succeeded()) {
-            return $this->refusal($answer);
+        if (! $response->succeeded()) {
+            return $this->refusal($response);
         }
-        $results = $answer->body['results'] ?? null;
+        $results = $response->body['results'] ?? null;
         if (! is_array($results) || ! array_is_list($results)) {
             throw new PluginNonsense('The payment gateway answered a search of transactions with no list of them.');
         }
@@ -165,7 +165,7 @@ final readonly class TransactionReading
             array_push($transactions, ...$read);
         }
         $this->sayLeftOut($pending, array_keys($unknown));
-        $total = $answer->body['total_entries'] ?? null;
+        $total = $response->body['total_entries'] ?? null;
         $read = $readBefore + count($results);
         $more = $results !== [] && $page < self::LAST_PAGE && (! is_int($total) || $read < $total);
 
@@ -284,15 +284,15 @@ final readonly class TransactionReading
      * The refusal of a search the gateway did not answer: `settingsNeeded` for the key refused or not
      * allowed, `unavailable` for anything else, with the gateway's status and code in its detail.
      *
-     * @param  GatewayResponse  $answer  Its answer.
+     * @param  GatewayResponse  $response  Its answer.
      */
-    private function refusal(GatewayResponse $answer): Refusal
+    private function refusal(GatewayResponse $response): Refusal
     {
-        $this->log->warning('The payment gateway did not answer a search of transactions', ['status' => $answer->status, 'code' => $answer->firstCode()]);
-        if ($answer->status === 401 || $answer->status === 403) {
-            return new Refusal(RefusalCode::SettingsNeeded, 'The payment gateway did not accept the secret key for reading its transactions. Enter the account\'s live secret key in the plugin\'s settings.', "The gateway answered with {$answer->describe()}.");
+        $this->log->warning('The payment gateway did not answer a search of transactions', ['status' => $response->status, 'code' => $response->firstCode()]);
+        if ($response->status === 401 || $response->status === 403) {
+            return new Refusal(RefusalCode::SettingsNeeded, 'The payment gateway did not accept the secret key for reading its transactions. Enter the account\'s live secret key in the plugin\'s settings.', "The gateway answered with {$response->describe()}.");
         }
 
-        return new Refusal(RefusalCode::Unavailable, 'The payment gateway could not list its transactions now.', "The gateway answered with {$answer->describe()}.");
+        return new Refusal(RefusalCode::Unavailable, 'The payment gateway could not list its transactions now.', "The gateway answered with {$response->describe()}.");
     }
 }

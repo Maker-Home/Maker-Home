@@ -15,7 +15,7 @@ use App\Enums\Notifications\MessageState;
 use App\Models\Notifications\Message;
 use App\Notifications\Notifications\CatalogueNotification;
 use App\Services\JobQueue\QueuePayloads;
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\KeptContent;
 use App\Support\Notifications\MessageNotYetSent;

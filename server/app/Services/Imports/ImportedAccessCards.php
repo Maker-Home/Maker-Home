@@ -79,7 +79,7 @@ final readonly class ImportedAccessCards
     {
         foreach ($imported->unreadableAccessCards as $field) {
             $tally->accessCard(false);
-            $tally->difference(ImportType::People->value, $imported->outsideId, 'Its '.self::which($field).' access card number is not one a card can have, so it is not brought.', $person->id);
+            $tally->difference(ImportType::People->value, $imported->externalId, 'Its '.self::which($field).' access card number is not one a card can have, so it is not brought.', $person->id);
         }
         /** @var array<string, array{0: string, 1: AccessCardNumber}> $named The digest and number of each card the record names, by its field, for this call alone. */
         $named = [];
@@ -100,12 +100,12 @@ final readonly class ImportedAccessCards
             $held = false;
             if (isset($named[$field])) {
                 [$digest, $number] = $named[$field];
-                [$held, $assigned] = $this->bringOne($person, $number, $digest, $field, $link, $imported->outsideId, $tally, $dryRun);
+                [$held, $assigned] = $this->bringOne($person, $number, $digest, $field, $link, $imported->externalId, $tally, $dryRun);
                 $tally->accessCard($held);
                 $written = $written || $assigned;
             }
             // The card brought from the field before is replaced only once the person holds the new one, in the same transaction: a new number refused leaves it as it was.
-            $written = $this->replace($person, $last, $field, isset($named[$field]), $held, $digests, $imported->outsideId, $tally, $dryRun) || $written;
+            $written = $this->replace($person, $last, $field, isset($named[$field]), $held, $digests, $imported->externalId, $tally, $dryRun) || $written;
         }
 
         return $written;

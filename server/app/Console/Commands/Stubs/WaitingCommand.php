@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * `mh stubs waiting`: each seam still answered by its default, and each type of line, reason for a hold,
+ * `mh stubs waiting`: each contract still answered by its stub, and each type of line, reason for a hold,
  * type of link and task list that no part has registered ({@see WaitingStubs}), so a part that never bound its
  * class, or bound it under another contract, is seen. It changes nothing, so it names nobody, and it exits
  * with a failure while anything waits, so an update or a monitor can run it. With `--once-whole` it checks
@@ -20,27 +20,27 @@ use Illuminate\Console\Command;
  *     mh stubs waiting --once-whole
  */
 #[Signature('mh:stubs:waiting {--once-whole : Check only once the phase is declared whole}')]
-#[Description('Show each seam still at its default and each registration still missing')]
+#[Description('Show each contract still at its stub and each registration still missing')]
 final class WaitingCommand extends Command
 {
     /**
      * List them.
      *
-     * @param  WaitingStubs  $seams  What still waits.
+     * @param  WaitingStubs  $stubs  What still waits.
      */
-    public function handle(WaitingStubs $seams): int
+    public function handle(WaitingStubs $stubs): int
     {
-        if ($this->option('once-whole') === true && ! $seams->phaseWhole()) {
-            $this->line('The phase is not declared whole yet, so no seam is checked.');
+        if ($this->option('once-whole') === true && ! $stubs->phaseWhole()) {
+            $this->line('The phase is not declared whole yet, so no stub is checked.');
 
             return self::SUCCESS;
         }
-        $waiting = $seams->waiting();
+        $waiting = $stubs->waiting();
         foreach ($waiting as $line) {
             $this->line($line);
         }
         if ($waiting === []) {
-            $this->line('Every seam is fulfilled and nothing is missing.');
+            $this->line('No contract is at its stub and nothing is missing.');
 
             return self::SUCCESS;
         }

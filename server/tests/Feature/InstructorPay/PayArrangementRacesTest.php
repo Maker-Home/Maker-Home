@@ -27,10 +27,10 @@ final class PayArrangementRacesTest extends InstructorPayTestCase
         $this->submitAttendance($event, $teacher);
         $gate = 'test.gate:paySet-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [ConcurrentPaySet::command($event->public_id, $gate), ConcurrentPaySet::command($event->public_id, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentPaySet::command($event->public_id, $gate), ConcurrentPaySet::command($event->public_id, $gate)]);
 
-        sort($answers);
-        $this->assertSame(['attendanceSubmitted', 'set'], $answers);
+        sort($responses);
+        $this->assertSame(['attendanceSubmitted', 'set'], $responses);
         $this->assertSame('none', $this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->sole()->type);
         $this->assertSame(2, $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->count(), 'Its shares are kept once.');
     }
@@ -61,7 +61,7 @@ final class PayArrangementRacesTest extends InstructorPayTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -69,9 +69,9 @@ final class PayArrangementRacesTest extends InstructorPayTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

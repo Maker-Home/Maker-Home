@@ -46,7 +46,7 @@ final class ApiPoolTest extends TestCase
             public array $sent = [];
 
             /** The answer every call is given. */
-            public Response $answer;
+            public Response $response;
 
             /**
              * Keep the call and give the answer set.
@@ -62,7 +62,7 @@ final class ApiPoolTest extends TestCase
             {
                 $this->sent[] = ['method' => $method, 'path' => $path, 'query' => $query, 'headers' => $headers];
 
-                return $this->answer;
+                return $this->response;
             }
         };
         $client = new ApiClient($transport);
@@ -72,15 +72,15 @@ final class ApiPoolTest extends TestCase
 
         foreach (self::poolMethods() as $name => $method) {
             $arguments = array_map(self::madeUp(...), $method->getParameters());
-            foreach ($canned as $what => $answer) {
-                $transport->answer = $answer;
+            foreach ($canned as $what => $response) {
+                $transport->response = $response;
                 $transport->sent = [];
                 $byClient = self::outcome(static fn (): mixed => $client->{$name}(...$arguments));
                 $call = $pool->{$name}(...$arguments);
                 $this->assertInstanceOf(PendingCall::class, $call);
                 $this->assertSame([['method' => 'GET', 'path' => $call->path, 'query' => $call->query, 'headers' => $call->headers]], $transport->sent, "{$name} sends what the client sends.");
                 $this->assertSame($name, $call->operationId);
-                $call->answered($answer);
+                $call->answered($response);
                 $this->assertEquals($byClient, self::outcome(static fn (): mixed => $call->answer()), "{$name} reads {$what} as the client does.");
             }
             $this->assertNotSame('', self::readType($call));

@@ -6,9 +6,9 @@ namespace App\Services\Items;
 
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Items\Item as ItemAnswer;
+use App\Http\Resources\Items\Item as ItemResource;
 use App\Http\Resources\Items\ItemPicture;
-use App\Http\Resources\Items\ItemUnit as ItemUnitAnswer;
+use App\Http\Resources\Items\ItemUnit as ItemUnitResource;
 use App\Http\Resources\Items\ItemUnitsByState;
 use App\Http\Resources\Reference;
 use App\Models\Items\Item;
@@ -85,7 +85,7 @@ final readonly class ItemResources
      * @param  ?Caller  $caller  Who is calling: how many units of each item stand in each state is worked out
      *                           only for a caller who may list every item's units, the one it is shown to; null
      *                           for an answer that shows it to nobody.
-     * @return list<ItemAnswer>
+     * @return list<ItemResource>
      */
     public function items(array $items, bool $whole, ?ItemBuyer $buyer = null, ?Caller $caller = null): array
     {
@@ -98,10 +98,10 @@ final readonly class ItemResources
         $savesMethods = $buyer === null ? [] : $this->savesMethods($items, $terms, $buyer);
         $byState = $caller !== null && $this->permissions->checkAllRecords($caller, Permission::MembersItemUnitView) === true ? $this->states->countsOf($items) : [];
 
-        return array_map(function (Item $item) use ($terms, $counts, $asked, $lengths, $pictures, $whole, $included, $savesMethods, $byState): ItemAnswer {
+        return array_map(function (Item $item) use ($terms, $counts, $asked, $lengths, $pictures, $whole, $included, $savesMethods, $byState): ItemResource {
             $count = $counts[$item->id];
 
-            return ItemAnswer::of(
+            return ItemResource::of(
                 $item,
                 $whole ? $terms[$item->id] : array_values(array_filter($terms[$item->id], static fn (ItemPrice $term): bool => $term->offered)),
                 $count === null ? null : ['units' => $count['units'], 'free' => max(0, $count['free'] - ($asked[$item->id] ?? 0)), 'waiting' => $lengths[$item->id] ?? 0],
@@ -147,7 +147,7 @@ final readonly class ItemResources
      * @param  ?ItemBuyer  $buyer  Who each price offered answers its checkout for, as {@see items()} says.
      * @param  ?Caller  $caller  Who is calling, as {@see items()} says.
      */
-    public function item(Item $item, bool $whole, ?ItemBuyer $buyer = null, ?Caller $caller = null): ItemAnswer
+    public function item(Item $item, bool $whole, ?ItemBuyer $buyer = null, ?Caller $caller = null): ItemResource
     {
         return $this->items([$item], $whole, $buyer, $caller)[0];
     }
@@ -160,7 +160,7 @@ final readonly class ItemResources
      * @param  array<int, UnitStateView>  $states  Where every unit of the item stands today, by its row key, as
      *                                             {@see UnitStates::of()} gives it.
      * @param  Caller  $caller  Who is calling, who is given a holder only where they may read the holding.
-     * @return list<ItemUnitAnswer>
+     * @return list<ItemUnitResource>
      *
      * @throws \LogicException When a unit is not among those whose states were given.
      */
@@ -168,10 +168,10 @@ final readonly class ItemResources
     {
         $everyHolding = $this->permissions->checkAllRecords($caller, Permission::MembersRecurringItemView) === true;
 
-        return array_map(function (ItemUnit $unit) use ($item, $states, $caller, $everyHolding): ItemUnitAnswer {
+        return array_map(function (ItemUnit $unit) use ($item, $states, $caller, $everyHolding): ItemUnitResource {
             $state = $states[$unit->id] ?? throw new \LogicException('Every unit of the item has a state.');
 
-            return ItemUnitAnswer::of($unit, $item->public_id, $state, $this->holderFor($state, $caller, $everyHolding));
+            return ItemUnitResource::of($unit, $item->public_id, $state, $this->holderFor($state, $caller, $everyHolding));
         }, $units);
     }
 
@@ -181,7 +181,7 @@ final readonly class ItemResources
      * @param  ItemUnit  $unit  The unit.
      * @param  Caller  $caller  Who is calling.
      */
-    public function unit(ItemUnit $unit, Caller $caller): ItemUnitAnswer
+    public function unit(ItemUnit $unit, Caller $caller): ItemUnitResource
     {
         $item = Item::query()->whereKey($unit->item_id)->firstOrFail();
 

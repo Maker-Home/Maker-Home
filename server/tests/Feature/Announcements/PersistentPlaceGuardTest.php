@@ -67,10 +67,10 @@ final class PersistentPlaceGuardTest extends DirectorySyncsTestCase
         $this->assertTrue($transport->managesChatChannelDescriptions());
         $this->kept->fake = null;
 
-        $answer = $transport->getDescription('C1');
+        $result = $transport->getDescription('C1');
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::Unavailable, $result->code);
         $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.getDescription')->where('plugin_id', $chat->recordId)->count());
     }
 
@@ -82,12 +82,12 @@ final class PersistentPlaceGuardTest extends DirectorySyncsTestCase
         $listed = $declaring->listDestinations();
         $poster = $this->keeper(['carriesChat', 'postsToDestinations']);
 
-        $answer = $this->transported($poster)->listDestinations();
+        $result = $this->transported($poster)->listDestinations();
 
         $this->assertIsArray($listed);
         $this->assertSame([FakeMessageTransportPlugin::DESCRIPTION_MOST], array_map(static fn (MessageDestination $each): ?int => $each->descriptionMaxLength, $listed));
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::Unavailable, $result->code);
         $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.listDestinations')->where('plugin_id', $poster->recordId)->count());
     }
 

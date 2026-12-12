@@ -30,8 +30,8 @@
 <x-layouts.page :title="$title" :site-name="$organization->name()" area="admin" :width="$width" :home="route('admin.home')">
     <x-slot:scripts>
         <script src="/assets/search.js?v={{ (int) filemtime(public_path('assets/search.js')) }}" defer></script>
-        <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::ENCODER) }}" defer></script>
-        <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="dialog" defer></script>
+        <script src="{{ $shell->urlOf(\App\Support\Portal\PortalShell::ENCODER) }}" defer></script>
+        <script src="{{ $shell->urlOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="dialog" defer></script>
         {{ $scripts }}
     </x-slot:scripts>
     <x-slot:search>

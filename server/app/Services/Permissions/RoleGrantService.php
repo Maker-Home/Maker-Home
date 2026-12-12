@@ -65,7 +65,7 @@ final readonly class RoleGrantService implements SystemAdmins
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RoleService  $roles  The roles, the lock, and whether the person acting may.
-     * @param  RoleGrantReader  $holdings  Who holds what now.
+     * @param  RoleGrantReader  $roleGrants  Who holds what now.
      * @param  GrantsMemo  $memo  Forgets what callers' roles gave, after a change.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  ClockInterface  $clock  The time a holding is ended at.
@@ -81,7 +81,7 @@ final readonly class RoleGrantService implements SystemAdmins
     public function __construct(
         private ConnectionResolverInterface $connections,
         private RoleService $roles,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $roleGrants,
         private GrantsMemo $memo,
         private CursorPager $pager,
         private ClockInterface $clock,
@@ -113,7 +113,7 @@ final readonly class RoleGrantService implements SystemAdmins
      *
      * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
      */
-    public function give(Person $person, Role $role, ?\DateTimeImmutable $endsAt, ActedBy $by, ?GrantLimit $limit = null): RoleGrant|Refusal
+    public function grantRole(Person $person, Role $role, ?\DateTimeImmutable $endsAt, ActedBy $by, ?GrantLimit $limit = null): RoleGrant|Refusal
     {
         if ($this->responsible->is($by, $person->id)) {
             return self::ownRoles();
@@ -131,14 +131,14 @@ final readonly class RoleGrantService implements SystemAdmins
             if ($refused !== null) {
                 return $refused;
             }
-            if (! $this->holdings->inUse()->whereKey($role->id)->exists()) {
+            if (! $this->roleGrants->inUse()->whereKey($role->id)->exists()) {
                 return new Refusal(RefusalCode::UnknownReference, 'There is no such role.', 'roleId names no role in use.', ['roleId' => 'There is no such role.']);
             }
             $refused = $limit === null ? null : $this->refusalOfLimit($role, $limit);
             if ($refused !== null) {
                 return $refused;
             }
-            $held = $this->heldUnder($person, $role, $limit);
+            $held = $this->findGrantUnder($person, $role, $limit);
             if ($held !== null) {
                 return self::sameEnd($held->ends_at, $end) ? $held : new Refusal(
                     RefusalCode::RoleAlreadyHeld,
@@ -270,8 +270,8 @@ final readonly class RoleGrantService implements SystemAdmins
             $this->standing->hold($person);
             $this->roles->lock();
             $role = $this->roles->firstCarrying(Permission::SystemGlobalAdmin) ?? $this->roles->create(StartingRoles::systemAdmin());
-            $held = $this->heldUnder($person, $role, null);
-            $grant = $held === null ? $this->give($person, $role, null, ActedBy::system()) : $this->changeEnd($held, null, ActedBy::system());
+            $held = $this->findGrantUnder($person, $role, null);
+            $grant = $held === null ? $this->grantRole($person, $role, null, ActedBy::system()) : $this->changeEnd($held, null, ActedBy::system());
             if ($grant instanceof Refusal) {
                 throw new \LogicException("A system admin made from the server is never refused: {$grant->devMessage}");
             }
@@ -293,7 +293,7 @@ final readonly class RoleGrantService implements SystemAdmins
             return null;
         }
 
-        return $this->holdings->inDate()->where('person_id', $person->id)->where('public_id', $publicId)->first();
+        return $this->roleGrants->inDate()->where('person_id', $person->id)->where('public_id', $publicId)->first();
     }
 
     /**
@@ -311,7 +311,7 @@ final readonly class RoleGrantService implements SystemAdmins
      */
     public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null, GivenRoleStatus $status = GivenRoleStatus::Counting): Page|Refusal
     {
-        $query = ($status === GivenRoleStatus::Stopped ? $this->holdings->stopped() : $this->holdings->current())->orderBy('id');
+        $query = ($status === GivenRoleStatus::Stopped ? $this->roleGrants->stopped() : $this->roleGrants->current())->orderBy('id');
         if ($role !== null) {
             $query->where('role_id', $role->id);
         }
@@ -341,10 +341,10 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  Person  $person  The person.
      * @return list<GivenRoleView>
      */
-    public function heldBy(Person $person): array
+    public function listGrantedRoles(Person $person): array
     {
         /** @var list<RoleGrant> $grants */
-        $grants = array_values($this->holdings->inDate()->where('person_id', $person->id)->orderBy('id')->get()->all());
+        $grants = array_values($this->roleGrants->inDate()->where('person_id', $person->id)->orderBy('id')->get()->all());
 
         return $grants === [] ? [] : $this->views($grants);
     }
@@ -403,7 +403,7 @@ final readonly class RoleGrantService implements SystemAdmins
         if ($refused !== null) {
             return $refused;
         }
-        $stored = $this->holdings->inDate()->whereKey($grant->id)->where('person_id', $grant->person_id)->first();
+        $stored = $this->roleGrants->inDate()->whereKey($grant->id)->where('person_id', $grant->person_id)->first();
         if ($stored === null) {
             return StandardRefusals::notFound();
         }
@@ -423,9 +423,9 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ?GrantLimit  $limit  The limit; null for a holding with none.
      * @param  ?int  $exceptKey  A holding to leave out.
      */
-    private function heldUnder(Person $person, Role $role, ?GrantLimit $limit, ?int $exceptKey = null): ?RoleGrant
+    private function findGrantUnder(Person $person, Role $role, ?GrantLimit $limit, ?int $exceptKey = null): ?RoleGrant
     {
-        $query = $this->holdings->inDate()->where('person_id', $person->id)->where('role_id', $role->id)->orderBy('id');
+        $query = $this->roleGrants->inDate()->where('person_id', $person->id)->where('role_id', $role->id)->orderBy('id');
         if ($exceptKey !== null) {
             $query->whereKeyNot($exceptKey);
         }
@@ -451,7 +451,7 @@ final readonly class RoleGrantService implements SystemAdmins
      */
     private function refusalOfLimit(Role $role, GrantLimit $limit): ?Refusal
     {
-        if (array_filter($this->holdings->gives($role), $limit->limits(...)) === []) {
+        if (array_filter($this->roleGrants->listGrantedPermissions($role), $limit->limits(...)) === []) {
             return new Refusal(
                 RefusalCode::LimitNotAllowed,
                 'This role gives nothing that can be limited to one record of that type.',
@@ -484,7 +484,7 @@ final readonly class RoleGrantService implements SystemAdmins
         if ($refused !== null) {
             return $refused;
         }
-        if ($this->heldUnder($person, $role, $limit, $grant->id) !== null) {
+        if ($this->findGrantUnder($person, $role, $limit, $grant->id) !== null) {
             return new Refusal(RefusalCode::RoleAlreadyHeld, 'This person already has this role under that limit.', 'Another holding of the role carries that limit.');
         }
 

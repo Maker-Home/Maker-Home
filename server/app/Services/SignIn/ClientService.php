@@ -73,14 +73,14 @@ final readonly class ClientService
      * Register a client.
      *
      * @param  string  $name  Its name.
-     * @param  list<string>  $returnAddresses  The exact addresses it may send people back to.
+     * @param  list<string>  $returnUrls  The exact addresses it may send people back to.
      */
-    public function register(string $name, array $returnAddresses): RegisteredClientSecret
+    public function register(string $name, array $returnUrls): RegisteredClientSecret
     {
-        return $this->connections->connection()->transaction(function () use ($name, $returnAddresses): RegisteredClientSecret {
+        return $this->connections->connection()->transaction(function () use ($name, $returnUrls): RegisteredClientSecret {
             $secret = $this->newSecret();
 
-            return new RegisteredClientSecret($this->saveRegistered(null, $secret, $name, $returnAddresses), $secret);
+            return new RegisteredClientSecret($this->saveRegistered(null, $secret, $name, $returnUrls), $secret);
         });
     }
 
@@ -93,20 +93,20 @@ final readonly class ClientService
      * @param  PublicId  $id  The client's id.
      * @param  string  $secret  Its secret, kept as its fingerprint.
      * @param  string  $name  Its name.
-     * @param  list<string>  $returnAddresses  The exact addresses it may send people back to.
+     * @param  list<string>  $returnUrls  The exact addresses it may send people back to.
      *
      * @throws \LogicException In production, where every id and secret comes from the random source.
      */
-    public function registerKnown(PublicId $id, #[\SensitiveParameter] string $secret, string $name, array $returnAddresses): RegisteredClientSecret
+    public function registerKnown(PublicId $id, #[\SensitiveParameter] string $secret, string $name, array $returnUrls): RegisteredClientSecret
     {
         if ($this->environment->isProduction()) {
             throw new \LogicException('A client with a given id and secret is registered only in development and in a test run.');
         }
 
-        return $this->connections->connection()->transaction(function () use ($id, $secret, $name, $returnAddresses): RegisteredClientSecret {
+        return $this->connections->connection()->transaction(function () use ($id, $secret, $name, $returnUrls): RegisteredClientSecret {
             $known = $this->find($id->value);
             if ($known === null) {
-                return new RegisteredClientSecret($this->saveRegistered($id, $secret, $name, $returnAddresses), $secret);
+                return new RegisteredClientSecret($this->saveRegistered($id, $secret, $name, $returnUrls), $secret);
             }
             if (! $known->secretMatches($secret)) {
                 $known->secret = $secret;
@@ -205,16 +205,16 @@ final readonly class ClientService
      *
      * @param  Client  $client  The client.
      * @param  ?string  $name  The new name; null leaves it.
-     * @param  ?list<string>  $returnAddresses  The new addresses; null leaves them.
+     * @param  ?list<string>  $returnUrls  The new addresses; null leaves them.
      */
-    public function change(Client $client, ?string $name, ?array $returnAddresses): Client
+    public function change(Client $client, ?string $name, ?array $returnUrls): Client
     {
-        return $this->connections->connection()->transaction(static function () use ($client, $name, $returnAddresses): Client {
+        return $this->connections->connection()->transaction(static function () use ($client, $name, $returnUrls): Client {
             if ($name !== null) {
                 $client->name = $name;
             }
-            if ($returnAddresses !== null) {
-                $client->redirect_uris = $returnAddresses;
+            if ($returnUrls !== null) {
+                $client->redirect_uris = $returnUrls;
             }
             $client->save();
 
@@ -304,9 +304,9 @@ final readonly class ClientService
      * @param  ?PublicId  $id  Its id; null for one from the random source.
      * @param  string  $secret  Its secret, which the client keeps as its fingerprint.
      * @param  string  $name  Its name.
-     * @param  list<string>  $returnAddresses  Its exact return addresses.
+     * @param  list<string>  $returnUrls  Its exact return addresses.
      */
-    private function saveRegistered(?PublicId $id, #[\SensitiveParameter] string $secret, string $name, array $returnAddresses): Client
+    private function saveRegistered(?PublicId $id, #[\SensitiveParameter] string $secret, string $name, array $returnUrls): Client
     {
         $client = new Client;
         if ($id !== null) {
@@ -316,7 +316,7 @@ final readonly class ClientService
             'name' => $name,
             'secret' => $secret,
             'provider' => null,
-            'redirect_uris' => $returnAddresses,
+            'redirect_uris' => $returnUrls,
             'grant_types' => Client::REGISTERED_GRANTS,
             'revoked' => false,
         ]);

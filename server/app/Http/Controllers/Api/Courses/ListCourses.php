@@ -42,15 +42,15 @@ final readonly class ListCourses
 {
     /**
      * @param  Courses  $courses  The courses.
-     * @param  CourseResources  $answers  The answer for each.
-     * @param  CourseListVisibility  $sight  Which filters the caller may use, and which courses the list shows them.
+     * @param  CourseResources  $resources  The answer for each.
+     * @param  CourseListVisibility  $visibility  Which filters the caller may use, and which courses the list shows them.
      * @param  PersonRepository  $people  The person a list is filtered by.
      * @param  EventCategoryRepository  $categories  The category a list is filtered by.
      */
     public function __construct(
         private Courses $courses,
-        private CourseResources $answers,
-        private CourseListVisibility $sight,
+        private CourseResources $resources,
+        private CourseListVisibility $visibility,
         private PersonRepository $people,
         private EventCategoryRepository $categories,
     ) {}
@@ -72,7 +72,7 @@ final readonly class ListCourses
         $needsTeacher = $request->needsTeacher();
         $notMeetingDemand = $request->notMeetingDemand();
         $instructorId = $request->instructorId();
-        $refused = $this->sight->refusedFilter($caller, $needsTeacher !== null || $notMeetingDemand !== null, $instructorId);
+        $refused = $this->visibility->refusedFilter($caller, $needsTeacher !== null || $notMeetingDemand !== null, $instructorId);
         if ($refused !== null) {
             return $refused;
         }
@@ -84,7 +84,7 @@ final readonly class ListCourses
 
             return new CourseList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
-        $audiences = $this->sight->visitorsAudiences($caller, $this->sight->audiencesOf($caller));
+        $audiences = $this->visibility->visitorsAudiences($caller, $this->visibility->audiencesOf($caller));
         // A filter on what the short form does not give leaves the courses answered short out (R402).
         $short = $request->scheduled() === null && $request->needsMoreInstructors() === null ? $audiences['short'] : [];
         $listed = $audiences['whole'] === null ? null : [...$audiences['whole'], ...$short];
@@ -93,6 +93,6 @@ final readonly class ListCourses
             return $page;
         }
 
-        return new CourseList($this->answers->courses($page->items, $caller, $short), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new CourseList($this->resources->courses($page->items, $caller, $short), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

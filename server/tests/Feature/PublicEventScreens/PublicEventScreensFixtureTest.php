@@ -67,8 +67,8 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
     {
         $fixture = $this->app->make(PublicEventScreensFixture::class);
         $member = $fixture->member(self::PASSWORD);
-        $standings = $this->app->make(MembershipStatusService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
-        $this->assertSame(Standing::Good, $standings[$member['membership']->id]);
+        $statuses = $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
+        $this->assertSame(Standing::Good, $statuses[$member['membership']->id]);
 
         $first = $fixture->events();
         $second = $fixture->events();

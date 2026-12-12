@@ -63,7 +63,7 @@ final class AgreementPartsTest extends AgreementsTestCase
         $replaced = $this->agreement();
         $earlier = $this->sign($replaced, $adult);
         $day = MembershipDetails::addDays($this->app->make(MembershipDays::class)->today(), 2);
-        $this->book->publish($replaced, 'The second text.', $day);
+        $this->repository->publish($replaced, 'The second text.', $day);
         $this->assertSame([$earlier->public_id => true], $this->counts($adult, $replaced, $as), 'Before the day to sign again.');
         $this->travelTo(CarbonImmutable::now()->addDays(2)->addHour());
         [, $as] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);

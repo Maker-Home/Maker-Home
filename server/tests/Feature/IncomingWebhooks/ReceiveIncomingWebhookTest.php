@@ -396,7 +396,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
         $response = $this->call('POST', '/api/v1/plugins/'.$plugin->id->value.'/incomingWebhooks?debug=1', [], [], [], $server, $body);
 
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $response->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['debug']]]);
         $this->assertSame([], $this->rows($plugin));
     }

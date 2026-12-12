@@ -53,7 +53,7 @@ final readonly class MembershipNotices
      * @param  Notifier  $notifier  Sends them.
      * @param  HouseholdRepository  $households  The people on a household's plan, and its payer.
      * @param  PersonAges  $ages  Who of them is known to be an adult.
-     * @param  MembershipStatusService  $standings  The membership's last day.
+     * @param  MembershipStatusService  $statuses  The membership's last day.
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  MembershipPlans  $plans  The plan the membership is on today.
@@ -62,7 +62,7 @@ final readonly class MembershipNotices
         private Notifier $notifier,
         private HouseholdRepository $households,
         private PersonAges $ages,
-        private MembershipStatusService $standings,
+        private MembershipStatusService $statuses,
         private MembershipDays $days,
         private SettingsReader $settings,
         private MembershipPlans $plans,
@@ -113,7 +113,7 @@ final readonly class MembershipNotices
         $parameters = [
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'plan' => $plan->name,
-            'endsOn' => $this->standings->getFactsByMembership([$membership])[$membership->id]->lastDay() ?? '',
+            'endsOn' => $this->statuses->getDetailsByMembership([$membership])[$membership->id]->lastDay() ?? '',
         ];
         $origin = $key.'.'.$membershipId.'.'.$canceledAt;
         foreach ($this->adultsOn($membership) as $person) {

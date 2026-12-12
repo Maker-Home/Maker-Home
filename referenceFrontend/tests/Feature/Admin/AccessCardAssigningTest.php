@@ -54,8 +54,8 @@ final class AccessCardAssigningTest extends AdminTestCase
     public function test_assign_card_and_replace_open_the_form_in_a_modal_that_redraws_the_card(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardCreate);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard(self::OLD_CARD, 'Lost fob', ['unassignedAt' => self::at('-1 day')])]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard(self::OLD_CARD, 'Lost fob', ['unassignedAt' => self::at('-1 day')])]));
 
         $card = InPlace::part((string) $this->get(self::ACCESS)->assertOk()->getContent(), 'personAccessCards');
 
@@ -67,8 +67,8 @@ final class AccessCardAssigningTest extends AdminTestCase
     public function test_assign_card_and_replace_are_drawn_disabled_with_words_for_an_admin_who_may_not_assign_cards(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')]));
 
         $page = (string) $this->get(self::ACCESS)->assertOk()->getContent();
 
@@ -108,9 +108,9 @@ final class AccessCardAssigningTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardCreate);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Blue fob', ['assignedAt' => self::at('-1 second')]));
-        $this->api->answer('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Card', ['assignedAt' => self::at('-1 second')]));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::NEW_CARD, 'Blue fob')]));
+        $this->api->respond('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Blue fob', ['assignedAt' => self::at('-1 second')]));
+        $this->api->respond('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Card', ['assignedAt' => self::at('-1 second')]));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::NEW_CARD, 'Blue fob')]));
 
         $this->call('POST', self::PAGE.'/accessCards', ['cardNumber' => self::NUMBER, 'name' => 'Blue fob'], [], [], InPlace::fromModal(self::ACCESS))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::ACCESS.'#access');
@@ -129,8 +129,8 @@ final class AccessCardAssigningTest extends AdminTestCase
     public function test_replace_is_titled_for_the_card_and_sends_the_card_it_replaces(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardCreate);
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::OLD_CARD, 'Lost fob', ['unassignedAt' => self::at('-1 day')])], 'nextPage'));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')]));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::OLD_CARD, 'Lost fob', ['unassignedAt' => self::at('-1 day')])], 'nextPage'));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')]));
 
         $form = $this->get(self::PAGE.'/accessCards/'.self::CARD.'/replacement')->assertOk();
 
@@ -138,7 +138,7 @@ final class AccessCardAssigningTest extends AdminTestCase
         $form->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/accessCards/'.self::CARD.'/replacement"', false);
         $this->assertSame('nextPage', $this->api->callsTo('GET', self::PERSON.'/accessCards')[1]['query']['cursor'] ?? null, 'The cards are read to the end of their pages.');
 
-        $this->api->answer('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Green fob'));
+        $this->api->respond('POST', self::PERSON.'/accessCards', 201, self::accessCard(self::NEW_CARD, 'Green fob'));
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/replacement', ['cardNumber' => self::NUMBER, 'name' => 'Green fob'], [], [], InPlace::fromModal(self::ACCESS))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::ACCESS.'#access');
 
@@ -149,7 +149,7 @@ final class AccessCardAssigningTest extends AdminTestCase
     public function test_replace_for_a_card_that_is_not_a_current_one_says_so_and_offers_no_form(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardCreate);
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob', ['unassignedAt' => self::at('-1 day')])]));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob', ['unassignedAt' => self::at('-1 day')])]));
 
         $page = $this->get(self::PAGE.'/accessCards/'.self::CARD.'/replacement')->assertNotFound();
 
@@ -178,13 +178,13 @@ final class AccessCardAssigningTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardCreate);
         $form = self::PAGE.'/accessCards'.($replacing ? '/'.self::CARD.'/replacement' : '');
         $formPage = 'http://localhost'.self::PAGE.'/accessCards/'.($replacing ? self::CARD.'/replacement' : 'new');
-        $this->api->answer('POST', self::PERSON.'/accessCards', $status, self::refusal($code, $message, $fields));
+        $this->api->respond('POST', self::PERSON.'/accessCards', $status, self::refusal($code, $message, $fields));
 
         $this->call('POST', $form, ['cardNumber' => self::NUMBER, 'name' => 'Blue fob'], [], [], InPlace::fromModal(self::ACCESS))->assertRedirect($formPage);
         $this->assertSame('Blue fob', session('_old_input.name'), 'The name is flashed for the form drawn again.');
         $this->assertNumberKeptNowhere(self::NUMBER);
         if ($replacing) {
-            $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Old fob')]));
+            $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Old fob')]));
         }
         $drawn = $this->get($formPage, ['MH-Modal' => '1'])->assertOk();
 
@@ -216,8 +216,8 @@ final class AccessCardAssigningTest extends AdminTestCase
      */
     private function doneSentence(): string
     {
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([]));
         preg_match('#data-mh-notice data-testid="done">([^<]*)</div>#', (string) $this->get(self::ACCESS)->getContent(), $done);
 
         return $done[1] ?? '';

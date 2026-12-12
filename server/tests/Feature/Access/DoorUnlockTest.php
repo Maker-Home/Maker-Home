@@ -247,7 +247,7 @@ final class DoorUnlockTest extends AreasTestCase
         $entry = $this->stored(AccessRecord::class)->where('integration_key_id', $this->keyOf($reader['id'])->id)->where('action', AccessAction::Unlock->value)->sole();
 
         $listed = $this->callOperation('GET', '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock', headers: $events)->assertStatus(200);
-        $this->assertAnswersAsDeclared($listed);
+        $this->assertRespondsAsDeclared($listed);
         $this->assertSame([$entry->public_id], array_column($listed->json('items'), 'id'));
         $this->assertSame(['unlock', true, null, null, ['id' => $private->public_id, 'name' => 'Door night']], [$listed->json('items.0.action'), $listed->json('items.0.allowed'), $listed->json('items.0.person'), $listed->json('items.0.credentialType'), ApiTestCase::withoutTags($listed->json('items.0.event'))]);
         $this->assertMoment($opens->addHour(), $listed->json('items.0.unlockedUntil'));
@@ -259,7 +259,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertMoment($opens->addHour(), $withheld->json('items.0.unlockedUntil'));
 
         $ofEvent = $this->callOperation('GET', '/api/v1/events/'.$private->public_id.'/accessRecords', headers: $events)->assertStatus(200);
-        $this->assertAnswersAsDeclared($ofEvent);
+        $this->assertRespondsAsDeclared($ofEvent);
         $this->assertSame([$entry->public_id], array_column($ofEvent->json('items'), 'id'), 'The event lists its unlock entry, which names no person.');
         $this->assertSame([$entry->public_id], array_column($this->callOperation('GET', '/api/v1/events/'.$private->public_id.'/accessRecords?allowed=true', headers: $events)->assertStatus(200)->json('items'), 'id'));
     }
@@ -538,8 +538,8 @@ final class DoorUnlockTest extends AreasTestCase
      */
     private function eventAt(string $doorId, CarbonImmutable $opens, int $seconds, bool $publish = true, bool $private = false): Event
     {
-        $facts = ['private' => $private, 'registration' => EventRegistration::None];
-        $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), $facts, publish: $publish && ! $private);
+        $details = ['private' => $private, 'registration' => EventRegistration::None];
+        $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), $details, publish: $publish && ! $private);
         $this->setUnlock($event, $doorId, $seconds);
 
         return $event;

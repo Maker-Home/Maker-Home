@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Tasks;
 use App\Enums\Tasks\TaskSort;
 use App\Http\Requests\Tasks\ListTasksRequest;
 use App\Http\Resources\Tasks\Task;
-use App\Http\Resources\Tasks\Tasks as TasksAnswer;
+use App\Http\Resources\Tasks\Tasks as TasksResource;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Tasks\Tasks;
 use App\Services\Tasks\TasksGiven;
@@ -40,9 +40,9 @@ final readonly class ListTasks
      *
      * @param  ListTasksRequest  $request  The filter, the order and the page.
      * @param  TaskListInPath  $taskListKey  The task list the path named.
-     * @return TasksAnswer|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return TasksResource|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function __invoke(ListTasksRequest $request, TaskListInPath $taskListKey): TasksAnswer|Refusal
+    public function __invoke(ListTasksRequest $request, TaskListInPath $taskListKey): TasksResource|Refusal
     {
         $caller = Caller::of($request);
         $page = $this->items->page($taskListKey, $request->assigneeId(), $request->sort() === TaskSort::SinceDescending, $request->page(), $this->given->itemsGiven($caller, $taskListKey->declaration->key));
@@ -50,10 +50,10 @@ final readonly class ListTasks
             return $page;
         }
         $shown = $this->mentions->givenTo($caller);
-        $factsShown = $this->given->factsFor($caller);
+        $detailsShown = $this->given->getDetailsFor($caller);
 
-        return new TasksAnswer(
-            array_map(static fn (TaskState $state): Task => Task::of($taskListKey->declaration->key, $state, $shown, $factsShown), $page->items),
+        return new TasksResource(
+            array_map(static fn (TaskState $state): Task => Task::of($taskListKey->declaration->key, $state, $shown, $detailsShown), $page->items),
             $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore,
         );
     }

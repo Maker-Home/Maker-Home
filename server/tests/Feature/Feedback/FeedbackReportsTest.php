@@ -29,10 +29,10 @@ final class FeedbackReportsTest extends FeedbackTestCase
         $sent = $this->send($this->report(['message' => '  Save does nothing.  ', 'title' => str_repeat('t', 250)]), $as, self::png(2, 1), self::webm())
             ->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
 
-        $this->assertAnswersAsDeclared($sent);
+        $this->assertRespondsAsDeclared($sent);
         $id = (string) $sent->json('id');
         $read = $this->callOperation('GET', '/api/v1/feedbackReports/'.$id, headers: $admin)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $read->assertJsonPath('type', 'bug')->assertJsonPath('status', 'new')->assertJsonPath('message', 'Save does nothing.')
             ->assertJsonPath('sender.id', $sender->public_id)->assertJsonPath('url', 'https://frontend.example.org/admin/events?tab=open')
             ->assertJsonPath('widgetVersion', '1.2.0')->assertJsonPath('pageRelease', 'abc1234')->assertJsonPath('sentAt', '2026-01-01T15:04:05Z')

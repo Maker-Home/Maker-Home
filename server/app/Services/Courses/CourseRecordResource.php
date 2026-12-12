@@ -6,7 +6,7 @@ namespace App\Services\Courses;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Courses\ReadCourse;
-use App\Http\Resources\Courses\Course as CourseAnswer;
+use App\Http\Resources\Courses\Course as CourseResource;
 use App\Models\Courses\Course;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
@@ -25,12 +25,12 @@ final readonly class CourseRecordResource implements PathRecordResource
     public const string PARAMETER = 'courseId';
 
     /**
-     * @param  CourseResources  $answers  The read's answer.
-     * @param  CourseListVisibility  $sight  Whether the read gives the caller the course.
+     * @param  CourseResources  $resources  The read's answer.
+     * @param  CourseListVisibility  $visibility  Whether the read gives the caller the course.
      */
     public function __construct(
-        private CourseResources $answers,
-        private CourseListVisibility $sight,
+        private CourseResources $resources,
+        private CourseListVisibility $visibility,
     ) {}
 
     /**
@@ -41,14 +41,14 @@ final readonly class CourseRecordResource implements PathRecordResource
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?CourseAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?CourseResource
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if ((! $named instanceof Course && ! $named instanceof CourseForAudience) || $this->sight->readsCourse($caller, $named) !== true) {
+        if ((! $named instanceof Course && ! $named instanceof CourseForAudience) || $this->visibility->readsCourse($caller, $named) !== true) {
             return null;
         }
         $locked = Course::query()->whereKey(CourseForAudience::courseOf($named)->id)->lockForUpdate()->first();
 
-        return $locked === null ? null : $this->answers->course($locked, $caller);
+        return $locked === null ? null : $this->resources->course($locked, $caller);
     }
 }

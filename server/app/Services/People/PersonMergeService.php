@@ -51,7 +51,7 @@ final readonly class PersonMergeService implements PersonMerger
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      * @param  KeyColumns  $keyColumns  Whether the records a merge changes keep a key yet.
      * @param  Ledger  $ledger  Both people's ledger locks, taken before their rows.
-     * @param  RoleGrantReader  $holdings  What each of the two records holds, for a merge of the caller's own.
+     * @param  RoleGrantReader  $grants  What each of the two records holds, for a merge of the caller's own.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -62,7 +62,7 @@ final readonly class PersonMergeService implements PersonMerger
         private ResponsiblePerson $responsible,
         private KeyColumns $keyColumns,
         private Ledger $ledger,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
     ) {}
 
     /**
@@ -168,13 +168,13 @@ final readonly class PersonMergeService implements PersonMerger
      */
     private function own(Person $self, Person $other): ?Refusal
     {
-        $mine = $this->holdings->of($self->id);
-        if ($mine->gives(Permission::SystemGlobalAdmin)) {
+        $mine = $this->grants->of($self->id);
+        if ($mine->isGranted(Permission::SystemGlobalAdmin)) {
             return null;
         }
-        $theirs = $this->holdings->of($other->id);
-        $held = [...array_keys($mine->given), ...array_keys($mine->certified)];
-        foreach ([...array_keys($theirs->given), ...array_keys($theirs->certified), ...array_keys($theirs->limited)] as $key) {
+        $theirs = $this->grants->of($other->id);
+        $held = [...array_keys($mine->granted), ...array_keys($mine->certified)];
+        foreach ([...array_keys($theirs->granted), ...array_keys($theirs->certified), ...array_keys($theirs->limited)] as $key) {
             if (! in_array($key, $held, true)) {
                 return new Refusal(RefusalCode::OwnRecord, 'You cannot merge your own record with one that has permissions you lack. Another admin does.', 'The caller is one of the two records named, or the key that calls was made by one of them, and the other record holds a permission the caller lacks, which nobody gives themselves (PRM-7).');
             }

@@ -30,9 +30,9 @@ final class EndToolSessionTest extends ToolSessionsTestCase
             $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->assertJsonPath('allowed', true)->json('sessionId');
             $this->travel(10)->minutes();
 
-            $answer = $this->end($id, $reader['headers'], $sent === '' ? [] : ['reason' => $sent])->assertStatus(204);
+            $response = $this->end($id, $reader['headers'], $sent === '' ? [] : ['reason' => $sent])->assertStatus(204);
 
-            $this->assertSame('', (string) $answer->getContent());
+            $this->assertSame('', (string) $response->getContent());
             $session = $this->storedSession($id);
             $this->assertSame($reason, $session->end_reason);
             $this->assertTrue($session->ended_at?->equalTo(CarbonImmutable::now()));
@@ -68,9 +68,9 @@ final class EndToolSessionTest extends ToolSessionsTestCase
             $this->end($this->ids->next()->value, $reader['headers'])->assertStatus(404),
         ];
 
-        foreach ($answers as $answer) {
-            $this->assertSame('notFound', $answer->json('error.code'));
-            $this->assertSame($answers[0]->json('error.message'), $answer->json('error.message'));
+        foreach ($answers as $response) {
+            $this->assertSame('notFound', $response->json('error.code'));
+            $this->assertSame($answers[0]->json('error.message'), $response->json('error.message'));
         }
         $this->assertNull($this->storedSession($id)->ended_at, 'Nobody but its opener ends it.');
     }

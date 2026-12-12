@@ -50,16 +50,16 @@ final readonly class ShowSketch
         }
 
         $shown = KitSketch::from($sketch);
-        $address = fn (KitSketch $page): string => $this->urls->route('kit.sketch', ['sketch' => $page->value], false);
+        $url = fn (KitSketch $page): string => $this->urls->route('kit.sketch', ['sketch' => $page->value], false);
 
         return $this->views->make('kit.sketch', [
             'sketch' => $shown,
             'today' => $this->samples->today(),
-            'home' => $address(KitSketch::VisitorHome),
-            'here' => $address($shown),
-            'memberHome' => $address(KitSketch::MemberHome),
-            'badgePage' => $address(KitSketch::Badge),
-            'events' => $this->samples->sketchEvents($address(KitSketch::VisitorPanel), $address(KitSketch::MemberPanel), $currency),
+            'home' => $url(KitSketch::VisitorHome),
+            'here' => $url($shown),
+            'memberHome' => $url(KitSketch::MemberHome),
+            'badgePage' => $url(KitSketch::Badge),
+            'events' => $this->samples->sketchEvents($url(KitSketch::VisitorPanel), $url(KitSketch::MemberPanel), $currency),
             'nonmemberPrice' => $this->samples->amount(4000, $currency),
             'memberPrice' => $this->samples->amount(16000, $currency),
         ]);

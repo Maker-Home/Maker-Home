@@ -24,13 +24,13 @@ final readonly class ListAddress
     /**
      * @param  ListDeclaration  $list  The list the address names.
      * @param  ListQuery  $query  Its query, as the list's reader kept it.
-     * @param  string  $address  The address as given: a path of this site, with its query.
+     * @param  string  $url  The address as given: a path of this site, with its query.
      * @param  array<string, string>  $routeParameters  The values of the parameters of the list's route, as its path holds them; none for most lists.
      */
     public function __construct(
         public ListDeclaration $list,
         public ListQuery $query,
-        public string $address,
+        public string $url,
         public array $routeParameters = [],
     ) {}
 
@@ -40,16 +40,16 @@ final readonly class ListAddress
      * character in it, and no segment that is a dot or two, written plainly or encoded, so the path is the
      * one a browser goes to and never climbs out of the part of the site it names.
      *
-     * @param  ?string  $address  The text a page or a form was given, which nothing trusts.
+     * @param  ?string  $url  The text a page or a form was given, which nothing trusts.
      * @return ?array{path?: string, query?: string} Its path and its query, or null for anything else.
      */
-    public static function parts(?string $address): ?array
+    public static function parts(?string $url): ?array
     {
-        if ($address === null || $address === '' || strlen($address) > self::LENGTH || ! str_starts_with($address, '/')
-            || str_starts_with($address, '//') || str_contains($address, '\\') || preg_match('/[\x00-\x20\x7f]/', $address) === 1) {
+        if ($url === null || $url === '' || strlen($url) > self::LENGTH || ! str_starts_with($url, '/')
+            || str_starts_with($url, '//') || str_contains($url, '\\') || preg_match('/[\x00-\x20\x7f]/', $url) === 1) {
             return null;
         }
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if (! is_array($parts) || isset($parts['scheme']) || isset($parts['host']) || isset($parts['fragment'])) {
             return null;
         }

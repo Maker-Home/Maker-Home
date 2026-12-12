@@ -24,11 +24,11 @@ final class TwoConfirmationsAtOnceTest extends MailingListsTestCase
         $list = $this->lists->subscribed();
         [$request] = $this->lists->signUp($list);
 
-        $answers = $this->runTogether($request->public_id, 2);
+        $responses = $this->runTogether($request->public_id, 2);
 
         $made = DB::table('list_subscriptions')->where('list_subscription_request_id', $request->id)->pluck('public_id')->all();
         $this->assertCount(1, $made, 'The request is confirmed once.');
-        $this->assertSame([$made[0], $made[0]], $answers, 'Both presses are answered with the one subscription.');
+        $this->assertSame([$made[0], $made[0]], $responses, 'Both presses are answered with the one subscription.');
         $this->assertSame(1, DB::table('list_subscriptions')->where('mailing_list_id', $list->id)->where('message_address_id', $request->message_address_id)->count());
     }
 
@@ -59,7 +59,7 @@ final class TwoConfirmationsAtOnceTest extends MailingListsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -67,9 +67,9 @@ final class TwoConfirmationsAtOnceTest extends MailingListsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

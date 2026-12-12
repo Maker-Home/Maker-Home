@@ -46,15 +46,15 @@ final readonly class EmailedLinkPage extends SignInPageController
      */
     public function show(Request $request): Response|RedirectResponse
     {
-        $facts = $this->flows->openedFacts($request, LinkType::SignIn);
-        if (! $facts instanceof LinkDetails) {
+        $details = $this->flows->getOpenedDetails($request, LinkType::SignIn);
+        if (! $details instanceof LinkDetails) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 
         return $this->page('signIn.emailedLink', [
-            'name' => $facts->name,
-            'address' => $facts->signInAddress,
-            'replaces' => $facts->replaces,
+            'name' => $details->name,
+            'address' => $details->signInAddress,
+            'replaces' => $details->replaces,
         ]);
     }
 

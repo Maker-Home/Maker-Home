@@ -33,10 +33,10 @@ final class DiscountClaimRacesTest extends PricingTestCase
         $payers = [$this->people->person(), $this->people->person()];
 
         $gate = 'test.gate:discountClaim-'.bin2hex(random_bytes(4));
-        $answers = $this->runTogether($gate, array_map(fn (Person $payer): string => ConcurrentDiscountClaim::command($code->code, $payer->public_id, 'sampleOrder'.$this->ids->next()->value, $this->fixture->day(0), $gate), $payers));
+        $responses = $this->runTogether($gate, array_map(fn (Person $payer): string => ConcurrentDiscountClaim::command($code->code, $payer->public_id, 'sampleOrder'.$this->ids->next()->value, $this->fixture->day(0), $gate), $payers));
 
-        sort($answers);
-        $this->assertSame(['claimed', 'codeRefused'], $answers);
+        sort($responses);
+        $this->assertSame(['claimed', 'codeRefused'], $responses);
         $this->assertSame(1, DB::table('discount_redemptions')->where('discount_code_id', $code->id)->whereNull('released_at')->count());
     }
 
@@ -45,10 +45,10 @@ final class DiscountClaimRacesTest extends PricingTestCase
         $code = PricingFixture::codeText($this->app->make(RandomSource::class));
         $gate = 'test.gate:discountCodeMaking-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [ConcurrentDiscountCodeMaking::command($code, $gate), ConcurrentDiscountCodeMaking::command(strtolower($code), $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentDiscountCodeMaking::command($code, $gate), ConcurrentDiscountCodeMaking::command(strtolower($code), $gate)]);
 
-        sort($answers);
-        $this->assertSame(['codeTaken', 'made'], $answers);
+        sort($responses);
+        $this->assertSame(['codeTaken', 'made'], $responses);
         $this->assertSame(1, DB::table('discount_codes')->where('code', $code)->count());
     }
 }

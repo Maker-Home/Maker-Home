@@ -27,7 +27,7 @@ final class PermissionSetRules
         $failing = [];
         foreach (array_values($permissions) as $index => $key) {
             $permission = is_string($key) ? Permission::tryFrom($key) : null;
-            if ($permission !== null && ! $permission->roleMayHold()) {
+            if ($permission !== null && ! $permission->isGrantable()) {
                 $failing["permissions.{$index}"] = "This permission is built in, so {$holder} can't hold it.";
             }
         }

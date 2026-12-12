@@ -159,7 +159,7 @@ abstract class IncludedUnitsTestCase extends RecurringItemsTestCase
      */
     protected function paidThroughOf(RecurringItem $holding): ?string
     {
-        return $this->app->make(RecurringItemReader::class)->view($holding)->facts->paidThrough;
+        return $this->app->make(RecurringItemReader::class)->view($holding)->details->paidThrough;
     }
 
     /**

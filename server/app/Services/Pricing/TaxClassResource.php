@@ -45,7 +45,7 @@ final readonly class TaxClassResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?TaxClass
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof TaxClassInPath || ! $this->reads->holds($caller, ReadTaxTable::class)) {
+        if (! $named instanceof TaxClassInPath || ! $this->reads->isGranted($caller, ReadTaxTable::class)) {
             return null;
         }
         $class = $this->table->lockClassToSet($named->key);

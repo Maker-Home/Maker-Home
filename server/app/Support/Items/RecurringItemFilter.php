@@ -49,14 +49,14 @@ final readonly class RecurringItemFilter
     public function keeps(RecurringItemView $view, string $today): bool
     {
         $state = $view->stateOn($today);
-        if ($this->included !== null && ($view->facts->includedUnitKey !== null) !== $this->included) {
+        if ($this->included !== null && ($view->details->includedUnitKey !== null) !== $this->included) {
             return false;
         }
         if ($this->state !== null && $state !== $this->state) {
             return false;
         }
         if ($this->expiringBefore !== null) {
-            $paidThrough = $view->facts->paidThrough;
+            $paidThrough = $view->details->paidThrough;
 
             return $paidThrough !== null && $paidThrough < $this->expiringBefore
                 && in_array($state, [RecurringItemState::Active, RecurringItemState::Grace], true);

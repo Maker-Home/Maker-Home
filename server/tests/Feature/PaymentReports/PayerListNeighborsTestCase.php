@@ -92,7 +92,7 @@ abstract class PayerListNeighborsTestCase extends PaymentReportsTestCase
     {
         [$viewer] = $this->signedIn([$list, ...self::EVERY_PAYER]);
         $lapsed = $this->callers->signedIn(null, null, false);
-        $this->give($lapsed['person'], [$list, ...self::EVERY_PAYER]);
+        $this->grantPermissionsTo($lapsed['person'], [$list, ...self::EVERY_PAYER]);
 
         return [
             'no credential' => [],

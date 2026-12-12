@@ -88,7 +88,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $taken = $this->takenHere(1800);
         $this->imported(2500, 'IMPORTEDCHARGE01');
         $this->subscriptionPayment('PAYSUBLISTED01', 1500);
-        $this->list($this->plugin, PaymentTransactionType::Charge, $this->companyId($taken['charge']), 1800);
+        $this->list($this->plugin, PaymentTransactionType::Charge, $this->getProviderReference($taken['charge']), 1800);
         $this->list($this->plugin, PaymentTransactionType::Charge, 'IMPORTEDCHARGE01', 2500);
         $this->list($this->plugin, PaymentTransactionType::Charge, 'PAYSUBLISTED01', 1500);
 
@@ -117,8 +117,8 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $order = $this->fresh($order);
         $this->assertSame(PaymentReportsRefundState::Succeeded, $order->state);
         $this->assertNotNull($order->company_reference);
-        $this->list($this->plugin, PaymentTransactionType::Charge, $this->companyId($taken['charge']), 1900);
-        $this->list($this->plugin, PaymentTransactionType::Refund, $order->company_reference, 900, charge: $this->companyId($taken['charge']));
+        $this->list($this->plugin, PaymentTransactionType::Charge, $this->getProviderReference($taken['charge']), 1900);
+        $this->list($this->plugin, PaymentTransactionType::Refund, $order->company_reference, 900, charge: $this->getProviderReference($taken['charge']));
 
         $rows = $this->rows();
 
@@ -127,7 +127,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         foreach ($rows as $row) {
             $byReference[$this->text($row, 'providerReference')] = $row;
         }
-        $charge = $byReference[$this->companyId($taken['charge'])];
+        $charge = $byReference[$this->getProviderReference($taken['charge'])];
         $refund = $byReference[$order->company_reference];
         $this->assertEquals([new Money(1800, 'USD'), new Money(1900, 'USD')], [$charge->cells['ledgerAmount'], $charge->cells['reportedAmount']]);
         $this->assertEquals([new Money(1000, 'USD'), new Money(900, 'USD')], [$refund->cells['ledgerAmount'], $refund->cells['reportedAmount']]);
@@ -156,7 +156,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
             $named[$this->text($row, 'payment')] = [$row->cells['providerReference'], $row->cells['ledgerAmount'], $row->cells['reportedAmount'], $row->cells['possibleMatches']];
         }
         $this->assertEquals([
-            $taken['payment']->public_id => [$this->companyId($taken['charge']), new Money(1800, 'USD'), null, null],
+            $taken['payment']->public_id => [$this->getProviderReference($taken['charge']), new Money(1800, 'USD'), null, null],
             $imported['payment']->public_id => ['IMPORTEDUNLISTED01', new Money(2500, 'USD'), null, null],
             $noId['payment']->public_id => [null, new Money(3300, 'USD'), null, null],
         ], $named, 'The payments imported for the other plugin are not this one\'s.');
@@ -165,7 +165,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
     public function test_a_refund_order_that_succeeded_and_is_not_listed_is_named_and_one_not_succeeded_is_not(): void
     {
         $taken = $this->takenHere(1800);
-        $this->list($this->plugin, PaymentTransactionType::Charge, $this->companyId($taken['charge']), 1800);
+        $this->list($this->plugin, PaymentTransactionType::Charge, $this->getProviderReference($taken['charge']), 1800);
         $succeeded = $this->confirmed($taken['payment'], 500);
         $this->work();
         $this->ordered($taken['payment'], 400);
@@ -180,7 +180,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->assertSame($succeeded->given_back_on, $rows[0]->cells['day']);
 
         $this->assertNotNull($succeeded->company_reference);
-        $this->list($this->plugin, PaymentTransactionType::Refund, $succeeded->company_reference, 500, charge: $this->companyId($taken['charge']));
+        $this->list($this->plugin, PaymentTransactionType::Refund, $succeeded->company_reference, 500, charge: $this->getProviderReference($taken['charge']));
         $this->assertSame([], $this->types($this->rows()), 'Listed, the refund is no difference.');
     }
 
@@ -398,7 +398,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $without)->assertStatus(403);
         $run = $this->callOperation('POST', '/api/v1/reports/reconciliationDifferences/runs', $body, $with)->assertStatus(202);
 
-        $this->assertAnswersAsDeclared($run);
+        $this->assertRespondsAsDeclared($run);
         $cells = array_map(static fn (mixed $row): array => ApiTestCase::withoutTags((array) ((array) $row)['cells']), (array) $run->json('result.rows'));
         $this->assertCount(3, $cells);
         $this->assertContains(['column' => 'possibleMatches', 'value' => 2, 'currency' => null], ApiTestCase::withoutTags($cells[0]));
@@ -510,7 +510,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
     {
         $payer = $this->people->person(name: 'Listed Payer');
         $method = $this->fakeMethod();
-        $this->company->methodRefundsEnd[$method->token] = 'succeeded';
+        $this->provider->methodRefundsEnd[$method->token] = 'succeeded';
         $this->payments->savedMethod($payer, $this->plugin, $method);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [$amount]));
         $this->work();
@@ -525,26 +525,26 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
      * id for its charge where the source gave one, and the card's last digits where given.
      *
      * @param  int  $amount  What was paid, in minor units.
-     * @param  ?string  $companyId  The company's id for its charge; null for none.
+     * @param  ?string  $providerReference  The company's id for its charge; null for none.
      * @param  ?InstalledPlugin  $source  The import source; the test's when null.
      * @param  ?string  $digits  The card's last digits the source gave; null for none.
      * @param  ?string  $receivedOn  The day it was received; today when null.
      * @return array{payment: Payment}
      */
-    private function imported(int $amount, ?string $companyId, ?InstalledPlugin $source = null, ?string $digits = null, ?string $receivedOn = null): array
+    private function imported(int $amount, ?string $providerReference, ?InstalledPlugin $source = null, ?string $digits = null, ?string $receivedOn = null): array
     {
         $source ??= $this->source;
         $payer = $this->people->person(name: 'Imported Payer');
         $line = new PricedLine(new DueItem(InvoiceLineType::Fee, $payer->public_id, 'A fee brought from before', new Money($amount, self::CURRENCY)));
         $sourceId = $this->unknownId()->value;
         $day = $receivedOn ?? $this->today();
-        $payment = $this->actors->actingAs(self::importActor(), function () use ($payer, $line, $sourceId, $amount, $companyId, $source, $digits, $day): Payment {
-            return DB::transaction(function () use ($payer, $line, $sourceId, $amount, $companyId, $source, $digits, $day): Payment {
+        $payment = $this->actors->actingAs(self::importActor(), function () use ($payer, $line, $sourceId, $amount, $providerReference, $source, $digits, $day): Payment {
+            return DB::transaction(function () use ($payer, $line, $sourceId, $amount, $providerReference, $source, $digits, $day): Payment {
                 $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::ByHand, [$line], $day, originKey: 'import:'.$source->id->value.':invoice:'.$sourceId));
                 $this->assertInstanceOf(Invoice::class, $invoice);
                 $payment = $this->ledger()->bringPayment(new NewPayment($payer, new Money($amount, self::CURRENCY), LedgerPaymentMethod::Plugin, MoneyImport::paymentKey($source->id->value, $sourceId), $day, $this->linesOf($invoice)));
                 $this->assertInstanceOf(Payment::class, $payment);
-                $this->app->make(ImportedPaymentDetails::class)->keep($payment, $companyId, $digits, []);
+                $this->app->make(ImportedPaymentDetails::class)->keep($payment, $providerReference, $digits, []);
 
                 return $payment;
             });
@@ -557,14 +557,14 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
      * A payment of a subscription the plugin's company runs itself, on the ledger as the legacy
      * subscriptions record one.
      *
-     * @param  string  $companyId  The company's id for the payment.
+     * @param  string  $providerReference  The company's id for the payment.
      * @param  int  $amount  How much, in cents.
      * @param  ?string  $receivedOn  The day it was received; today when null.
      */
-    private function subscriptionPayment(string $companyId, int $amount, ?string $receivedOn = null): Payment
+    private function subscriptionPayment(string $providerReference, int $amount, ?string $receivedOn = null): Payment
     {
         $payer = $this->people->person(name: 'Subscription Payer');
-        $payment = new NewPayment($payer, new Money($amount, 'USD'), LedgerPaymentMethod::Plugin, LegacySubscriptionPayments::reference($this->plugin, $companyId), $receivedOn ?? $this->today(), [], pluginId: $this->plugin->id->value);
+        $payment = new NewPayment($payer, new Money($amount, 'USD'), LedgerPaymentMethod::Plugin, LegacySubscriptionPayments::reference($this->plugin, $providerReference), $receivedOn ?? $this->today(), [], pluginId: $this->plugin->id->value);
         $recorded = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->recordAwaitingDecision($payment)));
         $this->assertInstanceOf(Payment::class, $recorded);
 
@@ -685,7 +685,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
      *
      * @param  Charge  $charge  The charge.
      */
-    private function companyId(Charge $charge): string
+    private function getProviderReference(Charge $charge): string
     {
         $this->assertNotNull($charge->company_reference);
 

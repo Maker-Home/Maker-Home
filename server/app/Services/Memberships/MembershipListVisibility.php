@@ -46,7 +46,7 @@ final readonly class MembershipListVisibility
      */
     public function mayRead(Caller $caller): true|Refusal
     {
-        $everyone = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->seenWith());
+        $everyone = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->getVisibilityPermission());
         if ($everyone !== true) {
             $this->after->run(function () use ($caller): void {
                 $this->refusals->countPermissionRefusal($caller->logName());

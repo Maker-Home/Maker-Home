@@ -207,7 +207,7 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
         $declared = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SourceOutOfStep);
         $this->assertNotNull($declared);
 
-        return array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $declared->reader()->list());
+        return array_map(static fn (TaskDetails $detail): string => $detail->recordId->value, $declared->reader()->list());
     }
 
     /**

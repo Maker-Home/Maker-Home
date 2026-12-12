@@ -34,12 +34,12 @@ final readonly class ReadCreditPayoutOrderNeighbors
 {
     /**
      * @param  LedgerReader  $reader  The list.
-     * @param  PayerVisibility  $sight  Whether the caller may be given the person's money.
+     * @param  PayerVisibility  $visibility  Whether the caller may be given the person's money.
      * @param  RecordPermissions  $records  Refuses an order of another person as one that does not exist.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
         private RecordPermissions $records,
     ) {}
 
@@ -54,7 +54,7 @@ final readonly class ReadCreditPayoutOrderNeighbors
      */
     public function __invoke(Request $request, Person $personId, CreditPayoutOrder $creditPayoutOrderId): ListNeighbors|Refusal
     {
-        $shown = $this->sight->forPayersList($request, $personId);
+        $shown = $this->visibility->forPayersList($request, $personId);
         if ($shown !== true) {
             return $shown;
         }

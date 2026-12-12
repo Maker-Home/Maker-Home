@@ -94,7 +94,7 @@ final readonly class AdminCoursesScreensFixture
     {
         $signIn = $this->signIns->withPassword($password);
         $role = $this->roles->create(new RoleDefinition('Course screens '.$signIn['person']->public_id, $manage ? AreaPermissions::every(Area::Events) : AreaPermissions::viewing(Area::Events)));
-        if ($this->grants->give($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
+        if ($this->grants->grantRole($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
             throw new \LogicException('A new role is given to a new person.');
         }
         $app = $this->secondFactors->authenticatorFor($signIn['person']);

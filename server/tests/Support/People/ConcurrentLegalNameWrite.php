@@ -90,12 +90,12 @@ final class ConcurrentLegalNameWrite
         }
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
-        $answer = match ($write) {
+        $result = match ($write) {
             'change' => $people->updateDetails($person, new UpdateDetailsRequest(legalName: $values[1])),
             'correct' => $people->correctLegalName($person, $values[1], $values[2], self::person($values[3])->publicId()),
             default => throw new \LogicException("No such write: {$write}."),
         };
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'written');
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'written');
     }
 
     /**

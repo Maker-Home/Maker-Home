@@ -15,23 +15,23 @@ final readonly class DocumentWriting
     /**
      * @param  string  $title  The title.
      * @param  string  $body  The body, every line ended by a line feed; empty for a link.
-     * @param  ?string  $linkAddress  The web address of a link, as kept; null for every other version.
+     * @param  ?string  $linkUrl  The web address of a link, as kept; null for every other version.
      */
     public function __construct(
         public string $title,
         public string $body,
-        public ?string $linkAddress = null,
+        public ?string $linkUrl = null,
     ) {}
 
     /**
      * A link: its title and its web address, as kept.
      *
      * @param  string  $title  The title.
-     * @param  string  $address  The address, as {@see WebAddress::read()} keeps it.
+     * @param  string  $url  The address, as {@see WebAddress::read()} keeps it.
      */
-    public static function link(string $title, string $address): self
+    public static function link(string $title, string $url): self
     {
-        return new self($title, '', $address);
+        return new self($title, '', $url);
     }
 
     /**
@@ -41,6 +41,6 @@ final readonly class DocumentWriting
      */
     public function sameAs(self $other): bool
     {
-        return $this->title === $other->title && $this->body === $other->body && $this->linkAddress === $other->linkAddress;
+        return $this->title === $other->title && $this->body === $other->body && $this->linkUrl === $other->linkUrl;
     }
 }

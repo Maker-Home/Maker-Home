@@ -46,7 +46,7 @@ final class FailureSamples
                 ]);
                 Route::post('/failureSamples/marked/'.$class->value, RespondAsScripted::class)->middleware([
                     CheckPermission::public(),
-                    RateLimit::countingMarkedAnswers($class),
+                    RateLimit::countingMarkedResponses($class),
                     CheckReauthentication::using(Reauthentication::None),
                     CheckScope::none(),
                     DeclareRefusals::using(...self::DECLARED),

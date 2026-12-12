@@ -40,7 +40,7 @@ final class ReferralsTest extends PortalTestCase
     private function signIn(bool $on, array $fields = [], array $permissions = self::OWN, bool $member = true): void
     {
         // Answered first, before the one the sign-in scripts, so that the page's one read of it is this.
-        $this->api->answer('GET', '/api/v1/organization', 200, ['referralsOn' => $on] + A::organization());
+        $this->api->respond('GET', '/api/v1/organization', 200, ['referralsOn' => $on] + A::organization());
         $this->signInAsMember(['referralCode' => null, 'referrals' => ['pending' => 0, 'rewarded' => 0, 'noReward' => 0], 'referredBy' => null, ...$fields], permissions: $permissions, token: ['member' => $member]);
     }
 
@@ -77,7 +77,7 @@ final class ReferralsTest extends PortalTestCase
     public function test_the_menu_offers_referrals_while_the_organization_offers_them(): void
     {
         $this->signIn(true);
-        $this->api->answer('GET', $this->referrals(), 200, A::list([]));
+        $this->api->respond('GET', $this->referrals(), 200, A::list([]));
 
         $page = $this->get('/portal/referrals');
 
@@ -89,7 +89,7 @@ final class ReferralsTest extends PortalTestCase
     {
         $this->signIn(false);
 
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/listSubscriptions', 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/listSubscriptions', 200, ['etag' => '"r37507e93f681f608cf3b401173701ab4"', 'addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => []]);
         $lists = $this->get('/portal/lists')->assertOk();
         $this->assertStringContainsString('>Billing</span>', self::barOf($lists), 'The bar read is the real one.');
         $this->assertStringNotContainsString('>Referrals</span>', self::barOf($lists));
@@ -115,20 +115,20 @@ final class ReferralsTest extends PortalTestCase
     public function test_get_my_link_acts_in_place_and_the_card_then_draws_the_link_with_copy_and_the_code(): void
     {
         $this->signIn(true);
-        $this->api->answer('GET', $this->referrals(), 200, A::list([]));
+        $this->api->respond('GET', $this->referrals(), 200, A::list([]));
         $html = (string) $this->get('/portal/referrals')->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-target="'.ShowReferrals::LINK.'"', $html);
         $this->assertSame([], $this->api->callsTo('PUT', $this->code()), 'Opening the page makes no code.');
 
-        $this->api->answer('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
+        $this->api->respond('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
         $this->call('PUT', '/portal/referrals/code', [], [], [], InPlace::pressed(ShowReferrals::LINK, url('/portal/referrals')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/referrals'));
         $this->assertCount(1, $this->api->callsTo('PUT', $this->code()));
 
         $this->drawAfresh();
         $this->signIn(true, ['referralCode' => self::CODE]);
-        $this->api->answer('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
-        $this->api->answer('GET', $this->referrals(), 200, A::list([]));
+        $this->api->respond('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
+        $this->api->respond('GET', $this->referrals(), 200, A::list([]));
         $page = (string) $this->get('/portal/referrals', InPlace::read(ShowReferrals::LINK))->assertOk()->getContent();
 
         $card = InPlace::part($page, ShowReferrals::LINK);
@@ -143,8 +143,8 @@ final class ReferralsTest extends PortalTestCase
     public function test_where_the_server_gives_no_link_the_code_is_drawn_alone(): void
     {
         $this->signIn(true, ['referralCode' => self::CODE]);
-        $this->api->answer('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => null]);
-        $this->api->answer('GET', $this->referrals(), 200, A::list([]));
+        $this->api->respond('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => null]);
+        $this->api->respond('GET', $this->referrals(), 200, A::list([]));
 
         $card = InPlace::part((string) $this->get('/portal/referrals')->assertOk()->getContent(), ShowReferrals::LINK);
 
@@ -156,8 +156,8 @@ final class ReferralsTest extends PortalTestCase
     public function test_the_counts_and_each_referral_with_its_day_and_status_and_nobody_referred_drawn(): void
     {
         $this->signIn(true, ['referralCode' => self::CODE, 'referrals' => ['pending' => 1, 'rewarded' => 1, 'noReward' => 1]]);
-        $this->api->answer('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
-        $this->api->answer('GET', $this->referrals(), 200, A::list([
+        $this->api->respond('PUT', $this->code(), 200, ['code' => self::CODE, 'link' => self::LINK]);
+        $this->api->respond('GET', $this->referrals(), 200, A::list([
             $this->referral('newest', 'pending', '-5 days'),
             $this->referral('middle', 'rewarded', '-120 days'),
             $this->referral('oldest', 'noReward', '-200 days'),
@@ -178,11 +178,11 @@ final class ReferralsTest extends PortalTestCase
     public function test_a_refused_get_my_link_is_drawn_in_the_card_in_the_servers_words(): void
     {
         $this->signIn(true);
-        $this->api->answer('PUT', $this->code(), 422, A::refusal('referralsOff', 'Referrals are not offered just now.'));
+        $this->api->respond('PUT', $this->code(), 422, A::refusal('referralsOff', 'Referrals are not offered just now.'));
 
         $this->call('PUT', '/portal/referrals/code', [], [], [], InPlace::pressed(ShowReferrals::LINK, url('/portal/referrals')))->assertRedirect('/portal/referrals');
 
-        $this->api->answer('GET', $this->referrals(), 200, A::list([]));
+        $this->api->respond('GET', $this->referrals(), 200, A::list([]));
         $card = InPlace::part((string) $this->get('/portal/referrals', InPlace::read(ShowReferrals::LINK))->assertOk()->getContent(), ShowReferrals::LINK);
         $this->assertMatchesRegularExpression('#data-testid="referralLinkRefused">.*?Referrals are not offered just now\.#s', $card);
     }

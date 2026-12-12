@@ -82,13 +82,13 @@ final class ImportedEventRegistrationTest extends RegistrationsTestCase
     public function test_a_run_that_moves_an_imported_event_tells_each_person_registered_here_once_and_announces_nothing(): void
     {
         $member = $this->member();
-        $outsideId = 'ev-'.bin2hex(random_bytes(4));
-        $event = $this->imported(1800, $outsideId);
+        $externalId = 'ev-'.bin2hex(random_bytes(4));
+        $event = $this->imported(1800, $externalId);
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
         $hooks = DB::table('hook_outbox')->count();
 
-        $this->imported(1800, $outsideId, 11);
+        $this->imported(1800, $externalId, 11);
 
         $this->assertSame([RegistrationNotices::CHANGED], array_values(array_filter($this->noticesFor($registration->public_id), static fn (string $key): bool => $key === RegistrationNotices::CHANGED)), 'Told once.');
         $this->assertSame($hooks, DB::table('hook_outbox')->count(), 'Nothing is announced.');
@@ -98,18 +98,18 @@ final class ImportedEventRegistrationTest extends RegistrationsTestCase
         $this->assertSame(rtrim(EventImport::MOVE_REASON, '.'), $sent['target']->parameters['reason']);
         $this->assertSame('The sample hall', $sent['target']->parameters['where']);
 
-        $this->imported(1800, $outsideId, 11);
+        $this->imported(1800, $externalId, 11);
 
         $this->assertCount(1, array_filter($this->noticesFor($registration->public_id), static fn (string $key): bool => $key === RegistrationNotices::CHANGED), 'A run that moves nothing tells nobody.');
     }
 
     public function test_a_run_that_moves_an_imported_event_with_no_registration_here_tells_nobody(): void
     {
-        $outsideId = 'ev-'.bin2hex(random_bytes(4));
-        $this->imported(1800, $outsideId);
+        $externalId = 'ev-'.bin2hex(random_bytes(4));
+        $this->imported(1800, $externalId);
         $notices = $this->noticeJobs();
 
-        $this->imported(1800, $outsideId, 11);
+        $this->imported(1800, $externalId, 11);
 
         $this->assertSame($notices, $this->noticeJobs());
     }
@@ -154,49 +154,49 @@ final class ImportedEventRegistrationTest extends RegistrationsTestCase
     public function test_more_registrations_at_the_source_than_seats_are_all_brought_the_event_stands_full_and_nobodys_seat_is_taken(): void
     {
         $member = $this->member();
-        $outsideId = 'ev-'.bin2hex(random_bytes(4));
-        $event = $this->imported(1800, $outsideId);
+        $externalId = 'ev-'.bin2hex(random_bytes(4));
+        $event = $this->imported(1800, $externalId);
         $here = $this->registrations->registered($event, $member)->registrations[0];
         $more = [];
         for ($index = 0; $index < 6; $index++) {
             $more = [...$more, ...self::registration($index, $this->linked($this->people->person()))];
         }
 
-        $this->imported(1800, $outsideId, 10, $more);
+        $this->imported(1800, $externalId, 10, $more);
 
         $this->assertSame(7, $this->stored(Registration::class)->where('event_id', $event->id)->whereNull('canceled_at')->count(), 'Every one is brought.');
         $this->assertNull($this->stored(Registration::class)->whereKey($here->id)->sole()->canceled_at, 'The seat here stands.');
         $this->assertSame(0, $this->seatsLeft($event), 'Full, and never below none.');
-        $this->assertContains(['events', $outsideId, 'Its registrations take 7 seats of its 5, 2 more than it has. Every registration at the source is brought, so it stands full here.'], $this->runLines());
+        $this->assertContains(['events', $externalId, 'Its registrations take 7 seats of its 5, 2 more than it has. Every registration at the source is brought, so it stands full here.'], $this->runLines());
     }
 
     public function test_a_person_who_registered_here_and_at_the_source_holds_one_seat_the_one_here(): void
     {
         $member = $this->member();
-        $outsideId = 'ev-'.bin2hex(random_bytes(4));
-        $event = $this->imported(1800, $outsideId);
+        $externalId = 'ev-'.bin2hex(random_bytes(4));
+        $event = $this->imported(1800, $externalId);
         $here = $this->registrations->registered($event, $member)->registrations[0];
         $reference = $this->linked($member);
 
-        $this->imported(1800, $outsideId, 10, self::registration(0, $reference));
+        $this->imported(1800, $externalId, 10, self::registration(0, $reference));
 
         $this->assertSame([$here->id], array_map(static fn (Registration $one): int => $one->id, $this->app->make(Registrations::class)->liveOf($event)));
         $this->assertSame(0, $this->stored(ImportLink::class)->where('type', ImportLinkType::Registration->value)->where('source_reference', 're-'.$reference)->count(), 'The source\'s is linked to nothing.');
-        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-'.$reference, ImportedRegistrations::REGISTERED_HERE_TOO." It is a registration for the event {$outsideId}."], $this->runLines());
+        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-'.$reference, ImportedRegistrations::REGISTERED_HERE_TOO." It is a registration for the event {$externalId}."], $this->runLines());
     }
 
     public function test_a_run_that_moves_a_coming_event_tells_the_person_registered_here_and_not_the_one_brought(): void
     {
         $reference = $this->linked($this->people->person());
-        $outsideId = 'ev-'.bin2hex(random_bytes(4));
+        $externalId = 'ev-'.bin2hex(random_bytes(4));
         $fields = self::registration(0, $reference);
-        $event = $this->imported(1800, $outsideId, 10, $fields);
+        $event = $this->imported(1800, $externalId, 10, $fields);
         $here = $this->registrations->registered($event, $this->member())->registrations[0];
         $this->work();
         $brought = $this->brought($reference);
         $notices = $this->noticeJobs();
 
-        $this->imported(1800, $outsideId, 11, $fields);
+        $this->imported(1800, $externalId, 11, $fields);
 
         $this->assertSame([RegistrationNotices::CHANGED], array_values(array_filter($this->noticesFor($here->public_id), static fn (string $key): bool => $key === RegistrationNotices::CHANGED)), 'The one registered here is told once.');
         $this->assertSame([], $this->noticesFor($brought->public_id), 'The source tells its own.');
@@ -205,16 +205,16 @@ final class ImportedEventRegistrationTest extends RegistrationsTestCase
 
     public function test_a_run_that_moves_an_event_that_had_ended_tells_nobody(): void
     {
-        $outsideId = 'ev-'.bin2hex(random_bytes(4));
-        $event = $this->imported(1800, $outsideId, 1);
+        $externalId = 'ev-'.bin2hex(random_bytes(4));
+        $event = $this->imported(1800, $externalId, 1);
         $here = $this->registrations->registered($event, $this->member())->registrations[0];
         $this->work();
         $this->travel(3)->days();
         $notices = $this->noticeJobs();
 
-        $this->imported(1800, $outsideId, 5);
+        $this->imported(1800, $externalId, 5);
 
-        $this->assertContains(['events', $outsideId, 'It differs here, and is not changed: This event is over.'], $this->runLines(), 'An event that had ended keeps its times.');
+        $this->assertContains(['events', $externalId, 'It differs here, and is not changed: This event is over.'], $this->runLines(), 'An event that had ended keeps its times.');
         $this->assertSame([], array_values(array_filter($this->noticesFor($here->public_id), static fn (string $key): bool => $key === RegistrationNotices::CHANGED)));
         $this->assertSame($notices, $this->noticeJobs());
     }
@@ -294,14 +294,14 @@ final class ImportedEventRegistrationTest extends RegistrationsTestCase
      * published, with a member's price and a nonmember's.
      *
      * @param  int  $memberPrice  The member's price, in minor units.
-     * @param  ?string  $outsideId  The source's id for it; a new one when null.
+     * @param  ?string  $externalId  The source's id for it; a new one when null.
      * @param  int  $days  How many days on it starts; negative goes back.
      * @param  array<string, string|int|bool>  $more  Fields that replace or add to these, its registrations among them.
      */
-    private function imported(int $memberPrice, ?string $outsideId = null, int $days = 10, array $more = []): Event
+    private function imported(int $memberPrice, ?string $externalId = null, int $days = 10, array $more = []): Event
     {
         $start = CarbonImmutable::instance($this->at($days));
-        $record = new ImportedRecord(ImportType::Events, $outsideId ?? 'ev-'.bin2hex(random_bytes(4)), [
+        $record = new ImportedRecord(ImportType::Events, $externalId ?? 'ev-'.bin2hex(random_bytes(4)), [
             ImportFields::TITLE => 'Sample Imported Event',
             ImportFields::PLACE => 'The sample hall',
             ImportFields::AUDIENCE => ImportFields::AUDIENCE_EVERYONE,

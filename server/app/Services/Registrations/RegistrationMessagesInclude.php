@@ -11,7 +11,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Registrations\RegistrationInclude;
 use App\Http\Resources\Reference;
-use App\Http\Resources\Registrations\RegistrationMessage as MessageAnswer;
+use App\Http\Resources\Registrations\RegistrationMessage as MessageResource;
 use App\Http\Resources\Registrations\RegistrationMessageDelivery;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
@@ -60,7 +60,7 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
      * @param  Registration  $registration  The registration.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is calling, who is given the name of a writer they may be given.
-     * @return Page<MessageAnswer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<MessageResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(Registration $registration, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -69,7 +69,7 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
             return $found;
         }
 
-        return $found->withItems($this->answers($registration, $found->items, $caller));
+        return $found->withItems($this->getResources($registration, $found->items, $caller));
     }
 
     /**
@@ -79,9 +79,9 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
      * @param  RegistrationMessage  $message  The message.
      * @param  Caller  $caller  Who is calling.
      */
-    public function one(Registration $registration, RegistrationMessage $message, Caller $caller): MessageAnswer
+    public function one(Registration $registration, RegistrationMessage $message, Caller $caller): MessageResource
     {
-        return $this->answers($registration, [$message], $caller)[0];
+        return $this->getResources($registration, [$message], $caller)[0];
     }
 
     /**
@@ -91,9 +91,9 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
      * @param  list<RegistrationMessage>  $messages  Its messages.
      * @param  Caller  $caller  Who is calling: a writer whose name they may not be given, as the link that manages
      *                          the registration is given no name but its own person's, is given as none (SEC-10).
-     * @return list<MessageAnswer>
+     * @return list<MessageResource>
      */
-    private function answers(Registration $registration, array $messages, Caller $caller): array
+    private function getResources(Registration $registration, array $messages, Caller $caller): array
     {
         $given = $this->mentions->givenTo($caller);
         $writers = array_filter($this->messages->peopleWhoWrote($messages), $given);
@@ -110,10 +110,10 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
         $recipients = $recipientKeys === [] ? [] : array_filter(Person::query()->whereIn('id', array_values(array_unique($recipientKeys)))->get()->keyBy('id')->all(), $given);
         $personId = Person::query()->whereKey($registration->person_id)->firstOrFail()->publicId();
 
-        return array_map(static function (RegistrationMessage $message) use ($registration, $writers, $keys, $sent, $recipients, $personId): MessageAnswer {
+        return array_map(static function (RegistrationMessage $message) use ($registration, $writers, $keys, $sent, $recipients, $personId): MessageResource {
             $writer = $message->written_by_person_id === null ? null : ($writers[$message->written_by_person_id] ?? null);
 
-            return new MessageAnswer(
+            return new MessageResource(
                 $message->publicId(),
                 $registration->publicId(),
                 $writer === null ? null : Reference::of($writer),
@@ -226,7 +226,7 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
      *
      * @param  object  $record  The registration, a {@see Registration}.
      * @param  Caller  $caller  Who is calling.
-     * @return Page<MessageAnswer>|Refusal
+     * @return Page<MessageResource>|Refusal
      *
      * @throws \LogicException When the record is not a registration.
      */

@@ -106,7 +106,7 @@ final class TextConsentOperationsTest extends NotificationChoicesTestCase
         $all = [Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView, Permission::MessagesTextConsentMineEdit, Permission::MessagesTextConsentDelete];
         [, $asStranger] = $this->signedIn($all);
         [$admin, $asAdmin] = $this->signedIn($all);
-        $this->permissions->reach($admin->publicId(), $subject->public_id);
+        $this->permissions->authorize($admin->publicId(), $subject->public_id);
         $path = "/api/v1/people/{$subject->public_id}/textConsent";
 
         foreach ([['GET', null], ['PUT', ['phone' => $number, 'wordingVersion' => TextSettings::versionOf(TextSettings::DEFAULT_CONSENT_WORDING)]], ['DELETE', null]] as [$method, $body]) {

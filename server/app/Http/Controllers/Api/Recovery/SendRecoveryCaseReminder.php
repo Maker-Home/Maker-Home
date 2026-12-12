@@ -29,12 +29,12 @@ final readonly class SendRecoveryCaseReminder
 
     /**
      * @param  RecoveryReminders  $reminders  Orders it.
-     * @param  RecoveryCaseResources  $answers  The case as it stands.
+     * @param  RecoveryCaseResources  $resources  The case as it stands.
      * @param  RandomSource  $random  The reminder's own id.
      */
     public function __construct(
         private RecoveryReminders $reminders,
-        private RecoveryCaseResources $answers,
+        private RecoveryCaseResources $resources,
         private RandomSource $random,
     ) {}
 
@@ -53,6 +53,6 @@ final readonly class SendRecoveryCaseReminder
             return $ordered;
         }
 
-        return $this->answers->whole($recoveryCaseId, Caller::of($request));
+        return $this->resources->whole($recoveryCaseId, Caller::of($request));
     }
 }

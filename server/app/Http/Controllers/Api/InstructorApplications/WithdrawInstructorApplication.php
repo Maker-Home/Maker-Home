@@ -22,13 +22,13 @@ final readonly class WithdrawInstructorApplication
 {
     /**
      * @param  InstructorApplications  $applications  Withdraws it.
-     * @param  InstructorApplicationResources  $answers  The answer.
+     * @param  InstructorApplicationResources  $resources  The answer.
      * @param  PersonRepository  $people  Who withdraws it.
      * @param  RecordPermissions  $records  Refuses another person's application as one that does not exist.
      */
     public function __construct(
         private InstructorApplications $applications,
-        private InstructorApplicationResources $answers,
+        private InstructorApplicationResources $resources,
         private PersonRepository $people,
         private RecordPermissions $records,
     ) {}
@@ -52,6 +52,6 @@ final readonly class WithdrawInstructorApplication
             return $this->records->asMissing($request, 'instructorApplicationId');
         }
 
-        return $this->answers->of([$this->applications->withdraw($instructorApplicationId, $by)])[0];
+        return $this->resources->of([$this->applications->withdraw($instructorApplicationId, $by)])[0];
     }
 }

@@ -37,7 +37,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
             'pluginFolder' => $this->folders->root,
         ];
 
-        $answers = $this->sendTogether([$call, $call]);
+        $responses = $this->sendTogether([$call, $call]);
 
         $made = array_values((new Announcement)->newQuery()->where('title', $title)->get()->all());
         foreach ($made as $announcement) {
@@ -47,7 +47,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         $this->assertSame($broadcasts + 1, DB::table('broadcasts')->count(), 'One broadcast.');
         $this->assertNotNull($this->broadcastOf($made[0]->public_id)->send_at, 'Its send is ordered once.');
         $posted = 0;
-        foreach ($answers as [$status, $answer]) {
+        foreach ($responses as [$status, $answer]) {
             if ($status === 201) {
                 $this->assertSame($made[0]->public_id, $answer['id'] ?? null, 'Each 201 names the one posted.');
                 $posted++;
@@ -153,7 +153,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $printed = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -163,9 +163,9 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
             $this->assertSame('', $errors);
             [$status, $json] = explode(' ', $printed, 2) + [1 => ''];
             $decoded = json_decode($json, true);
-            $answers[] = [(int) $status, is_array($decoded) ? $decoded : []];
+            $responses[] = [(int) $status, is_array($decoded) ? $decoded : []];
         }
 
-        return $answers;
+        return $responses;
     }
 }

@@ -46,7 +46,7 @@ final class PersonMessagesTest extends NotificationsTestCase
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $subject->public_id]));
         [$stranger, $asStranger] = $this->signedIn([Permission::MessagesMessageView]);
         [$admin, $asAdmin] = $this->signedIn([Permission::MessagesMessageView]);
-        $this->permissions->reach($admin->publicId(), $subject->public_id);
+        $this->permissions->authorize($admin->publicId(), $subject->public_id);
 
         $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/messages', headers: $asStranger);
         $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/messages', headers: $asStranger);

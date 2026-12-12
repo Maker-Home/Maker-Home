@@ -65,11 +65,11 @@ final readonly class PermissionCatalogue
 
     /**
      * @param  ContractFrame  $frame  The tags, in order, with the area and the title of each.
-     * @param  PermissionDetails  $facts  The facts no route states.
+     * @param  PermissionDetails  $details  The facts no route states.
      */
     public function __construct(
         private ContractFrame $frame = new ContractFrame,
-        private PermissionDetails $facts = new PermissionDetails,
+        private PermissionDetails $details = new PermissionDetails,
     ) {}
 
     /**
@@ -142,7 +142,7 @@ final readonly class PermissionCatalogue
     {
         $problems = [];
         $gathered = self::gather($operations, $problems);
-        $resources = self::resourceGroups($operations, $this->facts->groups, $problems, $whole);
+        $resources = self::resourceGroups($operations, $this->details->groups, $problems, $whole);
         $keys = [];
         foreach ($gathered as $key => $found) {
             $parts = explode('.', $key);
@@ -159,12 +159,12 @@ final readonly class PermissionCatalogue
             $resourceGroup = $resource === null ? null : ($resources[$parts[0].'.'.$resource] ?? null);
             // A key that is not a resource and an action is placed by the facts, by its key, and never by the
             // order of the routes that ask it.
-            if ($plain && ! isset($this->facts->groups[$key])) {
+            if ($plain && ! isset($this->details->groups[$key])) {
                 $problems[] = "{$key} is not a resource and an action, and the facts give it no group";
 
                 continue;
             }
-            $group = $plain ? $this->facts->groups[$key] : ($action !== null && Verb::tryFrom($action) !== null && $found['verbTag'] !== null ? $found['verbTag'] : ($resourceGroup ?? $found['tag']));
+            $group = $plain ? $this->details->groups[$key] : ($action !== null && Verb::tryFrom($action) !== null && $found['verbTag'] !== null ? $found['verbTag'] : ($resourceGroup ?? $found['tag']));
             $keys[$key] = ['area' => $parts[0], 'resource' => $resource, 'action' => $action, 'mine' => $mine, 'group' => $group,
                 // Every mine key is built in, and so is an every-record key that nothing a role is given answers.
                 'builtIn' => $mine || ($found['held'] !== null && ! $found['held']['roles']), 'holders' => $holders,
@@ -174,16 +174,16 @@ final readonly class PermissionCatalogue
         foreach ($keys as $key => $entry) {
             $keys[$key]['words'] = $this->wordsOf($key, $entry);
         }
-        $this->factProblems($keys, $resources, $problems, $whole);
+        $this->listDetailProblems($keys, $resources, $problems, $whole);
         foreach ($keys as $key => $entry) {
             foreach ($entry['holders'] as $holder) {
-                if (is_array($holder) && ! isset($this->facts->pairTitles[PermissionDetails::pairOf($holder['forEach'])])) {
+                if (is_array($holder) && ! isset($this->details->pairTitles[PermissionDetails::pairOf($holder['forEach'])])) {
                     $problems[] = "{$key} is built in for the pair ".PermissionDetails::pairOf($holder['forEach']).', which the facts give no title';
                 }
             }
         }
-        $ticked = array_map(static fn (array $tick): string => $tick['tag'].'.'.$tick['label'], $this->facts->ticks);
-        foreach (array_keys($this->facts->tickHeadings) as $first) {
+        $ticked = array_map(static fn (array $tick): string => $tick['tag'].'.'.$tick['label'], $this->details->ticks);
+        foreach (array_keys($this->details->tickHeadings) as $first) {
             if (! in_array($first, $ticked, true)) {
                 $problems[] = "the facts give a heading over the tick {$first}, which is no tick";
             }
@@ -333,14 +333,14 @@ final readonly class PermissionCatalogue
      * resource its routes place already, and one they give a resource no key is of, are problems.
      *
      * @param  list<OperationDeclaration>  $operations  Every operation.
-     * @param  array<string, string>  $factGroups  The facts' group of a resource no route places, by `area.resource`.
+     * @param  array<string, string>  $detailGroups  The facts' group of a resource no route places, by `area.resource`.
      * @param  list<string>  $problems  The problems met so far.
      * @param  bool  $whole  Whether the operations are every operation: a part's routes need not declare all the facts name.
      * @return array<string, string> The tag, by `area.resource`.
      *
      * @param-out list<string> $problems
      */
-    public static function resourceGroups(array $operations, array $factGroups, array &$problems, bool $whole = true): array
+    public static function resourceGroups(array $operations, array $detailGroups, array &$problems, bool $whole = true): array
     {
         $asked = [];
         $byRecord = [];
@@ -371,7 +371,7 @@ final readonly class PermissionCatalogue
             $tags = array_keys($byRecord[$resource] ?? []);
             $verbTags = array_keys($byVerb[$resource] ?? []);
             if (count($tags) > 1) {
-                $under = $factGroups[$resource] ?? null;
+                $under = $detailGroups[$resource] ?? null;
                 if (isset($notBuiltIn[$resource]) || $under === null || ! in_array($under, $tags, true)) {
                     $problems[] = "the resource {$resource} is named at its collection or record by routes of several tags, ".implode(', ', $tags)
                         .', and only a resource whose every key is built in, and whose Advanced block the facts place under one of those tags, may be'
@@ -382,22 +382,22 @@ final readonly class PermissionCatalogue
 
                 continue;
             }
-            if ($tags !== [] && isset($factGroups[$resource])) {
+            if ($tags !== [] && isset($detailGroups[$resource])) {
                 $problems[] = "the facts give the resource {$resource} a group, which its routes place in {$tags[0]}";
             }
-            if ($tags === [] && ! isset($factGroups[$resource]) && count($verbTags) > 1) {
+            if ($tags === [] && ! isset($detailGroups[$resource]) && count($verbTags) > 1) {
                 $problems[] = "the resource {$resource} is named only by custom methods of two tags, ".implode(', ', $verbTags).', and the facts give it no group';
 
                 continue;
             }
-            $group = $tags[0] ?? $factGroups[$resource] ?? $verbTags[0] ?? null;
+            $group = $tags[0] ?? $detailGroups[$resource] ?? $verbTags[0] ?? null;
             if ($group === null) {
                 $problems[] = "the resource {$resource} of {$key} has no group: no route names it by its path, and the facts give it none";
             } else {
                 $groups[$resource] = $group;
             }
         }
-        foreach ($whole ? array_keys($factGroups) : [] as $resource) {
+        foreach ($whole ? array_keys($detailGroups) : [] as $resource) {
             if (! isset($asked[$resource]) && ! in_array($resource, self::NOT_RESOURCE_AND_ACTION, true)) {
                 $problems[] = "the facts' groups name the resource {$resource}, which no operation declares a key of";
             }
@@ -427,13 +427,13 @@ final readonly class PermissionCatalogue
      */
     private function wordsOf(string $key, array $entry): string
     {
-        if (isset($this->facts->words[$key])) {
-            return $this->facts->words[$key];
+        if (isset($this->details->words[$key])) {
+            return $this->details->words[$key];
         }
         if ($entry['mine']) {
             $twin = implode('.', [$entry['area'], $entry['resource'], $entry['action']]);
-            if (isset($this->facts->words[$twin])) {
-                return $this->facts->words[$twin];
+            if (isset($this->details->words[$twin])) {
+                return $this->details->words[$twin];
             }
         }
         if ($entry['action'] === null || $entry['resource'] === null) {
@@ -441,7 +441,7 @@ final readonly class PermissionCatalogue
 
             return ucfirst(self::spoken($parts[count($parts) - 1]));
         }
-        $noun = $this->facts->nouns[$entry['area'].'.'.$entry['resource']] ?? self::plural(self::spoken($entry['resource']));
+        $noun = $this->details->nouns[$entry['area'].'.'.$entry['resource']] ?? self::plural(self::spoken($entry['resource']));
 
         return (self::ACTION_WORDS[$entry['action']] ?? Verb::from($entry['action'])->label()).' '.$noun;
     }
@@ -457,16 +457,16 @@ final readonly class PermissionCatalogue
      *
      * @param-out list<string> $problems
      */
-    private function factProblems(array $keys, array $resources, array &$problems, bool $whole = true): void
+    private function listDetailProblems(array $keys, array $resources, array &$problems, bool $whole = true): void
     {
         $named = [
-            'marks' => array_keys($this->facts->marks),
-            'meanings' => array_keys($this->facts->meanings),
-            'words' => array_keys($this->facts->words),
-            'columns' => array_keys($this->facts->columns),
-            'permission sentences' => array_keys($this->facts->permissionSentences),
-            'ticks' => array_merge([], ...array_map(static fn (array $tick): array => $tick['permissions'], $this->facts->ticks)),
-            'second rows' => array_merge([], ...array_map(static fn (array $row): array => $row['permissions'], array_values($this->facts->secondRows))),
+            'marks' => array_keys($this->details->marks),
+            'meanings' => array_keys($this->details->meanings),
+            'words' => array_keys($this->details->words),
+            'columns' => array_keys($this->details->columns),
+            'permission sentences' => array_keys($this->details->permissionSentences),
+            'ticks' => array_merge([], ...array_map(static fn (array $tick): array => $tick['permissions'], $this->details->ticks)),
+            'second rows' => array_merge([], ...array_map(static fn (array $row): array => $row['permissions'], array_values($this->details->secondRows))),
         ];
         foreach ($named as $fact => $named) {
             foreach (array_unique($named) as $key) {
@@ -482,8 +482,8 @@ final readonly class PermissionCatalogue
             }
         }
         $byResource = [
-            'nouns' => array_keys($this->facts->nouns),
-            'second rows\' resources' => array_merge([], ...array_map(static fn (array $row): array => $row['resources'], array_values($this->facts->secondRows))),
+            'nouns' => array_keys($this->details->nouns),
+            'second rows\' resources' => array_merge([], ...array_map(static fn (array $row): array => $row['resources'], array_values($this->details->secondRows))),
         ];
         foreach ($byResource as $fact => $named) {
             foreach (array_unique($named) as $resource) {
@@ -493,9 +493,9 @@ final readonly class PermissionCatalogue
             }
         }
         $byTag = [
-            'groups' => array_values($this->facts->groups),
-            'second rows' => array_keys($this->facts->secondRows),
-            'ticks' => array_column($this->facts->ticks, 'tag'),
+            'groups' => array_values($this->details->groups),
+            'second rows' => array_keys($this->details->secondRows),
+            'ticks' => array_column($this->details->ticks, 'tag'),
         ];
         foreach ($byTag as $fact => $named) {
             foreach (array_unique($named) as $tag) {
@@ -504,7 +504,7 @@ final readonly class PermissionCatalogue
                 }
             }
         }
-        foreach ($this->facts->ticks as $tick) {
+        foreach ($this->details->ticks as $tick) {
             foreach ($tick['permissions'] as $key) {
                 if (isset($keys[$key]) && $keys[$key]['group'] !== $tick['tag']) {
                     $problems[] = "the tick {$tick['label']} is of the tag {$tick['tag']}, and names {$key}, which is of the group {$keys[$key]['group']}";
@@ -529,7 +529,7 @@ final readonly class PermissionCatalogue
     private function grid(array &$keys, array $resources, array &$problems, bool $whole = true): array
     {
         $secondNames = [];
-        foreach ($this->facts->secondRows as $tag => $second) {
+        foreach ($this->details->secondRows as $tag => $second) {
             $secondNames[$tag] = self::lowerCamel($second['title']);
             foreach ($second['resources'] as $resource) {
                 if (($resources[$resource] ?? $tag) !== $tag) {
@@ -548,12 +548,12 @@ final readonly class PermissionCatalogue
             if ($entry['builtIn'] || $entry['action'] === null) {
                 continue;
             }
-            $second = $this->facts->secondRows[$entry['group']] ?? null;
+            $second = $this->details->secondRows[$entry['group']] ?? null;
             $onSecond = $second !== null && (in_array($key, $second['permissions'], true) || in_array($entry['area'].'.'.$entry['resource'], $second['resources'], true));
             $keys[$key]['row'] = $onSecond ? $secondNames[$entry['group']] : $entry['group'];
         }
         $ticks = [];
-        foreach ($this->facts->ticks as $tick) {
+        foreach ($this->details->ticks as $tick) {
             $rowsOf = [];
             foreach ($tick['permissions'] as $key) {
                 if (! isset($keys[$key])) {
@@ -579,7 +579,7 @@ final readonly class PermissionCatalogue
             if (isset($ticks[$row][$name])) {
                 $problems[] = "two ticks of the row {$row} are named {$name}";
             }
-            $heading = $this->facts->tickHeadings[$tick['tag'].'.'.$tick['label']] ?? null;
+            $heading = $this->details->tickHeadings[$tick['tag'].'.'.$tick['label']] ?? null;
             $ticks[$row][$name] = ['name' => $name, 'label' => $tick['label'], ...($heading !== null ? ['heading' => $heading] : []), 'permissions' => $tick['permissions'], ...($tick['sentence'] !== '' ? ['sentence' => $tick['sentence']] : [])];
             foreach ($tick['permissions'] as $key) {
                 if (! isset($keys[$key]) || $keys[$key]['builtIn']) {
@@ -600,8 +600,8 @@ final readonly class PermissionCatalogue
             if ($verb && $entry['tick'] === null) {
                 $problems[] = "{$key} is a verb a role can be given, on no tick of its row";
             }
-            $column = $this->facts->columns[$key] ?? ($verb ? null : $entry['action']);
-            if ($entry['tick'] !== null && ! $verb && isset($this->facts->columns[$key])) {
+            $column = $this->details->columns[$key] ?? ($verb ? null : $entry['action']);
+            if ($entry['tick'] !== null && ! $verb && isset($this->details->columns[$key])) {
                 $problems[] = "{$key} is drawn in two places: on the tick {$entry['tick']} and in a cell";
             }
             if ($entry['tick'] === null && $column !== null && ! in_array($column, self::COLUMNS, true)) {
@@ -615,7 +615,7 @@ final readonly class PermissionCatalogue
             }
             $drawn[$entry['row']] ??= [];
         }
-        foreach ($this->facts->cellSentences as $cell => $sentence) {
+        foreach ($this->details->cellSentences as $cell => $sentence) {
             [$row, $column] = array_pad(explode('.', $cell, 2), 2, '');
             if ($whole && ! isset($drawn[$row][$column])) {
                 $problems[] = "the cell {$cell} has a sentence and is not drawn";
@@ -633,11 +633,11 @@ final readonly class PermissionCatalogue
                 }
                 $cells = [];
                 foreach (self::COLUMNS as $column) {
-                    if (isset($this->facts->cellSentences[$name.'.'.$column])) {
-                        $cells[$column] = $this->facts->cellSentences[$name.'.'.$column];
+                    if (isset($this->details->cellSentences[$name.'.'.$column])) {
+                        $cells[$column] = $this->details->cellSentences[$name.'.'.$column];
                     }
                 }
-                $rows[] = ['name' => $name, 'title' => $name === $tag ? $this->frame->titleOf($tag) : $this->facts->secondRows[$tag]['title'], 'area' => $this->frame->areaOf($tag)->value,
+                $rows[] = ['name' => $name, 'title' => $name === $tag ? $this->frame->titleOf($tag) : $this->details->secondRows[$tag]['title'], 'area' => $this->frame->areaOf($tag)->value,
                     'group' => $tag, 'cells' => $cells, 'ticks' => array_values($ticks[$name] ?? [])];
             }
         }
@@ -655,7 +655,7 @@ final readonly class PermissionCatalogue
     {
         $permissions = [];
         foreach ($worked['keys'] as $key => $entry) {
-            $marks = $this->facts->marks[$key] ?? ['mayBeLimitedTo' => []];
+            $marks = $this->details->marks[$key] ?? ['mayBeLimitedTo' => []];
             $verb = $entry['action'] === null ? null : Verb::tryFrom($entry['action']);
             $permissions[$key] = [
                 'area' => $entry['area'],
@@ -664,8 +664,8 @@ final readonly class PermissionCatalogue
                 ...($entry['action'] !== null ? ['action' => $entry['action']] : []),
                 ...($verb !== null ? ['verb' => $verb->value] : []),
                 'words' => $entry['words'],
-                ...(isset($this->facts->permissionSentences[$key]) ? ['sentence' => $this->facts->permissionSentences[$key]] : []),
-                'meaning' => $this->facts->meanings[$key] ?? $entry['words'],
+                ...(isset($this->details->permissionSentences[$key]) ? ['sentence' => $this->details->permissionSentences[$key]] : []),
+                'meaning' => $this->details->meanings[$key] ?? $entry['words'],
                 ...($marks['mayBeLimitedTo'] !== [] ? ['mayBeLimitedTo' => $marks['mayBeLimitedTo']] : []),
                 ...(self::heldInGoodStanding($entry) ? ['heldInGoodStanding' => true] : []),
                 ...($entry['row'] !== null ? ['row' => $entry['row']] : []),
@@ -715,7 +715,7 @@ final readonly class PermissionCatalogue
     private function titledHolders(array $holders): array
     {
         return array_map(fn (string|array $holder): string|array => is_string($holder) ? $holder
-            : ['forEach' => $holder['forEach'], 'title' => $this->facts->pairTitles[PermissionDetails::pairOf($holder['forEach'])] ?? ''], $holders);
+            : ['forEach' => $holder['forEach'], 'title' => $this->details->pairTitles[PermissionDetails::pairOf($holder['forEach'])] ?? ''], $holders);
     }
 
     /**
@@ -792,7 +792,7 @@ final readonly class PermissionCatalogue
                 public const array HELD_IN_GOOD_STANDING = [{GOOD_STANDING}];
 
                 /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
-                public const string GIVEN_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
+                public const string GRANTED_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
 
                 /**
                  * The words a screen shows for the permission: its case's doc comment.
@@ -833,9 +833,9 @@ final readonly class PermissionCatalogue
                 /**
                  * Whether the permission is given only within a limit, and held for every record gives nothing (PRM-5).
                  */
-                public function givenOnlyWithinLimit(): bool
+                public function isGrantedOnlyWithinLimit(): bool
                 {
-                    return \$this->value === self::GIVEN_ONLY_WITHIN_LIMIT;
+                    return \$this->value === self::GRANTED_ONLY_WITHIN_LIMIT;
                 }
 
                 /**
@@ -873,7 +873,7 @@ final readonly class PermissionCatalogue
                  * Whether a role, a certification or a key may be given the key: an every-record key that is not built
                  * in alone. A mine key is given by its relationships alone.
                  */
-                public function roleMayHold(): bool
+                public function isGrantable(): bool
                 {
                     return ! \$this->isMine() && \$this->builtInFor() === [];
                 }

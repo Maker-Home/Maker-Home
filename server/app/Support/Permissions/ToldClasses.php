@@ -20,7 +20,7 @@ final class ToldClasses
      * @param  list<VisibilityClass>  $told  What the record tells of the person.
      * @param  list<VisibilityClass>  $visible  What the caller may see on that person.
      */
-    public static function allSeen(array $told, array $visible): bool
+    public static function isAllVisible(array $told, array $visible): bool
     {
         return array_diff(
             array_map(static fn (VisibilityClass $class): string => $class->value, $told),

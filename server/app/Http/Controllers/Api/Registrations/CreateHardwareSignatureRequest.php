@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Api\Registrations;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Registrations\CreateHardwareSignatureRequestRequest;
-use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
+use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Permissions\RecordPermissions;
@@ -35,26 +35,26 @@ final readonly class CreateHardwareSignatureRequest
      * @param  ActedByCaller  $actors  The key that calls.
      * @param  HardwareService  $hardware  The piece the key stands for.
      * @param  HardwareSignatureRequests  $requests  Makes the request from the scan.
-     * @param  SignatureRequestResources  $answers  The answer.
+     * @param  SignatureRequestResources  $resources  The answer.
      */
     public function __construct(
         private ActedByCaller $actors,
         private HardwareService $hardware,
         private HardwareSignatureRequests $requests,
-        private SignatureRequestResources $answers,
+        private SignatureRequestResources $resources,
     ) {}
 
     /**
      * Make it.
      *
      * @param  CreateHardwareSignatureRequestRequest  $request  The credential scanned.
-     * @return SignatureRequestAnswer|Refusal A refusal: `notFound` for a caller that is not a key tied to
-     *                                        hardware, or a retired piece's; `permissionMissing` for a
-     *                                        key that no longer holds the permission; `credentialNotAccepted`
-     *                                        with its reason; `alreadySigned` for a person with nothing
-     *                                        left to sign there.
+     * @return SignatureRequestResource|Refusal A refusal: `notFound` for a caller that is not a key tied to
+     *                                          hardware, or a retired piece's; `permissionMissing` for a
+     *                                          key that no longer holds the permission; `credentialNotAccepted`
+     *                                          with its reason; `alreadySigned` for a person with nothing
+     *                                          left to sign there.
      */
-    public function __invoke(CreateHardwareSignatureRequestRequest $request): SignatureRequestAnswer|Refusal
+    public function __invoke(CreateHardwareSignatureRequestRequest $request): SignatureRequestResource|Refusal
     {
         $by = $this->actors->of(Caller::of($request));
         $tablet = $by?->key === null ? null : $this->hardware->ofKey($by->key);
@@ -67,6 +67,6 @@ final readonly class CreateHardwareSignatureRequest
             return RecordPermissions::notPermitted($request, Permission::EventsSignatureRequestCreate);
         }
 
-        return $made instanceof Refusal ? $made : $this->answers->one($made->request, $made->secret);
+        return $made instanceof Refusal ? $made : $this->resources->one($made->request, $made->secret);
     }
 }

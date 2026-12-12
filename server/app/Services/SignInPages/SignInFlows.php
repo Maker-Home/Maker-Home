@@ -267,7 +267,7 @@ final readonly class SignInFlows
      *                             browser, or, for a link that names its person, that person may no longer
      *                             sign in.
      */
-    public function openedFacts(Request $request, LinkType ...$types): LinkDetails|Refusal
+    public function getOpenedDetails(Request $request, LinkType ...$types): LinkDetails|Refusal
     {
         $link = $this->links->openedIn($request->session(), ...$types);
         if ($link === null) {
@@ -599,9 +599,9 @@ final readonly class SignInFlows
         if ($this->signIns->signInAgain($request, $link->started_sign_in_session_id)) {
             $next = $link->went_to;
             if ($next === null) {
-                $next = $this->signIns->returnAddress($request);
+                $next = $this->signIns->returnUrl($request);
                 if ($person !== null) {
-                    $next = $this->onwardAddress($link, $person, $next);
+                    $next = $this->onwardUrl($link, $person, $next);
                 }
             }
 
@@ -657,7 +657,7 @@ final readonly class SignInFlows
         }
         $this->signIns->signIn($request, $session);
 
-        return new SignInOutcome(FrontendSignInState::SignedIn, $this->signIns->returnAddress($request));
+        return new SignInOutcome(FrontendSignInState::SignedIn, $this->signIns->returnUrl($request));
     }
 
     /**
@@ -670,7 +670,7 @@ final readonly class SignInFlows
      */
     private function onward(SignInLink $link, Person $person, SignInOutcome $outcome): SignInOutcome
     {
-        return new SignInOutcome($outcome->state, $this->onwardAddress($link, $person, $outcome->next));
+        return new SignInOutcome($outcome->state, $this->onwardUrl($link, $person, $outcome->next));
     }
 
     /**
@@ -680,7 +680,7 @@ final readonly class SignInFlows
      * @param  Person  $person  Its person.
      * @param  string  $next  Where the sign-in goes otherwise.
      */
-    private function onwardAddress(SignInLink $link, Person $person, string $next): string
+    private function onwardUrl(SignInLink $link, Person $person, string $next): string
     {
         return $link->type === LinkType::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->getSetUpStep($person) ?? $next : $next;
     }

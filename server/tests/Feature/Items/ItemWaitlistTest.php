@@ -358,8 +358,8 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         });
         foreach ($paths as $name => $path) {
             $this->locksTaken = [];
-            $answer = DB::transaction($path);
-            $this->assertNotInstanceOf(Refusal::class, $answer, $name);
+            $result = DB::transaction($path);
+            $this->assertNotInstanceOf(Refusal::class, $result, $name);
             $taken = $this->takenLocks();
             $this->assertNotSame([], $taken, "The path {$name} takes a lock.");
             $this->assertStringContainsString('from "items"', $taken[0] ?? '', "The path {$name} locks the service first.");
@@ -410,11 +410,11 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
      * That an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code.
-     * @param  object  $answer  The answer.
+     * @param  object  $result  The answer.
      */
-    private function assertRefused(RefusalCode $code, object $answer): void
+    private function assertRefused(RefusalCode $code, object $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code);
     }
 }

@@ -72,7 +72,7 @@ final class ConcurrentCompletion
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $completions->set($registration, null, ActedBy::person($by), false);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'marked');
+        $result = $completions->set($registration, null, ActedBy::person($by), false);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'marked');
     }
 }

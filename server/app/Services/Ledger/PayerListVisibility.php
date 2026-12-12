@@ -24,13 +24,13 @@ use App\Support\Refusal;
 final readonly class PayerListVisibility
 {
     /**
-     * @param  PayerVisibility  $sight  Whether the caller sees every payer's money.
+     * @param  PayerVisibility  $visibility  Whether the caller sees every payer's money.
      * @param  Authorizer  $permissions  Whether the caller sees a class a filter reads for everyone.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
         private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
@@ -50,12 +50,12 @@ final readonly class PayerListVisibility
      */
     public function refusal(Caller $caller, array $filtered = []): ?Refusal
     {
-        $everyone = $this->sight->forEveryone($caller);
+        $everyone = $this->visibility->forEveryone($caller);
         foreach ($filtered as $class) {
             if ($everyone !== true) {
                 break;
             }
-            $everyone = $this->permissions->checkAllRecords($caller, $class->seenWith());
+            $everyone = $this->permissions->checkAllRecords($caller, $class->getVisibilityPermission());
         }
         if ($everyone === true) {
             return null;

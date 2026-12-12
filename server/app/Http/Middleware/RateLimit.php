@@ -39,12 +39,12 @@ use Symfony\Component\HttpFoundation\Response;
  * webhook door, whose operation proves a call before any count is asked (SEC-26).
  *
  * Declared on a route as `RateLimit::using(RateLimitClass::Admin)`, or, by an operation whose ordinary
- * answers may be failures, as `RateLimit::countingMarkedAnswers(RateLimitClass::AccessCheck)`.
+ * answers may be failures, as `RateLimit::countingMarkedResponses(RateLimitClass::AccessCheck)`.
  */
 final readonly class RateLimit
 {
     /** The declaration's second word: the step also counts an answer marked as a failure. */
-    public const string COUNTS_MARKED_ANSWERS = 'countsMarkedAnswers';
+    public const string COUNTS_MARKED_RESPONSES = 'countsMarkedAnswers';
 
     /**
      * @param  ThrottleRequests  $throttle  Laravel's throttle.
@@ -69,9 +69,9 @@ final readonly class RateLimit
      *
      * @param  RateLimitClass  $class  The class.
      */
-    public static function countingMarkedAnswers(RateLimitClass $class): string
+    public static function countingMarkedResponses(RateLimitClass $class): string
     {
-        return self::using($class).','.self::COUNTS_MARKED_ANSWERS;
+        return self::using($class).','.self::COUNTS_MARKED_RESPONSES;
     }
 
     /**
@@ -97,7 +97,7 @@ final readonly class RateLimit
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  $class  The class's value.
-     * @param  string  $marked  {@see COUNTS_MARKED_ANSWERS} where the route declares it; empty otherwise.
+     * @param  string  $marked  {@see COUNTS_MARKED_RESPONSES} where the route declares it; empty otherwise.
      *
      * @throws ThrottleRequestsException When the caller is over the limit.
      * @throws \LogicException When the declaration's second word is not one, or an operation that does not
@@ -108,8 +108,8 @@ final readonly class RateLimit
     {
         $countsMarked = match ($marked) {
             '' => false,
-            self::COUNTS_MARKED_ANSWERS => true,
-            default => throw new \LogicException("A rate limit class is declared with the word '{$marked}', where it takes only ".self::COUNTS_MARKED_ANSWERS.'.'),
+            self::COUNTS_MARKED_RESPONSES => true,
+            default => throw new \LogicException("A rate limit class is declared with the word '{$marked}', where it takes only ".self::COUNTS_MARKED_RESPONSES.'.'),
         };
         FailedResponse::watch($request);
         try {

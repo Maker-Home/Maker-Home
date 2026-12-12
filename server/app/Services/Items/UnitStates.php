@@ -133,7 +133,7 @@ final readonly class UnitStates
         return match ($view->stateOn($today)) {
             RecurringItemState::Active => new UnitStateView(UnitState::Paid, null, $view),
             RecurringItemState::Grace => new UnitStateView(UnitState::Overdue, null, $view),
-            RecurringItemState::Expired, RecurringItemState::Ended => new UnitStateView(UnitState::ToClear, $view->facts->clearBy($today), $view),
+            RecurringItemState::Expired, RecurringItemState::Ended => new UnitStateView(UnitState::ToClear, $view->details->clearBy($today), $view),
         };
     }
 }

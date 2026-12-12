@@ -53,7 +53,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [1800]);
         $started = $this->checkouts->invoiceCheckout($invoice, $plugin);
-        $this->company->actsWithoutAnswering = ['completeCheckout'];
+        $this->provider->actsWithoutAnswering = ['completeCheckout'];
 
         $this->checkouts->completed($started, $this->entryOf($started->view->checkout->public_id));
         $this->work();
@@ -67,7 +67,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $this->work();
 
         $this->assertSame(PaymentsChargeState::Succeeded, $this->chargeOf($started->view->checkout)->state);
-        $this->assertCount(1, array_filter(array_keys($this->company->charges), static fn (string $reference): bool => $reference === $charge->public_id), 'The company took the charge once.');
+        $this->assertCount(1, array_filter(array_keys($this->provider->charges), static fn (string $reference): bool => $reference === $charge->public_id), 'The company took the charge once.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
         $this->assertNull($this->fresh($started->view->checkout)->encrypted_entry);
     }
@@ -85,7 +85,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $charge = $this->chargeOf($started->view->checkout);
         $this->assertSame(PaymentsChargeState::Dropped, $charge->state);
         $this->assertSame(PaymentsDropReason::PastLife->value, $charge->detail);
-        $this->assertSame([], array_values(array_filter(array_keys($this->company->charges), static fn (string $reference): bool => $reference === $charge->public_id)), 'Nothing was sent.');
+        $this->assertSame([], array_values(array_filter(array_keys($this->provider->charges), static fn (string $reference): bool => $reference === $charge->public_id)), 'Nothing was sent.');
         $this->assertSame(CheckoutsState::Dropped, $this->app->make(Checkouts::class)->stateOf($this->fresh($started->view->checkout)));
         $this->assertNull($this->fresh($started->view->checkout)->encrypted_entry);
     }
@@ -141,7 +141,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $charge = $this->chargeOf($started->view->checkout);
         $this->assertSame(PaymentsChargeState::Pending, $charge->state);
         $this->assertNull($charge->payment_method_id, 'The checkout saved no method.');
-        $this->company->settle($charge->public_id, new \DateTimeImmutable);
+        $this->provider->settle($charge->public_id, new \DateTimeImmutable);
         $report = new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY));
 
         $this->report($plugin, $report, $report);
@@ -168,7 +168,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         DB::rollBack();
 
         $this->assertSame(0, $this->stored(Checkout::class)->where('public_id', $started->view->checkout->public_id)->count());
-        $this->assertArrayHasKey($started->view->checkout->charge_reference, $this->company->checkouts, 'It was begun at the plugin, where it runs out by itself.');
+        $this->assertArrayHasKey($started->view->checkout->charge_reference, $this->provider->checkouts, 'It was begun at the plugin, where it runs out by itself.');
         $this->assertSame(0, $this->waiting());
     }
 

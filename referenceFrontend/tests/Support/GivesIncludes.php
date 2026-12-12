@@ -68,7 +68,7 @@ trait GivesIncludes
                 continue;
             }
             $path = $matched[1].'/'.$name;
-            $list = in_array($name, $named, true) ? $this->takeAnswer('GET', $path) : $this->peekAnswer('GET', $path);
+            $list = in_array($name, $named, true) ? $this->takeResponse('GET', $path) : $this->peekResponse('GET', $path);
             if ($list === null || in_array($list[0], [403, 404], true)) {
                 continue;
             }
@@ -102,7 +102,7 @@ trait GivesIncludes
         $given = null;
         foreach ($this->scriptedPaths('GET') as $path) {
             if (preg_match('#^/api/v1/people/'.preg_quote($body['person']['id'], '#').'/appData/[^/]+$#', $path) === 1) {
-                $given = $this->takeAnswer('GET', $path);
+                $given = $this->takeResponse('GET', $path);
 
                 break;
             }
@@ -122,7 +122,7 @@ trait GivesIncludes
      * @param  string  $path  The list's path.
      * @return array{0: int, 1: string, 2: array<string, string>}|null
      */
-    abstract private function takeAnswer(string $method, string $path): ?array;
+    abstract private function takeResponse(string $method, string $path): ?array;
 
     /**
      * The paths an answer is scripted for under one method.
@@ -140,5 +140,5 @@ trait GivesIncludes
      * @param  string  $path  The list's path.
      * @return array{0: int, 1: string, 2: array<string, string>}|null
      */
-    abstract private function peekAnswer(string $method, string $path): ?array;
+    abstract private function peekResponse(string $method, string $path): ?array;
 }

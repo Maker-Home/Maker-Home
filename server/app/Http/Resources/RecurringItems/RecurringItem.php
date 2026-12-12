@@ -119,8 +119,8 @@ final readonly class RecurringItem implements BilledRecordResource
             $view->unit === null ? null : RecurringItemUnit::of($view->unit),
             $view->stateOn($today),
             $holding->started_on,
-            $view->facts->paidThrough,
-            $view->facts->nextDueOn(),
+            $view->details->paidThrough,
+            $view->details->nextDueOn(),
             $holding->ending_asked_at,
             $view->release?->confirmed_at,
             $view->release?->note,
@@ -130,8 +130,8 @@ final readonly class RecurringItem implements BilledRecordResource
             $holding->created_at,
             $holding->updated_at,
             $includedWith === null ? null : IncludedWith::of($includedWith),
-            $view->facts->graceEndsOn(),
-            $view->facts->renewableOn($today, $lineOpen),
+            $view->details->graceEndsOn(),
+            $view->details->renewableOn($today, $lineOpen),
             $yours,
         );
     }

@@ -68,7 +68,7 @@ final readonly class ListMetrics
             }
             $permission = $entry['definition']->permission;
             // A personal token its person narrowed reads only the metrics of the areas it was given (API-18).
-            $held[$permission->value] ??= TokenChoice::givesAreaOf($caller, $permission) && $this->permissions->checkAllRecords($caller, $permission) === true;
+            $held[$permission->value] ??= TokenChoice::isGrantedInAreaOf($caller, $permission) && $this->permissions->checkAllRecords($caller, $permission) === true;
             if ($held[$permission->value]) {
                 $given[$key] = $entry;
             }

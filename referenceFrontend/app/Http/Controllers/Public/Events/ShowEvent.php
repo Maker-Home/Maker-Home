@@ -159,9 +159,9 @@ final readonly class ShowEvent
         if ($code instanceof ShownRefusal) {
             return new Response($this->views->make('public.events.refused', [...$page, 'refusal' => new ShownRefusal($code->code, self::NOT_LOADED)])->render(), AdminResponses::statusOf($code));
         }
-        $answer = $code->event ?? $this->pool->readEvent($eventId)->answer();
-        if ($answer instanceof Refusal) {
-            $shown = $this->refusals->forPerson($answer, 'readEvent');
+        $result = $code->event ?? $this->pool->readEvent($eventId)->answer();
+        if ($result instanceof Refusal) {
+            $shown = $this->refusals->forPerson($result, 'readEvent');
 
             return match ($shown->knownCode()) {
                 RefusalCode::NotFound => throw new NotFoundHttpException,
@@ -169,7 +169,7 @@ final readonly class ShowEvent
             };
         }
         $faults = FormFaults::fromSession($this->flashed);
-        if (! $answer->whole && $code === null) {
+        if (! $result->whole && $code === null) {
             if ($signedIn) {
                 // Who is calling, which the members' page draws, before the plans it offers.
                 $this->person->token();
@@ -177,25 +177,25 @@ final readonly class ShowEvent
 
             return new Response($this->views->make('public.events.members', [
                 ...$page,
-                'event' => $answer,
-                'panel' => EventPanel::forMembers($answer, $this->organization->zone()),
-                'forWhom' => $answer->forWhom ?? EventPanel::MEMBERS_ONLY,
+                'event' => $result,
+                'panel' => EventPanel::forMembers($result, $this->organization->zone()),
+                'forWhom' => $result->forWhom ?? EventPanel::MEMBERS_ONLY,
                 'join' => JoinSide::of($this->pool->listPlans()->answer(), $signedIn ? null : $this->organization->organization()?->reasonsToJoin),
                 'refusal' => $faults->refusal,
             ])->render());
         }
         $record = $signedIn ? $this->person->record() : null;
-        $panel = EventPanel::of($answer, $this->organization->zone());
+        $panel = EventPanel::of($result, $this->organization->zone());
         $amount = $code === null ? null : WalkInCodes::amount($code);
         if ($code !== null) {
-            $panel = $panel->forWalkIn($answer, $amount, $code->event !== null && $amount === null);
+            $panel = $panel->forWalkIn($result, $amount, $code->event !== null && $amount === null);
         }
-        $side = $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, $faults, $code) : null;
-        $nonmember = ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $answer, $faults, $code !== null, $amount) : null;
+        $side = $signedIn && $panel->sides ? $this->sides->of($request, $result, $panel, $faults, $code) : null;
+        $nonmember = ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $result, $faults, $code !== null, $amount) : null;
         $onRoster = $code !== null && ($side?->state === MemberSide::REGISTERED || $nonmember?->state === NonmemberSide::DONE);
         $drawn = new Response($this->views->make('public.events.show', [
             ...$page,
-            'event' => $answer,
+            'event' => $result,
             'panel' => $panel,
             'personName' => $record instanceof Person ? $record->displayName : null,
             'side' => $side,

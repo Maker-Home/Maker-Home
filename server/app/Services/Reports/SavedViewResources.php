@@ -100,11 +100,11 @@ final readonly class SavedViewResources
         $shown = $this->mentions->givenTo($caller);
         $holds = $this->holds($caller);
         $today = $this->days->today();
-        $answers = [];
+        $resources = [];
         foreach ($views as $view) {
             $given = $this->given($view, $holds, $today);
             $maker = $makers[$view->person_id] ?? null;
-            $answers[] = SavedView::of(
+            $resources[] = SavedView::of(
                 $view,
                 $given['parameters'],
                 $given['sort'],
@@ -116,7 +116,7 @@ final readonly class SavedViewResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -219,7 +219,7 @@ final readonly class SavedViewResources
         $held = [];
 
         return function (Permission $permission) use ($caller, &$held): bool {
-            return $held[$permission->value] ??= TokenChoice::givesAreaOf($caller, $permission) && $this->permissions->checkAllRecords($caller, $permission) === true;
+            return $held[$permission->value] ??= TokenChoice::isGrantedInAreaOf($caller, $permission) && $this->permissions->checkAllRecords($caller, $permission) === true;
         };
     }
 

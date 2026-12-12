@@ -181,14 +181,14 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
     public function test_asking_from_one_address_is_limited_an_hour_whoever_asks(): void
     {
         $this->settings->set(PhoneConfirmationSettings::PER_ADDRESS_PER_HOUR, 2);
-        $answers = [];
+        $responses = [];
         for ($record = 1; $record <= 3; $record++) {
             [$person, $own] = $this->asker();
             $this->phone($person, sprintf('+1 555 020 %04d', 6400 + $record), confirmed: false);
-            $answers[] = $this->ask($person, $own)->status();
+            $responses[] = $this->ask($person, $own)->status();
         }
 
-        $this->assertSame([202, 202, 429], $answers);
+        $this->assertSame([202, 202, 429], $responses);
     }
 
     public function test_a_limit_counted_by_an_ask_stands_when_the_call_rolls_back(): void
@@ -297,7 +297,7 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         $this->phone($subject, '+1 555 010 6416', confirmed: false);
         [, $asStranger] = $this->asker();
         [$admin, $asAdmin] = $this->asker();
-        $this->permissions->reach($admin->publicId(), $subject->public_id);
+        $this->permissions->authorize($admin->publicId(), $subject->public_id);
 
         $missing = $this->callOperation('POST', "/api/v1/people/{$this->unknownId()->value}/phoneConfirmations", null, $asStranger)->assertStatus(403);
         $notTheirs = $this->ask($subject, $asStranger)->assertStatus(403);

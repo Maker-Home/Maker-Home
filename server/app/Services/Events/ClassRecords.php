@@ -77,10 +77,10 @@ final readonly class ClassRecords
     {
         return $this->connections->connection()->transaction(function () use ($courses): int {
             $classes = $this->unrecordedOver()->orderBy('id')->limit(self::BATCH)->lockForUpdate()->get()->all();
-            $facts = $courses->getByKeys(array_values(array_unique(array_map(static fn (Event $class): int => (int) $class->course_id, $classes))));
+            $details = $courses->getByKeys(array_values(array_unique(array_map(static fn (Event $class): int => (int) $class->course_id, $classes))));
             $recorded = 0;
             foreach ($classes as $class) {
-                $recorded += $this->record($class, $facts[(int) $class->course_id] ?? throw new \LogicException('A class names a course that is not on record.')) ? 1 : 0;
+                $recorded += $this->record($class, $details[(int) $class->course_id] ?? throw new \LogicException('A class names a course that is not on record.')) ? 1 : 0;
             }
 
             return $recorded;

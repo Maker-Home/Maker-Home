@@ -76,15 +76,15 @@ final class CheckInTabletTest extends TestCase
 
     public function test_the_hardwares_page_of_a_tablet_leads_to_the_tablets_own_page(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
 
         $this->get('/hardware')->assertRedirect('/hardware/tablet');
     }
 
     public function test_a_pointed_tablet_leads_to_its_class_whose_title_is_the_heading_with_the_scan_and_the_name_and_nothing_of_its_people(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
         $this->get('/hardware/tablet')->assertRedirect(self::screen());
         $page = $this->get(self::screen())->assertOk();
@@ -106,9 +106,9 @@ final class CheckInTabletTest extends TestCase
 
     public function test_a_read_again_goes_to_the_tablets_own_page_once_it_is_not_pointed_at_this_class_which_leads_to_its_class(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['eventId' => A::id('otherClass'), 'title' => 'Another class']));
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['eventId' => A::id('otherClass'), 'title' => 'Another class']));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
         $this->get(self::screen(), self::quiet())->assertStatus(303)->assertRedirect('/hardware/tablet');
         $this->get(self::screen(), self::quiet())->assertStatus(303)->assertRedirect('/hardware/tablet');
@@ -117,7 +117,7 @@ final class CheckInTabletTest extends TestCase
 
     public function test_a_read_again_that_is_refused_says_so_in_the_line_in_the_servers_words(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 503, A::refusal('unavailable', 'The member system could not be reached just now.'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 503, A::refusal('unavailable', 'The member system could not be reached just now.'));
 
         $line = InPlace::part((string) $this->get(self::screen(), self::quiet())->assertOk()->getContent(), ShowTabletClass::STATUS);
 
@@ -126,7 +126,7 @@ final class CheckInTabletTest extends TestCase
 
     public function test_a_key_the_server_no_longer_takes_is_forgotten_and_leads_to_the_set_up_page(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 401, A::refusal('noCredential', 'This key is not one the system takes.'));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 401, A::refusal('noCredential', 'This key is not one the system takes.'));
 
         $this->get(self::screen())->assertRedirect('/hardware/setUp');
 
@@ -136,7 +136,7 @@ final class CheckInTabletTest extends TestCase
     public function test_no_matches_are_asked_for_or_drawn_under_three_letters_with_spaces_and_hyphens_not_counted(): void
     {
         foreach (['A', 'Am', 'a - m', ' -- '] as $typed) {
-            $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+            $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
             $matches = InPlace::part((string) $this->post(self::screen(), ['search' => $typed])->assertOk()->getContent(), ShowTabletClass::MATCHES);
 
@@ -147,8 +147,8 @@ final class CheckInTabletTest extends TestCase
 
     public function test_from_the_third_letter_each_match_is_a_large_button_with_the_name_alone_that_checks_them_in(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        $this->api->answer('GET', self::path('registrationSearch'), 200, ['items' => [['etag' => '"r53569698c1ac2aa87b7b3e69d6aee7f7"', 'registrationId' => A::id('amy'), 'name' => 'Amy Arrived'], ['etag' => '"rb0bb8c44d0873ea0f7bb10a4eafbdc6f"', 'registrationId' => A::id('arlo'), 'name' => 'Arlo Arrives']]]);
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+        $this->api->respond('GET', self::path('registrationSearch'), 200, ['items' => [['etag' => '"r53569698c1ac2aa87b7b3e69d6aee7f7"', 'registrationId' => A::id('amy'), 'name' => 'Amy Arrived'], ['etag' => '"rb0bb8c44d0873ea0f7bb10a4eafbdc6f"', 'registrationId' => A::id('arlo'), 'name' => 'Arlo Arrives']]]);
 
         $page = $this->post(self::screen(), ['search' => ' '.self::TYPED.' '])->assertOk();
 
@@ -168,8 +168,8 @@ final class CheckInTabletTest extends TestCase
 
     public function test_no_match_says_to_ask_the_instructor(): void
     {
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        $this->api->answer('GET', self::path('registrationSearch'), 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+        $this->api->respond('GET', self::path('registrationSearch'), 200, ['items' => []]);
 
         $matches = InPlace::part((string) $this->post(self::screen(), ['search' => self::TYPED])->assertOk()->getContent(), ShowTabletClass::MATCHES);
 
@@ -179,7 +179,7 @@ final class CheckInTabletTest extends TestCase
     public function test_a_check_in_by_scan_is_made_at_the_meeting_its_own_read_names_with_the_code_and_a_key_made_for_it_and_never_allow_early(): void
     {
         $this->scriptClass();
-        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer());
+        $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
 
         $this->post(self::screen().'/scan', ['credential' => self::CODE, 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::screen());
 
@@ -192,7 +192,7 @@ final class CheckInTabletTest extends TestCase
     public function test_a_check_in_by_name_is_made_with_the_registration_and_the_presses_key_and_never_allow_early(): void
     {
         $this->scriptClass();
-        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer());
+        $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
 
         $this->post(self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::screen());
 
@@ -204,8 +204,8 @@ final class CheckInTabletTest extends TestCase
     public function test_a_check_in_in_place_draws_its_answer_for_five_seconds_and_the_name_and_its_matches_empty_and_nothing_else_of_the_person(): void
     {
         $this->scriptClass();
-        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer());
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+        $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
         $this->call('POST', self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTabletClass::ANSWERED, self::screen()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::screen());
@@ -231,7 +231,7 @@ final class CheckInTabletTest extends TestCase
         $today = $this->now->setTime(17, 0);
         $later = $this->now->modify('+3 days')->setTime(17, 0);
         foreach ([$today, $later] as $opens) {
-            $this->api->answer('POST', self::path('checkIns'), 409, ['error' => A::refusal('tooEarly', 'This class starts Today at 6:00 PM. Check them in anyway?')['error'] + ['opensAt' => $opens->format(C::MOMENT)]]);
+            $this->api->respond('POST', self::path('checkIns'), 409, ['error' => A::refusal('tooEarly', 'This class starts Today at 6:00 PM. Check them in anyway?')['error'] + ['opensAt' => $opens->format(C::MOMENT)]]);
         }
 
         $lines = [];
@@ -257,7 +257,7 @@ final class CheckInTabletTest extends TestCase
     {
         $this->scriptClass();
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 404, A::refusal('notFound', 'There is no such event.'));
-        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer());
+        $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
 
         $this->post(self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::screen());
         $answer = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletClass::ANSWER);
@@ -271,7 +271,7 @@ final class CheckInTabletTest extends TestCase
     {
         $this->scriptClass();
         foreach ([1, 2] as $scan) {
-            $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]));
+            $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]));
         }
 
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
@@ -306,8 +306,8 @@ final class CheckInTabletTest extends TestCase
             [500, A::refusal('unexpected', 'The member system failed.'), TabletWords::MAY_HAVE_GONE_THROUGH, 'alert-warning'],
         ];
         foreach ($refusals as [$status, $answer]) {
-            $this->api->answer('POST', self::path('checkIns'), $status, $answer);
-            $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+            $this->api->respond('POST', self::path('checkIns'), $status, $answer);
+            $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
         }
         foreach ($refusals as [, , $words, $tone]) {
             $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
@@ -322,9 +322,9 @@ final class CheckInTabletTest extends TestCase
     public function test_a_check_in_that_waits_to_sign_offers_sign_and_its_title_which_makes_a_code_request_and_opens_the_tablets_signing_page(): void
     {
         $this->scriptClass();
-        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]));
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        $this->api->answer('POST', '/api/v1/eventCheckIns/'.A::id('amyC').'/signatureRequests', 201, self::madeRequest());
+        $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
+        $this->api->respond('POST', '/api/v1/eventCheckIns/'.A::id('amyC').'/signatureRequests', 201, self::madeRequest());
 
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
         $document = self::document($this->get(self::screen())->assertOk());
@@ -354,11 +354,11 @@ final class CheckInTabletTest extends TestCase
     {
         $this->scriptClass();
         $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        foreach ([[201, self::checkInAnswer()], [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]], [500, A::refusal('unexpected', 'The member system failed.')]] as [$status, $answer]) {
-            $this->api->answer('POST', self::path('checkIns'), $status, $answer);
+        foreach ([[201, self::checkInResponse()], [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]], [500, A::refusal('unexpected', 'The member system failed.')]] as [$status, $answer]) {
+            $this->api->respond('POST', self::path('checkIns'), $status, $answer);
         }
-        $this->api->answer('GET', self::path('registrationSearch'), 200, ['items' => []]);
-        $this->api->answer('GET', self::path('registrationSearch'), 503, A::refusal('unavailable', 'The member system could not be reached just now.'));
+        $this->api->respond('GET', self::path('registrationSearch'), 200, ['items' => []]);
+        $this->api->respond('GET', self::path('registrationSearch'), 503, A::refusal('unavailable', 'The member system could not be reached just now.'));
 
         $pages = [];
         for ($scan = 0; $scan < 3; $scan++) {
@@ -469,7 +469,7 @@ final class CheckInTabletTest extends TestCase
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    public static function checkInAnswer(array $fields = []): array
+    public static function checkInResponse(array $fields = []): array
     {
         $at = CarbonImmutable::now('UTC')->setTime(11, 2)->format(C::MOMENT);
 

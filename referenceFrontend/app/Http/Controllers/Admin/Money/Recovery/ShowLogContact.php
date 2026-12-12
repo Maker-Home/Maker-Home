@@ -61,7 +61,7 @@ final readonly class ShowLogContact
         return new Response($this->views->make('admin.money.recovery.contact', [
             'case' => $case,
             'toBoard' => FormInput::query($request, CaseForms::RETURN) === CaseForms::BOARD,
-            'board' => $this->board->openAddress(),
+            'board' => $this->board->openUrl(),
             'key' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }

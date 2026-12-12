@@ -44,14 +44,14 @@ final class SampleAdminTest extends FrontendSignInLinksTestCase
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
         $issued = $this->app->make(SignInLinks::class)->issue($admin, LinkType::Reset);
-        $handle = $this->opened(self::secretOf($issued->address));
+        $handle = $this->opened(self::secretOf($issued->url));
         $before = count($this->openSessionsOf($admin));
 
         $refused = $this->pass('newPasswords', ['password' => SampleAdmin::PASSWORD], $handle);
 
         $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['password']]]);
         $this->assertSame($this->app->make(Passwords::class)->refusalOf($admin, SampleAdmin::PASSWORD), $refused->json('error.fields.password'), 'The words the page says.');
-        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
+        $this->assertNull($this->linkOf(self::secretOf($issued->url))->used_at);
         $this->assertCount($before, $this->openSessionsOf($admin));
     }
 }

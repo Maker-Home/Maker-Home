@@ -33,7 +33,7 @@ final class MinorAgreementsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptText();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing($this->personId, ['person', 'guardian'], [])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing($this->personId, ['person', 'guardian'], [])]));
 
         $this->get(self::PAGE)->assertOk()->assertSeeInOrder([ShowSignAgreement::GUARDIAN_TOO, 'Sign it at the foot.', '>Sign</button>'], false);
     }
@@ -42,7 +42,7 @@ final class MinorAgreementsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptText();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing($this->personId, ['guardian'], [self::signature($this->personId, 'person', 'Sample Child')])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing($this->personId, ['guardian'], [self::signature($this->personId, 'person', 'Sample Child')])]));
 
         $this->get(self::PAGE)->assertOk()->assertSee(ShowSignAgreement::OWN_SIGNED)->assertDontSee('>Sign</button>', false);
     }
@@ -112,7 +112,7 @@ final class MinorAgreementsTest extends PortalTestCase
 
         $this->get($page)->assertOk()->assertSeeInOrder(['Liability waiver', 'For Sample Child.', 'Sign it at the foot.', 'A parent or guardian signs', ShowChildAgreement::NAME_LABEL, '>Sign</button>'], false);
 
-        $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
+        $this->api->respond('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'], [], [], InPlace::fromModal(url('/portal/profile/children/'.$child)))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile/children/'.$child));
 
@@ -162,7 +162,7 @@ final class MinorAgreementsTest extends PortalTestCase
     public function test_a_link_sent_before_to_sign_for_the_child_goes_to_the_childs_page_with_the_notice(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 404, A::refusal('notFound', 'There is no such document.'));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 404, A::refusal('notFound', 'There is no such document.'));
 
         $this->get('/portal/profile/children/'.$child.'/agreements/liabilityWaiver/versions/3')->assertStatus(303)
             ->assertRedirect('http://localhost/portal/profile/children/'.$child)->assertSessionHas('admin.done', ShowSignAgreement::MOVED);
@@ -176,7 +176,7 @@ final class MinorAgreementsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $words = 'This is no longer asked. Nothing was signed.';
-        $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+        $this->api->respond('POST', '/api/v1/people/'.$child.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
 
         $this->post('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child)->assertSessionMissing('admin.done');
@@ -198,7 +198,7 @@ final class MinorAgreementsTest extends PortalTestCase
     public function test_signing_for_the_child_from_their_registrations_lands_on_them_with_the_notice(): void
     {
         $child = $this->signInAsGuardian();
-        $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
+        $this->api->respond('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
 
         $this->post('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample', 'from' => 'registrations'])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/registrations')->assertSessionHas('admin.done', 'Agreement signed');
@@ -208,7 +208,7 @@ final class MinorAgreementsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $words = 'This is no longer asked. Nothing was signed.';
-        $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+        $this->api->respond('POST', '/api/v1/people/'.$child.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
 
         $this->post('/portal/profile/children/'.$child.'/agreements/'.A::id('liabilityWaiver').'/versions/3/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample', 'from' => 'registrations'])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child.'/registrations');
@@ -236,7 +236,7 @@ final class MinorAgreementsTest extends PortalTestCase
             $this->assertStringNotContainsString('name="from"', $html);
             $this->assertStringNotContainsString('elsewhere.example', $html);
 
-            $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
+            $this->api->respond('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
             $this->post($page.'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample', 'from' => $from])
                 ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child);
         }
@@ -263,8 +263,8 @@ final class MinorAgreementsTest extends PortalTestCase
     {
         $child = A::id('child');
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"rdac4dff242f35a5c52dcad9ddceaf8d9"', 'name' => 'Sample Child']]]);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"rdac4dff242f35a5c52dcad9ddceaf8d9"', 'name' => 'Sample Child']]]));
-        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"rdac4dff242f35a5c52dcad9ddceaf8d9"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personResponse($child, ['displayName' => 'Sample Child']));
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([]));
 
         return $child;

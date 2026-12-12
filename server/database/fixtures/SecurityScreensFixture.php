@@ -113,11 +113,11 @@ final readonly class SecurityScreensFixture
      *
      * @throws \LogicException When the role is not given.
      */
-    public function heldRole(): array
+    public function grantedRole(): array
     {
         $role = $this->role();
         $person = $this->people->person();
-        $given = $this->grants->give($person, $role, null, ActedBy::system());
+        $given = $this->grants->grantRole($person, $role, null, ActedBy::system());
         if ($given instanceof Refusal) {
             throw new \LogicException('The fixture\'s role was not given: '.$given->devMessage);
         }

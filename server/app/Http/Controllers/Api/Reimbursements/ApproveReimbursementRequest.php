@@ -29,12 +29,12 @@ final readonly class ApproveReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Approves it.
-     * @param  ReimbursementRequestResources  $answers  The answer.
+     * @param  ReimbursementRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who approves it: the person signed in, or an integration key.
      */
     public function __construct(
         private ReimbursementRequests $requests,
-        private ReimbursementRequestResources $answers,
+        private ReimbursementRequestResources $resources,
         private ActedByCaller $actors,
     ) {}
 
@@ -58,6 +58,6 @@ final readonly class ApproveReimbursementRequest
         }
         $approved = $this->requests->approve($reimbursementRequestId, $request->amount(), $request->reason(), $request->way(), $by, $request->expenseAccount());
 
-        return $approved instanceof Refusal ? $approved : $this->answers->one($approved);
+        return $approved instanceof Refusal ? $approved : $this->resources->one($approved);
     }
 }

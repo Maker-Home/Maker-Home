@@ -125,7 +125,7 @@ final class FakePaymentGateway
      *                            stands, with its donation and when it last changed where a test
      *                            scripts them.
      */
-    public array $outside = [];
+    public array $externalPayments = [];
 
     /**
      * @var list<PaymentTransaction> The charges and refunds it made, one by one, in its order, as it
@@ -294,7 +294,7 @@ final class FakePaymentGateway
      *
      * @param  string  $providerReference  Its own id for the charge.
      */
-    public function chargeByCompanyReference(string $providerReference): ?PaymentCharge
+    public function findChargeByProviderReference(string $providerReference): ?PaymentCharge
     {
         foreach ($this->charges as $charge) {
             if ($charge->providerReference === $providerReference) {

@@ -131,16 +131,16 @@ final readonly class RecurringItemMoments
      */
     private function momentsOf(RecurringItemView $view, string $day, string $ahead): array
     {
-        $paidThrough = $view->facts->paidThrough;
+        $paidThrough = $view->details->paidThrough;
         $state = $view->stateOn($day);
         $moment = match ($state) {
-            RecurringItemState::Active => $paidThrough !== null && $paidThrough <= $ahead && $view->facts->endingAsked ? self::EXPIRING : null,
+            RecurringItemState::Active => $paidThrough !== null && $paidThrough <= $ahead && $view->details->endingAsked ? self::EXPIRING : null,
             RecurringItemState::Expired => self::EXPIRED,
-            RecurringItemState::Ended => $view->unit === null && $view->facts->endingAsked ? self::ENDED : null,
+            RecurringItemState::Ended => $view->unit === null && $view->details->endingAsked ? self::ENDED : null,
             RecurringItemState::Grace => null,
         };
         $moments = $moment === null ? [] : [$moment];
-        if ($view->unit !== null && $view->facts->clearBy($day) !== null) {
+        if ($view->unit !== null && $view->details->clearBy($day) !== null) {
             $moments[] = self::TO_CLEAR;
         }
 
@@ -162,18 +162,18 @@ final readonly class RecurringItemMoments
             $claimed = $this->store->statement(
                 WorkingTable::ItemAnnouncements,
                 'INSERT INTO item_announcements (recurring_item_id, moment, paid_through, announced_at, public_id) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
-                [$view->holding->id, $moment, $view->facts->paidThrough, $this->days->now()->format('Y-m-d H:i:s.uP'), $claimId?->value],
+                [$view->holding->id, $moment, $view->details->paidThrough, $this->days->now()->format('Y-m-d H:i:s.uP'), $claimId?->value],
             );
             if ($claimed === 0) {
                 return false;
             }
             if ($claimId instanceof PublicId) {
-                $clearBy = $view->facts->clearBy($day) ?? throw new \LogicException('A unit to be cleared has a clear-by day.');
+                $clearBy = $view->details->clearBy($day) ?? throw new \LogicException('A unit to be cleared has a clear-by day.');
                 $this->sequences->start(RecurringItemNotices::UNIT_TO_CLEAR, $claimId, $this->days->startOf($clearBy));
 
                 return true;
             }
-            $about = ['recurringItemId' => $view->holding->public_id, 'itemId' => $view->item->public_id, 'personId' => $view->holder->public_id, 'paidThrough' => $view->facts->paidThrough, 'donation' => $view->item->donation];
+            $about = ['recurringItemId' => $view->holding->public_id, 'itemId' => $view->item->public_id, 'personId' => $view->holder->public_id, 'paidThrough' => $view->details->paidThrough, 'donation' => $view->item->donation];
             $this->hooks->announce(match ($moment) {
                 self::EXPIRING => HookName::RecurringItemExpiring,
                 self::EXPIRED => HookName::RecurringItemExpired,

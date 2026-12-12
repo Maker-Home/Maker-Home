@@ -17,9 +17,9 @@ use Illuminate\Http\Request;
 final readonly class ReadBroadcast
 {
     /**
-     * @param  BroadcastResources  $answers  The answer.
+     * @param  BroadcastResources  $resources  The answer.
      */
-    public function __construct(private BroadcastResources $answers) {}
+    public function __construct(private BroadcastResources $resources) {}
 
     /**
      * Read it.
@@ -29,6 +29,6 @@ final readonly class ReadBroadcast
      */
     public function __invoke(Request $request, BroadcastRecord $broadcastId): Broadcast
     {
-        return $this->answers->one($broadcastId, Caller::of($request));
+        return $this->resources->one($broadcastId, Caller::of($request));
     }
 }

@@ -49,7 +49,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         ['guardian' => $guardian, 'minor' => $holder] = $this->people->guardianAndMinor(15);
         // A role that shows its holder nobody's name.
         $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
-        $grant = $this->giveAs($holder, $role, ActedBy::person($giver));
+        $grant = $this->grantAs($holder, $role, ActedBy::person($giver));
         $named = ['id' => $giver->public_id, 'name' => $giver->display_name];
 
         $this->assertSame($named, ApiTestCase::withoutTags($this->givenRole($holder, $grant, $giverAs)['givenBy']), 'A system admin.');
@@ -77,12 +77,12 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $made = $this->key([Permission::SystemGlobalAdmin]);
         $this->callOperation('POST', '/api/v1/people/'.$byKey->public_id.'/givenRoles', ['roleId' => $role->public_id], KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('givenBy', null);
         $byCommandLine = $this->people->person();
-        $this->giveAs($byCommandLine, $role, ActedBy::system());
+        $this->grantAs($byCommandLine, $role, ActedBy::system());
 
-        foreach ($this->holdingsOf($role, $as) as $holding) {
+        foreach ($this->listGrants($role, $as) as $holding) {
             $this->assertSame([null, null], [$holding['givenBy'], $holding['givenByPersonId']]);
         }
-        $this->assertCount(2, $this->holdingsOf($role, $as));
+        $this->assertCount(2, $this->listGrants($role, $as));
     }
 
     public function test_the_stop_day_names_the_certification_due_on_it_both_where_two_are_due_that_day_and_none_where_none_is(): void
@@ -98,7 +98,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $two = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$soonest, $sameDay, $later]);
         $none = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$lasting]);
         foreach ([$one, $two, $none] as $role) {
-            $this->giveRole($holder, $role);
+            $this->grantRoleTo($holder, $role);
         }
         $this->grantTo($holder, $soonest);
         $this->grantTo($holder, $sameDay);
@@ -109,11 +109,11 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $stops = $start->addDays(self::VALIDITY_DAYS)->format('Y-m-d');
         $named = static fn (Certification ...$certifications): array => array_map(static fn (Certification $certification): array => ['certificationId' => $certification->public_id, 'name' => $certification->name], $certifications);
 
-        $first = $this->holdingsOf($one, $as)[$holder->public_id];
+        $first = $this->listGrants($one, $as)[$holder->public_id];
         $this->assertSame([$stops, $named($soonest)], [$first['stopsOn'], $first['stopsOnCertifications']], 'The one due first, not the one due later.');
-        $both = $this->holdingsOf($two, $as)[$holder->public_id];
+        $both = $this->listGrants($two, $as)[$holder->public_id];
         $this->assertSame([$stops, $named($soonest, $sameDay)], [$both['stopsOn'], $both['stopsOnCertifications']], 'Two due on the same day, in the order they were made.');
-        $nothing = $this->holdingsOf($none, $as)[$holder->public_id];
+        $nothing = $this->listGrants($none, $as)[$holder->public_id];
         $this->assertSame([null, []], [$nothing['stopsOn'], $nothing['stopsOnCertifications']]);
     }
 
@@ -129,7 +129,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $neverHeld = $this->expiring();
         $deleted = $this->expiring();
         $role = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$lapsed, $expired, $revoked, $neverHeld, $deleted]);
-        $this->giveRole($holder, $role);
+        $this->grantRoleTo($holder, $role);
         $this->grantTo($holder, $lapsed);
         $this->travelTo($start->addDays(self::RENEWABLE_DAYS));
         $this->grantTo($holder, $expired);
@@ -142,7 +142,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         });
 
         $reasons = [];
-        foreach ($this->holdingsOf($role, $as, '&status=stopped')[$holder->public_id]['unmetNeeds'] as $need) {
+        foreach ($this->listGrants($role, $as, '&status=stopped')[$holder->public_id]['unmetNeeds'] as $need) {
             $reasons[$need['certificationId']] = $need['reason'];
         }
         $this->assertSame([
@@ -158,7 +158,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
     {
         [$giver] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
-        $this->giveAs($this->people->person(), $role, ActedBy::person($giver));
+        $this->grantAs($this->people->person(), $role, ActedBy::person($giver));
         [$admin] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $named = ['id' => $giver->public_id, 'name' => $giver->display_name];
 
@@ -169,7 +169,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         }
         // A person's name is of the members fields, which a token its person narrowed keeps (API-18).
         foreach (['the whole token' => [TokenScope::Everything], 'a token narrowed to the system area' => [TokenScope::SystemRead, TokenScope::RolePowers]] as $who => $scopes) {
-            $holdings = $this->holdingsOf($role, $this->callers->withPersonalToken($admin, $scopes)['headers']);
+            $holdings = $this->listGrants($role, $this->callers->withPersonalToken($admin, $scopes)['headers']);
             $this->assertSame($named, ApiTestCase::withoutTags(array_values($holdings)[0]['givenBy']), $who);
         }
     }
@@ -185,7 +185,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
                 $who[] = $this->signedIn([Permission::SystemGlobalAdmin])[0];
             }
             for ($i = 0; $i < 3; $i++) {
-                $this->giveAs($this->people->person(), $role, ActedBy::person($who[$i % $givers]));
+                $this->grantAs($this->people->person(), $role, ActedBy::person($who[$i % $givers]));
             }
             $path = '/api/v1/givenRoles?roleId='.$role->public_id;
             $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(3, 'items');
@@ -205,7 +205,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $raced = $this->expiring();
         $neverHeld = $this->expiring();
         $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], [$raced, $neverHeld]);
-        $grant = $this->giveRole($holder, $role);
+        $grant = $this->grantRoleTo($holder, $role);
         $this->grantTo($holder, $raced);
         DB::transaction(static function () use ($neverHeld): void {
             $neverHeld->retired_at = now()->toImmutable();
@@ -224,11 +224,11 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
         $holder = $this->people->person();
         $imported = $this->expiring();
         $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], [$imported]);
-        $this->giveRole($holder, $role);
+        $this->grantRoleTo($holder, $role);
         $startsOn = now()->toImmutable()->subDays(self::VALIDITY_DAYS + 5)->format('Y-m-d');
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($holder, $imported, $startsOn));
 
-        $this->assertSame('expired', $this->holdingsOf($role, $as, '&status=stopped')[$holder->public_id]['unmetNeeds'][0]['reason']);
+        $this->assertSame('expired', $this->listGrants($role, $as, '&status=stopped')[$holder->public_id]['unmetNeeds'][0]['reason']);
     }
 
     /**
@@ -238,9 +238,9 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
      * @param  Role  $role  The role.
      * @param  ActedBy  $by  Who gives it.
      */
-    private function giveAs(Person $person, Role $role, ActedBy $by): RoleGrant
+    private function grantAs(Person $person, Role $role, ActedBy $by): RoleGrant
     {
-        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, $by);
+        $grant = $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, $by);
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
         return $grant;
@@ -273,7 +273,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
      * @param  string  $filters  More of the list's filters, each after `&`; empty for none, which lists those that count.
      * @return array<string, array<string, mixed>>
      */
-    private function holdingsOf(Role $role, array $as, string $filters = ''): array
+    private function listGrants(Role $role, array $as, string $filters = ''): array
     {
         $byHolder = [];
         foreach ((array) $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id.$filters, headers: $as)->assertStatus(200)->json('items') as $item) {

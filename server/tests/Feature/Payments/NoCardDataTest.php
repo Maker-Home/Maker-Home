@@ -62,7 +62,7 @@ final class NoCardDataTest extends PaymentsTestCase
         $paid = $this->payments->charge($this->ledgerRows->invoice($payer, [2500]));
         $payloads = $this->payloads();
         $this->work();
-        $this->company->answersWrong['chargePaymentMethod'] = 'refusal';
+        $this->provider->answersWrong['chargePaymentMethod'] = 'refusal';
         $refused = $this->payments->charge($this->ledgerRows->invoice($payer, [900]));
         $payloads = [...$payloads, ...$this->payloads()];
         $this->work();
@@ -109,15 +109,15 @@ final class NoCardDataTest extends PaymentsTestCase
         $method = $this->payments->savedMethod($person, $old, $this->fakeMethod());
         $oldToken = $this->app->make(PaymentMethods::class)->tokenOf($method);
         $newToken = 'fake-pm-succeeded-handed'.bin2hex(random_bytes(4));
-        $this->company->handedOver[$newToken] = new SavedPaymentMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
+        $this->provider->handedOver[$newToken] = new SavedPaymentMethod($newToken, PaymentMethodType::Card, 'Other', $method->last_four, $method->expiry_month, $method->expiry_year);
         $strangers = ['fake-pm-nobody-'.bin2hex(random_bytes(4)), 'fake-pm-nobody-'.bin2hex(random_bytes(4))];
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
-        $answers = [];
+        $responses = [];
 
-        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken], ['oldToken' => $strangers[0], 'newToken' => $strangers[1]]]], $as)
+        $responses[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken], ['oldToken' => $strangers[0], 'newToken' => $strangers[1]]]], $as)
             ->assertStatus(202)->assertJsonPath('ordered', 1);
-        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken, 'note' => 'x']]], $as)->assertStatus(400);
-        $answers[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken.str_repeat('x', SavedPaymentMethod::TOKEN_MAX_LENGTH)]]], $as)->assertStatus(400);
+        $responses[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken, 'note' => 'x']]], $as)->assertStatus(400);
+        $responses[] = $this->callOperationFromRead('POST', '/api/v1/paymentPlugins/'.$receiving->id->value.'/recordHandedOverMethods', ['pairs' => [['oldToken' => $oldToken, 'newToken' => $newToken.str_repeat('x', SavedPaymentMethod::TOKEN_MAX_LENGTH)]]], $as)->assertStatus(400);
         $payloads = $this->payloads();
         $this->work();
 
@@ -131,7 +131,7 @@ final class NoCardDataTest extends PaymentsTestCase
             'faults' => $this->since('plugin_faults', $before['plugin_faults']),
             'security events' => $this->since('security_events', $before['security_events']),
             'kept answers' => $this->since('idempotency_keys', $before['idempotency_keys']),
-            'answers' => array_map(static fn (TestResponse $answer): string => (string) $answer->getContent(), $answers),
+            'answers' => array_map(static fn (TestResponse $response): string => (string) $response->getContent(), $responses),
             'saved methods' => array_values(array_map(static fn (object $row): string => json_encode($row, JSON_THROW_ON_ERROR), DB::table('payment_methods')->where('person_id', $person->id)->get()->all())),
         ];
         $this->assertNotSame([], $places['log lines']);

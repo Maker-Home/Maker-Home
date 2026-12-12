@@ -41,7 +41,7 @@ final class CourseTextTest extends PortalTestCase
     public function test_the_page_draws_the_description_and_the_picture_for_a_listed_instructor(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::AT_THE_API, 200, C::course('course', ['yours' => C::yoursAsInstructor(), 'picture' => C::picture('picture')]));
+        $this->api->respond('GET', self::AT_THE_API, 200, C::course('course', ['yours' => C::yoursAsInstructor(), 'picture' => C::picture('picture')]));
 
         $html = (string) $this->get(self::PAGE.'?eventId='.A::id('woodClass'))->assertOk()->getContent();
 
@@ -59,8 +59,8 @@ final class CourseTextTest extends PortalTestCase
     {
         $this->signInAsMember();
         $saved = '"r7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c"';
-        $this->api->answer('PATCH', self::AT_THE_API.'/text', 200, [...C::course('course', ['description' => 'Bring gloves and closed shoes.', 'yours' => C::yoursAsInstructor()]), 'etag' => $saved]);
-        $this->api->answer('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['yours' => C::yoursAsInstructor(), 'picture' => C::picture('picture')]));
+        $this->api->respond('PATCH', self::AT_THE_API.'/text', 200, [...C::course('course', ['description' => 'Bring gloves and closed shoes.', 'yours' => C::yoursAsInstructor()]), 'etag' => $saved]);
+        $this->api->respond('PUT', self::AT_THE_API.'/picture', 200, C::course('course', ['yours' => C::yoursAsInstructor(), 'picture' => C::picture('picture')]));
 
         $this->patch(self::PAGE, [
             'eventId' => A::id('woodClass'), 'etag' => C::ETAG, 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring gloves and closed shoes.',
@@ -77,7 +77,7 @@ final class CourseTextTest extends PortalTestCase
     public function test_the_tick_alone_removes_the_picture_and_lands_on_classes(): void
     {
         $this->signInAsMember();
-        $this->api->answer('DELETE', self::AT_THE_API.'/picture', 200, C::course('course', ['yours' => C::yoursAsInstructor()]));
+        $this->api->respond('DELETE', self::AT_THE_API.'/picture', 200, C::course('course', ['yours' => C::yoursAsInstructor()]));
 
         $this->patch(self::PAGE, ['etag' => C::ETAG, 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring closed shoes.', 'removePicture' => '1'])
             ->assertRedirect('http://localhost/portal/classes')->assertSessionHas(AdminFeedback::DONE, 'Course saved');
@@ -88,7 +88,7 @@ final class CourseTextTest extends PortalTestCase
     public function test_a_person_not_on_the_list_of_instructors_is_told_only_its_instructors_can_edit_it(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::AT_THE_API, 200, C::course('course'));
+        $this->api->respond('GET', self::AT_THE_API, 200, C::course('course'));
 
         $page = $this->get(self::PAGE)->assertOk();
 

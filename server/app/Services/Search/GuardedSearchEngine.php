@@ -57,7 +57,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
     #[\Override]
     public function checkAvailable(): true|Refusal
     {
-        return $this->call('answers', fn (): true|Refusal => $this->inner->checkAvailable(), static fn (mixed $answer): bool => $answer === true);
+        return $this->call('answers', fn (): true|Refusal => $this->inner->checkAvailable(), static fn (mixed $result): bool => $result === true);
     }
 
     /**
@@ -68,7 +68,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
     #[\Override]
     public function configure(SearchCollection $collection): SearchConfigureResult|Refusal
     {
-        return $this->call('fit', fn (): SearchConfigureResult|Refusal => $this->inner->configure($collection), static fn (mixed $answer): bool => $answer instanceof SearchConfigureResult);
+        return $this->call('fit', fn (): SearchConfigureResult|Refusal => $this->inner->configure($collection), static fn (mixed $result): bool => $result instanceof SearchConfigureResult);
     }
 
     /**
@@ -90,7 +90,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
         return $this->call(
             'write',
             fn (): SearchWriteResult|Refusal => $this->inner->write($collection, $documents),
-            static fn (mixed $answer): bool => $answer instanceof SearchWriteResult && array_diff(array_map(strval(...), array_keys($answer->refused)), $ids) === [],
+            static fn (mixed $result): bool => $result instanceof SearchWriteResult && array_diff(array_map(strval(...), array_keys($result->refused)), $ids) === [],
         );
     }
 
@@ -103,7 +103,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
     #[\Override]
     public function delete(SearchCollection $collection, array $ids): true|Refusal
     {
-        return $this->call('remove', fn (): true|Refusal => $this->inner->delete($collection, $ids), static fn (mixed $answer): bool => $answer === true);
+        return $this->call('remove', fn (): true|Refusal => $this->inner->delete($collection, $ids), static fn (mixed $result): bool => $result === true);
     }
 
     /**
@@ -120,7 +120,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
         return $this->call(
             'held',
             fn (): array|Refusal => $this->inner->list($collection, $after, $limit),
-            static fn (mixed $answer): bool => is_array($answer) && self::inOrder($answer, $after, $limit),
+            static fn (mixed $result): bool => is_array($result) && self::inOrder($result, $after, $limit),
         );
     }
 
@@ -132,7 +132,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
     #[\Override]
     public function count(SearchCollection $collection): int|Refusal
     {
-        return $this->call('size', fn (): int|Refusal => $this->inner->count($collection), static fn (mixed $answer): bool => is_int($answer) && $answer >= 0);
+        return $this->call('size', fn (): int|Refusal => $this->inner->count($collection), static fn (mixed $result): bool => is_int($result) && $result >= 0);
     }
 
     /**
@@ -143,7 +143,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
     #[\Override]
     public function deleteOthers(array $kept): int|Refusal
     {
-        return $this->call('removeOthers', fn (): int|Refusal => $this->inner->deleteOthers($kept), static fn (mixed $answer): bool => is_int($answer) && $answer >= 0);
+        return $this->call('removeOthers', fn (): int|Refusal => $this->inner->deleteOthers($kept), static fn (mixed $result): bool => is_int($result) && $result >= 0);
     }
 
     /**
@@ -165,7 +165,7 @@ final readonly class GuardedSearchEngine implements SearchEngine
         return $this->call(
             'find',
             fn (): array|Refusal => $this->inner->search($asks),
-            static fn (mixed $answer): bool => is_array($answer) && self::fitsAsks($answer, $asks),
+            static fn (mixed $result): bool => is_array($result) && self::fitsAsks($result, $asks),
         );
     }
 
@@ -173,17 +173,17 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * Whether a listing is one the interface allows: documents held, no more than the limit, each after the
      * last.
      *
-     * @param  array<mixed>  $answer  What the engine answered.
+     * @param  array<mixed>  $result  What the engine answered.
      * @param  ?string  $after  The id it was to begin after.
      * @param  int  $limit  The most it was to answer.
      */
-    private static function inOrder(array $answer, ?string $after, int $limit): bool
+    private static function inOrder(array $result, ?string $after, int $limit): bool
     {
-        if (! array_is_list($answer) || count($answer) > $limit) {
+        if (! array_is_list($result) || count($result) > $limit) {
             return false;
         }
         $last = $after;
-        foreach ($answer as $held) {
+        foreach ($result as $held) {
             if (! $held instanceof SearchHeld || ($last !== null && strcmp($held->id, $last) <= 0)) {
                 return false;
             }
@@ -197,15 +197,15 @@ final readonly class GuardedSearchEngine implements SearchEngine
      * Whether answers to asks are ones the interface allows: one for each ask, in order, each found ask no
      * longer than its limit.
      *
-     * @param  array<mixed>  $answer  What the engine answered.
+     * @param  array<mixed>  $result  What the engine answered.
      * @param  list<SearchQuery>  $asks  The asks.
      */
-    private static function fitsAsks(array $answer, array $asks): bool
+    private static function fitsAsks(array $result, array $asks): bool
     {
-        if (! array_is_list($answer) || count($answer) !== count($asks)) {
+        if (! array_is_list($result) || count($result) !== count($asks)) {
             return false;
         }
-        foreach ($answer as $index => $one) {
+        foreach ($result as $index => $one) {
             if (! $one instanceof Refusal && ! ($one instanceof SearchFound && count($one->hits) <= $asks[$index]->limit)) {
                 return false;
             }
@@ -228,19 +228,19 @@ final readonly class GuardedSearchEngine implements SearchEngine
     private function call(string $name, \Closure $call, \Closure $allowed): mixed
     {
         try {
-            $answer = $call();
+            $result = $call();
         } catch (\Throwable $thrown) {
             $this->log->error('The search engine failed a call', ['call' => $name, 'thrown' => $thrown::class]);
 
             return self::notWorking("The search engine threw on {$name}.");
         }
-        if (! $answer instanceof Refusal && ! $allowed($answer)) {
+        if (! $result instanceof Refusal && ! $allowed($result)) {
             $this->log->error('The search engine answered a call with something the interface does not allow', ['call' => $name]);
 
             return self::notWorking("The search engine answered {$name} with something the interface does not allow.");
         }
 
-        return $answer;
+        return $result;
     }
 
     /**

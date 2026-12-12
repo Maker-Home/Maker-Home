@@ -40,11 +40,11 @@ final readonly class ReadPermission
      *
      * @throws \LogicException When no route is the read's: the record's answer names a read that is not there.
      */
-    public function holds(Caller $caller, string $readController): bool
+    public function isGranted(Caller $caller, string $readController): bool
     {
         $permissions = $this->operations->read($this->routeOf($readController))->permissions();
 
-        return $permissions === [] || ($this->reachedByToken($caller, $readController) && $this->permissions->checkOperation($caller, ...$permissions) === true);
+        return $permissions === [] || ($this->isAuthorizedByToken($caller, $readController) && $this->permissions->checkOperation($caller, ...$permissions) === true);
     }
 
     /**
@@ -59,12 +59,12 @@ final readonly class ReadPermission
      *
      * @throws \LogicException When no route is the read's: the record's answer names a read that is not there.
      */
-    public function holdsFor(Caller $caller, string $readController, object $record): bool
+    public function isGrantedFor(Caller $caller, string $readController, object $record): bool
     {
         $permissions = $this->operations->read($this->routeOf($readController))->permissions();
 
         return $permissions === []
-            || ($this->reachedByToken($caller, $readController) && $this->permissions->checkOperation($caller, ...$permissions) === true && $this->permissions->checkRecord($caller, $permissions, $record) === true);
+            || ($this->isAuthorizedByToken($caller, $readController) && $this->permissions->checkOperation($caller, ...$permissions) === true && $this->permissions->checkRecord($caller, $permissions, $record) === true);
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class ReadPermission
      * @param  Caller  $caller  Who is calling.
      * @param  class-string  $readController  The read's controller, invoked whole.
      */
-    private function reachedByToken(Caller $caller, string $readController): bool
+    private function isAuthorizedByToken(Caller $caller, string $readController): bool
     {
         $route = $this->routeOf($readController);
 

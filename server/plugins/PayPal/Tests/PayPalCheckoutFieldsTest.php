@@ -223,9 +223,9 @@ final class PayPalCheckoutFieldsTest extends TestCase
             'a return of a checkout given no way back' => $plugin->completeCheckout($this->completion($fields, $fieldsStart, ['token' => $fieldsPaypal])),
         ];
 
-        foreach ($answers as $case => $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, $case);
-            $this->assertSame(RefusalCode::InvalidArgument, $answer->code, $case);
+        foreach ($answers as $case => $result) {
+            $this->assertInstanceOf(Refusal::class, $result, $case);
+            $this->assertSame(RefusalCode::InvalidArgument, $result->code, $case);
         }
         $this->assertSame([0, 0, 0], [$this->harness->paypal->timesTaken($request->referenceId), $this->harness->paypal->timesTaken($other->referenceId), $this->harness->paypal->timesTaken($fields->referenceId)]);
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$card.'/capture'));
@@ -407,11 +407,11 @@ final class PayPalCheckoutFieldsTest extends TestCase
     /**
      * The things made at an address, in order: the POSTs to it alone, not to an address under it.
      *
-     * @param  string  $address  The address.
+     * @param  string  $url  The address.
      * @return list<Request>
      */
-    private function made(string $address): array
+    private function made(string $url): array
     {
-        return array_values(array_filter($this->harness->paypal->requestsTo('POST', $address), static fn (Request $made): bool => $made->url() === $address));
+        return array_values(array_filter($this->harness->paypal->requestsTo('POST', $url), static fn (Request $made): bool => $made->url() === $url));
     }
 }

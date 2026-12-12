@@ -158,7 +158,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
         $refunded = $this->refundedOf($registrations);
         $teachers = $this->instructors->of($events);
         $checkedIn = self::checkedInBy($registrations);
-        $answers = [];
+        $resources = [];
         foreach ($registrations as $registration) {
             $event = $byKey[$registration->event_id] ?? null;
             if ($event === null) {
@@ -174,7 +174,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
                     $heldParts[$index][] = ['areaKey' => $area->areaKey, 'span' => $area->spanIn($spans[$index])];
                 }
             }
-            $answers[] = new RegistrationAccess(
+            $resources[] = new RegistrationAccess(
                 $registration->id,
                 $registration->state(),
                 $event->canceled_at !== null,
@@ -188,7 +188,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Pricing;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Pricing\SetLineTypeTaxClassRequest;
-use App\Http\Resources\Pricing\TaxTable as TaxTableAnswer;
+use App\Http\Resources\Pricing\TaxTable as TaxTableResource;
 use App\Services\Pricing\TaxTable;
 use App\Services\Pricing\TaxTableResources;
 use App\Support\Pricing\LineTypeInPath;
@@ -27,20 +27,20 @@ final readonly class SetLineTypeTaxClass
 {
     /**
      * @param  TaxTable  $table  The tax table.
-     * @param  TaxTableResources  $answers  The table as its read answers it.
+     * @param  TaxTableResources  $resources  The table as its read answers it.
      */
-    public function __construct(private TaxTable $table, private TaxTableResources $answers) {}
+    public function __construct(private TaxTable $table, private TaxTableResources $resources) {}
 
     /**
      * Put it there.
      *
      * @param  SetLineTypeTaxClassRequest  $request  The class's key, or null, and the advice.
      * @param  LineTypeInPath  $lineType  The type the path names.
-     * @return TaxTableAnswer|Refusal The table as its read gives it, with its new tag. A refusal: `unknownReference` naming `taxClassKey` for a key no class
-     *                                has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
-     *                                advice.
+     * @return TaxTableResource|Refusal The table as its read gives it, with its new tag. A refusal: `unknownReference` naming `taxClassKey` for a key no class
+     *                                  has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
+     *                                  advice.
      */
-    public function __invoke(SetLineTypeTaxClassRequest $request, LineTypeInPath $lineType): TaxTableAnswer|Refusal
+    public function __invoke(SetLineTypeTaxClassRequest $request, LineTypeInPath $lineType): TaxTableResource|Refusal
     {
         $key = $request->taxClassKey();
         $class = $key === null ? null : $this->table->findClass($key);
@@ -49,6 +49,6 @@ final readonly class SetLineTypeTaxClass
         }
         $row = $this->table->putTypeInClass($lineType->type, $class, $request->advisedBy());
 
-        return $row instanceof Refusal ? $row : $this->answers->whole();
+        return $row instanceof Refusal ? $row : $this->resources->whole();
     }
 }

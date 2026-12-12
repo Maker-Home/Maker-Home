@@ -178,7 +178,7 @@ final readonly class BillerSwitches
      */
     private function toHere(Membership $stored, ?string $reason, ?string $recordedAs): ?Refusal
     {
-        $refusals = $this->readiness->refusals($this->readiness->facts([$stored])[$stored->id], $reason);
+        $refusals = $this->readiness->refusals($this->readiness->getDetails([$stored])[$stored->id], $reason);
         if ($refusals !== []) {
             return $refusals[0];
         }
@@ -205,14 +205,14 @@ final readonly class BillerSwitches
 
             return new Refusal(RefusalCode::InvalidArgument, $message, 'A hand-back to the import source gives a reason.', ['reason' => $message]);
         }
-        $facts = $this->readiness->facts([$stored])[$stored->id];
-        if (! $facts->source->isLinked()) {
+        $details = $this->readiness->getDetails([$stored])[$stored->id];
+        if (! $details->source->isLinked()) {
             return self::notHandedBack('You can\'t hand this membership back until it is linked to its record at the source.', 'No live link leads to the membership from an import source.');
         }
         if ($this->dueItems->lastTermUnpaid($stored)) {
             return self::notHandedBack('You can\'t hand this membership back while its invoice here is unpaid.', 'A term invoiced here for the membership still owes something.');
         }
-        $refusals = $this->readiness->refusals($facts, $reason);
+        $refusals = $this->readiness->refusals($details, $reason);
         foreach ([
             RefusalCode::SourceRecordStale->value => 'You can\'t hand this membership back until it has been refreshed from the source in the last 15 minutes.',
             RefusalCode::RunInProgress->value => 'You can\'t hand this membership back while an import from the source is running. Try again when it is done.',
@@ -223,8 +223,8 @@ final readonly class BillerSwitches
                 }
             }
         }
-        $paidHere = $facts->paidThrough;
-        if ($paidHere !== null && ($facts->source->paidThrough === null || $facts->source->paidThrough < $paidHere)) {
+        $paidHere = $details->paidThrough;
+        if ($paidHere !== null && ($details->source->paidThrough === null || $details->source->paidThrough < $paidHere)) {
             $day = CarbonImmutable::parse($paidHere)->format(self::DAY_WORDS);
 
             return self::notHandedBack("You can't hand this membership back until the source's renewal day is on or after {$day}, the last day paid here. Change it there, then refresh it.", 'The source\'s last paid day is before the last day paid here, so the source would charge for days paid here.');

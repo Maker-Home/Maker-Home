@@ -193,7 +193,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
             $released = $this->callOperationFromRead('POST', $this->releasePath($awaiting['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
             $unknown = $this->callOperationFromRead('POST', '/api/v1/payments/'.$this->unknownId()->value.'/releaseCredit', ['reason' => 'Keep it.'], [...$as, ...$this->key()]);
 
-            $released->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->seenWith()->value);
+            $released->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $class->getVisibilityPermission()->value);
             $this->assertSame($released->getContent(), $unknown->getContent(), $class->value);
             $this->assertSame(0, $this->stored(CreditRelease::class)->where('credit_id', $this->creditOf($awaiting['payment'])->id)->count());
         }
@@ -254,7 +254,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $plugin = $this->fakePlugin();
         $payer = $this->people->person(name: 'Awaiting Payer');
         $method = $this->fakeMethod();
-        $this->company->methodRefundsEnd[$method->token] = 'neverWorks';
+        $this->provider->methodRefundsEnd[$method->token] = 'neverWorks';
         $this->payments->savedMethod($payer, $plugin, $method);
         $invoice = $this->ledgerRows->invoice($payer, [1800], type: InvoiceLineType::ClassSeat, forId: 'SampleSeat'.substr($this->unknownId()->value, 0, 12));
         $handler = $this->seats ??= $this->handlerOf(InvoiceLineType::ClassSeat);
@@ -262,7 +262,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $charge = $this->payments->charge($invoice);
         $this->work();
         $handler->throws = false;
-        $this->company->refundsEnd[$charge->public_id] = $refunds;
+        $this->provider->refundsEnd[$charge->public_id] = $refunds;
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $this->assertTrue($this->creditOf($payment)->awaiting_decision);
@@ -319,6 +319,6 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
      */
     private function blindTo(VisibilityClass $class): array
     {
-        return $this->signedIn(array_values(array_filter([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView], static fn (Permission $held): bool => $held !== $class->seenWith())));
+        return $this->signedIn(array_values(array_filter([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView], static fn (Permission $granted): bool => $granted !== $class->getVisibilityPermission())));
     }
 }

@@ -58,7 +58,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'settleChargeByHand'], [$entry->actor_person_id, $entry->operation_id]);
         $this->callOperationFromRead('POST', $this->path($charge), $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'chargeNotStuck');
-        $this->assertSame([], $this->company->taken, 'The company was never asked to take it again.');
+        $this->assertSame([], $this->provider->taken, 'The company was never asked to take it again.');
     }
 
     public function test_a_stuck_charge_not_taken_is_failed_and_its_lines_can_be_paid_again(): void
@@ -234,7 +234,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $invoice = $this->ledgerRows->invoice($payer, [1800]);
         $charge = $this->payments->charge($invoice);
         $this->work();
-        $this->company->taken = [];
+        $this->provider->taken = [];
         $this->assertSame(PaymentsChargeState::Pending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         if ($stuck) {
             $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();

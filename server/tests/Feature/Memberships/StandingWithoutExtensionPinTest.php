@@ -26,23 +26,23 @@ final class StandingWithoutExtensionPinTest extends MembershipsTestCase
     {
         $this->freezeTime();
         $membership = $this->paid(0, 30, 14);
-        $standings = $this->app->make(MembershipStatuses::class);
+        $statuses = $this->app->make(MembershipStatuses::class);
         $read = [];
         foreach (range(-2, 50) as $offset) {
-            $read[$offset] = $standings->getFactsByMembership([$membership])[$membership->id]->standingOn($this->fixture->day($offset), false);
+            $read[$offset] = $statuses->getDetailsByMembership([$membership])[$membership->id]->getStatusOn($this->fixture->day($offset), false);
         }
-        $facts = $standings->getFactsByMembership([$membership])[$membership->id];
+        $details = $statuses->getDetailsByMembership([$membership])[$membership->id];
 
-        foreach ($read as $offset => $standing) {
+        foreach ($read as $offset => $status) {
             $expected = match (true) {
                 $offset < 0 => Standing::Pending,
                 $offset <= 30 => Standing::Good,
                 $offset <= 44 => Standing::Grace,
                 default => Standing::Lapsed,
             };
-            $this->assertSame($expected, $standing, "Day {$offset}.");
+            $this->assertSame($expected, $status, "Day {$offset}.");
         }
-        $this->assertSame([$this->fixture->day(0), $this->fixture->day(31), $this->fixture->day(45)], $facts->boundaryDays());
+        $this->assertSame([$this->fixture->day(0), $this->fixture->day(31), $this->fixture->day(45)], $details->boundaryDays());
     }
 
     public function test_the_facts_of_a_page_cost_the_same_statements_for_one_membership_as_for_four(): void
@@ -50,10 +50,10 @@ final class StandingWithoutExtensionPinTest extends MembershipsTestCase
         $this->freezeTime();
         $one = [$this->paid(0, 30, 14)];
         $four = [$this->paid(0, 30, 14), $this->paid(-40, -10, 14), $this->paid(-60, -50, 0), $this->paid(5, 35, 7)];
-        $standings = $this->app->make(MembershipStatuses::class);
-        $standings->getFactsByMembership($one);
+        $statuses = $this->app->make(MembershipStatuses::class);
+        $statuses->getDetailsByMembership($one);
 
-        $this->assertSame($this->statementsOf(static fn (): array => $standings->getFactsByMembership($one)), $this->statementsOf(static fn (): array => $standings->getFactsByMembership($four)));
+        $this->assertSame($this->statementsOf(static fn (): array => $statuses->getDetailsByMembership($one)), $this->statementsOf(static fn (): array => $statuses->getDetailsByMembership($four)));
     }
 
     /**

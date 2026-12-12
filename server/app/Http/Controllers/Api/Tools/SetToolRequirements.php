@@ -22,11 +22,11 @@ final readonly class SetToolRequirements
 {
     /**
      * @param  PlaceRequirements  $requirements  What tools and areas require.
-     * @param  PlaceResources  $answers  The tool's answer.
+     * @param  PlaceResources  $resources  The tool's answer.
      */
     public function __construct(
         private PlaceRequirements $requirements,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class SetToolRequirements
     {
         $tool = $this->requirements->setForTool($toolId, $request->certificationIds());
 
-        return $tool instanceof Refusal ? $tool : $this->answers->tool($tool, Caller::of($request));
+        return $tool instanceof Refusal ? $tool : $this->resources->tool($tool, Caller::of($request));
     }
 }

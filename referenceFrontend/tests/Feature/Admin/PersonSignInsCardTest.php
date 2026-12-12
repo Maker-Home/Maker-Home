@@ -31,11 +31,11 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_the_card_draws_where_they_are_signed_in_and_their_tokens_with_each_box_and_a_page_at_a_time(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Card Person']));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop'), A::signInSession('phone', 'A browser on a phone')], 'moreSessions'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Card Person']));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop'), A::signInSession('phone', 'A browser on a phone')], 'moreSessions'));
         $limited = ['scopes' => ['certificationsRead', 'rolePowers']] + A::personalToken('door', 'Door script');
-        $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script'), $limited]));
-        $this->api->answer('GET', '/api/v1/people/'.self::ME.'/personalTokenScopes', 200, A::personalTokenScopes());
+        $this->api->respond('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script'), $limited]));
+        $this->api->respond('GET', '/api/v1/people/'.self::ME.'/personalTokenScopes', 200, A::personalTokenScopes());
 
         $page = $this->get(self::PAGE.'?tokensCursor=secondPage')->assertOk();
         $card = InPlace::part((string) $page->getContent(), ShowPerson::SIGN_INS);
@@ -60,9 +60,9 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_each_empty_table_says_so(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([]));
-        $this->api->answer('GET', self::TOKENS, 200, A::list([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([]));
+        $this->api->respond('GET', self::TOKENS, 200, A::list([]));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
@@ -74,9 +74,9 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_a_list_the_persons_read_could_not_give_says_so_in_place_of_its_table(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::SESSIONS, 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
-        $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::SESSIONS, 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
+        $this->api->respond('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')]));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
@@ -89,15 +89,15 @@ final class PersonSignInsCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('DELETE', self::SESSIONS.'/'.A::id('phone'), 204);
-        $this->api->answer('DELETE', self::TOKENS.'/'.A::id('script'), 204);
-        $this->api->answer('DELETE', self::SESSIONS, 204);
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
-        $this->api->answer('GET', self::TOKENS, 200, A::list([]));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
-        $this->api->answer('GET', self::TOKENS, 200, A::list([]));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([]));
-        $this->api->answer('GET', self::TOKENS, 200, A::list([]));
+        $this->api->respond('DELETE', self::SESSIONS.'/'.A::id('phone'), 204);
+        $this->api->respond('DELETE', self::TOKENS.'/'.A::id('script'), 204);
+        $this->api->respond('DELETE', self::SESSIONS, 204);
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
+        $this->api->respond('GET', self::TOKENS, 200, A::list([]));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
+        $this->api->respond('GET', self::TOKENS, 200, A::list([]));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([]));
+        $this->api->respond('GET', self::TOKENS, 200, A::list([]));
         $presses = [
             ['/admin/sessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), 'Session ended'],
             ['/admin/sessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), 'Token revoked'],
@@ -105,8 +105,8 @@ final class PersonSignInsCardTest extends AdminTestCase
         ];
 
         $cards = [];
-        foreach ($presses as [$address, $done]) {
-            $this->call('DELETE', $address, [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE))
+        foreach ($presses as [$url, $done]) {
+            $this->call('DELETE', $url, [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE))
                 ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
             $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent();
             $this->assertStringNotContainsString('data-testid="done"', $html);
@@ -125,9 +125,9 @@ final class PersonSignInsCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('DELETE', self::TOKENS.'/'.A::id('script'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([]));
-        $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')]));
+        $this->api->respond('DELETE', self::TOKENS.'/'.A::id('script'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([]));
+        $this->api->respond('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')]));
 
         $this->call('DELETE', '/admin/sessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
         $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent(), ShowPerson::SIGN_INS);
@@ -140,9 +140,9 @@ final class PersonSignInsCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('DELETE', self::SESSIONS.'/'.A::id('phone'), 404, A::refusal('notFound', 'That sign-in has already ended.'));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
-        $this->api->answer('GET', self::TOKENS, 200, A::list([]));
+        $this->api->respond('DELETE', self::SESSIONS.'/'.A::id('phone'), 404, A::refusal('notFound', 'That sign-in has already ended.'));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
+        $this->api->respond('GET', self::TOKENS, 200, A::list([]));
 
         $this->call('DELETE', '/admin/sessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent();
@@ -156,9 +156,9 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_each_table_says_the_total_its_include_counts(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::SESSIONS, 200, ['totalSize' => 12, 'totalSizeIsMore' => false] + A::list([A::signInSession('laptop', 'A browser on a laptop')], 'moreSessions'));
-        $this->api->answer('GET', self::TOKENS, 200, ['totalSize' => 2, 'totalSizeIsMore' => false] + A::list([A::personalToken('script', 'Calendar script')]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::SESSIONS, 200, ['totalSize' => 12, 'totalSizeIsMore' => false] + A::list([A::signInSession('laptop', 'A browser on a laptop')], 'moreSessions'));
+        $this->api->respond('GET', self::TOKENS, 200, ['totalSize' => 2, 'totalSizeIsMore' => false] + A::list([A::personalToken('script', 'Calendar script')]));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
@@ -170,9 +170,9 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_a_pagers_turn_carries_both_cursors_so_each_list_keeps_its_page(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')], 'moreSessions'));
-        $this->api->answer('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')], 'moreTokens'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')], 'moreSessions'));
+        $this->api->respond('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')], 'moreTokens'));
 
         $card = InPlace::part((string) $this->get(self::PAGE.'?signInsCursor=thisSessions&tokensCursor=thisTokens')->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
@@ -185,7 +185,7 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_the_card_is_drawn_disabled_and_reads_nothing_for_a_caller_who_may_not_end_a_persons_sign_ins(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersSecondFactorReset);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $page = $this->get(self::PAGE)->assertOk();
         $card = InPlace::part((string) $page->getContent(), ShowPerson::SIGN_INS);
@@ -200,7 +200,7 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_the_card_is_drawn_disabled_and_reads_nothing_for_a_caller_who_may_end_sign_ins_but_not_see_the_person(): void
     {
         $this->holding(PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView, PermissionKey::MembersPersonChangeSignInAddress);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
@@ -211,8 +211,8 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_the_card_is_drawn_disabled_with_nothing_of_the_persons_sign_ins_where_the_api_does_not_show_them(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::SESSIONS, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.signInSession.view'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::SESSIONS, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'members.signInSession.view'));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
@@ -227,7 +227,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView, PermissionKey::MembersPersonChangeSignInAddress);
         $notShown = self::person(self::OTHER);
         unset($notShown['signInAddress'], $notShown['secondFactorSetUp']);
-        $this->api->answer('GET', self::PERSON, 200, $notShown);
+        $this->api->respond('GET', self::PERSON, 200, $notShown);
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
@@ -239,7 +239,7 @@ final class PersonSignInsCardTest extends AdminTestCase
     public function test_on_the_admins_own_record_the_card_leads_to_their_own_sign_ins_and_draws_no_end_revoke_or_sign_out_everywhere(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
-        $this->api->answer('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
+        $this->api->respond('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
         $this->answerOtherSections(self::ME);
 
         $card = InPlace::part((string) $this->get('/admin/people/'.self::ME)->assertOk()->getContent(), ShowPerson::SIGN_INS);
@@ -274,8 +274,8 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->always('GET', self::TOKENS, 200, A::list([]));
         $sentence = 'data-testid="tokensKeepWorking">Their personal access tokens keep working. Revoke them on the Sign-ins and tokens card if this account may be in the wrong hands.</p>';
 
-        foreach ([self::PAGE, self::PAGE.'/signInAddress/new'] as $address) {
-            $this->get($address)->assertOk()->assertSee($sentence, false);
+        foreach ([self::PAGE, self::PAGE.'/signInAddress/new'] as $url) {
+            $this->get($url)->assertOk()->assertSee($sentence, false);
         }
     }
 }

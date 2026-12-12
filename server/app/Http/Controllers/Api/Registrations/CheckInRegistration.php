@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Registrations;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Registrations\CheckInRegistrationRequest;
-use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
+use App\Http\Resources\Registrations\EventCheckIn as CheckInResource;
 use App\Models\Events\Event;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -56,8 +56,8 @@ final readonly class CheckInRegistration
     /**
      * @param  RegistrationReader  $registrations  Finds the registration.
      * @param  CheckIns  $checkIns  Checks it in.
-     * @param  RegistrationResources  $answers  The answer.
-     * @param  RosterAuthorization  $reach  Whether the caller is given the person, and manages events.
+     * @param  RegistrationResources  $resources  The answer.
+     * @param  RosterAuthorization  $authorization  Whether the caller is given the person, and manages events.
      * @param  ResponseWriter  $writer  Writes the check-in a refusal carries.
      * @param  CheckInScans  $scans  The registration a scanned code names.
      * @param  LoggerInterface  $log  Where a refused scan is logged.
@@ -66,8 +66,8 @@ final readonly class CheckInRegistration
     public function __construct(
         private RegistrationReader $registrations,
         private CheckIns $checkIns,
-        private RegistrationResources $answers,
-        private RosterAuthorization $reach,
+        private RegistrationResources $resources,
+        private RosterAuthorization $authorization,
         private ResponseWriter $writer,
         private CheckInScans $scans,
         private LoggerInterface $log,
@@ -79,13 +79,13 @@ final readonly class CheckInRegistration
      *
      * @param  CheckInRegistrationRequest  $request  The registration or the code scanned, the meeting, whether they came late and whether an early one is taken.
      * @param  Event  $eventId  The class the path names.
-     * @return CheckInAnswer|Refusal A refusal: `unknownReference` naming the field of a registration or a
-     *                               meeting not on record; `eventCanceled`; `attendanceSubmitted`;
-     *                               `tooEarly`; `registrationNotValid` saying which; `alreadyCheckedIn`
-     *                               carrying the check-in; for a scan, `notRegistered` and
-     *                               `credentialNotAccepted`.
+     * @return CheckInResource|Refusal A refusal: `unknownReference` naming the field of a registration or a
+     *                                 meeting not on record; `eventCanceled`; `attendanceSubmitted`;
+     *                                 `tooEarly`; `registrationNotValid` saying which; `alreadyCheckedIn`
+     *                                 carrying the check-in; for a scan, `notRegistered` and
+     *                                 `credentialNotAccepted`.
      */
-    public function __invoke(CheckInRegistrationRequest $request, Event $eventId): CheckInAnswer|Refusal
+    public function __invoke(CheckInRegistrationRequest $request, Event $eventId): CheckInResource|Refusal
     {
         $caller = Caller::of($request);
         $by = $this->actors->of($caller);
@@ -109,16 +109,16 @@ final readonly class CheckInRegistration
             return $found;
         }
         [$registration, $scanned] = $found instanceof ScannedRegistration ? [$found->registration, $found->type] : [$found, null];
-        $checkIn = $this->checkIns->checkIn($eventId, $registration, $meeting, $request->late(), $this->reach->manages($caller, $eventId), $by, $scanned, $request->allowEarly());
+        $checkIn = $this->checkIns->checkIn($eventId, $registration, $meeting, $request->late(), $this->authorization->manages($caller, $eventId), $by, $scanned, $request->allowEarly());
         if ($checkIn instanceof EventCheckIn) {
-            return $this->answers->checkIns($eventId, [$checkIn])[0];
+            return $this->resources->checkIns($eventId, [$checkIn])[0];
         }
         if ($scanned !== null) {
             $this->refusedScan($eventId, $checkIn);
         }
         $standing = $checkIn->code === RefusalCode::AlreadyCheckedIn ? $this->checkIns->at($registration, $meeting) : null;
 
-        return $standing === null ? $checkIn : new Refusal($checkIn->code, $checkIn->message, $checkIn->devMessage, checkIn: $this->writer->fields($this->answers->checkIns($eventId, [$standing])[0], $caller));
+        return $standing === null ? $checkIn : new Refusal($checkIn->code, $checkIn->message, $checkIn->devMessage, checkIn: $this->writer->fields($this->resources->checkIns($eventId, [$standing])[0], $caller));
     }
 
     /**
@@ -150,7 +150,7 @@ final readonly class CheckInRegistration
     {
         $registration = $this->registrations->find((string) $request->eventRegistrationId());
         // A person the caller is not given is answered as a registration not on record (R129).
-        if ($registration === null || $this->reach->shown($caller, $event, [$registration]) === []) {
+        if ($registration === null || $this->authorization->shown($caller, $event, [$registration]) === []) {
             return EventRepository::unknown('eventRegistrationId', 'It names no registration on record.');
         }
 

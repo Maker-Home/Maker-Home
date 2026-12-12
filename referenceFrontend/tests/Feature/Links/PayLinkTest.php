@@ -109,7 +109,7 @@ final class PayLinkTest extends CheckoutTestCase
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged());
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
         $landed = $this->get('/pay?link='.self::LINK_SECRET);
 
@@ -123,7 +123,7 @@ final class PayLinkTest extends CheckoutTestCase
 
     public function test_a_link_that_does_not_work_says_so_and_offers_to_sign_in(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
+        $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
         $this->get('/pay?link='.self::LINK_SECRET)->assertRedirect('/pay/notWorking');
 
@@ -133,7 +133,7 @@ final class PayLinkTest extends CheckoutTestCase
 
     public function test_a_link_of_another_type_and_a_landing_with_no_secret_lead_to_the_same_page(): void
     {
-        $this->api->answer('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
+        $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
 
         $this->get('/pay?link='.self::LINK_SECRET)->assertRedirect('/pay/notWorking');
         $this->get('/pay')->assertRedirect('/pay/notWorking');
@@ -145,8 +145,8 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_the_cases_page_shows_what_is_owed_and_for_what_and_nothing_of_the_person(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard());
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::guard());
 
         $page = $this->get('/pay/'.$this->caseId);
 
@@ -166,8 +166,8 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_while_public_checkout_cannot_start_the_page_says_so_and_draws_no_button(string $state, string $words): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard($state));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::guard($state));
 
         $this->get('/pay/'.$this->caseId)->assertOk()->assertSee($words)->assertDontSee('data-testid="payLinkPay"', false);
     }
@@ -175,7 +175,7 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_a_case_paid_already_says_nothing_is_owed(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase(0));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase(0));
 
         $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('Nothing is owed on this any more.')->assertDontSee('data-testid="payLinkPay"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
@@ -193,9 +193,9 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_the_press_starts_the_checkout_of_the_cases_invoices_saving_the_card(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/checkouts', 201, $this->started(true));
 
         $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16)])->assertStatus(303)->assertRedirect('/checkout/'.$this->checkoutId);
 
@@ -210,12 +210,12 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_the_links_page_offers_only_the_plugins_that_save_a_card_and_the_press_sends_that_one(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, ['items' => [
             ['id' => $this->pluginId, 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true],
             ['id' => A::id('noSaving'), 'etag' => '"r2c902cfef5acb51b7b6cab066862e0ce"', 'name' => 'Sample payments that save nothing', 'presents' => 'fields', 'savesMethod' => false],
         ]]);
-        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+        $this->api->respond('POST', '/api/v1/checkouts', 201, $this->started(true));
 
         $this->get('/pay/'.$this->caseId)->assertOk()->assertDontSee('Pay with</legend>', false)->assertDontSee('Sample payments that save nothing');
         $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -228,9 +228,9 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_the_links_page_and_its_press_ask_the_plugins_offered_for_recurring_charges_since_it_saves_the_card(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
-        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->twoPlugins());
+        $this->api->respond('POST', '/api/v1/checkouts', 201, $this->started(true));
 
         $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('<legend class="form-label">Pay with</legend>', false);
         $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16), 'pluginId' => ['save' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
@@ -242,9 +242,9 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_the_checkout_page_a_pay_link_leads_to_allows_the_hosts_its_plugin_names(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true, 2500, self::fieldsWithHosts()));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/checkouts', 201, $this->started(true, 2500, self::fieldsWithHosts()));
 
         $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16)])->assertRedirect('/checkout/'.$this->checkoutId);
 
@@ -254,12 +254,12 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_a_refused_start_goes_back_to_the_links_page_in_plain_words(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/checkouts', 503, A::refusal('checkoutPaused', 'Payments cannot be accepted just now.'));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/checkouts', 503, A::refusal('checkoutPaused', 'Payments cannot be accepted just now.'));
 
         $this->post('/pay/'.$this->caseId.'/checkouts')->assertRedirect('/pay/'.$this->caseId);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard('paused'));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::guard('paused'));
 
         $this->get('/pay/'.$this->caseId)->assertSee('Payments cannot be accepted just now.');
     }
@@ -267,13 +267,13 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_a_start_whose_answer_did_not_arrive_draws_the_form_again_with_the_key_it_was_sent_under(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/checkouts', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/checkouts', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
         $key = str_repeat('0b', 16);
 
         $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => $key])->assertRedirect('/pay/'.$this->caseId);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::guard());
 
         $this->get('/pay/'.$this->caseId)->assertSee('The member system is busy.')->assertSee('name="idempotencyKey" value="'.$key.'"', false);
         $this->assertSame($key, $this->api->callsTo('POST', '/api/v1/checkouts')[0]['headers']['Idempotency-Key']);
@@ -282,8 +282,8 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_while_a_check_is_asked_the_form_draws_its_widget_from_the_challenge_with_pay_disabled_and_allows_its_host(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::challenged());
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::challenged());
 
         $page = $this->get('/pay/'.$this->caseId)->assertOk();
 
@@ -303,8 +303,8 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_while_public_checkout_is_open_no_check_is_drawn_and_the_policy_stays_strict(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::guard());
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::guard());
 
         $page = $this->get('/pay/'.$this->caseId)->assertOk()->assertDontSee('data-mh-challenge', false)->assertDontSee('disabled', false);
 
@@ -338,8 +338,8 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_a_check_this_page_cannot_draw_safely_is_not_drawn_and_allows_no_host(array $parameters): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::challenged($parameters));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::challenged($parameters));
 
         $page = $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('this page cannot show that check yet')->assertDontSee('data-mh-challenge', false);
 
@@ -349,9 +349,9 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_the_press_sends_the_answer_the_widget_gave_with_the_start_of_the_checkout(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/checkouts', 201, $this->started(true));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/checkouts', 201, $this->started(true));
 
         $this->post('/pay/'.$this->caseId.'/checkouts', ['idempotencyKey' => str_repeat('0a', 16), 'challengeAnswer' => self::CHALLENGE_ID.'.0.aToken.FromTheWidget'])->assertRedirect('/checkout/'.$this->checkoutId);
 
@@ -361,12 +361,12 @@ final class PayLinkTest extends CheckoutTestCase
     public function test_an_answer_that_did_not_pass_goes_back_to_the_page_which_draws_a_fresh_check(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
-        $this->api->answer('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
-        $this->api->answer('POST', '/api/v1/checkouts', 422, A::refusal('challengeNeeded', 'Complete the check, then press Pay again.'));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.$this->caseId, 200, $this->recoveryCase());
+        $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
+        $this->api->respond('POST', '/api/v1/checkouts', 422, A::refusal('challengeNeeded', 'Complete the check, then press Pay again.'));
 
         $this->post('/pay/'.$this->caseId.'/checkouts', ['challengeAnswer' => self::CHALLENGE_ID.'.aStaleToken'])->assertRedirect('/pay/'.$this->caseId);
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::challenged());
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::challenged());
 
         $this->get('/pay/'.$this->caseId)->assertSee('Complete the check, then press Pay again.')->assertSee('data-mh-challenge="'.self::CHALLENGE_ID.'"', false);
     }
@@ -377,8 +377,8 @@ final class PayLinkTest extends CheckoutTestCase
             LinkTokens::SESSION => ['payOverdue '.$this->caseId => ['token' => self::LINK_TOKEN, 'type' => 'payOverdue', 'recordId' => $this->caseId, 'expiresAt' => time() + 900]],
         ]);
         $this->keepCheckout(self::fields(), null, $this->caseId);
-        $this->api->answer('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->checkout('succeeded'));
-        $this->api->answer('DELETE', '/api/v1/linkSessions/current', 204, null);
+        $this->api->respond('GET', '/api/v1/checkouts/'.$this->checkoutId, 200, $this->checkout('succeeded'));
+        $this->api->respond('DELETE', '/api/v1/linkSessions/current', 204, null);
 
         $this->get('/checkout/'.$this->checkoutId)->assertOk()->assertSee('Paid. Thank you.');
 

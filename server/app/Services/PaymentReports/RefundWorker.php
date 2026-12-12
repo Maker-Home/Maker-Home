@@ -257,30 +257,30 @@ final readonly class RefundWorker
      * Record what the plugin answered.
      *
      * @param  RefundOrder  $order  The order.
-     * @param  PaymentRefund|PaymentResultUnknown|Refusal  $answer  What it answered.
+     * @param  PaymentRefund|PaymentResultUnknown|Refusal  $result  What it answered.
      */
-    private function record(RefundOrder $order, PaymentRefund|PaymentResultUnknown|Refusal $answer): void
+    private function record(RefundOrder $order, PaymentRefund|PaymentResultUnknown|Refusal $result): void
     {
-        if ($answer instanceof PaymentResultUnknown) {
-            $this->log->warning('A refund\'s outcome is not known, and it is sent again later under the same key', ['refundOrderId' => $order->public_id, 'action' => $answer->action]);
+        if ($result instanceof PaymentResultUnknown) {
+            $this->log->warning('A refund\'s outcome is not known, and it is sent again later under the same key', ['refundOrderId' => $order->public_id, 'action' => $result->action]);
 
             return;
         }
-        $this->connections->connection()->transaction(function () use ($order, $answer): void {
+        $this->connections->connection()->transaction(function () use ($order, $result): void {
             $this->lockPayer($order);
             $fresh = $this->fresh($order);
             if (! $fresh->state->isUnderWay()) {
                 return;
             }
-            if ($answer instanceof Refusal) {
-                $this->refused($fresh, $answer);
+            if ($result instanceof Refusal) {
+                $this->refused($fresh, $result);
 
                 return;
             }
-            match ($answer->outcome) {
-                PaymentOutcome::Succeeded => $this->succeeded($fresh, (string) $answer->providerReference, $this->days->dayOf($answer->at), null),
-                PaymentOutcome::Pending => $this->pending($fresh, $answer),
-                PaymentOutcome::Failed => $this->failed($fresh, $answer->failureReason ?? PaymentFailureReason::CompanyFault, null),
+            match ($result->outcome) {
+                PaymentOutcome::Succeeded => $this->succeeded($fresh, (string) $result->providerReference, $this->days->dayOf($result->at), null),
+                PaymentOutcome::Pending => $this->pending($fresh, $result),
+                PaymentOutcome::Failed => $this->failed($fresh, $result->failureReason ?? PaymentFailureReason::CompanyFault, null),
             };
         });
     }
@@ -358,11 +358,11 @@ final readonly class RefundWorker
      * A refund the plugin took and has not settled.
      *
      * @param  RefundOrder  $order  The order, locked.
-     * @param  PaymentRefund  $answer  What the plugin answered.
+     * @param  PaymentRefund  $result  What the plugin answered.
      */
-    private function pending(RefundOrder $order, PaymentRefund $answer): void
+    private function pending(RefundOrder $order, PaymentRefund $result): void
     {
-        $order->fill(['state' => PaymentReportsRefundState::Pending, 'company_reference' => $answer->providerReference ?? $order->company_reference]);
+        $order->fill(['state' => PaymentReportsRefundState::Pending, 'company_reference' => $result->providerReference ?? $order->company_reference]);
         $order->save();
         $this->log->info('Refund pending at its payment company', ['refundOrderId' => $order->public_id]);
     }

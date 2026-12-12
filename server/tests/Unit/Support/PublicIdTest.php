@@ -68,10 +68,10 @@ final class PublicIdTest extends TestCase
     public function test_a_malformed_id_is_refused_as_malformed(): void
     {
         foreach (['', 'short', str_repeat('a', 23), str_repeat('-', 22), str_repeat('a', 21)."\n", str_repeat('a', 22)."\n"] as $text) {
-            $answer = PublicId::fromText($text);
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
-            $this->assertSame(RefusalType::InvalidArgument, $answer->type());
+            $result = PublicId::fromText($text);
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::InvalidArgument, $result->code);
+            $this->assertSame(RefusalType::InvalidArgument, $result->type());
         }
     }
 }

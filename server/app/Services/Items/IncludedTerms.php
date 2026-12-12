@@ -91,8 +91,8 @@ final readonly class IncludedTerms
     {
         Item::query()->whereKey($found->item->id)->lockForUpdate()->firstOrFail();
         $view = $this->reader->view(RecurringItem::query()->whereKey($found->holding->id)->firstOrFail());
-        $next = $view->facts->nextDueOn();
-        if ($next === null || $next !== $found->facts->nextDueOn() || $this->ledger->openLinesFor($view->lineType(), $view->holding->public_id) !== []) {
+        $next = $view->details->nextDueOn();
+        if ($next === null || $next !== $found->details->nextDueOn() || $this->ledger->openLinesFor($view->lineType(), $view->holding->public_id) !== []) {
             return 0;
         }
         $cover = $this->included->roomFor($view->item, $view->holder, $day, $view->holding);
@@ -108,7 +108,7 @@ final readonly class IncludedTerms
             $claimed = $this->store->statement(
                 WorkingTable::ItemAnnouncements,
                 'INSERT INTO item_announcements (recurring_item_id, moment, paid_through, announced_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
-                [$view->holding->id, self::NO_LONGER_INCLUDED, $view->facts->paidThrough, $this->days->now()->format('Y-m-d H:i:s.uP')],
+                [$view->holding->id, self::NO_LONGER_INCLUDED, $view->details->paidThrough, $this->days->now()->format('Y-m-d H:i:s.uP')],
             );
             if ($claimed > 0) {
                 $this->jobs->dispatch(new SendRecurringItemNotice(RecurringItemNotices::NO_LONGER_INCLUDED, $view->holding->public_id));

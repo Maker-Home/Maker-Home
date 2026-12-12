@@ -151,10 +151,10 @@ final class ReadOrganizationAccessCardsTest extends SystemTestCase
      */
     private function readsAccessCards(): bool
     {
-        $answer = $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->json('readsAccessCards');
-        $this->assertIsBool($answer);
+        $response = $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->json('readsAccessCards');
+        $this->assertIsBool($response);
 
-        return $answer;
+        return $response;
     }
 
     /**

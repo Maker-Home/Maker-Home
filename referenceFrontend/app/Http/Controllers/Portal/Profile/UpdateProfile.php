@@ -197,11 +197,11 @@ final readonly class UpdateProfile
     /**
      * The version tag an answer carries, or its refusal.
      *
-     * @param  Person|Refusal  $answer  The API's answer.
+     * @param  Person|Refusal  $result  The API's answer.
      */
-    private static function tagOf(Person|Refusal $answer): Refusal|string
+    private static function tagOf(Person|Refusal $result): Refusal|string
     {
-        return $answer instanceof Refusal ? $answer : $answer->etag;
+        return $result instanceof Refusal ? $result : $result->etag;
     }
 
     /**

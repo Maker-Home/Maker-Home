@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Services\Tasks\Facts;
+namespace App\Services\Tasks\Details;
 
 use App\Contracts\Tasks\PagedTaskListReader;
 use App\Enums\Tasks\TaskRecordType;
@@ -94,10 +94,10 @@ final readonly class GoneQuiet implements PagedTaskListReader
     public function getTasksFromRows(array $rows): array
     {
         $keys = array_values(array_filter($rows, static fn (object $row): bool => $row instanceof IntegrationKey));
-        $facts = $this->health->of($keys);
+        $details = $this->health->of($keys);
         $items = [];
         foreach ($keys as $key) {
-            $from = $facts[$key->id]->lastUsedAt ?? $key->created_at;
+            $from = $details[$key->id]->lastUsedAt ?? $key->created_at;
             $items[] = new TaskDetails(
                 TaskRecordType::IntegrationKey,
                 $key->publicId(),

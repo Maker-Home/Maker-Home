@@ -32,13 +32,13 @@ final readonly class MakeSettingSecret
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  SystemScreenResponses  $answers  Sends the browser on, through a reauthentication when one is needed.
+     * @param  SystemScreenResponses  $responses  Sends the browser on, through a reauthentication when one is needed.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The setting's page.
      */
     public function __construct(
         private ApiClient $api,
-        private SystemScreenResponses $answers,
+        private SystemScreenResponses $responses,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
     ) {}
@@ -56,7 +56,7 @@ final readonly class MakeSettingSecret
         $etag = RecordTags::sent($request);
         $outcome = $etag === null ? $this->refusals->untagged('setSetting') : $this->makeSecret($settingKey, is_string($value) ? $value : '', $etag);
 
-        return $this->answers->settle($outcome, $request, 'setSetting', ['settingKey' => $settingKey], [], $page, $page);
+        return $this->responses->settle($outcome, $request, 'setSetting', ['settingKey' => $settingKey], [], $page, $page);
     }
 
     /**

@@ -27,13 +27,13 @@ final class ClassRequestRacesTest extends ClassRequestsTestCase
         [$person] = $this->signedIn();
         $gate = 'test.gate:classRequest-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentClassRequest::command($person->public_id, $course->id, $gate),
             ConcurrentClassRequest::command($person->public_id, $course->id, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['alreadyRequested', 'made'], $answers);
+        sort($responses);
+        $this->assertSame(['alreadyRequested', 'made'], $responses);
         $this->assertSame(1, $this->stored(ClassRequest::class)->where('person_id', $person->id)->count());
     }
 
@@ -45,13 +45,13 @@ final class ClassRequestRacesTest extends ClassRequestsTestCase
         }
         $gate = 'test.gate:classSuggestion-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentClassRequest::command($person->public_id, null, $gate),
             ConcurrentClassRequest::command($person->public_id, null, $gate),
         ]);
 
-        sort($answers);
-        $this->assertSame(['made', 'overLimit'], $answers);
+        sort($responses);
+        $this->assertSame(['made', 'overLimit'], $responses);
         $this->assertSame(ClassRequests::MOST_OPEN_SUGGESTIONS, $this->stored(ClassRequest::class)->where('person_id', $person->id)->count());
     }
 
@@ -81,7 +81,7 @@ final class ClassRequestRacesTest extends ClassRequestsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -89,9 +89,9 @@ final class ClassRequestRacesTest extends ClassRequestsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

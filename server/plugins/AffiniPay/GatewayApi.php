@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
 final readonly class GatewayApi
 {
     /** The gateway's address; a path follows it. */
-    public const string ADDRESS = 'https://api.8am.com';
+    public const string URL = 'https://api.8am.com';
 
     /** The most seconds one request may take, inside the registry's limit on one plugin call. */
     public const int TIMEOUT_SECONDS = 10;
@@ -50,7 +50,7 @@ final readonly class GatewayApi
      *
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  LoggerInterface  $log  The log, for a transfer that failed.
-     * @param  string  $address  The gateway's address; {@see ADDRESS} in use.
+     * @param  string  $url  The gateway's address; {@see URL} in use.
      * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null
      *                                for the system's own. A certificate is verified either way.
      * @param  int  $maximumBytes  The largest answer taken; {@see MAXIMUM_BYTES} in use.
@@ -58,7 +58,7 @@ final readonly class GatewayApi
     public function __construct(
         private Factory $http,
         private LoggerInterface $log,
-        private string $address = self::ADDRESS,
+        private string $url = self::URL,
         private ?string $authorities = null,
         private int $maximumBytes = self::MAXIMUM_BYTES,
     ) {}
@@ -75,7 +75,7 @@ final readonly class GatewayApi
      */
     public function get(string $path, array $query, #[\SensitiveParameter] string $secretKey): GatewayResponse
     {
-        return $this->send($path, $secretKey, static fn (PendingRequest $request, string $address): Response => $request->get($address, $query));
+        return $this->send($path, $secretKey, static fn (PendingRequest $request, string $url): Response => $request->get($url, $query));
     }
 
     /**
@@ -90,7 +90,7 @@ final readonly class GatewayApi
      */
     public function post(string $path, array $body, #[\SensitiveParameter] string $secretKey): GatewayResponse
     {
-        return $this->send($path, $secretKey, static fn (PendingRequest $request, string $address): Response => $request->asJson()->post($address, $body));
+        return $this->send($path, $secretKey, static fn (PendingRequest $request, string $url): Response => $request->asJson()->post($url, $body));
     }
 
     /**
@@ -104,7 +104,7 @@ final readonly class GatewayApi
      */
     public function delete(string $path, #[\SensitiveParameter] string $secretKey): GatewayResponse
     {
-        return $this->send($path, $secretKey, static fn (PendingRequest $request, string $address): Response => $request->delete($address));
+        return $this->send($path, $secretKey, static fn (PendingRequest $request, string $url): Response => $request->delete($url));
     }
 
     /**
@@ -125,7 +125,7 @@ final readonly class GatewayApi
         }
         $tooLarge = new \ArrayObject;
         try {
-            $response = $request($this->http->withOptions($this->options($tooLarge))->withBasicAuth($secretKey, '')->acceptJson(), $this->address.$path);
+            $response = $request($this->http->withOptions($this->options($tooLarge))->withBasicAuth($secretKey, '')->acceptJson(), $this->url.$path);
         } catch (HttpClientException|GuzzleException $failed) {
             // The library hands back every failed transfer, the size guard's among them, as its own exception.
             if (count($tooLarge) > 0) {

@@ -107,10 +107,10 @@ final class CallerFixture
      */
     public function client(): array
     {
-        $returnAddress = 'https://client-'.$this->tail().'.example.org/signedIn';
-        $registered = $this->clients->register('Sample client '.$this->tail(), [$returnAddress]);
+        $returnUrl = 'https://client-'.$this->tail().'.example.org/signedIn';
+        $registered = $this->clients->register('Sample client '.$this->tail(), [$returnUrl]);
 
-        return ['client' => $registered->client, 'secret' => $registered->secret, 'returnAddress' => $returnAddress];
+        return ['client' => $registered->client, 'secret' => $registered->secret, 'returnAddress' => $returnUrl];
     }
 
     /**

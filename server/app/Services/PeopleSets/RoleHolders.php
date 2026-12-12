@@ -23,11 +23,11 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class RoleHolders implements PeopleSetOfRecords
 {
     /**
-     * @param  RoleGrantReader  $holdings  The holdings that count now, and the condition of a role's needed certifications.
+     * @param  RoleGrantReader  $grants  The holdings that count now, and the condition of a role's needed certifications.
      * @param  MembershipDays  $days  The organization's day of the moment asked about.
      */
     public function __construct(
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private MembershipDays $days,
     ) {}
 
@@ -65,7 +65,7 @@ final readonly class RoleHolders implements PeopleSetOfRecords
                 $query->whereNull('ends_at')->orWhere('ends_at', '>', $when);
             });
 
-        return $this->holdings->meetingNeeds($held, $this->days->dayOf($moment))->exists();
+        return $this->grants->meetingNeeds($held, $this->days->dayOf($moment))->exists();
     }
 
     /**
@@ -99,7 +99,7 @@ final readonly class RoleHolders implements PeopleSetOfRecords
                 $query->whereNull('ends_at')->orWhere('ends_at', '>', $when);
             });
 
-        return array_values(array_map(static fn (mixed $roleKey): string => $live[(int) $roleKey], $this->holdings->meetingNeeds($held, $this->days->dayOf($moment))->distinct()->pluck('role_id')->all()));
+        return array_values(array_map(static fn (mixed $roleKey): string => $live[(int) $roleKey], $this->grants->meetingNeeds($held, $this->days->dayOf($moment))->distinct()->pluck('role_id')->all()));
     }
 
     /**
@@ -129,7 +129,7 @@ final readonly class RoleHolders implements PeopleSetOfRecords
             return [];
         }
 
-        return array_values(Person::query()->whereIn('id', $this->holdings->wholeHoldings()->where('role_id', $role->id)->select('person_id'))->orderBy('id')->get()->all());
+        return array_values(Person::query()->whereIn('id', $this->grants->queryWholeGrants()->where('role_id', $role->id)->select('person_id'))->orderBy('id')->get()->all());
     }
 
     /**

@@ -78,17 +78,17 @@ final class JoinCards implements PooledReader
     public function lists(): array|string
     {
         try {
-            $answer = $this->listed()->answer();
+            $result = $this->listed()->answer();
         } catch (UnexpectedAnswer $failure) {
             $this->log->warning('The mailing lists open to the public could not be read', ['reason' => $failure->getMessage()]);
 
             return self::UNREADABLE;
         }
-        if ($answer instanceof Refusal) {
-            return $this->refusals->forPerson($answer, 'listMailingLists')->message;
+        if ($result instanceof Refusal) {
+            return $this->refusals->forPerson($result, 'listMailingLists')->message;
         }
 
-        return $answer->items;
+        return $result->items;
     }
 
     /**

@@ -64,9 +64,9 @@ final class RequirementOverridesTest extends TestCase
         $roles = new readonly class($byRoles) implements RoleGrants
         {
             /**
-             * @param  list<PermissionGrant>  $givings  What every person's roles give.
+             * @param  list<PermissionGrant>  $grants  What every person's roles give.
              */
-            public function __construct(private array $givings) {}
+            public function __construct(private array $grants) {}
 
             /**
              * What the roles give.
@@ -77,7 +77,7 @@ final class RequirementOverridesTest extends TestCase
             #[\Override]
             public function listGrantedByRoles(int $personKey): array
             {
-                return $this->givings;
+                return $this->grants;
             }
         };
 

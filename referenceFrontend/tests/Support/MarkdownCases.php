@@ -62,8 +62,8 @@ final class MarkdownCases
             if (in_array($node->type, [DocumentNodeType::BulletList, DocumentNodeType::NumberedList], true)) {
                 $shape['tight'] = $node->tight;
             }
-            if ($node->address !== null) {
-                $shape['address'] = $node->address;
+            if ($node->url !== null) {
+                $shape['address'] = $node->url;
             }
             if ($node->fileId !== null) {
                 $shape['fileId'] = $node->fileId;

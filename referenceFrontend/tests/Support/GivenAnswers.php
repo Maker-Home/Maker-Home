@@ -21,7 +21,7 @@ final class GivenAnswers implements ApiTransport
     use AnswersTogetherInTurn;
 
     /** @var list<array{status: int, headers: array<string, string>, body: string}> The answers still to give, in order. */
-    private array $answers = [];
+    private array $responses = [];
 
     /**
      * @param  array<string, string>  $sentHeaders  The headers each request went out with, beside the
@@ -38,7 +38,7 @@ final class GivenAnswers implements ApiTransport
      */
     public function give(int $status, array $headers, string $body): self
     {
-        $this->answers[] = ['status' => $status, 'headers' => $headers, 'body' => $body];
+        $this->responses[] = ['status' => $status, 'headers' => $headers, 'body' => $body];
 
         return $this;
     }
@@ -57,7 +57,7 @@ final class GivenAnswers implements ApiTransport
     #[\Override]
     public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
     {
-        $answer = array_shift($this->answers) ?? throw new \LogicException("No answer was given for {$method} {$path}.");
+        $answer = array_shift($this->responses) ?? throw new \LogicException("No answer was given for {$method} {$path}.");
         unset($headers[self::FIRST_PARTY], $headers[self::KEY_ONLY]);
         $sent = new PsrRequest(
             $method,

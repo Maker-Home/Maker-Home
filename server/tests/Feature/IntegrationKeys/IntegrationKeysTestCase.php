@@ -208,11 +208,11 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
      * @param  Person  $person  The person.
      * @param  string  $listId  The list's id.
      */
-    protected function giveSystemAdminLimitedTo(Person $person, string $listId): void
+    protected function grantSystemAdminLimitedTo(Person $person, string $listId): void
     {
         $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
         $this->assertInstanceOf(Role::class, $role);
-        $this->assertContains(Permission::SystemSignInPass, $this->app->make(RoleGrantReader::class)->gives($role), 'The starting role gives the mark.');
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::MailingList, $listId)));
+        $this->assertContains(Permission::SystemSignInPass, $this->app->make(RoleGrantReader::class)->listGrantedPermissions($role), 'The starting role gives the mark.');
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::MailingList, $listId)));
     }
 }

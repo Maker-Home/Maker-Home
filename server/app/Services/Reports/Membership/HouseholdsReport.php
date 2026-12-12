@@ -67,13 +67,13 @@ final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
 
     /**
      * @param  ConnectionResolverInterface  $connections  Reads the places. Its default connection is asked at each call.
-     * @param  MembershipStatuses  $standings  The facts of the households' memberships.
+     * @param  MembershipStatuses  $statuses  The facts of the households' memberships.
      * @param  MembershipPlans  $plans  The plan each was on, on the day.
      * @param  MembershipListReport  $memberships  The list of memberships, whose permission and row class it keeps.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipPlans $plans,
         private MembershipListReport $memberships,
     ) {}
@@ -283,17 +283,17 @@ final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
         if ($memberships === []) {
             return [];
         }
-        $facts = $this->standings->getFactsByMembership($memberships);
+        $details = $this->statuses->getDetailsByMembership($memberships);
         $chosen = [];
         foreach ($memberships as $membership) {
-            $standing = $facts[$membership->id]->standingOn($query->to, false);
+            $status = $details[$membership->id]->getStatusOn($query->to, false);
             $householdKey = $membership->household_id;
-            if ($householdKey === null || ! $standing->isMember()) {
+            if ($householdKey === null || ! $status->isMember()) {
                 continue;
             }
             $best = $chosen[$householdKey] ?? null;
-            if ($best === null || $standing->rank() >= $best['rank']) {
-                $chosen[$householdKey] = ['membership' => $membership, 'rank' => $standing->rank()];
+            if ($best === null || $status->rank() >= $best['rank']) {
+                $chosen[$householdKey] = ['membership' => $membership, 'rank' => $status->rank()];
             }
         }
         if ($chosen === []) {

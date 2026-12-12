@@ -10,7 +10,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\InstructorApplications\ListPersonInstructorApplications;
-use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationAnswer;
+use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationResource;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Services\InstructorApplications\CourseApplications;
 use App\Services\InstructorApplications\InstructorApplicationLists;
@@ -68,7 +68,7 @@ final class InstructorApplicationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('instructorApplicationId', fn (): PathRecordResolver => $this->app->make(InstructorApplicationPathResolver::class));
-        $this->app->make(PathRecords::class)->registerResource('instructorApplicationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'instructorApplicationId', InstructorApplication::class, ListPersonInstructorApplications::class, fn (InstructorApplication $application): InstructorApplicationAnswer => $this->app->make(InstructorApplicationResources::class)->of([$application])[0]));
+        $this->app->make(PathRecords::class)->registerResource('instructorApplicationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'instructorApplicationId', InstructorApplication::class, ListPersonInstructorApplications::class, fn (InstructorApplication $application): InstructorApplicationResource => $this->app->make(InstructorApplicationResources::class)->of([$application])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(InstructorApplicationReferenceHolder::class));
         $this->app->make(RecordNames::class)->add('instructorApplicationId', fn (string $id): ?string => $this->app->make(InstructorApplicationReader::class)->courseNameOf($id));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorApplications, 'Instructor applications', [TaskListKey::InstructorApplications->startingRole()], fn (): TaskListReader => $this->app->make(InstructorApplicationsTaskList::class)));

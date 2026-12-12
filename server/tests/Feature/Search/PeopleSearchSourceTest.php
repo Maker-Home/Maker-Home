@@ -82,7 +82,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
         $sight = $this->app->make(PersonListVisibility::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
-        $this->useRealSources($this->app->make(PeopleSearchSource::class, ['sight' => $sight]));
+        $this->useRealSources($this->app->make(PeopleSearchSource::class, ['visibility' => $sight]));
         $word = $this->word();
         $person = $this->renamed($this->shown($this->people->person(), "Rowan {$word}"), "Rowena {$word}legal");
         $this->drain();
@@ -101,7 +101,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
         $sight = $this->app->make(PersonListVisibility::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
-        $this->useRealSources($this->app->make(PeopleSearchSource::class, ['sight' => $sight]));
+        $this->useRealSources($this->app->make(PeopleSearchSource::class, ['visibility' => $sight]));
         $person = $this->people->personWithEveryDetail();
         $this->drain();
         $held = $this->held(SearchGroup::People, $person->public_id);

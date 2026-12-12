@@ -36,16 +36,16 @@ use App\Support\Refusal;
 final readonly class SignAgreement
 {
     /**
-     * @param  AgreementDocuments  $book  The agreements and their versions.
+     * @param  AgreementDocuments  $repository  The agreements and their versions.
      * @param  AgreementSignatures  $signatures  Records the signature.
      * @param  PersonRepository  $people  The guardian, by the caller's id.
-     * @param  RecordAuthorization  $reach  Through which relationship the caller reached the person.
+     * @param  RecordAuthorization  $authorization  Through which relationship the caller reached the person.
      */
     public function __construct(
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private AgreementSignatures $signatures,
         private PersonRepository $people,
-        private RecordAuthorization $reach,
+        private RecordAuthorization $authorization,
     ) {}
 
     /**
@@ -67,16 +67,16 @@ final readonly class SignAgreement
      */
     public function __invoke(SignAgreementRequest $request, Person $personId): AgreementSignature|Refusal
     {
-        $agreement = $this->book->named(InputRecords::of($request), 'documentId');
+        $agreement = $this->repository->named(InputRecords::of($request), 'documentId');
         if ($agreement === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is no agreement with that id.', 'documentId names no document that must be signed and is not retired.', ['documentId' => 'No agreement has this id.']);
         }
-        $version = $this->book->findVersion($agreement, $request->versionNumber());
+        $version = $this->repository->findVersion($agreement, $request->versionNumber());
         if ($version === null) {
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
         $caller = Caller::of($request);
-        $through = $this->reach->listGrantingRelationships($caller, Permission::MembersAgreementSignatureMineCreate, $personId);
+        $through = $this->authorization->listGrantingRelationships($caller, Permission::MembersAgreementSignatureMineCreate, $personId);
         $guardian = null;
         $place = AgreementSigningPlace::Portal;
         if (in_array(Relationship::ScopeSubject, $through, true)) {

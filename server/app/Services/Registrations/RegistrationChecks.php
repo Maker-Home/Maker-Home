@@ -117,7 +117,7 @@ final readonly class RegistrationChecks
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      * @param  AskedAgreements  $askedOfPeople  Which of what an event asks is asked of each person.
      * @param  SuspensionRepository  $suspensions  Who of the people asked of is suspended now, and until when.
-     * @param  MembershipStatuses  $standings  Where each of the people asked of stands now, read for them all at once.
+     * @param  MembershipStatuses  $statuses  Where each of the people asked of stands now, read for them all at once.
      * @param  Minors  $minors  Whether a person with no date of birth is under 18 by an age saved in its place.
      */
     public function __construct(
@@ -140,7 +140,7 @@ final readonly class RegistrationChecks
         private AgreementSignatures $signatures,
         private AskedAgreements $askedOfPeople,
         private SuspensionRepository $suspensions,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private Minors $minors,
     ) {}
 
@@ -722,9 +722,9 @@ final readonly class RegistrationChecks
         }
         if (array_filter($reads->events, fn (Event $event): bool => $this->rulesIn($reads, $event)->whoCanCome->audience === EventAudience::Members) !== []) {
             // The set of members holds whoever stands as a member, so each one's standing is read at once.
-            $standings = $this->standings->getPersonStatusesAt($people, $this->days->now());
+            $statuses = $this->statuses->getPersonStatusesAt($people, $this->days->now());
             foreach ($keys as $key) {
-                $reads->members[$key] = $standings[$key]->isEventMember();
+                $reads->members[$key] = $statuses[$key]->isEventMember();
             }
         }
         $classes = array_values(array_filter($reads->events, static fn (Event $event): bool => $event->course_id !== null));

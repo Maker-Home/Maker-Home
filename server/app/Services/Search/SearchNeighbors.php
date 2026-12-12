@@ -85,7 +85,7 @@ final readonly class SearchNeighbors
             return StandardRefusals::notFound();
         }
         // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
-        if (! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
+        if (! TokenChoice::isGrantedInAreaOf($caller, ...$source->permissions())) {
             return RecordPermissions::notPermitted($request, $source->permissions()[0]);
         }
         $asks = [];

@@ -253,12 +253,12 @@ final class ContractAnswers
     /**
      * A client.
      *
-     * @param  list<string>  $returnAddresses  Where it may send people back to.
+     * @param  list<string>  $returnUrls  Where it may send people back to.
      * @return array<string, mixed>
      */
-    public static function client(string $word, string $name, array $returnAddresses = ['https://app.example.org/signedIn']): array
+    public static function client(string $word, string $name, array $returnUrls = ['https://app.example.org/signedIn']): array
     {
-        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'returnAddresses' => $returnAddresses, 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
+        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'returnAddresses' => $returnUrls, 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
     }
 
     /**

@@ -36,13 +36,13 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
 
     /**
      * @param  RegistrationReader  $reader  The registrations.
-     * @param  RegistrationResources  $answers  The answer for each.
+     * @param  RegistrationResources  $resources  The answer for each.
      * @param  AttendanceReader  $attendance  Which were checked in at a meeting.
      * @param  NoShows  $noShows  Which are the person's no-shows.
      */
     public function __construct(
         private RegistrationReader $reader,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private AttendanceReader $attendance,
         private NoShows $noShows,
     ) {}
@@ -68,7 +68,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
             return $found;
         }
 
-        return new RegistrationList($this->answers->registrations($found->items, presentedTo: $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
+        return new RegistrationList($this->resources->registrations($found->items, presentedTo: $caller), $found->nextCursor, $found->previousCursor, $found->totalSize, $found->totalSizeIsMore);
     }
 
     /**

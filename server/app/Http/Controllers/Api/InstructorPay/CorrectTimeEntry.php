@@ -28,13 +28,13 @@ final readonly class CorrectTimeEntry
 {
     /**
      * @param  TimeEntries  $entries  Corrects the entry.
-     * @param  TimeEntryResources  $answers  The answer.
+     * @param  TimeEntryResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who corrects it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the entry keeps the key yet.
      */
     public function __construct(
         private TimeEntries $entries,
-        private TimeEntryResources $answers,
+        private TimeEntryResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -66,6 +66,6 @@ final readonly class CorrectTimeEntry
             return $entry;
         }
 
-        return $this->answers->one($meetingId, $personId, $entry);
+        return $this->resources->one($meetingId, $personId, $entry);
     }
 }

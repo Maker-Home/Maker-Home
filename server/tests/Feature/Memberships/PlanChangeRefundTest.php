@@ -133,7 +133,7 @@ final class PlanChangeRefundTest extends BillingTestCase
         $worker->carryOut($order->public_id);
 
         $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $term['payment']->id)->count(), 'Recorded once, though the worker ran again.');
-        $this->assertSame([$order->public_id => 1], $this->company->givenBack, 'The company gave it back once.');
+        $this->assertSame([$order->public_id => 1], $this->provider->givenBack, 'The company gave it back once.');
         $this->assertSame(2500 - $difference, $this->app->make(RefundOrders::class)->stillHolds($term['payment']));
     }
 

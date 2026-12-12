@@ -25,7 +25,7 @@ final class SetSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, 'before');
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
 
         $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'after'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
 
@@ -43,7 +43,7 @@ final class SetSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, '', true);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $secret = 'plugin-key-'.$this->ids->next()->value;
 
         $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $secret], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
@@ -63,7 +63,7 @@ final class SetSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, 'plain');
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
 
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'first', 'secret' => true], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))->assertStatus(200)->assertJson(['secret' => true]);
         $second = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'second', 'secret' => false], $this->withTagOf('/api/v1/settings/'.$setting->name, $as));
@@ -79,8 +79,8 @@ final class SetSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Integer, 5);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
-        $this->permissions->reachSetting($adminId, SystemSettings::ORGANIZATION_CURRENCY);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, SystemSettings::ORGANIZATION_CURRENCY);
 
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'five'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['value']]]);
@@ -94,7 +94,7 @@ final class SetSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, 'plain');
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
         $secret = 'plugin-key-'.$this->ids->next()->value;
         $uri = '/api/v1/settings/'.$setting->name;
 
@@ -115,8 +115,8 @@ final class SetSettingTest extends SystemTestCase
         $text = $this->declareSetting(SettingType::Text, 'a header');
         $structured = $this->declareSetting(SettingType::Structured, ['a' => 1]);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $text->name);
-        $this->permissions->reachSetting($adminId, $structured->name);
+        $this->permissions->authorizeSetting($adminId, $text->name);
+        $this->permissions->authorizeSetting($adminId, $structured->name);
 
         $this->callOperation('PUT', '/api/v1/settings/'.$text->name, ['value' => ''], $this->withTagOf('/api/v1/settings/'.$text->name, $as))->assertStatus(200)->assertJsonPath('value', '');
         $this->assertSame('""', DB::table('settings')->where('name', $text->name)->value('value'));
@@ -136,7 +136,7 @@ final class SetSettingTest extends SystemTestCase
     {
         $structured = $this->declareSetting(SettingType::Structured, ['a' => 1]);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemSettingView]);
-        $this->permissions->reachSetting($adminId, $structured->name);
+        $this->permissions->authorizeSetting($adminId, $structured->name);
         $uri = '/api/v1/settings/'.$structured->name;
         $values = ['{}', '{"0":1}', '{"people":{},"list":[{}]}', '[]', '[1,2]'];
 
@@ -156,7 +156,7 @@ final class SetSettingTest extends SystemTestCase
         $keyed = new SettingDeclaration('sample'.$this->ids->next()->value, SettingType::Structured, [], keyed: true);
         $this->app->make(SettingDeclarations::class)->declare($keyed);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemSettingView]);
-        $this->permissions->reachSetting($adminId, $keyed->name);
+        $this->permissions->authorizeSetting($adminId, $keyed->name);
         $uri = '/api/v1/settings/'.$keyed->name;
         $first = $this->ids->next()->value;
         $this->callOperation('PATCH', $uri, ['patch' => [$first => true]], $this->withTagOf($uri, $as))->assertStatus(200)->assertJson(['keyed' => true]);
@@ -168,7 +168,7 @@ final class SetSettingTest extends SystemTestCase
         $this->assertSame([$first => true], json_decode((string) DB::table('settings')->where('name', $keyed->name)->value('value'), true));
         $this->callOperation('GET', $uri, headers: $as)->assertStatus(200)->assertJson(['keyed' => true]);
         $plain = $this->declareSetting(SettingType::Structured, []);
-        $this->permissions->reachSetting($adminId, $plain->name);
+        $this->permissions->authorizeSetting($adminId, $plain->name);
         $this->callOperation('PUT', '/api/v1/settings/'.$plain->name, ['value' => ['a' => 1]], $this->withTagOf('/api/v1/settings/'.$plain->name, $as))->assertStatus(200)->assertJson(['keyed' => false]);
     }
 
@@ -190,7 +190,7 @@ final class SetSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Structured, []);
         [$adminId, $as] = $this->person([Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->permissions->authorizeSetting($adminId, $setting->name);
 
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => ['a' => 1], 'reason' => 'none'], $this->withTagOf('/api/v1/settings/'.$setting->name, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);

@@ -52,7 +52,7 @@ final class PlanPeopleTest extends PortalTestCase
                 'ageBand' => 18, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'plan' => ['id' => A::id('plan'), 'etag' => '"r346b4022060fd0a6901673e27f2d5927"', 'name' => 'Family'],
                 'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT, 'ownMembership' => null,
             ]],
-        ] + self::membershipAnswer('good', 'Family');
+        ] + self::membershipResponse('good', 'Family');
     }
 
     /**
@@ -69,7 +69,7 @@ final class PlanPeopleTest extends PortalTestCase
     public function test_the_payer_sees_each_person_and_invitation_the_count_and_add_a_person_with_the_age_groups(): void
     {
         $this->signInAsMember([], [self::family()]);
-        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+        $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
         $page = $this->get('/portal/payments')->assertOk();
 
@@ -105,7 +105,7 @@ final class PlanPeopleTest extends PortalTestCase
         $family = self::family();
         $family['people'][0]['state'] = 'added';
         $this->signInAsMember([], [$family]);
-        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+        $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
         $this->get('/portal/payments')->assertOk()->assertSee('href="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLink" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="sendAgain">Send again</a>', false);
         $this->get('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLink')->assertOk()
@@ -115,7 +115,7 @@ final class PlanPeopleTest extends PortalTestCase
 
     public function test_a_member_the_api_gives_no_people_is_shown_none_and_the_plan_is_not_read(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
 
         $this->get('/portal/payments')->assertOk()->assertDontSee('data-testid="planPeople"', false)->assertDontSeeText('Add a person');
 
@@ -125,7 +125,7 @@ final class PlanPeopleTest extends PortalTestCase
     public function test_adding_a_child_sends_it_once_with_its_key_and_says_they_are_on_the_plan(): void
     {
         $this->signInAsMember([], [self::family()]);
-        $this->api->answer('POST', self::people(), 200, self::family());
+        $this->api->respond('POST', self::people(), 200, self::family());
         $key = str_repeat('ab', 16);
 
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => ' Robin Example ', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key])
@@ -140,10 +140,10 @@ final class PlanPeopleTest extends PortalTestCase
     public function test_inviting_an_adult_says_they_join_when_they_accept_and_sending_again_says_so(): void
     {
         $this->signInAsMember([], [self::family()]);
-        $this->api->answer('POST', self::people(), 200, self::family());
+        $this->api->respond('POST', self::people(), 200, self::family());
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18'])
             ->assertSessionHas('admin.done', 'Invitation sent');
-        $this->api->answer('POST', self::people(), 200, self::family());
+        $this->api->respond('POST', self::people(), 200, self::family());
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18', 'again' => '1'])
             ->assertSessionHas('admin.done', 'Invitation sent');
         $calls = $this->api->callsTo('POST', self::people());
@@ -154,7 +154,7 @@ final class PlanPeopleTest extends PortalTestCase
     public function test_a_plan_that_is_full_is_shown_on_the_form_drawn_again_in_the_modal_with_what_was_typed(): void
     {
         $this->signInAsMember([], [self::family()]);
-        $this->api->answer('POST', self::people(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
+        $this->api->respond('POST', self::people(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
         $form = 'http://localhost/portal/memberships/'.A::id('membershipgood').'/people/new';
 
         $this->call('POST', '/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '16'], [], [], InPlace::fromModal(url('/portal/payments')))
@@ -171,9 +171,9 @@ final class PlanPeopleTest extends PortalTestCase
     {
         $this->signInAsMember([], [self::family()]);
         $person = self::people().'/'.A::id('child');
-        $this->api->answer('POST', $person.'/sendSetUpLink', 200, self::family());
-        $this->api->answer('DELETE', $person, 200, self::family());
-        $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
+        $this->api->respond('POST', $person.'/sendSetUpLink', 200, self::family());
+        $this->api->respond('DELETE', $person, 200, self::family());
+        $this->api->respond('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
         $base = '/portal/memberships/'.A::id('membershipgood');
 
         $this->post($base.'/people/'.A::id('child').'/setUpLinks', ['etag' => '"rTestTag"', 'email' => 'robin@example.org'])->assertSessionHas('admin.done', 'Link sent');
@@ -189,16 +189,16 @@ final class PlanPeopleTest extends PortalTestCase
     {
         $forms = ['sendAgainForm', 'inviteAgainForm'];
         $this->signInAsMember([], [self::family()]);
-        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+        $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
         $first = self::keysOf((string) $this->get('/portal/payments')->assertOk()->getContent(), $forms);
         $first += self::keysOf((string) $this->get('/portal/memberships/'.A::id('membershipgood').'/people/new')->assertOk()->getContent(), ['addPersonForm']);
         $this->assertCount(3, array_unique($first), 'Three forms, three keys.');
 
-        $this->api->answer('POST', self::people().'/'.A::id('child').'/sendSetUpLink', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->respond('POST', self::people().'/'.A::id('child').'/sendSetUpLink', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLinks', ['idempotencyKey' => $first['sendAgainForm']])->assertRedirect('http://localhost/portal/payments');
         $this->drawAfresh();
         $this->signInAsMember([], [self::family()]);
-        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+        $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
         $html = (string) $this->get('/portal/payments')->assertOk()->getContent();
         $again = self::keysOf($html, $forms) + self::keysOf((string) $this->get('/portal/memberships/'.A::id('membershipgood').'/people/new')->assertOk()->getContent(), ['addPersonForm']);
 
@@ -222,16 +222,16 @@ final class PlanPeopleTest extends PortalTestCase
         foreach ($presses as $press => [$address, $fields, $done]) {
             $this->drawAfresh();
             $this->signInAsMember([], [self::family()]);
-            $this->api->answer('POST', self::people(), 200, $added);
-            $this->api->answer('POST', $person.'/sendSetUpLink', 200, self::family());
-            $this->api->answer('DELETE', $person, 200, self::family());
-            $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
+            $this->api->respond('POST', self::people(), 200, $added);
+            $this->api->respond('POST', $person.'/sendSetUpLink', 200, self::family());
+            $this->api->respond('DELETE', $person, 200, self::family());
+            $this->api->respond('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
 
             $this->call('POST', $address, [...$fields, 'etag' => '"rTestTag"'], [], [], $press === 'Add a person' ? InPlace::fromModal(url('/portal/payments')) : InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
                 ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/payments'));
             $this->drawAfresh();
             $this->signInAsMember([], [$press === 'Add a person' ? $added : self::family()]);
-            $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+            $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
             $html = (string) $this->get('/portal/payments', InPlace::read(PlanPeoplePages::PART))->assertOk()->getContent();
 
             $card = InPlace::part($html, PlanPeoplePages::PART);

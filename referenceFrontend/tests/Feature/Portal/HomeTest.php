@@ -48,7 +48,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_the_home_has_one_hidden_main_heading_and_no_membership_card(): void
     {
-        $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good', 'Sample monthly')]);
+        $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipResponse('good', 'Sample monthly')]);
 
         $response = $this->get('/portal');
 
@@ -86,7 +86,7 @@ final class HomeTest extends PortalTestCase
     #[DataProvider('standings')]
     public function test_a_standing_is_warned_of_only_where_it_asks_something_or_stops_the_membership_counting(string $standing, ?string $warning): void
     {
-        $this->signInAsMember([], [self::membershipAnswer($standing)]);
+        $this->signInAsMember([], [self::membershipResponse($standing)]);
 
         $response = $this->get('/portal')->assertOk();
 
@@ -99,8 +99,8 @@ final class HomeTest extends PortalTestCase
 
     public function test_the_members_header_draws_the_organizations_logo_beside_the_name_and_the_mark_where_it_has_none(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+        $this->signInAsMember([], [self::membershipResponse('good')]);
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
 
         $withoutLogo = $this->get('/portal')->assertOk();
         $this->app->forgetScopedInstances();
@@ -112,7 +112,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_whose_membership_is_in_force_is_told_its_standing_from_their_record_alone(): void
     {
-        $this->signInAsMember(['standing' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipAnswer('good')]);
+        $this->signInAsMember(['standing' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipResponse('good')]);
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="standing"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'), 'The record carries the memberships not ended.');
@@ -141,7 +141,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_canceled_membership_says_the_day_it_ends_and_offers_to_keep_it(): void
     {
-        $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
+        $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipResponse('good')]);
 
         $page = $this->get('/portal')->assertOk();
 
@@ -152,9 +152,9 @@ final class HomeTest extends PortalTestCase
 
     public function test_keeping_from_the_home_sends_it_and_comes_back_to_the_home(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
         $path = '/api/v1/memberships/'.A::id('membershipgood').'/reactivate';
-        $this->api->answer('POST', $path, 200, self::membershipAnswer('good'));
+        $this->api->respond('POST', $path, 200, self::membershipResponse('good'));
 
         $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'home'])->assertStatus(303)->assertRedirect('/portal');
 
@@ -164,14 +164,14 @@ final class HomeTest extends PortalTestCase
 
     public function test_keep_membership_acts_in_place_redrawing_the_standing_and_saying_so(): void
     {
-        $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
+        $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipResponse('good')]);
         $path = '/api/v1/memberships/'.A::id('membershipgood').'/reactivate';
-        $this->api->answer('POST', $path, 200, self::membershipAnswer('good'));
+        $this->api->respond('POST', $path, 200, self::membershipResponse('good'));
 
         $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'home'], [], [], InPlace::pressed(ShowHome::STANDING, url('/portal')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $this->drawAfresh();
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::STANDING))->assertOk()->getContent();
 
         $standing = InPlace::part($html, ShowHome::STANDING);
@@ -182,14 +182,14 @@ final class HomeTest extends PortalTestCase
     public function test_a_block_from_registering_is_said_at_the_top_with_the_day_it_ends(): void
     {
         $ends = CarbonImmutable::now('UTC')->startOfDay()->addDays(40);
-        $this->signInAsMember(['registrationBlockedUntil' => $ends->format('Y-m-d\TH:i:s\Z')], [self::membershipAnswer('good')]);
+        $this->signInAsMember(['registrationBlockedUntil' => $ends->format('Y-m-d\TH:i:s\Z')], [self::membershipResponse('good')]);
 
         $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="pageTitle"', 'data-testid="registrationBlocked"', 'You can&#039;t register for classes until '.$ends->format('l, F j').'. The classes you&#039;re registered for are still yours.', 'data-testid="calendar"'], false);
     }
 
     public function test_without_a_block_the_home_says_nothing_of_one(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="registrationBlocked"', false)->assertDontSee('register for classes until');
     }
@@ -197,8 +197,8 @@ final class HomeTest extends PortalTestCase
     public function test_the_warning_for_a_missed_class_stands_first_in_to_finish_with_acknowledge(): void
     {
         $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
-        $this->signInAsMember(['emailConfirmed' => false, 'noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipAnswer('good')]);
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::missedRegistration());
+        $this->signInAsMember(['emailConfirmed' => false, 'noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipResponse('good')]);
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::missedRegistration());
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -207,9 +207,9 @@ final class HomeTest extends PortalTestCase
 
     public function test_acknowledge_acts_in_place_redrawing_to_finish_without_the_warning_and_saying_so(): void
     {
-        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->signInAsMember([], [self::membershipResponse('good')]);
         $path = '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow';
-        $this->api->answer('POST', $path, 200, self::missedRegistration());
+        $this->api->respond('POST', $path, 200, self::missedRegistration());
 
         $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
         $this->get('/portal')->assertOk()->assertSee('data-testid="done">Missed class acknowledged</div>', false);
@@ -225,9 +225,9 @@ final class HomeTest extends PortalTestCase
     public function test_a_refused_acknowledge_is_drawn_in_the_warnings_item_in_the_servers_words(): void
     {
         $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
-        $this->signInAsMember(['noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipAnswer('good')]);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 404, A::refusal('notFound', 'There is no such registration.'));
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 404, A::refusal('notFound', 'There is no such registration.'));
+        $this->signInAsMember(['noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipResponse('good')]);
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 404, A::refusal('notFound', 'There is no such registration.'));
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 404, A::refusal('notFound', 'There is no such registration.'));
 
         $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
 
@@ -238,7 +238,7 @@ final class HomeTest extends PortalTestCase
     public function test_a_refused_record_is_shown_in_the_apis_words_and_nothing_is_kept(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
 
         $response = $this->get('/portal');
 
@@ -332,7 +332,7 @@ final class HomeTest extends PortalTestCase
     public function test_the_account_menu_names_the_person_from_who_is_calling_where_the_record_is_refused(): void
     {
         $this->signInHolding([]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
 
         $menu = self::accountMenuOf($this->get('/portal'));
 
@@ -358,8 +358,8 @@ final class HomeTest extends PortalTestCase
     public function test_the_home_leaves_out_no_control_for_want_of_a_permission(): void
     {
         $this->assertControlsDisabledNotLeftOut('/portal', [], function (): void {
-            $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
-                'memberships' => [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')], ...self::agreementsIncluded([]),
+            $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, [
+                'memberships' => [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipResponse('good')], ...self::agreementsIncluded([]),
             ]));
         }, ['utilitiesOrientation', 'utilitiesRoster']); // The Utilities card is not drawn where both its buttons are disabled (POR-22).
     }

@@ -86,11 +86,11 @@ final class GuardianshipServiceTest extends PeopleTestCase
      * Assert an answer is a refusal with a code.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  true|Refusal  $answer  The answer.
+     * @param  true|Refusal  $result  The answer.
      */
-    private function assertRefused(RefusalCode $code, true|Refusal $answer): void
+    private function assertRefused(RefusalCode $code, true|Refusal $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code);
     }
 }

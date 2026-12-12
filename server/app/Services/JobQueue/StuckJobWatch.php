@@ -7,7 +7,7 @@ namespace App\Services\JobQueue;
 use App\Contracts\SettingsReader;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\JobQueue\QueuedJobDetails;
 use App\Support\PublicId;
 use App\Support\System\AlertHandler;
@@ -70,8 +70,8 @@ final readonly class StuckJobWatch
         $stuck = [];
         foreach ($this->heldTooLong() as [$row, $allowed]) {
             $payload = json_decode((string) $row->payload, true);
-            $facts = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
-            $id = $facts === null ? null : PublicId::fromText($facts->id);
+            $details = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
+            $id = $details === null ? null : PublicId::fromText($details->id);
             if ($id instanceof PublicId) {
                 $stuck[] = ['id' => $id, 'since' => CarbonImmutable::createFromTimestampUTC((int) $row->reserved_at + $allowed)];
             }
@@ -91,14 +91,14 @@ final readonly class StuckJobWatch
         $reported = 0;
         foreach ($this->heldTooLong() as [$row, $allowed]) {
             $payload = json_decode((string) $row->payload, true);
-            $facts = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
-            $name = 'jobQueue.stuck:'.($facts->id ?? 'row'.$row->id).':'.$row->reserved_at;
+            $details = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
+            $name = 'jobQueue.stuck:'.($details->id ?? 'row'.$row->id).':'.$row->reserved_at;
             if (! $this->cache->add($name, true, self::REMEMBERED_SECONDS)) {
                 continue;
             }
-            $type = $facts->type ?? QueuedJobDetails::typeOf(is_array($payload) && is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'unknown');
+            $type = $details->type ?? QueuedJobDetails::typeOf(is_array($payload) && is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'unknown');
             $this->log->error('A job has been held by a worker longer than it may be', [
-                'jobQueueItemId' => $facts?->id,
+                'jobQueueItemId' => $details?->id,
                 'type' => $type,
                 'queue' => (string) $row->queue,
                 'attempts' => (int) $row->attempts,

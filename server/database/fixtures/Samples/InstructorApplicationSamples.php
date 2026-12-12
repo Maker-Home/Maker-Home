@@ -105,8 +105,8 @@ final readonly class InstructorApplicationSamples implements SampleChapter
     public function catchUp(SampleContext $context): int
     {
         $inUse = [];
-        foreach (array_values($context->courses) as $facts) {
-            $course = $this->courses->record($facts->id);
+        foreach (array_values($context->courses) as $details) {
+            $course = $this->courses->record($details->id);
             if ($course !== null && $course->retired_at === null) {
                 $inUse[] = $course;
             }

@@ -44,9 +44,9 @@ final readonly class PublicCalendarScreensFixture
      * @param  AreaFixture  $areas  The areas.
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courses  The courses.
-     * @param  CourseRepository  $courseBook  A course's facts, as the events part reads them.
+     * @param  CourseRepository  $courseRepository  A course's facts, as the events part reads them.
      * @param  EventFixture  $events  The events.
-     * @param  EventRepository  $book  Cancels the canceled night.
+     * @param  EventRepository  $repository  Cancels the canceled night.
      * @param  PortalGroundScreensFixture  $portal  A member who signs in.
      * @param  ClockInterface  $clock  Today.
      */
@@ -54,9 +54,9 @@ final readonly class PublicCalendarScreensFixture
         private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courses,
-        private CourseRepository $courseBook,
+        private CourseRepository $courseRepository,
         private EventFixture $events,
-        private EventRepository $book,
+        private EventRepository $repository,
         private PortalGroundScreensFixture $portal,
         private ClockInterface $clock,
     ) {}
@@ -76,10 +76,10 @@ final readonly class PublicCalendarScreensFixture
         $classroom = $this->areas->area('Area two');
         $category = $this->categories->category('Sample category');
         $other = $this->categories->category('Another category');
-        $twoPrices = $this->facts($this->courses->withTwoPrices());
-        $mix = $this->events->todaysMix($area, $classroom, $category, $this->facts($this->courses->forMembers(4)), $twoPrices, $from);
+        $twoPrices = $this->getDetails($this->courses->withTwoPrices());
+        $mix = $this->events->todaysMix($area, $classroom, $category, $this->getDetails($this->courses->forMembers(4)), $twoPrices, $from);
         $canceled = $this->events->event('Canceled night', [$other], EventFixture::area($area), $from->modify('+9 days 18 hours'), ['registration' => EventRegistration::None]);
-        $canceled = $this->book->cancel($canceled, self::CANCEL_REASON);
+        $canceled = $this->repository->cancel($canceled, self::CANCEL_REASON);
         if ($canceled instanceof Refusal) {
             throw new \LogicException("The canceled night was refused: {$canceled->devMessage}");
         }
@@ -88,7 +88,7 @@ final readonly class PublicCalendarScreensFixture
             'category' => ['id' => $category->id, 'name' => $category->name],
             'otherCategory' => ['id' => $other->id, 'name' => $other->name],
             ...$mix,
-            'pricedMembersClass' => $this->events->event('Safety class two', [$category], EventFixture::area($classroom), $from->modify('+10 days 18 hours'), ['courseId' => $this->facts($this->courses->forMembers(6, 1000))->id, 'audience' => EventAudience::Members]),
+            'pricedMembersClass' => $this->events->event('Safety class two', [$category], EventFixture::area($classroom), $from->modify('+10 days 18 hours'), ['courseId' => $this->getDetails($this->courses->forMembers(6, 1000))->id, 'audience' => EventAudience::Members]),
             'fourMeetings' => $this->events->event('Class of four meetings', [$category, $other], EventFixture::area($classroom), $from->modify('+8 days 18 hours'), ['courseId' => $twoPrices->id], 150, 4),
             'canceledNight' => $canceled,
             'fairElsewhere' => $this->events->event('Fair elsewhere', [$other], new EventPlaceInput(EventPlaceType::Elsewhere, words: self::ELSEWHERE), $from->modify('+11 days 10 hours'), ['registration' => EventRegistration::None]),
@@ -126,8 +126,8 @@ final readonly class PublicCalendarScreensFixture
      *
      * @throws \LogicException When the course is not on record.
      */
-    private function facts(Course $course): CourseDetails
+    private function getDetails(Course $course): CourseDetails
     {
-        return $this->courseBook->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
+        return $this->courseRepository->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
     }
 }

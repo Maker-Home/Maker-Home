@@ -26,17 +26,17 @@ final class ReadDocumentIncludesTest extends DocumentsTestCase
         $this->publish('/api/v1/documents/'.$document->public_id, ['title' => $this->current($document)->title, 'body' => "The second words.\n"], $as)->assertStatus(201);
 
         $plain = $this->read($document, $as)->assertStatus(200);
-        $answer = $this->read($document, $as, 'versions')->assertStatus(200);
+        $response = $this->read($document, $as, 'versions')->assertStatus(200);
         $list = $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions?returnTotalSize=true&limit=50', headers: $as)->assertStatus(200);
 
-        $this->assertSame(['versions'], $answer->json('includable'));
-        $this->assertSame([], $answer->json('includeWaiting'));
-        $this->assertCount(2, (array) $answer->json('included.versions.items'));
-        $this->assertSame([$list->json('items'), $list->json('nextCursor'), $list->json('totalSize')], [$answer->json('included.versions.items'), $answer->json('included.versions.nextCursor'), $answer->json('included.versions.totalSize')], 'The versions are their list\'s first page, with its total.');
+        $this->assertSame(['versions'], $response->json('includable'));
+        $this->assertSame([], $response->json('includeWaiting'));
+        $this->assertCount(2, (array) $response->json('included.versions.items'));
+        $this->assertSame([$list->json('items'), $list->json('nextCursor'), $list->json('totalSize')], [$response->json('included.versions.items'), $response->json('included.versions.nextCursor'), $response->json('included.versions.totalSize')], 'The versions are their list\'s first page, with its total.');
         foreach (['included', 'includable', 'includeWaiting'] as $field) {
             $this->assertArrayNotHasKey($field, (array) $plain->json(), "The read without include carries no {$field}.");
         }
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_whoever_reads_a_document_is_given_its_versions_a_visitor_included(): void

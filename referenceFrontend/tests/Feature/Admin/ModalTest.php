@@ -93,7 +93,7 @@ final class ModalTest extends AdminTestCase
     public function test_a_form_from_the_modal_that_the_api_refuses_goes_back_to_its_page_drawn_with_the_refusal_and_what_was_typed(): void
     {
         $this->mayAssign();
-        $this->api->answer('POST', '/api/v1/memberships', 422, self::refusal('unknownReference', 'There is no such plan.', ['planId' => 'Choose a plan that is on file.']));
+        $this->api->respond('POST', '/api/v1/memberships', 422, self::refusal('unknownReference', 'There is no such plan.', ['planId' => 'Choose a plan that is on file.']));
 
         $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost'.self::FORM_PAGE);
@@ -110,7 +110,7 @@ final class ModalTest extends AdminTestCase
     public function test_a_saved_form_from_the_modal_closes_it_and_the_page_it_goes_to_says_so(): void
     {
         $this->mayAssign();
-        $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $saved = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL);
 
@@ -122,10 +122,10 @@ final class ModalTest extends AdminTestCase
     public function test_a_form_from_the_modal_that_asks_a_reauthentication_closes_it_and_the_dialog_is_drawn_over_the_page_under_it(): void
     {
         $this->mayAssign();
-        $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r330b9f293b554c253d8004ce2d83ccf8"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->answer('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
-        $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
+        $this->api->respond('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r330b9f293b554c253d8004ce2d83ccf8"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
+        $this->api->respond('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $asked = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL);
 

@@ -53,9 +53,9 @@ final class IdempotentResponseSecretsTest extends TestCase
         $this->assertTrue($again);
         $this->assertFalse($twice);
         $this->assertStringStartsWith('{enc:'.$current->version.'.1}', (string) DB::table(WorkingTable::IdempotencyKeys->value)->where('id', $row->id)->value('body'));
-        $answer = $this->keeper(new Keyring($current, [], $random))->find($claim);
-        $this->assertInstanceOf(StoredResponse::class, $answer);
-        $this->assertSame('{"secret":"shown once"}', $answer->body);
+        $response = $this->keeper(new Keyring($current, [], $random))->find($claim);
+        $this->assertInstanceOf(StoredResponse::class, $response);
+        $this->assertSame('{"secret":"shown once"}', $response->body);
         // Under a key no other test holds: removed, so nothing another test reads is left undecryptable.
         $this->app->make(WorkingStore::class)->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->where('id', $row->id)->delete());
     }

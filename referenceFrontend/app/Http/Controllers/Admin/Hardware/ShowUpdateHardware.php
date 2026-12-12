@@ -30,7 +30,7 @@ final readonly class ShowUpdateHardware
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  HardwareReads  $reads  The releases of its type.
      * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the form says it.
-     * @param  AdminResponses  $answers  The page when the read of the piece is refused.
+     * @param  AdminResponses  $responses  The page when the read of the piece is refused.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -38,7 +38,7 @@ final readonly class ShowUpdateHardware
         private ApiPool $pool,
         private HardwareReads $reads,
         private RefusalsForPeople $refusals,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
     ) {}
 
@@ -52,7 +52,7 @@ final readonly class ShowUpdateHardware
         $this->access->token();
         $piece = $this->pool->readHardware($hardwareId)->answer();
         if ($piece instanceof Refusal) {
-            return $this->answers->refusedPage($piece, 'readHardware', 'Update hardware');
+            return $this->responses->refusedPage($piece, 'readHardware', 'Update hardware');
         }
         $releases = $piece->type instanceof HardwareType ? $this->reads->releases($piece->type) : [];
 

@@ -106,14 +106,14 @@ final class ListIncludesTest extends ApiTestCase
             // Counted before the person is read, so nothing of theirs is remembered from a read before.
             $this->app->make(Authorizer::class)->visibleClasses($caller, $person->publicId());
             $statements = $this->statementsOf(fn (): object => $include->resolve($person, $caller));
-            $answer = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
+            $response = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
             $list = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/'.$listPath.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);
 
             $this->assertNotSame([], (array) $list->json('items'), "The samples hold some {$value}.");
-            $this->assertSame($list->json('items'), $answer->json('included.'.$value.'.items'), "{$value} is its list's first page.");
-            $this->assertSame($list->json('nextCursor'), $answer->json('included.'.$value.'.nextCursor'), "{$value} goes on where its list does.");
-            $this->assertIsInt($answer->json('included.'.$value.'.totalSize'));
-            $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$answer->json('included.'.$value.'.totalSize'), $answer->json('included.'.$value.'.totalSizeIsMore')], "{$value} carries its list's total.");
+            $this->assertSame($list->json('items'), $response->json('included.'.$value.'.items'), "{$value} is its list's first page.");
+            $this->assertSame($list->json('nextCursor'), $response->json('included.'.$value.'.nextCursor'), "{$value} goes on where its list does.");
+            $this->assertIsInt($response->json('included.'.$value.'.totalSize'));
+            $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$response->json('included.'.$value.'.totalSize'), $response->json('included.'.$value.'.totalSizeIsMore')], "{$value} carries its list's total.");
             $this->assertLessThanOrEqual($include->statements(), $statements, "{$value} runs no more than it states.");
             $this->assertGreaterThan(0, $statements, "{$value} was measured.");
         }
@@ -138,12 +138,12 @@ final class ListIncludesTest extends ApiTestCase
             $value = (string) $name->value;
             $read = $path.$record->getAttribute('public_id');
             $statements = $this->statementsOf(fn (): object => $include->resolve($record, $caller));
-            $answer = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
+            $response = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
             $list = $this->callOperation('GET', $read.'/'.$value.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);
 
-            $this->assertSame($list->json('items'), $answer->json('included.'.$value.'.items'), "{$value} is its list's first page.");
-            $this->assertSame($list->json('nextCursor'), $answer->json('included.'.$value.'.nextCursor'), "{$value} goes on where its list does.");
-            $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$answer->json('included.'.$value.'.totalSize'), $answer->json('included.'.$value.'.totalSizeIsMore')], "{$value} carries its list's total.");
+            $this->assertSame($list->json('items'), $response->json('included.'.$value.'.items'), "{$value} is its list's first page.");
+            $this->assertSame($list->json('nextCursor'), $response->json('included.'.$value.'.nextCursor'), "{$value} goes on where its list does.");
+            $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$response->json('included.'.$value.'.totalSize'), $response->json('included.'.$value.'.totalSizeIsMore')], "{$value} carries its list's total.");
             $this->assertLessThanOrEqual($include->statements(), $statements, "{$value} runs no more than it states.");
             $this->assertGreaterThan(0, $statements, "{$value} was measured.");
         }
@@ -160,12 +160,12 @@ final class ListIncludesTest extends ApiTestCase
         ];
 
         foreach ($reads as $read => $names) {
-            $answer = $this->callOperation('GET', $read.'?include='.implode(',', $names), headers: $headers)->assertStatus(200);
+            $response = $this->callOperation('GET', $read.'?include='.implode(',', $names), headers: $headers)->assertStatus(200);
             foreach ($names as $name) {
                 $list = $this->callOperation('GET', $read.'/'.$name.'?returnTotalSize=true', headers: $headers)->assertStatus(200);
 
-                $this->assertIsInt($answer->json('included.'.$name.'.totalSize'), "{$read} {$name}");
-                $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$answer->json('included.'.$name.'.totalSize'), $answer->json('included.'.$name.'.totalSizeIsMore')], "{$read} {$name} carries its list's total.");
+                $this->assertIsInt($response->json('included.'.$name.'.totalSize'), "{$read} {$name}");
+                $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$response->json('included.'.$name.'.totalSize'), $response->json('included.'.$name.'.totalSizeIsMore')], "{$read} {$name} carries its list's total.");
             }
         }
     }

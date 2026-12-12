@@ -46,14 +46,14 @@ final readonly class MembersWithoutBadgeReport implements PeopleRows, WholeRepor
     private const int BATCH = 500;
 
     /** The standings that count as a member's. */
-    private const array MEMBER_STANDINGS = [Standing::Good, Standing::Grace];
+    private const array MEMBER_STATUSES = [Standing::Good, Standing::Grace];
 
     /**
-     * @param  MembershipStatuses  $standings  Where a person stood at a moment.
+     * @param  MembershipStatuses  $statuses  Where a person stood at a moment.
      * @param  MembershipDays  $days  The day of an entry.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
     ) {}
 
@@ -223,9 +223,9 @@ final readonly class MembersWithoutBadgeReport implements PeopleRows, WholeRepor
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $standings = $this->standings->getStatusesAt($batch, $query->at);
+            $statuses = $this->statuses->getStatusesAt($batch, $query->at);
             foreach ($batch as $person) {
-                if (! in_array($standings[$person->id] ?? null, self::MEMBER_STANDINGS, true)) {
+                if (! in_array($statuses[$person->id] ?? null, self::MEMBER_STATUSES, true)) {
                     continue;
                 }
                 $last = $person->getAttribute('last_card_entry');

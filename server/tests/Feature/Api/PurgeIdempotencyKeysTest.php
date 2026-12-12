@@ -37,13 +37,13 @@ final class PurgeIdempotencyKeysTest extends TestCase
         });
 
         $this->app->call([new PurgeIdempotencyKeys, 'handle']);
-        $answer = $store->find($new);
+        $response = $store->find($new);
         $this->travelBack();
 
         $this->assertSame(0, DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $old->key)->count());
         $this->assertSame(1, DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $new->key)->count());
-        $this->assertInstanceOf(StoredResponse::class, $answer);
-        $this->assertSame('{"secret":"shown once too"}', $answer->body);
+        $this->assertInstanceOf(StoredResponse::class, $response);
+        $this->assertSame('{"secret":"shown once too"}', $response->body);
     }
 
     public function test_an_answer_whose_body_cannot_be_read_is_never_kept(): void

@@ -1088,18 +1088,18 @@ final class HttpApiTransportTest extends TestCase
      * @param  string  $connectionAddress  Where the request to the frontend came from.
      * @param  string  $requestUrl  The address of the request to the frontend, as the browser used it.
      * @param  ?string  $device  What the browser says it is; null for nothing.
-     * @param  string  $frontendAddresses  The frontend's own addresses, as MH_FRONTEND_ADDRESSES lists them.
+     * @param  string  $frontendUrls  The frontend's own addresses, as MH_FRONTEND_ADDRESSES lists them.
      */
     private function transport(
         FakeAccessTokens $tokens,
         string $connectionAddress,
         string $requestUrl = '/',
         ?string $device = null,
-        string $frontendAddresses = 'https://members.example.org, https://frontend.example:8443',
+        string $frontendUrls = 'https://members.example.org, https://frontend.example:8443',
     ): HttpApiTransport {
         $server = ['REMOTE_ADDR' => $connectionAddress, 'HTTP_USER_AGENT' => $device ?? ''];
 
-        return $this->transportFor(Request::create($requestUrl, 'GET', [], [], [], $server), $tokens, $frontendAddresses);
+        return $this->transportFor(Request::create($requestUrl, 'GET', [], [], [], $server), $tokens, $frontendUrls);
     }
 
     /**
@@ -1107,13 +1107,13 @@ final class HttpApiTransportTest extends TestCase
      *
      * @param  Request  $request  The request the calls serve.
      * @param  FakeAccessTokens  $tokens  The signed-in person's token.
-     * @param  string  $frontendAddresses  The frontend's own addresses.
+     * @param  string  $frontendUrls  The frontend's own addresses.
      */
-    private function transportFor(Request $request, FakeAccessTokens $tokens, string $frontendAddresses = 'https://members.example.org'): HttpApiTransport
+    private function transportFor(Request $request, FakeAccessTokens $tokens, string $frontendUrls = 'https://members.example.org'): HttpApiTransport
     {
         $context = new Repository(new Dispatcher);
         $context->add(TraceRequest::CONTEXT_KEY, 'requestId123');
-        $wiring = new FrontendWiring('https://api.example/', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $frontendAddresses);
+        $wiring = new FrontendWiring('https://api.example/', 'mhk_front_secret', 'client', 'secret', 'https://source.example', '', '', $frontendUrls);
 
         return new HttpApiTransport(
             $this->http,

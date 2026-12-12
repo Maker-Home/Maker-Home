@@ -8,9 +8,9 @@ use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Resources\Payments\PaymentsCharge;
-use App\Http\Resources\RecurringItems\ItemTaken as ItemTakenAnswer;
+use App\Http\Resources\RecurringItems\ItemTaken as ItemTakenResource;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
-use App\Http\Resources\RecurringItems\RecurringItem as RecurringItemAnswer;
+use App\Http\Resources\RecurringItems\RecurringItem as RecurringItemResource;
 use App\Http\Resources\RecurringItems\RecurringItemRenewal;
 use App\Http\Resources\RecurringItems\RecurringItemYours;
 use App\Models\Items\ItemUnit;
@@ -70,7 +70,7 @@ final readonly class RecurringItemResources
      * The rows of a list for holdings, in the order given, which carry nothing of what each is to the caller.
      *
      * @param  list<RecurringItem>  $holdings  The holdings.
-     * @return list<RecurringItemAnswer>
+     * @return list<RecurringItemResource>
      */
     public function holdings(array $holdings): array
     {
@@ -79,7 +79,7 @@ final readonly class RecurringItemResources
         $included = $this->included->includedWith($views);
         $open = $this->reader->withOpenLines($views);
 
-        return array_map(static fn (RecurringItemView $view): RecurringItemAnswer => RecurringItemAnswer::of($view, $today, $included[$view->holding->id] ?? null, isset($open[$view->holding->id])), $views);
+        return array_map(static fn (RecurringItemView $view): RecurringItemResource => RecurringItemResource::of($view, $today, $included[$view->holding->id] ?? null, isset($open[$view->holding->id])), $views);
     }
 
     /**
@@ -88,11 +88,11 @@ final readonly class RecurringItemResources
      * @param  RecurringItem  $holding  The holding.
      * @param  Caller  $caller  Who is calling.
      */
-    public function holding(RecurringItem $holding, Caller $caller): RecurringItemAnswer
+    public function holding(RecurringItem $holding, Caller $caller): RecurringItemResource
     {
         $view = $this->reader->views([$holding])[0];
 
-        return RecurringItemAnswer::of($view, $this->days->today(), $this->included->includedWith([$view])[$holding->id] ?? null, $this->reader->withOpenLines([$view]) !== [], $this->yours($view, $caller));
+        return RecurringItemResource::of($view, $this->days->today(), $this->included->includedWith([$view])[$holding->id] ?? null, $this->reader->withOpenLines([$view]) !== [], $this->yours($view, $caller));
     }
 
     /**
@@ -101,9 +101,9 @@ final readonly class RecurringItemResources
      * @param  ItemTaken  $taken  The take.
      * @param  Caller  $caller  Who is calling.
      */
-    public function taken(ItemTaken $taken, Caller $caller): ItemTakenAnswer
+    public function taken(ItemTaken $taken, Caller $caller): ItemTakenResource
     {
-        return new ItemTakenAnswer(
+        return new ItemTakenResource(
             $taken->holding === null ? null : $this->holding($taken->holding, $caller),
             $taken->charge === null ? null : PaymentsCharge::of($this->payments->chargeView($taken->charge)),
         );

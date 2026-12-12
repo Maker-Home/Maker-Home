@@ -120,22 +120,22 @@ final readonly class PeopleImport
         }
         // The source still gives the household a record names, whether or not the record is placed (MIG-3).
         $tally->householdNamed($imported->householdReference);
-        $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->outsideId);
+        $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->externalId);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
-            if ($link === null && $this->links->ended($pluginId, ImportLinkType::Person, $imported->outsideId)?->end_type === ImportLinkEnd::Undone) {
-                $tally->unplaced(ImportType::People->value, $imported->outsideId, 'Its link to a person here was undone manually, so it matches nobody and waits to be linked manually again.', true);
+            if ($link === null && $this->links->ended($pluginId, ImportLinkType::Person, $imported->externalId)?->end_type === ImportLinkEnd::Undone) {
+                $tally->unplaced(ImportType::People->value, $imported->externalId, 'Its link to a person here was undone manually, so it matches nobody and waits to be linked manually again.', true);
 
                 return;
             }
             $candidates = $this->candidates($pluginId, $imported);
             if (is_string($candidates)) {
-                $tally->unplaced(ImportType::People->value, $imported->outsideId, $candidates, true);
+                $tally->unplaced(ImportType::People->value, $imported->externalId, $candidates, true);
 
                 return;
             }
             if (count($candidates) > 1) {
-                $tally->unplaced(ImportType::People->value, $imported->outsideId, count($candidates).' people on record match it, and none is chosen for it.', true);
+                $tally->unplaced(ImportType::People->value, $imported->externalId, count($candidates).' people on record match it, and none is chosen for it.', true);
 
                 return;
             }
@@ -158,12 +158,12 @@ final readonly class PeopleImport
                         phone: $imported->phone,
                         emailConfirmed: true,
                     ));
-                    $madeLink = $this->links->link($pluginId, ImportLinkType::Person, $imported->outsideId, $made->id);
+                    $madeLink = $this->links->link($pluginId, ImportLinkType::Person, $imported->externalId, $made->id);
                     $this->giveSignInAddress($imported, $made, $tally);
                     if ($this->duplicates->list($made, 1) !== []) {
                         // Listed by the person made, for an admin to compare and merge where they are one (MEM-14).
                         $tally->possibleDuplicates++;
-                        $tally->difference(ImportType::People->value, $imported->outsideId, 'It was created here and looks like someone already on record.', $made->id);
+                        $tally->difference(ImportType::People->value, $imported->externalId, 'It was created here and looks like someone already on record.', $made->id);
                     }
                     $this->noteHousehold($imported, $made, $tally);
                     $this->tieChatAccount($imported, $made, $madeLink, $chatTransport, $tally);
@@ -173,7 +173,7 @@ final readonly class PeopleImport
                 }
                 $this->noteHousehold($imported, $person, $tally);
                 $changed = $link === null;
-                $link ??= $this->links->link($pluginId, ImportLinkType::Person, $imported->outsideId, $person->id);
+                $link ??= $this->links->link($pluginId, ImportLinkType::Person, $imported->externalId, $person->id);
                 if ($this->passwords->hasChosen($person)) {
                     // A person who signs in here, having chosen a password (a temporary one an admin set does not count, SEC-69), is in charge of their own details (MIG-25): linked, never overwritten.
                     if ($changed) {
@@ -559,7 +559,7 @@ final readonly class PeopleImport
         if ($person->legal_name !== $imported->name) {
             $named = $this->people->setLegalName($person, $imported->name);
             if ($named instanceof Refusal) {
-                $tally->difference(ImportType::People->value, $imported->outsideId, 'Its name differs from the legal name an ID check accepted here, so the import leaves the legal name.', $person->id);
+                $tally->difference(ImportType::People->value, $imported->externalId, 'Its name differs from the legal name an ID check accepted here, so the import leaves the legal name.', $person->id);
             } else {
                 $person = $named;
                 $written = true;
@@ -670,7 +670,7 @@ final readonly class PeopleImport
             return false;
         }
         if ($this->signIns->setFirstAddress($person, $imported->email) === SignInAddressResult::Taken) {
-            $tally->difference(ImportType::People->value, $imported->outsideId, 'Its email address is the sign-in address of someone else here, so it is kept for this person\'s messages alone. Give them a sign-in at the door, after a photo ID check.', $person->id);
+            $tally->difference(ImportType::People->value, $imported->externalId, 'Its email address is the sign-in address of someone else here, so it is kept for this person\'s messages alone. Give them a sign-in at the door, after a photo ID check.', $person->id);
 
             return false;
         }
@@ -703,7 +703,7 @@ final readonly class PeopleImport
         [$tied, $written, $difference] = $this->chatAccounts->tie($person, $transport, $imported->chatAccount, $link);
         $tally->chatAccount($tied);
         if ($difference !== null) {
-            $tally->difference(ImportType::People->value, $imported->outsideId, $difference);
+            $tally->difference(ImportType::People->value, $imported->externalId, $difference);
         }
 
         return $written;
@@ -719,8 +719,8 @@ final readonly class PeopleImport
      */
     private function noteHousehold(ImportedPerson $imported, Person $person, ImportTally $tally): void
     {
-        if (! $tally->household($imported->householdReference, $imported->outsideId, $person->id, $imported->paysForHousehold, $imported->householdGiven, $imported->householdSince)) {
-            $tally->difference(ImportType::People->value, $imported->outsideId, 'This person came from two of the source\'s records, which put them in different households, so neither moves them: correct one at the source.', $person->id);
+        if (! $tally->household($imported->householdReference, $imported->externalId, $person->id, $imported->paysForHousehold, $imported->householdGiven, $imported->householdSince)) {
+            $tally->difference(ImportType::People->value, $imported->externalId, 'This person came from two of the source\'s records, which put them in different households, so neither moves them: correct one at the source.', $person->id);
         }
     }
 

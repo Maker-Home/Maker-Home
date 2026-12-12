@@ -20,16 +20,16 @@ final class CurrentTokenAppDataTest extends AppDataTestCase
         $this->appData->change($person, $other, (object) ['elsewhere' => true]);
 
         $plain = $this->callOperation('GET', '/api/v1/tokens/current', headers: $headers)->assertStatus(200);
-        $answer = $this->callOperation('GET', '/api/v1/tokens/current?include=appData', headers: $headers)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/tokens/current?include=appData', headers: $headers)->assertStatus(200);
 
-        $this->assertSame(['appData'], $answer->json('includable'));
-        $this->assertSame([], $answer->json('includeWaiting'));
-        $this->assertSame($this->read($person, $client, $headers)->assertStatus(200)->json(), $answer->json('included.appData'));
-        $this->assertSame(['theme' => 'dark'], self::withoutTags($answer->json('included.appData.data')), 'Only the calling app\'s object.');
+        $this->assertSame(['appData'], $response->json('includable'));
+        $this->assertSame([], $response->json('includeWaiting'));
+        $this->assertSame($this->read($person, $client, $headers)->assertStatus(200)->json(), $response->json('included.appData'));
+        $this->assertSame(['theme' => 'dark'], self::withoutTags($response->json('included.appData.data')), 'Only the calling app\'s object.');
         foreach (['included', 'includable', 'includeWaiting'] as $field) {
             $this->assertArrayNotHasKey($field, (array) $plain->json(), "The read without include carries no {$field}.");
         }
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }
 
     public function test_a_personal_token_is_given_it_in_nothing_and_reads_app_data_instead(): void
@@ -37,9 +37,9 @@ final class CurrentTokenAppDataTest extends AppDataTestCase
         [$person, , $client] = $this->throughApp();
         $token = $this->callers->withPersonalToken($person)['headers'];
 
-        $answer = $this->callOperation('GET', '/api/v1/tokens/current?include=appData', headers: $token)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/tokens/current?include=appData', headers: $token)->assertStatus(200);
 
-        $this->assertSame([[], [], []], [(array) $answer->json('included'), $answer->json('includable'), $answer->json('includeWaiting')], 'A token issued through no app is given it in nothing, quietly.');
+        $this->assertSame([[], [], []], [(array) $response->json('included'), $response->json('includable'), $response->json('includeWaiting')], 'A token issued through no app is given it in nothing, quietly.');
         $this->read($person, $client, $token)->assertStatus(200);
     }
 

@@ -197,17 +197,17 @@ final readonly class TypesenseSearchEngine implements SearchEngine
         if ($lines === []) {
             return new SearchWriteResult($refused);
         }
-        $answer = $this->call(HttpMethod::Post, '/collections/'.self::name($collection).'/documents/import?'.http_build_query(['action' => 'upsert', 'dirty_values' => 'reject']), implode("\n", $lines), self::CALL_SECONDS, true, 'text/plain');
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call(HttpMethod::Post, '/collections/'.self::name($collection).'/documents/import?'.http_build_query(['action' => 'upsert', 'dirty_values' => 'reject']), implode("\n", $lines), self::CALL_SECONDS, true, 'text/plain');
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer->status === 404) {
+        if ($response->status === 404) {
             return self::notFitted();
         }
-        if (! $answer->succeeded()) {
-            return self::unavailable($answer, 'import documents');
+        if (! $response->succeeded()) {
+            return self::unavailable($response, 'import documents');
         }
-        $results = self::lines($answer->body);
+        $results = self::lines($response->body);
         if (count($results) !== count($sent)) {
             return new Refusal(RefusalCode::Unavailable, 'The search engine could not take the documents now.', 'The engine answered an import with '.count($results).' lines for '.count($sent).' documents.');
         }
@@ -234,15 +234,15 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     {
         $plain = array_values(array_unique(array_filter($ids, static fn (string $id): bool => preg_match(self::ID_PATTERN, $id) === 1)));
         foreach (array_chunk($plain, self::REMOVE_BATCH) as $batch) {
-            $answer = $this->call(HttpMethod::Delete, '/collections/'.self::name($collection).'/documents?'.http_build_query(['filter_by' => TypesenseFilter::ids($batch), 'batch_size' => self::REMOVE_BATCH]), null, self::CALL_SECONDS);
-            if ($answer instanceof Refusal) {
-                return $answer;
+            $response = $this->call(HttpMethod::Delete, '/collections/'.self::name($collection).'/documents?'.http_build_query(['filter_by' => TypesenseFilter::ids($batch), 'batch_size' => self::REMOVE_BATCH]), null, self::CALL_SECONDS);
+            if ($response instanceof Refusal) {
+                return $response;
             }
-            if ($answer->status === 404) {
+            if ($response->status === 404) {
                 return self::notFitted();
             }
-            if (! $answer->succeeded()) {
-                return self::unavailable($answer, 'remove documents');
+            if (! $response->succeeded()) {
+                return self::unavailable($response, 'remove documents');
             }
         }
 
@@ -262,18 +262,18 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     #[\Override]
     public function list(SearchCollection $collection, ?string $after, int $limit): array|Refusal
     {
-        $answer = $this->call(HttpMethod::Get, '/collections/'.self::name($collection).'/documents/export?'.http_build_query(['include_fields' => 'id,'.self::DIGEST_FIELD]), null, self::CALL_SECONDS);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call(HttpMethod::Get, '/collections/'.self::name($collection).'/documents/export?'.http_build_query(['include_fields' => 'id,'.self::DIGEST_FIELD]), null, self::CALL_SECONDS);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer->status === 404) {
+        if ($response->status === 404) {
             return self::notFitted();
         }
-        if (! $answer->succeeded()) {
-            return self::unavailable($answer, 'export documents');
+        if (! $response->succeeded()) {
+            return self::unavailable($response, 'export documents');
         }
         $digests = [];
-        foreach (self::lines($answer->body) as $line) {
+        foreach (self::lines($response->body) as $line) {
             $id = $line['id'] ?? null;
             if (is_string($id) && $id !== '' && ($after === null || strcmp($id, $after) > 0)) {
                 $digest = $line[self::DIGEST_FIELD] ?? null;
@@ -295,17 +295,17 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     #[\Override]
     public function count(SearchCollection $collection): int|Refusal
     {
-        $answer = $this->call(HttpMethod::Get, '/collections/'.self::name($collection), null, self::CALL_SECONDS);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->call(HttpMethod::Get, '/collections/'.self::name($collection), null, self::CALL_SECONDS);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer->status === 404) {
+        if ($response->status === 404) {
             return self::notFitted();
         }
-        if (! $answer->succeeded()) {
-            return self::unavailable($answer, 'read a collection');
+        if (! $response->succeeded()) {
+            return self::unavailable($response, 'read a collection');
         }
-        $count = self::decoded($answer->body)['num_documents'] ?? null;
+        $count = self::decoded($response->body)['num_documents'] ?? null;
         if (! is_int($count) || $count < 0) {
             return new Refusal(RefusalCode::Unavailable, 'Search is not working right now.', 'The engine answered a collection with no count of its documents.');
         }
@@ -335,14 +335,14 @@ final readonly class TypesenseSearchEngine implements SearchEngine
             $searches[$index] = $search;
         }
         if ($searches !== []) {
-            $answer = $this->call(HttpMethod::Post, '/multi_search', self::json(['searches' => array_values($searches)]), $this->settings->integer(SearchSettings::FIND_SECONDS));
-            if ($answer instanceof Refusal) {
-                return $answer;
+            $response = $this->call(HttpMethod::Post, '/multi_search', self::json(['searches' => array_values($searches)]), $this->settings->integer(SearchSettings::FIND_SECONDS));
+            if ($response instanceof Refusal) {
+                return $response;
             }
-            if (! $answer->succeeded()) {
-                return self::unavailable($answer, 'search');
+            if (! $response->succeeded()) {
+                return self::unavailable($response, 'search');
             }
-            $results = self::decoded($answer->body)['results'] ?? null;
+            $results = self::decoded($response->body)['results'] ?? null;
             if (! is_array($results) || ! array_is_list($results) || count($results) !== count($searches)) {
                 return new Refusal(RefusalCode::Unavailable, 'Search is not working right now.', 'The engine answered a multi-search with another number of results than searches.');
             }
@@ -569,18 +569,18 @@ final readonly class TypesenseSearchEngine implements SearchEngine
         if (! $this->breaker->allows()) {
             return self::paused();
         }
-        $answer = $this->http->send($method, $this->configuration->address().$path, $headers, $body, $seconds);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        $response = $this->http->send($method, $this->configuration->url().$path, $headers, $body, $seconds);
+        if ($response instanceof Refusal) {
+            return $response;
         }
-        if ($answer->status === null) {
+        if ($response->status === null) {
             $this->breaker->failed();
 
             return self::notReached();
         }
         $this->breaker->answered();
 
-        return $answer;
+        return $response;
     }
 
     /**
@@ -653,15 +653,15 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     /**
      * The refusal of a call the engine answered with an error.
      *
-     * @param  OwnServiceResponse  $answer  Its answer.
+     * @param  OwnServiceResponse  $response  Its answer.
      * @param  string  $what  What was asked, for the developer.
      */
-    private static function unavailable(OwnServiceResponse $answer, string $what): Refusal
+    private static function unavailable(OwnServiceResponse $response, string $what): Refusal
     {
         return new Refusal(
             RefusalCode::Unavailable,
-            $answer->status === 503 ? 'The search engine is starting up. Try again in a minute.' : 'Search is not working right now.',
-            "The engine answered {$answer->status} when asked to {$what}.",
+            $response->status === 503 ? 'The search engine is starting up. Try again in a minute.' : 'Search is not working right now.',
+            "The engine answered {$response->status} when asked to {$what}.",
         );
     }
 

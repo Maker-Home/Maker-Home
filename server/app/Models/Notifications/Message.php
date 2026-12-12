@@ -10,7 +10,7 @@ use App\Enums\AuditClass;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
 use App\Http\Resources\Messages\MessageRecord;
-use App\Http\Resources\People\Person as PersonAnswer;
+use App\Http\Resources\People\Person as PersonResource;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -131,7 +131,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
     {
         return new PersonFields(
             [
-                'address' => [new PersonField(MessageRecord::class, 'channel'), new PersonField(PersonAnswer::class, 'contactPoints')],
+                'address' => [new PersonField(MessageRecord::class, 'channel'), new PersonField(PersonResource::class, 'contactPoints')],
                 'subject' => [new PersonField(MessageRecord::class, 'subject')],
                 'body' => [new PersonField(MessageRecord::class, 'body')],
             ],

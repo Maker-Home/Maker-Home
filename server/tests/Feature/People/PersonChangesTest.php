@@ -241,7 +241,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     public function test_nobody_changes_their_own_date_of_birth_whatever_they_hold(): void
     {
         $admin = $this->admin();
-        $this->give($admin, $this->role(self::everyPermissionOf([Area::Members])));
+        $this->grantRoleTo($admin, $this->role(self::everyPermissionOf([Area::Members])));
         $before = $this->fresh($admin)->date_of_birth;
 
         $this->callOperation('PUT', '/api/v1/people/'.$admin->public_id.'/dateOfBirth', ['dateOfBirth' => $this->fixture->bornYearsAgo(20)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$admin->public_id, $this->signedIn($admin)))

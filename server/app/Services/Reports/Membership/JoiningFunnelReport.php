@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Builder;
  * paperwork, a signature of every agreement the areas at the top list, each any version, as the lists stand
  * when the report is run ({@see ReportAgreements::listedAtTheTop()}); the payment,
  * a paid period begun of a membership that covers them, as holder or in a household, read from the
- * membership's facts ({@see MembershipStatuses::getFactsByMembership()}); the orientation's certification granted; and
+ * membership's facts ({@see MembershipStatuses::getDetailsByMembership()}); the orientation's certification granted; and
  * a first visit, an entry as Entries by day and hour counts one ({@see AccessEntriesByHourReport}). The
  * design names no record of which certification is the tour and which the orientation, so a run names
  * them, as the one-off grant of the starting certifications does; with no orientation named, its row's
@@ -102,14 +102,14 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
     /**
      * @param  Certifications  $certifications  The two certifications, by their ids.
      * @param  ReportAgreements  $agreements  The agreements the areas at the top list.
-     * @param  MembershipStatuses  $standings  The facts of the memberships that cover each person.
+     * @param  MembershipStatuses  $statuses  The facts of the memberships that cover each person.
      * @param  MembershipDays  $days  Where the period starts.
      * @param  ConnectionResolverInterface  $connections  Reads the steps. Its default connection is asked at each call.
      */
     public function __construct(
         private Certifications $certifications,
         private ReportAgreements $agreements,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private MembershipDays $days,
         private ConnectionResolverInterface $connections,
     ) {}
@@ -364,9 +364,9 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
         }
         $counted = array_flip($personKeys);
         $paid = [];
-        foreach ($this->standings->getFactsByMembership($memberships) as $membershipKey => $facts) {
+        foreach ($this->statuses->getDetailsByMembership($memberships) as $membershipKey => $details) {
             $membership = $byKey[$membershipKey] ?? null;
-            if ($membership === null || array_filter($facts->spans, static fn (PaidSpan $span): bool => $span->startsOn <= $day) === []) {
+            if ($membership === null || array_filter($details->spans, static fn (PaidSpan $span): bool => $span->startsOn <= $day) === []) {
                 continue;
             }
             $covered = $membership->household_id === null ? [$membership->person_id] : [$membership->person_id, ...($placed[$membership->household_id] ?? [])];

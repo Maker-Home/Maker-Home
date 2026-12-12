@@ -69,7 +69,7 @@ final class FrontendCodesTest extends SignInTestCase
         $this->browserSignedIn($this->people->withSignIn());
         $client = $this->callers->client();
         [$verifier, $challenge] = $this->pkce();
-        $granted = array_values(array_map(static fn (TokenScope $scope): string => $scope->value, array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope->grantedAtAuthorizationAddress())));
+        $granted = array_values(array_map(static fn (TokenScope $scope): string => $scope->value, array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope->grantedAtAuthorizationUrl())));
 
         $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
 
@@ -256,16 +256,16 @@ final class FrontendCodesTest extends SignInTestCase
      * Assert that an answer is a refusal of one code, naming a field where one is given.
      *
      * @param  RefusalCode  $code  The code expected.
-     * @param  IssuedSignInCode|Refusal  $answer  The answer.
+     * @param  IssuedSignInCode|Refusal  $result  The answer.
      * @param  ?string  $field  The field it names.
      * @param  string  $message  What the assertion says when it fails.
      */
-    private function assertRefused(RefusalCode $code, IssuedSignInCode|Refusal $answer, ?string $field = null, string $message = ''): void
+    private function assertRefused(RefusalCode $code, IssuedSignInCode|Refusal $result, ?string $field = null, string $message = ''): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer, $message);
-        $this->assertSame($code, $answer->code, $message);
+        $this->assertInstanceOf(Refusal::class, $result, $message);
+        $this->assertSame($code, $result->code, $message);
         if ($field !== null) {
-            $this->assertArrayHasKey($field, $answer->fields, $message);
+            $this->assertArrayHasKey($field, $result->fields, $message);
         }
     }
 }

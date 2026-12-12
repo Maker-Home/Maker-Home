@@ -58,7 +58,7 @@ final class PluginPage
      * @param  Plugin  $plugin  The plugin as the API answered it.
      * @return list<PluginFactLine>
      */
-    public static function facts(Plugin $plugin): array
+    public static function getDetails(Plugin $plugin): array
     {
         foreach ($plugin->sections as $section) {
             if ($section->type === PluginSectionType::Facts && $section->facts !== null) {

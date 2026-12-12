@@ -84,8 +84,8 @@ final class GuestsTest extends EventPurchasesTestCase
     public function test_a_class_whose_course_later_asks_the_agreement_reads_no_guests_and_its_guests_registered_stay(): void
     {
         $course = $this->freeCourse();
-        $facts = $this->app->make(Courses::class)->find($course->public_id);
-        $this->assertNotNull($facts);
+        $details = $this->app->make(Courses::class)->find($course->public_id);
+        $this->assertNotNull($details);
         $class = $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::inAreas(), [$this->meeting()]);
         $this->assertInstanceOf(Event::class, $class);
         $published = $this->app->make(EventFixture::class)->publish($class);

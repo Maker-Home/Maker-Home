@@ -188,8 +188,8 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
 
         $missing = $this->callOperation('POST', '/api/v1/items/'.$this->unknownId()->value.'/purchases', $this->visitor(['itemPriceId' => $this->priceId($forMembers, ItemPriceTerm::Once)]))->assertStatus(404);
         foreach ([[$forMembers, ItemPriceTerm::Once], [$numbered, ItemPriceTerm::Yearly]] as [$item, $term]) {
-            $answer = $this->buy($item, $this->visitor(['itemPriceId' => $this->priceId($item, $term)]))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->assertSame($missing->json('error.message'), $answer->json('error.message'), 'Nothing of an item for members is told.');
+            $response = $this->buy($item, $this->visitor(['itemPriceId' => $this->priceId($item, $term)]))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->assertSame($missing->json('error.message'), $response->json('error.message'), 'Nothing of an item for members is told.');
         }
         $this->buy($notOffered, $this->visitor(['itemPriceId' => $this->priceId($notOffered, ItemPriceTerm::Once)]))->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.item.edit');

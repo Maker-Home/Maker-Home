@@ -51,8 +51,8 @@ final readonly class OpenSignInLink
         if (! $opened instanceof LinkOpened) {
             return $opened;
         }
-        $facts = $this->flows->openedFacts($request, $opened->type);
+        $details = $this->flows->getOpenedDetails($request, $opened->type);
 
-        return $facts instanceof LinkDetails ? OpenedSignInLink::of($facts, $opened->openingId) : $facts;
+        return $details instanceof LinkDetails ? OpenedSignInLink::of($details, $opened->openingId) : $details;
     }
 }

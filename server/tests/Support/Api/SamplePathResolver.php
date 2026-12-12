@@ -12,9 +12,9 @@ use App\Contracts\PathRecordResolver;
 final readonly class SamplePathResolver implements PathRecordResolver
 {
     /**
-     * @param  SampleRepository  $book  The samples.
+     * @param  SampleRepository  $repository  The samples.
      */
-    public function __construct(private SampleRepository $book) {}
+    public function __construct(private SampleRepository $repository) {}
 
     /**
      * The sample an id names.
@@ -25,7 +25,7 @@ final readonly class SamplePathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?SampleRecord
     {
-        return $this->book->find($value);
+        return $this->repository->find($value);
     }
 
     /**

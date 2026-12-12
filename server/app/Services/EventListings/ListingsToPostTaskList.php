@@ -20,9 +20,9 @@ use App\Support\Tasks\TaskDetails;
 final readonly class ListingsToPostTaskList implements TaskListReader
 {
     /**
-     * @param  EventListingRepository  $book  The listings that wait.
+     * @param  EventListingRepository  $repository  The listings that wait.
      */
-    public function __construct(private EventListingRepository $book) {}
+    public function __construct(private EventListingRepository $repository) {}
 
     /**
      * Every listing that waits, the oldest first.
@@ -32,7 +32,7 @@ final readonly class ListingsToPostTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return array_map(self::factOf(...), $this->book->waiting());
+        return array_map(self::getTaskDetails(...), $this->repository->waiting());
     }
 
     /**
@@ -41,7 +41,7 @@ final readonly class ListingsToPostTaskList implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->book->waiting());
+        return count($this->repository->waiting());
     }
 
     /**
@@ -52,10 +52,10 @@ final readonly class ListingsToPostTaskList implements TaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        $listing = $this->book->find($recordId->value);
-        $view = $listing === null ? null : $this->book->viewOf($listing);
+        $listing = $this->repository->find($recordId->value);
+        $view = $listing === null ? null : $this->repository->viewOf($listing);
 
-        return $view !== null && $view->waits() ? self::factOf($view) : null;
+        return $view !== null && $view->waits() ? self::getTaskDetails($view) : null;
     }
 
     /**
@@ -65,7 +65,7 @@ final readonly class ListingsToPostTaskList implements TaskListReader
      *
      * @throws \LogicException When it waits with nothing due or no place, which waiting rules out.
      */
-    private static function factOf(EventListingView $view): TaskDetails
+    private static function getTaskDetails(EventListingView $view): TaskDetails
     {
         $due = $view->due ?? throw new \LogicException('A listing that waits has something due.');
         $place = $view->place ?? throw new \LogicException('A listing that waits has a place.');

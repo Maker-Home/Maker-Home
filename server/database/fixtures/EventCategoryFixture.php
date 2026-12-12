@@ -33,7 +33,7 @@ final readonly class EventCategoryFixture
      */
     public function category(string $stem = 'Sample category'): EventCategoryDetails
     {
-        return EventCategories::facts($this->categories->create($stem.' '.bin2hex($this->random->bytes(4))));
+        return EventCategories::getDetails($this->categories->create($stem.' '.bin2hex($this->random->bytes(4))));
     }
 
     /**
@@ -57,6 +57,6 @@ final readonly class EventCategoryFixture
     {
         $record = $this->categories->record($category->id) ?? throw new \LogicException('The sample category is not on record.');
 
-        return EventCategories::facts($this->categories->retire($record));
+        return EventCategories::getDetails($this->categories->retire($record));
     }
 }

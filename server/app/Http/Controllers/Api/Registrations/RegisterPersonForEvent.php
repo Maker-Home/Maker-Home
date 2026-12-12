@@ -40,7 +40,7 @@ final readonly class RegisterPersonForEvent
      * @param  PersonRepository  $people  The caller and the person.
      * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      * @param  Registrations  $registrations  Registers them.
-     * @param  RegistrationResources  $answers  The answer.
+     * @param  RegistrationResources  $resources  The answer.
      * @param  IntegrationKeyService  $keys  The key that calls, where no person does.
      * @param  KeyColumns  $keyColumns  Whether a registration keeps the key that registered it yet.
      */
@@ -48,7 +48,7 @@ final readonly class RegisterPersonForEvent
         private PersonRepository $people,
         private PersonReads $reads,
         private Registrations $registrations,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
         private IntegrationKeyService $keys,
         private KeyColumns $keyColumns,
     ) {}
@@ -76,11 +76,11 @@ final readonly class RegisterPersonForEvent
             return new Refusal(RefusalCode::Unavailable, "You can't register people with an integration key until the update finishes.", 'The migration that keeps the integration key that registered a person has not run.');
         }
         $person = InputRecords::of($request)->one('personId', Person::class);
-        if ($person === null || ! $this->reads->reaches($caller, $person)) {
+        if ($person === null || ! $this->reads->isAuthorized($caller, $person)) {
             return ResolveInputIds::unknown('personId');
         }
         $made = $this->registrations->register(new RegistrationAsk($eventId, $person, [], $by, adminReason: $request->reason(), withoutCharge: $request->withoutCharge(), guestCount: $request->guestCount(), registrarKey: $key, pricingLevelIds: [$request->pricingLevelId()]));
 
-        return $made instanceof Refusal ? $made : $this->answers->made($made);
+        return $made instanceof Refusal ? $made : $this->resources->made($made);
     }
 }

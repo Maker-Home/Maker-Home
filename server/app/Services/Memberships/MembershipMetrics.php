@@ -38,12 +38,12 @@ final readonly class MembershipMetrics implements MetricSource
     private const int SETUP_STATEMENTS = 1;
 
     /**
-     * @param  MembershipStatuses  $standings  Where each person stands.
+     * @param  MembershipStatuses  $statuses  Where each person stands.
      * @param  StatusCandidates  $candidates  The people a membership could make good or in grace.
      * @param  int  $ceiling  The most people one call reads.
      */
     public function __construct(
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private StatusCandidates $candidates,
         private int $ceiling = self::CEILING,
     ) {}
@@ -96,9 +96,9 @@ final readonly class MembershipMetrics implements MetricSource
             if ($people === []) {
                 break;
             }
-            foreach ($this->standings->getStatusesAt($people, $now) as $standing) {
-                if ($standing !== null && isset($counted[$standing->value])) {
-                    $counted[$standing->value]++;
+            foreach ($this->statuses->getStatusesAt($people, $now) as $status) {
+                if ($status !== null && isset($counted[$status->value])) {
+                    $counted[$status->value]++;
                 }
             }
             $read += count($people);
@@ -109,13 +109,13 @@ final readonly class MembershipMetrics implements MetricSource
         }
         $values = [];
         foreach ($keys as $key) {
-            $standing = match ($key) {
+            $status = match ($key) {
                 self::GOOD => Standing::Good,
                 self::GRACE => Standing::Grace,
                 default => null,
             };
-            if ($standing !== null) {
-                $values[] = new MetricValue($key, $counted[$standing->value], valueIsMore: $more);
+            if ($status !== null) {
+                $values[] = new MetricValue($key, $counted[$status->value], valueIsMore: $more);
             }
         }
 

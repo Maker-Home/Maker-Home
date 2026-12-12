@@ -177,8 +177,8 @@ final class ImportCoursesTest extends ImportsTestCase
         $course = $this->madeCourse($source, $title);
         $this->assertSame(1, $this->stored(Course::class)->where('name', $title)->count(), 'One course of the title.');
         $this->assertSame(1, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Course->value)->count());
-        foreach (['ev-1', 'ev-2', 'ev-3'] as $outsideId) {
-            $this->assertSame($course->key, $this->broughtEvent($source, $outsideId)->course_id, "{$outsideId} is a class of it.");
+        foreach (['ev-1', 'ev-2', 'ev-3'] as $externalId) {
+            $this->assertSame($course->key, $this->broughtEvent($source, $externalId)->course_id, "{$externalId} is a class of it.");
         }
         $teachers = (int) $this->stored(Course::class)->whereKey($course->key)->value('instructor_certification_id');
         $this->assertSame([$first->id], $this->stored(CertificationHolding::class)->where('certification_id', $teachers)->whereNull('revoked_at')->pluck('person_id')->all(), 'A later run adds nobody to its list.');
@@ -313,7 +313,7 @@ final class ImportCoursesTest extends ImportsTestCase
         $class = $this->broughtEvent($source, 'ev-1');
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
         $admin = $this->people->withSignIn();
-        $this->giveEveryPermission($admin);
+        $this->grantRoleWithEveryPermission($admin);
         $token = $this->ids->next()->value;
         $this->callers->accept($token, $this->app->make(CallerFixture::class)->caller($admin));
         $as = ['Authorization' => 'Bearer '.$token];
@@ -378,7 +378,7 @@ final class ImportCoursesTest extends ImportsTestCase
         $this->swap(Notifier::class, $notifier);
         $holder = $this->people->person();
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf(StartingRoles::MEMBERSHIP))->whereNull('retired_at')->firstOrFail();
-        $this->assertInstanceOf(RoleGrant::class, $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()))));
+        $this->assertInstanceOf(RoleGrant::class, $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()))));
         $source = $this->classSource();
         $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [ImportFields::TITLE => 'Screen Printing '.$this->tail()]));
 
@@ -423,14 +423,14 @@ final class ImportCoursesTest extends ImportsTestCase
      * An event as a source holds it in full: for everyone, both prices, a seat limit, one tag, and one
      * meeting of two hours.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  CarbonImmutable  $start  Its meeting's start.
      * @param  array<string, string|int|bool|null>  $more  Fields that replace or add to these.
      */
-    private static function eventRecord(string $outsideId, CarbonImmutable $start, array $more = []): ImportedRecord
+    private static function eventRecord(string $externalId, CarbonImmutable $start, array $more = []): ImportedRecord
     {
         $fields = [
-            ImportFields::TITLE => "Sample Class {$outsideId}",
+            ImportFields::TITLE => "Sample Class {$externalId}",
             ImportFields::DESCRIPTION => 'A sample description.',
             ImportFields::PLACE => 'The sample hall',
             ImportFields::AUDIENCE => ImportFields::AUDIENCE_EVERYONE,
@@ -444,21 +444,21 @@ final class ImportCoursesTest extends ImportsTestCase
             ImportFields::tagField(0) => 'Class Topic',
         ];
 
-        return new ImportedRecord(ImportType::Events, $outsideId, array_filter([...$fields, ...$more], static fn (string|int|bool|null $value): bool => $value !== null));
+        return new ImportedRecord(ImportType::Events, $externalId, array_filter([...$fields, ...$more], static fn (string|int|bool|null $value): bool => $value !== null));
     }
 
     /**
      * The fields of one registration the source holds for an event.
      *
      * @param  int  $index  Its place among the event's registrations.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      * @param  string  $personReference  The source's id for its person.
      * @return array<string, string|int|bool>
      */
-    private static function registration(int $index, string $outsideId, string $personReference): array
+    private static function registration(int $index, string $externalId, string $personReference): array
     {
         return [
-            ImportFields::registrationField($index, ImportFields::REGISTRATION_ID) => $outsideId,
+            ImportFields::registrationField($index, ImportFields::REGISTRATION_ID) => $externalId,
             ImportFields::registrationField($index, ImportFields::REGISTRATION_PERSON) => $personReference,
             ImportFields::registrationField($index, ImportFields::REGISTRATION_GUESTS) => 0,
             ImportFields::registrationField($index, ImportFields::REGISTRATION_CANCELED) => false,
@@ -507,11 +507,11 @@ final class ImportCoursesTest extends ImportsTestCase
      * The event a source's record was brought as.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    private function broughtEvent(InstalledPlugin $source, string $outsideId): Event
+    private function broughtEvent(InstalledPlugin $source, string $externalId): Event
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Event->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Event->value)->where('source_reference', $externalId)->sole();
 
         return $this->stored(Event::class)->whereKey($link->event_id)->sole();
     }

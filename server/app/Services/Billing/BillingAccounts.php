@@ -24,7 +24,7 @@ use App\Http\Resources\Billing\BillingSavedMethodHints;
 use App\Http\Resources\Billing\BillingThing;
 use App\Http\Resources\Billing\BillingUpcomingRenewal;
 use App\Http\Resources\Ledger\LedgerPriceChange;
-use App\Http\Resources\Memberships\Money as MoneyAnswer;
+use App\Http\Resources\Memberships\Money as MoneyResource;
 use App\Http\Resources\Reference;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
@@ -123,9 +123,9 @@ final readonly class BillingAccounts
             $payer->publicId(),
             $this->billingDayOf($things, $memberships),
             $this->nextCharge($payer, $things, $today),
-            MoneyAnswer::of($balance->owed),
-            MoneyAnswer::of($balance->overdue),
-            MoneyAnswer::of($balance->inCredit),
+            MoneyResource::of($balance->owed),
+            MoneyResource::of($balance->overdue),
+            MoneyResource::of($balance->inCredit),
             $hints,
             array_map(fn (BilledThing $thing): BillingThing => BillingThing::of(
                 $thing,
@@ -157,7 +157,7 @@ final readonly class BillingAccounts
             $renewal->dueOn,
             $payers[$renewal->payerId] ?? null,
             $renewal->things,
-            MoneyAnswer::of($renewal->listTotal),
+            MoneyResource::of($renewal->listTotal),
         ), $expected);
     }
 
@@ -333,17 +333,17 @@ final readonly class BillingAccounts
                 $line->item->type,
                 $line->item->forId,
                 $line->item->words,
-                MoneyAnswer::of($line->beforeTax()),
+                MoneyResource::of($line->beforeTax()),
                 array_map(static fn (PriceAdjustment $change): LedgerPriceChange => LedgerPriceChange::ofAdjustment($change), $line->adjustments),
-                MoneyAnswer::of($line->tax()),
-                array_map(static fn (LineTax $tax): BillingChargeTax => new BillingChargeTax($tax->name, MoneyAnswer::of($tax->amount)), $line->taxes),
-                MoneyAnswer::of($line->total()),
+                MoneyResource::of($line->tax()),
+                array_map(static fn (LineTax $tax): BillingChargeTax => new BillingChargeTax($tax->name, MoneyResource::of($tax->amount)), $line->taxes),
+                MoneyResource::of($line->total()),
                 $line->item->term?->startsOn,
                 $line->item->term?->endsOn,
             ), $priced),
-            MoneyAnswer::of($tax),
+            MoneyResource::of($tax),
             self::taxesByName($priced, $currency),
-            MoneyAnswer::of($total),
+            MoneyResource::of($total),
         );
     }
 
@@ -365,7 +365,7 @@ final readonly class BillingAccounts
         }
         $taxes = [];
         foreach ($amounts as $name => $amount) {
-            $taxes[] = new BillingChargeTax((string) $name, MoneyAnswer::of($amount));
+            $taxes[] = new BillingChargeTax((string) $name, MoneyResource::of($amount));
         }
 
         return $taxes;

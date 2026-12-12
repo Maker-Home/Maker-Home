@@ -720,28 +720,28 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
     /**
      * Some fields of a reader's answer, each line at most a reader's line.
      *
-     * @param  TestResponse<Response>  $answer  The answer.
+     * @param  TestResponse<Response>  $response  The answer.
      * @param  string  ...$fields  The fields; the reason and the two lines where none are named.
      * @return list<mixed>
      */
-    private function lines(TestResponse $answer, string ...$fields): array
+    private function lines(TestResponse $response, string ...$fields): array
     {
         foreach (['line1', 'line2'] as $line) {
-            $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen((string) $answer->json($line)));
+            $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen((string) $response->json($line)));
         }
 
-        return array_map(static fn (string $field): mixed => $answer->json($field), $fields === [] ? ['reason', 'line1', 'line2'] : array_values($fields));
+        return array_map(static fn (string $field): mixed => $response->json($field), $fields === [] ? ['reason', 'line1', 'line2'] : array_values($fields));
     }
 
     /**
      * The two lines a reader shows for an answer.
      *
-     * @param  AccessResult  $answer  The answer.
+     * @param  AccessResult  $response  The answer.
      * @return list<string>
      */
-    private static function words(AccessResult $answer): array
+    private static function words(AccessResult $response): array
     {
-        $lines = AccessWords::of($answer, '');
+        $lines = AccessWords::of($response, '');
 
         return [$lines->line1, $lines->line2];
     }

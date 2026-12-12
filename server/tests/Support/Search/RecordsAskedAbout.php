@@ -27,9 +27,9 @@ final class RecordsAskedAbout implements AnswersOneKey, Authorizer
     public array $asked = [];
 
     /**
-     * @param  bool  $reaches  Whether a record asked about is reached, or refused at the records.
+     * @param  bool  $authorized  Whether a record asked about is reached, or refused at the records.
      */
-    public function __construct(private readonly bool $reaches) {}
+    public function __construct(private readonly bool $authorized) {}
 
     /**
      * Yes.
@@ -38,7 +38,7 @@ final class RecordsAskedAbout implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }
@@ -51,11 +51,11 @@ final class RecordsAskedAbout implements AnswersOneKey, Authorizer
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
         $this->asked[] = $record::class;
 
-        return $this->reaches ? true : StandardRefusals::recordRefused($permission);
+        return $this->authorized ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**

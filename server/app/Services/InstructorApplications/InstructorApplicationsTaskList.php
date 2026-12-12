@@ -86,8 +86,8 @@ final readonly class InstructorApplicationsTaskList implements TaskListReader
         $items = [];
         foreach ($applications as $application) {
             $person = $people->get($application->person_id);
-            $facts = new InstructorApplicationDetails((string) ($courses[$application->course_id] ?? ''));
-            $items[] = new TaskDetails(TaskRecordType::InstructorApplication, $application->publicId(), $person instanceof Person ? $person : null, $application->created_at->toDateTimeImmutable(), instructorApplication: $facts);
+            $details = new InstructorApplicationDetails((string) ($courses[$application->course_id] ?? ''));
+            $items[] = new TaskDetails(TaskRecordType::InstructorApplication, $application->publicId(), $person instanceof Person ? $person : null, $application->created_at->toDateTimeImmutable(), instructorApplication: $details);
         }
 
         return $items;

@@ -55,9 +55,9 @@ final class ChangeActivityTest extends MembershipsTestCase
         $this->assertContains('legalName', $made);
         $this->assertSame([], array_intersect(['id', 'publicId', 'createdAt', 'updatedAt', 'mergedIntoPersonId'], $made), 'No timestamp or id is named.');
         $this->assertSame($this->entryIds($person), $response->json('items.*.recordId'));
-        $facts = (string) json_encode($response->json('items.*.facts'), JSON_THROW_ON_ERROR);
+        $details = (string) json_encode($response->json('items.*.facts'), JSON_THROW_ON_ERROR);
         foreach (['Sample Shown Name', $person->legal_name] as $value) {
-            $this->assertStringNotContainsString($value, $facts, 'No value is in a fact.');
+            $this->assertStringNotContainsString($value, $details, 'No value is in a fact.');
         }
     }
 

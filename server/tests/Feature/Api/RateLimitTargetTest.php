@@ -92,8 +92,8 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->callers->accept('member', new Caller(CredentialType::Token, $this->memberId, $this->ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $this->callers);
         $this->permissions = new ScriptedAuthorizer;
-        $this->permissions->hold($this->memberId, Permission::SystemGlobalAdmin);
-        $this->permissions->reach($this->memberId, $this->sample->id);
+        $this->permissions->grant($this->memberId, Permission::SystemGlobalAdmin);
+        $this->permissions->authorize($this->memberId, $this->sample->id);
         $this->swap(Authorizer::class, $this->permissions);
 
         $declared = [CheckPermission::allPermissions(), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
@@ -147,8 +147,8 @@ final class RateLimitTargetTest extends ApiTestCase
 
         $otherId = $this->ids->next();
         $this->callers->accept('other', new Caller(CredentialType::Token, $otherId, $this->ids->next(), [TokenScope::Everything]));
-        $this->permissions->hold($otherId, Permission::SystemGlobalAdmin);
-        $this->permissions->reach($otherId, $this->sample->id);
+        $this->permissions->grant($otherId, Permission::SystemGlobalAdmin);
+        $this->permissions->authorize($otherId, $this->sample->id);
         $this->aim('callerAims', 'Four4', 'other')->assertStatus(204);
     }
 
@@ -189,7 +189,7 @@ final class RateLimitTargetTest extends ApiTestCase
     {
         $outsiderId = $this->ids->next();
         $this->callers->accept('outsider', new Caller(CredentialType::Token, $outsiderId, $this->ids->next(), [TokenScope::Everything]));
-        $this->permissions->hold($outsiderId, Permission::SystemGlobalAdmin);
+        $this->permissions->grant($outsiderId, Permission::SystemGlobalAdmin);
         $this->aim('countedAims', 'One1')->assertStatus(204);
         $this->aim('countedAims', 'Two2')->assertStatus(204);
         $this->aim('countedAims', 'Three3')->assertStatus(429);
@@ -276,7 +276,7 @@ final class RateLimitTargetTest extends ApiTestCase
     {
         $server = [...$this->transformHeadersToServerVars($token === null ? [] : ['Authorization' => 'Bearer '.$token]), 'CONTENT_TYPE' => 'application/json', 'REMOTE_ADDR' => $address];
         $response = $this->call('POST', '/api/v1/samples/'.$this->sample->id->value.'/publicAims', [], [], [], $server, json_encode(['code' => 'Code1', 'address' => 'someone@example.org'], JSON_THROW_ON_ERROR));
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->app->forgetInstance(AimSampleRequest::class);
 
         return $response;

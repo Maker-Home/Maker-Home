@@ -88,9 +88,9 @@ final class LedgerActivityTest extends LedgerTestCase
         $this->assertSame(['amount' => '700', 'currency' => self::CURRENCY, 'paymentId' => $payment->public_id, 'paymentReference' => LedgerReferences::of($payment->public_id)], ApiTestCase::withoutTags($response->json('items.0.facts')));
         $this->assertSame(['reference' => LedgerReferences::of($payment->public_id), 'amount' => '2000', 'currency' => self::CURRENCY, 'method' => LedgerPaymentMethod::Plugin->value, 'receivedOn' => $payment->received_on], ApiTestCase::withoutTags($response->json('items.2.facts')));
         $this->assertSame(['reference' => LedgerReferences::of($invoice->public_id), 'invoiceType' => $invoice->type->value, 'total' => '2000', 'currency' => self::CURRENCY], ApiTestCase::withoutTags($response->json('items.1.facts')));
-        $facts = json_encode($response->json('items.*.facts'), JSON_THROW_ON_ERROR);
+        $details = json_encode($response->json('items.*.facts'), JSON_THROW_ON_ERROR);
         foreach (['A sample invoice.', 'A note of the payment.', 'Given back.'] as $written) {
-            $this->assertStringNotContainsString($written, $facts, 'A line never carries a note or a reason.');
+            $this->assertStringNotContainsString($written, $details, 'A line never carries a note or a reason.');
         }
         $read = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200);
         $this->assertSame(700, $read->json('refunded.amount'), 'A refund\'s amount is what the payment\'s answer counts as refunded.');

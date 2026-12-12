@@ -260,10 +260,10 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
      */
     private function answer(array $as, array $body): TestResponse
     {
-        $answer = $this->callOperation('POST', "/api/v1/people/{$as['person']->public_id}/phoneConfirmations/answer", $body, $this->headers($as));
+        $response = $this->callOperation('POST', "/api/v1/people/{$as['person']->public_id}/phoneConfirmations/answer", $body, $this->headers($as));
         $this->app->forgetInstance(AnswerPhoneConfirmationRequest::class);
 
-        return $answer;
+        return $response;
     }
 
     /**

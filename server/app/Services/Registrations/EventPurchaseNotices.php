@@ -135,7 +135,7 @@ final readonly class EventPurchaseNotices
         }
         $this->notifier->send(self::CONFIRMED, new NotificationTarget(
             Recipient::address($address),
-            [...$this->notices->eventFacts($event), 'seats' => self::seatWords(count($live), $live[0]->guest_count)],
+            [...$this->notices->getEventDetails($event), 'seats' => self::seatWords(count($live), $live[0]->guest_count)],
             ['manage' => implode(' ', $manage), 'confirm' => $confirm, ClassPassSentences::PARAMETER => $this->passes->issued($live)],
         ), self::CONFIRMED.'.'.$purchase->public_id);
         $this->log->info('Confirmation of seats passed on to be sent', ['purchaseId' => $purchase->public_id]);

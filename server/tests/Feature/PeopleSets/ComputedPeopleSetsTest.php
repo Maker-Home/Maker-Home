@@ -284,11 +284,11 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
     /**
      * The record of a course.
      *
-     * @param  CourseDetails  $facts  The course.
+     * @param  CourseDetails  $details  The course.
      */
-    private function courseRecord(CourseDetails $facts): Course
+    private function courseRecord(CourseDetails $details): Course
     {
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
 
         return $course;

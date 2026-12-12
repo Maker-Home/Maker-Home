@@ -123,7 +123,7 @@ final class MembershipReportsTest extends ReportsTestCase
         [, $reader] = $this->signedIn(self::READER);
 
         $response = $this->callOperation('POST', '/api/v1/reports/lapsedMembers/runs', ['from' => $this->fixture->day(-30), 'to' => $this->days()->today()], $reader)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'), 'It is light.');
         $rows = [];
         foreach ((array) $response->json('result.rows') as $row) {
@@ -222,12 +222,12 @@ final class MembershipReportsTest extends ReportsTestCase
     private function runHeavy(string $key, array $days, array $headers): TestResponse
     {
         $started = $this->callOperation('POST', '/api/v1/reports/'.$key.'/runs', $days, $headers)->assertStatus(202);
-        $this->assertAnswersAsDeclared($started);
+        $this->assertRespondsAsDeclared($started);
         $this->assertSame('waiting', $started->json('state'), 'It is heavy.');
         $runId = (string) $started->json('id');
         $this->app->call([new RunHeavyReport($runId, 100), 'handle']);
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $headers)->assertStatus(200);
-        $this->assertAnswersAsDeclared($read);
+        $this->assertRespondsAsDeclared($read);
         $this->assertSame('done', $read->json('state'));
         $this->assertSame([null], array_values(array_unique(array_column((array) $read->json('result.rows'), 'personId'))), 'Its rows name nobody.');
 

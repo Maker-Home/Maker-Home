@@ -6,7 +6,7 @@ namespace App\Services\Pricing;
 
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
-use App\Http\Resources\Pricing\TaxTable as TaxTableAnswer;
+use App\Http\Resources\Pricing\TaxTable as TaxTableResource;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
@@ -29,12 +29,12 @@ final readonly class TaxTableRecordResource implements PathRecordResource
 
     /**
      * @param  TaxTable  $table  The tax table, under its locks.
-     * @param  TaxTableResources  $answers  The read's answer.
+     * @param  TaxTableResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
         private TaxTable $table,
-        private TaxTableResources $answers,
+        private TaxTableResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -47,9 +47,9 @@ final readonly class TaxTableRecordResource implements PathRecordResource
      * @throws \RuntimeException When another request placing the same type holds it past the wait.
      */
     #[\Override]
-    public function lockAndGet(ResolvedPath $path, Caller $caller): ?TaxTableAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?TaxTableResource
     {
-        if (! $this->reads->holds($caller, ReadTaxTable::class)) {
+        if (! $this->reads->isGranted($caller, ReadTaxTable::class)) {
             return null;
         }
         $type = $path->records[self::LINE_TYPE] ?? null;
@@ -57,6 +57,6 @@ final readonly class TaxTableRecordResource implements PathRecordResource
             $this->table->lockTypeToPlace($type->type);
         }
 
-        return $this->answers->whole();
+        return $this->resources->whole();
     }
 }

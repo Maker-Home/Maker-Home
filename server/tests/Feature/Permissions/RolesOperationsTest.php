@@ -68,9 +68,9 @@ final class RolesOperationsTest extends PermissionsTestCase
         $holder = $this->person();
         $viewing = $this->role([Permission::MembersPersonListView]);
         $editing = $this->role([Permission::MembersPersonListView, Permission::MembersPersonEdit]);
-        $this->give($holder, $viewing);
-        $this->give($holder, $editing);
-        $this->give($this->person(), $this->role(self::everyPermissionOf([Area::Events])));
+        $this->grantRoleTo($holder, $viewing);
+        $this->grantRoleTo($holder, $editing);
+        $this->grantRoleTo($this->person(), $this->role(self::everyPermissionOf([Area::Events])));
 
         // Every page: every system admin other tests left holds the permission too.
         $items = [];
@@ -152,7 +152,7 @@ final class RolesOperationsTest extends PermissionsTestCase
     public function test_only_a_holder_of_the_global_admin_permission_creates_changes_or_retires_a_role(): void
     {
         $viewer = $this->person();
-        $this->give($viewer, $this->role(self::everyPermissionOf([Area::System, Area::Members])));
+        $this->grantRoleTo($viewer, $this->role(self::everyPermissionOf([Area::System, Area::Members])));
         $as = $this->signedIn($viewer);
         $role = $this->role();
         $body = ['name' => 'Nope', 'permissions' => []];
@@ -183,7 +183,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($this->admin());
         $role = $this->role([Permission::EventsEventView]);
         $holder = $this->person();
-        $this->give($holder, $role);
+        $this->grantRoleTo($holder, $role);
         $holderAs = $this->signedIn($holder);
         $this->callOperation('GET', '/api/v1/roles', headers: $holderAs)->assertStatus(403);
 
@@ -216,7 +216,7 @@ final class RolesOperationsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->admin());
         $held = $this->role();
-        $this->give($this->person(), $held);
+        $this->grantRoleTo($this->person(), $held);
         $free = $this->role();
 
         $this->callOperation('DELETE', '/api/v1/roles/'.$held->public_id, headers: $this->withTagOf('/api/v1/roles/'.$held->public_id, $as))->assertStatus(409)->assertJsonPath('error.code', 'roleStillHeld');
@@ -241,7 +241,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($admin);
         $kept = ['events.event.view', 'events.event.edit', 'members.person.suspend', 'members.person.reinstate'];
         $held = $this->role([Permission::EventsEventView, Permission::EventsEventEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
-        $this->give($admin, $held);
+        $this->grantRoleTo($admin, $held);
         $path = '/api/v1/roles/'.$held->public_id;
 
         $this->callOperation('PATCH', $path, ['permissions' => [...$kept, 'events.event.cancel']], $this->withTagOf($path, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');

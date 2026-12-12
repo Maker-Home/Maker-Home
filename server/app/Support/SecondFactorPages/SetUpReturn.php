@@ -31,12 +31,12 @@ final readonly class SetUpReturn
      *
      * @param  Session  $browser  The browser's session on the sign-in pages.
      * @param  SignInSession  $session  The sign-in session the browser was just signed in to.
-     * @param  string  $address  An address on the sign-in pages, with its query.
+     * @param  string  $url  An address on the sign-in pages, with its query.
      * @param  CarbonImmutable  $now  The time now.
      */
-    public static function keep(Session $browser, SignInSession $session, string $address, CarbonImmutable $now): void
+    public static function keep(Session $browser, SignInSession $session, string $url, CarbonImmutable $now): void
     {
-        $browser->put(self::SESSION_KEY, ['session' => $session->public_id, 'address' => $address, 'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp()]);
+        $browser->put(self::SESSION_KEY, ['session' => $session->public_id, 'address' => $url, 'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp()]);
     }
 
     /**

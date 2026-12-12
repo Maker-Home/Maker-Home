@@ -61,7 +61,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
     /** The secret the fake's calls are signed with. */
     private const string SECRET = 'payment-call-secret';
 
-    protected FakePaymentGateway $company;
+    protected FakePaymentGateway $provider;
 
     protected PluginScript $script;
 
@@ -78,8 +78,8 @@ abstract class PaymentsTestCase extends LedgerTestCase
         // The charger is tested by itself: a part's own follow-up of an origin, such as the renewal's, is set
         // aside, and a test registers its recording one.
         $this->swap(ChargeFollowUps::class, new ChargeFollowUps);
-        $this->company = new FakePaymentGateway;
-        $this->swap(FakePaymentGateway::class, $this->company);
+        $this->provider = new FakePaymentGateway;
+        $this->swap(FakePaymentGateway::class, $this->provider);
         $this->script = new PluginScript;
         $this->swap(PluginScript::class, $this->script);
         $this->folders = new TestPluginFolders;
@@ -222,7 +222,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
     {
         $token = 'fake-pm-'.$word.'-'.bin2hex(random_bytes(4));
 
-        return $this->company->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', $expiryMonth, $expiryYear ?? ((int) $this->app->make(ClockInterface::class)->now()->format('Y') + 3));
+        return $this->provider->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', $expiryMonth, $expiryYear ?? ((int) $this->app->make(ClockInterface::class)->now()->format('Y') + 3));
     }
 
     /**

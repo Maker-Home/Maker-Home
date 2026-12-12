@@ -67,7 +67,7 @@ final readonly class ListBlocks
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $blocks = $this->blocks->page($query);
         if ($blocks instanceof Refusal) {

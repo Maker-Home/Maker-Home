@@ -63,7 +63,7 @@ final readonly class ListDisputes
         $this->bars->ask($list, $query);
         $bar = $this->bars->bar($list, $query, $view);
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $disputes = $this->disputes->page($query);
         if ($disputes instanceof Refusal) {

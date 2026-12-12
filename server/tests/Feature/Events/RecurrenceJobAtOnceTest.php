@@ -87,10 +87,10 @@ final class RecurrenceJobAtOnceTest extends EventsTestCase
      * a week so its next event is due, and a cancel of all its events named from its second event.
      *
      * @param  string  $title  The first event's title.
-     * @param  string  $address  The address the cancel comes from.
+     * @param  string  $url  The address the cancel comes from.
      * @return array{0: Event, 1: array{path: string, method: string, body: array<string, mixed>, headers: array<string, string>, address: string}}
      */
-    private function dueRun(string $title, string $address): array
+    private function dueRun(string $title, string $url): array
     {
         $this->settings->set(EventsSettings::RECURRENCE_DAYS_AHEAD, EventsSettings::FEWEST_RECURRENCE_DAYS_AHEAD);
         [, $as] = $this->admin();
@@ -101,7 +101,7 @@ final class RecurrenceJobAtOnceTest extends EventsTestCase
         $path = '/api/v1/events/'.$made[0]['id'].'/cancel';
         $body = ['reason' => 'The room is closed.', 'range' => 'allEvents'];
 
-        return [$this->fresh($first), ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => $address]];
+        return [$this->fresh($first), ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => $url]];
     }
 
     /**

@@ -28,9 +28,9 @@ final class PagedListedDetails implements PagedTaskListReader
     public int $paged = 0;
 
     /**
-     * @param  list<TaskDetails>  $facts  The items it answers.
+     * @param  list<TaskDetails>  $details  The items it answers.
      */
-    public function __construct(public array $facts) {}
+    public function __construct(public array $details) {}
 
     /**
      * The items it was given.
@@ -42,7 +42,7 @@ final class PagedListedDetails implements PagedTaskListReader
     {
         $this->asked++;
 
-        return $this->facts;
+        return $this->details;
     }
 
     /**
@@ -53,7 +53,7 @@ final class PagedListedDetails implements PagedTaskListReader
     {
         $this->counted++;
 
-        return count($this->facts);
+        return count($this->details);
     }
 
     /**
@@ -64,9 +64,9 @@ final class PagedListedDetails implements PagedTaskListReader
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        foreach ($this->facts as $fact) {
-            if ($fact->recordId->value === $recordId->value) {
-                return $fact;
+        foreach ($this->details as $detail) {
+            if ($detail->recordId->value === $recordId->value) {
+                return $detail;
             }
         }
 
@@ -83,9 +83,9 @@ final class PagedListedDetails implements PagedTaskListReader
         $this->paged++;
         $rows = [];
         $bindings = [];
-        foreach ($this->facts as $index => $fact) {
+        foreach ($this->details as $index => $detail) {
             $rows[] = '(?::int, ?::timestamptz, ?::text COLLATE "C")';
-            $bindings = [...$bindings, $index, CarbonImmutable::instance($fact->since)->utc()->format('Y-m-d H:i:s.u').'+00', $fact->recordId->value];
+            $bindings = [...$bindings, $index, CarbonImmutable::instance($detail->since)->utc()->format('Y-m-d H:i:s.u').'+00', $detail->recordId->value];
         }
         $listed = $rows === []
             ? 'SELECT NULL::int AS fact, NULL::timestamptz AS since, NULL::text AS id WHERE false'
@@ -103,6 +103,6 @@ final class PagedListedDetails implements PagedTaskListReader
     #[\Override]
     public function getTasksFromRows(array $rows): array
     {
-        return array_map(fn (object $row): TaskDetails => $this->facts[(int) ($row->fact ?? -1)], $rows);
+        return array_map(fn (object $row): TaskDetails => $this->details[(int) ($row->fact ?? -1)], $rows);
     }
 }

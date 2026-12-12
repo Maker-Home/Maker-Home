@@ -41,15 +41,15 @@ final class PersonalTokenScopes
     /**
      * @param  Router  $router  The routes, each operation's declarations read from it.
      * @param  OperationDeclarations  $operations  Reads what each operation declares.
-     * @param  RoleGrantReader  $holdings  What the person's roles and certifications give.
-     * @param  StatusPermissions  $standing  What the person holds by their standing.
+     * @param  RoleGrantReader  $grants  What the person's roles and certifications give.
+     * @param  StatusPermissions  $status  What the person holds by their standing.
      * @param  PersonalTokenScopesColumn  $column  Whether a token's record keeps its choice yet.
      */
     public function __construct(
         private readonly Router $router,
         private readonly OperationDeclarations $operations,
-        private readonly RoleGrantReader $holdings,
-        private readonly StatusPermissions $standing,
+        private readonly RoleGrantReader $grants,
+        private readonly StatusPermissions $status,
         private readonly PersonalTokenScopesColumn $column,
     ) {}
 
@@ -62,15 +62,15 @@ final class PersonalTokenScopes
      */
     public function usable(Person $person): array
     {
-        $holdings = $this->holdings->of($person->id);
-        $byStanding = $this->standing->listGrantedByStatus($person);
-        $held = static fn (Permission $permission): bool => $holdings->gives($permission) || $holdings->givesWithin($permission) !== []
-            || in_array($permission, $byStanding, true)
+        $grants = $this->grants->of($person->id);
+        $byStatus = $this->status->listGrantedByStatus($person);
+        $held = static fn (Permission $permission): bool => $grants->isGranted($permission) || $grants->listLimitedGrants($permission) !== []
+            || in_array($permission, $byStatus, true)
             || array_filter(TokenChoice::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => $relationship !== Relationship::ScopeSubject && $relationship !== Relationship::TaskListRole && $relationship !== Relationship::AgreementManager && $relationship !== Relationship::CertificationSteward) !== [];
         $usable = [TokenScope::Everything->value => true];
         foreach (self::entries() as $entry) {
             $usable[$entry->value] = $entry === TokenScope::RolePowers
-                ? $holdings->holdsAnySource()
+                ? $grants->hasAnySource()
                 : array_filter($this->permissionsOf($entry), $held) !== [];
         }
 

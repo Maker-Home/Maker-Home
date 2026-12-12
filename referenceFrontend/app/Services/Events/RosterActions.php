@@ -238,15 +238,15 @@ final readonly class RosterActions
     public function checkIn(Request $request, string $eventId, string $meetingId, string $registrationId, string $backTo): RedirectResponse
     {
         $early = $this->early->allowed($request, $meetingId);
-        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId, allowEarly: $early ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
-        if ($early && $answer instanceof EventCheckIn) {
+        $result = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId, allowEarly: $early ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($early && $result instanceof EventCheckIn) {
             $this->early->remember($meetingId);
         }
-        if ($answer instanceof EventCheckIn) {
+        if ($result instanceof EventCheckIn) {
             return $this->outcome->shown($request, $backTo, ShowTeachingCard::ROSTER);
         }
 
-        return $this->after($request, $answer, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
+        return $this->after($request, $result, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
     }
 
     /**
@@ -276,13 +276,13 @@ final readonly class RosterActions
 
             return new RedirectResponse($backTo, 303);
         }
-        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, credential: $credential, allowEarly: $this->early->confirmed($meetingId) ? true : Omitted::Field), bin2hex($this->random->bytes(self::KEY_BYTES)));
-        if ($answer instanceof Refusal && in_array(RefusalCode::tryFrom($answer->error->code), self::LEADING, true)) {
-            return $this->outcome->refused($request, $answer, 'checkInRegistration', self::SCANNED, $backTo);
+        $result = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, credential: $credential, allowEarly: $this->early->confirmed($meetingId) ? true : Omitted::Field), bin2hex($this->random->bytes(self::KEY_BYTES)));
+        if ($result instanceof Refusal && in_array(RefusalCode::tryFrom($result->error->code), self::LEADING, true)) {
+            return $this->outcome->refused($request, $result, 'checkInRegistration', self::SCANNED, $backTo);
         }
-        [$words, $tone] = $answer instanceof EventCheckIn ? self::accepted($answer) : $this->refused($answer);
-        $notRegistered = $answer instanceof Refusal && $answer->error->code === RefusalCode::NotRegistered->value;
-        $tooEarly = $answer instanceof Refusal && $answer->error->code === RefusalCode::TooEarly->value;
+        [$words, $tone] = $result instanceof EventCheckIn ? self::accepted($result) : $this->refused($result);
+        $notRegistered = $result instanceof Refusal && $result->error->code === RefusalCode::NotRegistered->value;
+        $tooEarly = $result instanceof Refusal && $result->error->code === RefusalCode::TooEarly->value;
         $this->outcome->keep(self::SCANNED, ['answer' => $words, 'tone' => $tone->value, 'notRegistered' => $notRegistered ? '1' : null, 'tooEarly' => $tooEarly ? '1' : null]);
 
         return new RedirectResponse($backTo, 303);
@@ -298,13 +298,13 @@ final readonly class RosterActions
     public function scanned(): ?array
     {
         $kept = $this->feedback->kept(self::SCANNED);
-        $answer = $kept['answer'] ?? null;
+        $result = $kept['answer'] ?? null;
         $tone = ScanTone::tryFrom($kept['tone'] ?? '');
-        if ($answer === null || $answer === '' || $tone === null) {
+        if ($result === null || $result === '' || $tone === null) {
             return null;
         }
 
-        return ['answer' => $answer, 'tone' => $tone, 'notRegistered' => ($kept['notRegistered'] ?? null) === '1', 'tooEarly' => ($kept['tooEarly'] ?? null) === '1'];
+        return ['answer' => $result, 'tone' => $tone, 'notRegistered' => ($kept['notRegistered'] ?? null) === '1', 'tooEarly' => ($kept['tooEarly'] ?? null) === '1'];
     }
 
     /**
@@ -330,9 +330,9 @@ final readonly class RosterActions
         if ($etag === null) {
             return $this->untagged($request, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
         }
-        $answer = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest($late, $leftEarly, $guests), $etag);
-        if (! $answer instanceof EventCheckIn) {
-            return $this->after($request, $answer, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
+        $result = $this->api->changeEventCheckIn($checkInId, new ChangeEventCheckInRequest($late, $leftEarly, $guests), $etag);
+        if (! $result instanceof EventCheckIn) {
+            return $this->after($request, $result, 'changeEventCheckIn', self::form('checkIn', $registrationId), $backTo, $sheetAt);
         }
         if (is_int($guests) && $sheetAt !== null && FormInput::sent($request, self::FROM_SHEET) === '1') {
             return $this->outcome->to($sheetAt);
@@ -406,13 +406,13 @@ final readonly class RosterActions
         if ($etag === null) {
             return $this->untagged($request, 'setRegistrationCompletion', self::form('completion', $registrationId), $chosen !== null && $formAt !== null ? $formAt : $backTo);
         }
-        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionStatus::Completed, $chosen ?? Omitted::Field), $etag);
+        $result = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionStatus::Completed, $chosen ?? Omitted::Field), $etag);
 
-        if ($answer instanceof Refusal && $chosen !== null && $formAt !== null) {
-            return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $formAt);
+        if ($result instanceof Refusal && $chosen !== null && $formAt !== null) {
+            return $this->outcome->refused($request, $result, 'setRegistrationCompletion', self::form('completion', $registrationId), $formAt);
         }
 
-        return $this->after($request, $answer, 'setRegistrationCompletion', self::form('completion', $registrationId), $backTo);
+        return $this->after($request, $result, 'setRegistrationCompletion', self::form('completion', $registrationId), $backTo);
     }
 
     /**
@@ -433,12 +433,12 @@ final readonly class RosterActions
             return $this->untagged($request, 'setRegistrationCompletion', $form, $formAt);
         }
         $note = $request->request->get(self::NOTE);
-        $answer = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionStatus::Incomplete, note: is_string($note) ? $note : ''), $etag);
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'setRegistrationCompletion', $form, $formAt);
+        $result = $this->api->setRegistrationCompletion($registrationId, new SetRegistrationCompletionRequest(CompletionStatus::Incomplete, note: is_string($note) ? $note : ''), $etag);
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, 'setRegistrationCompletion', $form, $formAt);
         }
 
-        return $this->after($request, $answer, 'setRegistrationCompletion', $form, $backTo);
+        return $this->after($request, $result, 'setRegistrationCompletion', $form, $backTo);
     }
 
     /**
@@ -476,9 +476,9 @@ final readonly class RosterActions
         if ($etag === null) {
             return $this->outcome->untagged($request, 'submitEventAttendance', self::SUBMIT_FORM, $backTo);
         }
-        $answer = $this->api->submitEventAttendance($eventId, $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'submitEventAttendance', self::SUBMIT_FORM, $backTo);
+        $result = $this->api->submitEventAttendance($eventId, $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, 'submitEventAttendance', self::SUBMIT_FORM, $backTo);
         }
 
         return $done === null ? $this->outcome->to($doneTo) : $this->outcome->done($request, $doneTo, $done);
@@ -507,18 +507,18 @@ final readonly class RosterActions
      * the form was sent from it; otherwise with what was done, in the words the answer gives.
      *
      * @param  Request  $request  The form.
-     * @param  object|true  $answer  The operation's answer: a refusal, or what it did.
+     * @param  object|true  $result  The operation's answer: a refusal, or what it did.
      * @param  string  $operation  The operation, for the log.
      * @param  string  $form  The form's name.
      * @param  string  $backTo  The page's address.
      * @param  ?string  $sheetAt  The person's sheet; null for none.
      */
-    private function after(Request $request, object|true $answer, string $operation, string $form, string $backTo, ?string $sheetAt = null): RedirectResponse
+    private function after(Request $request, object|true $result, string $operation, string $form, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        if ($answer instanceof Refusal) {
+        if ($result instanceof Refusal) {
             $fromSheet = $sheetAt !== null && FormInput::sent($request, self::FROM_SHEET) === '1';
 
-            return $this->outcome->refused($request, $answer, $operation, $form, $fromSheet ? $sheetAt : $backTo);
+            return $this->outcome->refused($request, $result, $operation, $form, $fromSheet ? $sheetAt : $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, ShowTeachingCard::ROSTER);

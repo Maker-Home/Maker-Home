@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\LegacySubscriptions;
 
-use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentAnswer;
+use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentResource;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Services\LegacySubscriptions\HeldPayments;
 use Illuminate\Http\Request;
@@ -28,8 +28,8 @@ final readonly class ReadHeldPayment
      * @param  Request  $request  The call, which takes no input.
      * @param  HeldPayment  $heldPaymentId  The held payment the path named.
      */
-    public function __invoke(Request $request, HeldPayment $heldPaymentId): HeldPaymentAnswer
+    public function __invoke(Request $request, HeldPayment $heldPaymentId): HeldPaymentResource
     {
-        return $this->held->answerOf($heldPaymentId);
+        return $this->held->getResource($heldPaymentId);
     }
 }

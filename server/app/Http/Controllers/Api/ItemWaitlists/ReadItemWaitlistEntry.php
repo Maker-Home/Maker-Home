@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
 final readonly class ReadItemWaitlistEntry
 {
     /**
-     * @param  ItemWaitlistResources  $answers  The answer.
+     * @param  ItemWaitlistResources  $resources  The answer.
      */
-    public function __construct(private ItemWaitlistResources $answers) {}
+    public function __construct(private ItemWaitlistResources $resources) {}
 
     /**
      * The entry.
@@ -31,6 +31,6 @@ final readonly class ReadItemWaitlistEntry
      */
     public function __invoke(Request $request, ItemWaitlistEntryRecord $itemWaitlistEntryId): ItemWaitlistEntry
     {
-        return $this->answers->one($itemWaitlistEntryId, Caller::of($request));
+        return $this->resources->one($itemWaitlistEntryId, Caller::of($request));
     }
 }

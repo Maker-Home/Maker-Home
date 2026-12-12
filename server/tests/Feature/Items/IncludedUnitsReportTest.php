@@ -117,7 +117,7 @@ final class IncludedUnitsReportTest extends IncludedSourcesTestCase
 
         [, $with] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersItemEdit]);
         $given = $this->callOperation('POST', '/api/v1/reports/includedUnits/runs', [], $with)->assertStatus(202);
-        $this->assertAnswersAsDeclared($given);
+        $this->assertRespondsAsDeclared($given);
         $mine = [];
         foreach ((array) $given->json('result.rows') as $row) {
             $cells = array_column((array) $row['cells'], 'value', 'column');

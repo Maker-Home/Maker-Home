@@ -80,7 +80,7 @@ final readonly class RequireSignIn
         }
 
         if ($request->isMethodSafe() && in_array(self::FOR_MEMBERS, $options, true)) {
-            return $this->membersOnly->answer($asked);
+            return $this->membersOnly->respond($asked);
         }
 
         return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $asked], false));

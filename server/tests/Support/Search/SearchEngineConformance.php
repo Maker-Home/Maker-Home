@@ -265,9 +265,9 @@ abstract class SearchEngineConformance extends TestCase
             $answers = $engine->search([$this->ask($collection, 'clamp', $conditions)]);
 
             $this->assertIsArray($answers, 'A condition the engine cannot hold fails its ask alone.');
-            $answer = $answers[0];
-            if ($answer instanceof SearchFound) {
-                $this->assertNotContains('hidden', $this->ids($answer), 'A backslash in a text loosens no condition.');
+            $result = $answers[0];
+            if ($result instanceof SearchFound) {
+                $this->assertNotContains('hidden', $this->ids($result), 'A backslash in a text loosens no condition.');
             }
         }
     }
@@ -443,13 +443,13 @@ abstract class SearchEngineConformance extends TestCase
     /**
      * An answer that must be found.
      *
-     * @param  SearchFound|Refusal  $answer  The answer.
+     * @param  SearchFound|Refusal  $result  The answer.
      */
-    private function asFound(SearchFound|Refusal $answer): SearchFound
+    private function asFound(SearchFound|Refusal $result): SearchFound
     {
-        $this->assertInstanceOf(SearchFound::class, $answer, $answer instanceof Refusal ? 'The ask was refused: '.$answer->devMessage : '');
+        $this->assertInstanceOf(SearchFound::class, $result, $result instanceof Refusal ? 'The ask was refused: '.$result->devMessage : '');
 
-        return $answer;
+        return $result;
     }
 
     /**

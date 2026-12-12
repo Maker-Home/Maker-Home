@@ -95,8 +95,8 @@ final class ConcurrentItemWaitlistAct
             $holdings = $app->make(RecurringItems::class);
             $shown = RecurringItemFixture::shown($holdings, $holder, $term);
             self::atGate($locks, $gate);
-            $answer = $holdings->take(new ItemTake($holder, $term, $holder, $shown));
-            fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'taken');
+            $result = $holdings->take(new ItemTake($holder, $term, $holder, $shown));
+            fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'taken');
 
             return;
         }

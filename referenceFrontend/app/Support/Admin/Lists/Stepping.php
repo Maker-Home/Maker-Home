@@ -97,24 +97,24 @@ final readonly class Stepping
      */
     public function ask(Request $request, string $listRoute, string $listOperation, string $recordId, string $routeName, string $parameter, array $parameters = []): ?AskedSteps
     {
-        $address = FormInput::query($request, ListAddress::FIELD);
-        $search = $this->searchOf($address, $recordId, $routeName);
+        $url = FormInput::query($request, ListAddress::FIELD);
+        $search = $this->searchOf($url, $recordId, $routeName);
         if ($search !== null) {
             $at = FormInput::query($request, self::AT);
             if ($at === null || preg_match('/^[1-9]\d{0,2}$/', $at) !== 1 || (int) $at > self::DEEPEST) {
                 return null;
             }
 
-            return new AskedSteps($this->pool->readSearchNeighbors($search[0], $recordId, $search[1]->text, (int) $at), (string) $address, $routeName, $parameter, (int) $at, $parameters);
+            return new AskedSteps($this->pool->readSearchNeighbors($search[0], $recordId, $search[1]->text, (int) $at), (string) $url, $routeName, $parameter, (int) $at, $parameters);
         }
-        $from = $this->lists->steppable($address, $listRoute, $listOperation);
+        $from = $this->lists->steppable($url, $listRoute, $listOperation);
         if ($from === null || $from->list->neighbors === null) {
             return null;
         }
         $read = $this->container->make($from->list->neighbors);
         $asked = $read instanceof NeighborsRead ? $read->askNeighbors($recordId, $from->query) : null;
 
-        return $asked === null ? null : new AskedSteps($asked, $from->address, $routeName, $parameter, null, $parameters);
+        return $asked === null ? null : new AskedSteps($asked, $from->url, $routeName, $parameter, null, $parameters);
     }
 
     /**
@@ -141,12 +141,12 @@ final readonly class Stepping
      */
     private function listSteps(AskedSteps $asked, ListNeighbors $neighbors): Steps
     {
-        $link = fn (string $id): string => $this->urls->route($asked->routeName, [...$asked->parameters, $asked->parameter => $id, ListAddress::FIELD => $asked->address]);
+        $link = fn (string $id): string => $this->urls->route($asked->routeName, [...$asked->parameters, $asked->parameter => $id, ListAddress::FIELD => $asked->url]);
         $previous = $this->taken($asked, $neighbors->previous);
         $next = $this->taken($asked, $neighbors->next);
 
         return new Steps(
-            $asked->address,
+            $asked->url,
             $previous === null ? null : $link($previous->id),
             $previous?->name,
             $next === null ? null : $link($next->id),
@@ -161,14 +161,14 @@ final readonly class Stepping
      * group, where that group steps: checked as a list's address is ({@see ListAddress::parts()}), with
      * words enough to search for.
      *
-     * @param  ?string  $address  The address the record's page was given, which nothing trusts.
+     * @param  ?string  $url  The address the record's page was given, which nothing trusts.
      * @param  string  $recordId  The record's id.
      * @param  string  $routeName  The named route of the record's page.
      * @return ?array{0: SearchGroup, 1: TypedWords} Null for anything else.
      */
-    private function searchOf(?string $address, string $recordId, string $routeName): ?array
+    private function searchOf(?string $url, string $recordId, string $routeName): ?array
     {
-        $parts = ListAddress::parts($address);
+        $parts = ListAddress::parts($url);
         if ($parts === null) {
             return null;
         }
@@ -203,14 +203,14 @@ final readonly class Stepping
         $link = fn (string $id, int $place): string => $this->urls->route($asked->routeName, [
             ...$asked->parameters,
             $asked->parameter => $id,
-            ListAddress::FIELD => $asked->address,
+            ListAddress::FIELD => $asked->url,
             self::AT => max(1, min(self::DEEPEST, $place)),
         ]);
         $previous = $this->taken($asked, $neighbors->previous);
         $next = $this->taken($asked, $neighbors->next);
 
         return new Steps(
-            $asked->address,
+            $asked->url,
             $previous === null ? null : $link($previous->id, $at - 1),
             $previous?->name,
             $next === null ? null : $link($next->id, $neighbors->inList ? $at + 1 : $at),

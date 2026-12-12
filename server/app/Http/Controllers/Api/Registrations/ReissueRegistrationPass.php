@@ -38,7 +38,7 @@ final readonly class ReissueRegistrationPass
      * @param  AddressFingerprints  $fingerprints  The one form an address is counted by.
      * @param  PublicIdGenerator  $ids  The id of this asking, which a send tried again shares.
      * @param  Dispatcher  $jobs  Pushes the job that issues and sends it.
-     * @param  RegistrationResources  $answers  The answer.
+     * @param  RegistrationResources  $resources  The answer.
      */
     public function __construct(
         private ClassPasses $passes,
@@ -47,7 +47,7 @@ final readonly class ReissueRegistrationPass
         private AddressFingerprints $fingerprints,
         private PublicIdGenerator $ids,
         private Dispatcher $jobs,
-        private RegistrationResources $answers,
+        private RegistrationResources $resources,
     ) {}
 
     /**
@@ -74,6 +74,6 @@ final readonly class ReissueRegistrationPass
         }
         $this->jobs->dispatch(new SendNewClassPass($eventRegistrationId->public_id, $last, $this->ids->next()->value));
 
-        return $this->answers->registrations([$eventRegistrationId])[0];
+        return $this->resources->registrations([$eventRegistrationId])[0];
     }
 }

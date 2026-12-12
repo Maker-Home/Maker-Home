@@ -186,7 +186,7 @@ enum TokenScope: string
      * Whether a token of this scope reaches another person's records through a relationship (payer,
      * another adult of the household, guardian).
      */
-    public function reachesOthers(): bool
+    public function isAuthorizedForOthers(): bool
     {
         return match ($this) {
             self::Everything => true,
@@ -267,7 +267,7 @@ enum TokenScope: string
      * Whether a client may ask for this scope at the authorization address, which the address checks and
      * the contract's token flow lists: every other scope is given by the operation that issues its token.
      */
-    public function grantedAtAuthorizationAddress(): bool
+    public function grantedAtAuthorizationUrl(): bool
     {
         return $this === self::Everything;
     }

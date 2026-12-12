@@ -475,9 +475,9 @@ final class PayPalSandboxTest extends TestCase
         $orders = [$api->createOrder($settings, $order, 'key-'.$reference), $api->createOrder($settings, $order, 'key-'.$reference)];
         $setups = [$api->createSetupToken($settings, new SetupTokenRequest($source), 'setup-'.$reference), $api->createSetupToken($settings, new SetupTokenRequest($source), 'setup-'.$reference)];
 
-        foreach ([...$orders, ...$setups] as $answer) {
-            $this->assertInstanceOf(PayPalResponse::class, $answer);
-            $this->assertTrue($answer->succeeded(), (string) json_encode([$answer->status, $answer->body]));
+        foreach ([...$orders, ...$setups] as $response) {
+            $this->assertInstanceOf(PayPalResponse::class, $response);
+            $this->assertTrue($response->succeeded(), (string) json_encode([$response->status, $response->body]));
         }
         $this->assertSame($orders[0]->body['id'] ?? null, $orders[1]->body['id'] ?? null, 'The same order.');
         $this->assertSame($setups[0]->body['id'] ?? null, $setups[1]->body['id'] ?? null, 'The same setup token.');
@@ -520,10 +520,10 @@ final class PayPalSandboxTest extends TestCase
      */
     public function test_an_order_paypal_does_not_have_is_answered_as_paypal_s_own_not_found(): void
     {
-        $answer = $this->api()->getOrder($this->settings(), '0AB12345CD678901E');
+        $response = $this->api()->getOrder($this->settings(), '0AB12345CD678901E');
 
-        $this->assertInstanceOf(PayPalResponse::class, $answer);
-        $this->assertTrue($answer->notFound(), 'Only PayPal\'s own word is believed as the thing being gone.');
+        $this->assertInstanceOf(PayPalResponse::class, $response);
+        $this->assertTrue($response->notFound(), 'Only PayPal\'s own word is believed as the thing being gone.');
     }
 
     /**
@@ -684,14 +684,14 @@ final class PayPalSandboxTest extends TestCase
     /**
      * A refund that went through.
      *
-     * @param  PaymentRefund|Refusal  $answer  The plugin's answer to a refund.
+     * @param  PaymentRefund|Refusal  $response  The plugin's answer to a refund.
      */
-    private function refunded(PaymentRefund|Refusal $answer): PaymentRefund
+    private function refunded(PaymentRefund|Refusal $response): PaymentRefund
     {
-        $this->assertInstanceOf(PaymentRefund::class, $answer, $answer instanceof Refusal ? $answer->message : '');
-        $this->assertSame(PaymentOutcome::Succeeded, $answer->outcome);
+        $this->assertInstanceOf(PaymentRefund::class, $response, $response instanceof Refusal ? $response->message : '');
+        $this->assertSame(PaymentOutcome::Succeeded, $response->outcome);
 
-        return $answer;
+        return $response;
     }
 
     /**

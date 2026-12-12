@@ -211,7 +211,7 @@ final readonly class RollWriter
         // MembershipEnabled as in force (R493), so that is what this write sets.
         // RecreateInvoice false: the specification says the account makes an invoice again unless the call
         // says not (MIG-26: a membership billed here is in force there at no charge).
-        $answer = $this->api->updateContact($writeKey, $accountId, $id, [
+        $result = $this->api->updateContact($writeKey, $accountId, $id, [
             'Id' => $id,
             'MembershipEnabled' => true,
             'Status' => self::ACTIVE,
@@ -219,7 +219,7 @@ final readonly class RollWriter
             'FieldValues' => [['FieldName' => $field, 'Value' => $paidThrough]],
         ]);
 
-        return self::writtenOf($answer, $id);
+        return self::writtenOf($result, $id);
     }
 
     /**
@@ -240,9 +240,9 @@ final readonly class RollWriter
         // MembershipEnabled is sent: the specification says false is a member suspended, the level is kept,
         // and the vendor's help says resuming leaves the renewal day as it was (section 21, from a summary,
         // to confirm on its pages).
-        $answer = $this->api->updateContact($writeKey, $accountId, $id, ['Id' => $id, 'MembershipEnabled' => false]);
+        $result = $this->api->updateContact($writeKey, $accountId, $id, ['Id' => $id, 'MembershipEnabled' => false]);
 
-        return self::writtenOf($answer, $id);
+        return self::writtenOf($result, $id);
     }
 
     /**
@@ -261,7 +261,7 @@ final readonly class RollWriter
         // To confirm (migrationPlan.md step 4.10, on a test contact): whether the account sends an email to
         // a contact made through its API, and whether the level's approval then applies, which could leave
         // the contact pending. No status is sent, since the specification gives none for a new member.
-        $answer = $this->api->createContact($writeKey, $accountId, [
+        $result = $this->api->createContact($writeKey, $accountId, [
             'Email' => (string) $write->email,
             'FirstName' => (string) $write->firstName,
             'LastName' => (string) $write->lastName,
@@ -269,10 +269,10 @@ final readonly class RollWriter
             'MembershipLevel' => ['Id' => (int) $write->sourcePlanId],
             'RecreateInvoice' => false,
         ]);
-        if ($answer instanceof Refusal) {
-            return $answer;
+        if ($result instanceof Refusal) {
+            return $result;
         }
-        $id = $answer['Id'] ?? null;
+        $id = $result['Id'] ?? null;
 
         return is_int($id) && $id > 0 ? new RollWritten((string) $id, true) : self::refused('The account\'s answer to the making of a contact is not what its documentation gives.');
     }
@@ -335,25 +335,25 @@ final readonly class RollWriter
     /**
      * What came of an update: the record written, where the account answers the contact asked.
      *
-     * @param  array<array-key, mixed>|Refusal  $answer  The account's answer.
+     * @param  array<array-key, mixed>|Refusal  $result  The account's answer.
      * @param  int  $id  The contact's id.
      */
-    private static function writtenOf(array|Refusal $answer, int $id): RollWritten|Refusal
+    private static function writtenOf(array|Refusal $result, int $id): RollWritten|Refusal
     {
-        if ($answer instanceof Refusal) {
-            return $answer;
+        if ($result instanceof Refusal) {
+            return $result;
         }
 
-        return ($answer['Id'] ?? null) === $id ? new RollWritten((string) $id, true) : self::refused('The account\'s answer to the update of a contact is not what its documentation gives.');
+        return ($result['Id'] ?? null) === $id ? new RollWritten((string) $id, true) : self::refused('The account\'s answer to the update of a contact is not what its documentation gives.');
     }
 
     /**
      * Keep the write and what the account answered in the plugin's own store, and hand the answer on.
      *
      * @param  RollWrite  $write  The write.
-     * @param  RollWritten|Refusal  $answer  What came of it.
+     * @param  RollWritten|Refusal  $result  What came of it.
      */
-    private function kept(RollWrite $write, RollWritten|Refusal $answer): RollWritten|Refusal
+    private function kept(RollWrite $write, RollWritten|Refusal $result): RollWritten|Refusal
     {
         $what = match ($write->wanted) {
             SourceRollWanted::InForce => 'In force',
@@ -361,13 +361,13 @@ final readonly class RollWriter
             SourceRollWanted::Added => 'Added',
         };
         $outcome = match (true) {
-            $answer instanceof Refusal => 'refused: '.$answer->message,
-            $answer->changed => "contact {$answer->sourcePersonId} written",
-            default => "contact {$answer->sourcePersonId} already showed it, so nothing was written",
+            $result instanceof Refusal => 'refused: '.$result->message,
+            $result->changed => "contact {$result->sourcePersonId} written",
+            default => "contact {$result->sourcePersonId} already showed it, so nothing was written",
         };
         $this->context->store->put(self::LAST_WRITE, mb_substr("{$what}, {$outcome}", 0, 200));
 
-        return $answer;
+        return $result;
     }
 
     /**

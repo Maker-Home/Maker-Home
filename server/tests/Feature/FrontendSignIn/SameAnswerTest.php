@@ -20,18 +20,18 @@ final class SameAnswerTest extends FrontendSignInTestCase
         $known = $this->people->withSignIn();
         $this->givePassword($known);
         $withoutPassword = $this->people->withSignIn();
-        $answers = [];
+        $responses = [];
         $checks = [];
         foreach ([$this->addressOf($known), 'nobody-'.Str::lower(Str::random(10)).'@example.org', $this->addressOf($withoutPassword)] as $address) {
             $this->hasher->checks = 0;
-            $answers[] = $this->seen($this->signIn($address, 'not the password of anybody'));
+            $responses[] = $this->seen($this->signIn($address, 'not the password of anybody'));
             $checks[] = $this->hasher->checks;
         }
 
-        $this->assertSame($answers[0], $answers[1], 'An unknown address is told what a wrong password is.');
-        $this->assertSame($answers[0], $answers[2], 'A person with no password is told the same.');
+        $this->assertSame($responses[0], $responses[1], 'An unknown address is told what a wrong password is.');
+        $this->assertSame($responses[0], $responses[2], 'A person with no password is told the same.');
         $this->assertSame([1, 1, 1], $checks, 'Each answer checked one hash.');
-        $this->assertSame(SignInFlows::WRONG, $answers[0]['body']['error']['message'] ?? null);
+        $this->assertSame(SignInFlows::WRONG, $responses[0]['body']['error']['message'] ?? null);
         $this->assertSame([], $this->openSessionsOf($known));
         $this->assertSame([], $this->openSessionsOf($withoutPassword));
     }

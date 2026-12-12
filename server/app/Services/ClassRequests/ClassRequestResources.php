@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ClassRequests;
 
 use App\Enums\ClassRequests\ClassRequestStatus;
-use App\Http\Resources\ClassRequests\ClassRequest as ClassRequestAnswer;
+use App\Http\Resources\ClassRequests\ClassRequest as ClassRequestResource;
 use App\Http\Resources\ClassRequests\ClassSuggestion;
 use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Http\Resources\Reference;
@@ -40,7 +40,7 @@ final readonly class ClassRequestResources
      * The answers for requests, in the order given.
      *
      * @param  list<ClassRequest>  $requests  The requests.
-     * @return list<ClassRequestAnswer>
+     * @return list<ClassRequestResource>
      */
     public function of(array $requests): array
     {
@@ -60,12 +60,12 @@ final readonly class ClassRequestResources
             $classes[$event->id] = new ClassSummary($event->publicId(), $titles[$event->id], ($meetings[$event->id] ?? [])[0]->starts_at ?? null);
         }
 
-        return array_map(static function (ClassRequest $request) use ($people, $courses, $areas, $classes, $counts, $may): ClassRequestAnswer {
+        return array_map(static function (ClassRequest $request) use ($people, $courses, $areas, $classes, $counts, $may): ClassRequestResource {
             $person = $people->get($request->person_id);
             $course = $request->course_id === null ? null : $courses->get($request->course_id);
             $area = $request->area_id === null ? null : $areas->get($request->area_id);
 
-            return new ClassRequestAnswer(
+            return new ClassRequestResource(
                 $request->publicId(),
                 $person instanceof Person ? Reference::of($person) : null,
                 $course instanceof Course ? Reference::ofAny($course) : null,

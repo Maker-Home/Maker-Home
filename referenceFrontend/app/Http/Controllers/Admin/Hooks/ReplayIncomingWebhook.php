@@ -25,12 +25,12 @@ final readonly class ReplayIncomingWebhook
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles the call.
+     * @param  IntegrationScreenResponses  $responses  Settles the call.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class ReplayIncomingWebhook
     {
         $key = FormInput::filled($request, IdempotencyKeys::FIELD);
 
-        return $this->answers->settle(
+        return $this->responses->settle(
             $this->api->replayIncomingWebhook($incomingWebhookId, $key),
             'replayIncomingWebhook',
             $this->urls->route('admin.incomingWebhooks.show', ['incomingWebhookId' => $incomingWebhookId, ...OpenedFrom::kept($request)]),

@@ -25,11 +25,11 @@ final readonly class EventRecordResource implements PathRecordResource
     public const string PARAMETER = 'eventId';
 
     /**
-     * @param  EventReadResources  $answers  The read's answer.
+     * @param  EventReadResources  $resources  The read's answer.
      * @param  ReadPermission  $reads  Whether the caller reaches the event by the permission the read declares.
      */
     public function __construct(
-        private EventReadResources $answers,
+        private EventReadResources $resources,
         private ReadPermission $reads,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class EventRecordResource implements PathRecordResource
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?CalendarEvent
     {
         $named = $path->records[self::PARAMETER] ?? null;
-        if (! $named instanceof Event || ! $this->reads->holdsFor($caller, ReadEvent::class, $named)) {
+        if (! $named instanceof Event || ! $this->reads->isGrantedFor($caller, ReadEvent::class, $named)) {
             return null;
         }
         // An event of a run locks its run's first event before itself, the order every write that takes two
@@ -54,6 +54,6 @@ final readonly class EventRecordResource implements PathRecordResource
         }
         $locked = Event::query()->whereKey($named->id)->lockForUpdate()->first();
 
-        return $locked === null ? null : $this->answers->readable($locked, $caller);
+        return $locked === null ? null : $this->resources->readable($locked, $caller);
     }
 }

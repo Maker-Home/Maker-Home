@@ -179,7 +179,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
             $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
         });
 
-        return self::overLimitAnswer($this->secondsTo($endsAt));
+        return self::overLimitResponse($this->secondsTo($endsAt));
     }
 
     /**
@@ -451,7 +451,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
             $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
         }, $whenNotWritten));
 
-        return self::overLimitAnswer($this->secondsTo($endsAt));
+        return self::overLimitResponse($this->secondsTo($endsAt));
     }
 
     /**
@@ -571,7 +571,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
             $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
         }, $whenNotWritten));
 
-        return self::overLimitAnswer($wait);
+        return self::overLimitResponse($wait);
     }
 
     /**
@@ -610,7 +610,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
         $counted = $this->counts->store()->get($key);
 
         return is_numeric($counted) && (int) $counted >= $this->settings->integer(RateLimitSettings::failuresPerMinute($class))
-            ? self::overLimitAnswer($this->secondsTo($endsAt))
+            ? self::overLimitResponse($this->secondsTo($endsAt))
             : null;
     }
 
@@ -832,7 +832,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      *
      * @param  int  $wait  The seconds to wait.
      */
-    private static function overLimitAnswer(int $wait): RefusalResponse
+    private static function overLimitResponse(int $wait): RefusalResponse
     {
         return new RefusalResponse(StandardRefusals::overLimit(), ['Retry-After' => (string) $wait]);
     }

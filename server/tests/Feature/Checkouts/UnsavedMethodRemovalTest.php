@@ -37,7 +37,7 @@ final class UnsavedMethodRemovalTest extends CheckoutsTestCase
         $this->assertSame(PaymentsChargeState::Succeeded, $this->chargeOf($started)->state, 'The payment is kept.');
         $this->assertSame($kept->id, $this->app->make(PaymentMethods::class)->savedFor($payer)?->id, 'The card saved before stays the saved one.');
         $token = $this->enteredToken($started);
-        $this->assertArrayNotHasKey($token, $this->company->methods, 'The plugin was asked to remove the card it saved.');
+        $this->assertArrayNotHasKey($token, $this->provider->methods, 'The plugin was asked to remove the card it saved.');
         $removal = $this->stored(MethodRemoval::class)->where('plugin_id', $plugin->recordId)->whereNull('payment_method_id')->orderByDesc('id')->first();
         $this->assertInstanceOf(MethodRemoval::class, $removal);
         $this->assertSame(PaymentsRemovalState::Done, $removal->state);
@@ -57,7 +57,7 @@ final class UnsavedMethodRemovalTest extends CheckoutsTestCase
         $this->work();
         $this->work();
 
-        $this->assertArrayNotHasKey($this->enteredToken($started), $this->company->methods);
+        $this->assertArrayNotHasKey($this->enteredToken($started), $this->provider->methods);
     }
 
     /**

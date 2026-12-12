@@ -32,7 +32,7 @@ final class PlacePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/tools/'.A::id('saw'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::tool('saw', 'Track saw'));
+        $this->api->respond('GET', '/api/v1/tools/'.A::id('saw'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::tool('saw', 'Track saw'));
 
         $page = $this->get('/admin/tools/'.A::id('saw'))->assertOk();
 
@@ -50,7 +50,7 @@ final class PlacePageTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('>Edit<', $html, 'There is no Edit.');
         $this->assertStringContainsString('<h2 class="card-title" id="placeDetailsSectionTitle">Details</h2>', $html, 'A section of one card draws one heading.');
 
-        $this->api->answer('GET', '/api/v1/tools/'.A::id('planer'), 200, ['hardware' => [], 'certifications' => [], 'inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => PlaceScreensTest::moment()] + PlaceScreensTest::tool('planer', 'Planer'));
+        $this->api->respond('GET', '/api/v1/tools/'.A::id('planer'), 200, ['hardware' => [], 'certifications' => [], 'inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => PlaceScreensTest::moment()] + PlaceScreensTest::tool('planer', 'Planer'));
         $marked = InPlace::part((string) $this->get('/admin/tools/'.A::id('planer'))->assertOk()->getContent(), ShowPlace::HEAD);
         $this->assertStringContainsString('data-testid="returnToService"', $marked);
         $this->assertStringNotContainsString('data-testid="takeOutOfService"', $marked);
@@ -61,7 +61,7 @@ final class PlacePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop')]));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::area('wood', 'Wood shop'));
+        $this->api->respond('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::area('wood', 'Wood shop'));
 
         $page = $this->get('/admin/areas/'.A::id('wood'))->assertOk();
 
@@ -76,7 +76,7 @@ final class PlacePageTest extends AdminScreenTestCase
         $this->signInHolding([...self::MANAGER, 'access.accessRecord.view']);
         $room = ['id' => A::id('room'), 'etag' => '"rad38e41605690354a151393a0970d92f"', 'name' => 'Wood room'];
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('room', 'Wood room')]));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('saw', 'Track saw', $room)]));
+        $this->api->respond('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('saw', 'Track saw', $room)]));
         $list = '/admin/tools?areaId='.A::id('room').'&inService=yes';
 
         $rows = $this->get($list)->assertOk();
@@ -86,9 +86,9 @@ final class PlacePageTest extends AdminScreenTestCase
         $kept = ListAddress::FIELD.'='.rawurlencode($list);
         $rows->assertSee('<a href="http://localhost/admin/tools/'.A::id('saw').'?'.$kept.'" data-testid="placeName">Track saw</a>', false);
 
-        $this->api->answer('GET', '/api/v1/tools/'.A::id('saw'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::tool('saw', 'Track saw', $room));
+        $this->api->respond('GET', '/api/v1/tools/'.A::id('saw'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::tool('saw', 'Track saw', $room));
         $this->api->fallback('GET', '/api/v1/toolSessions', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/tools/'.A::id('saw').'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/tools/'.A::id('saw').'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('lathe'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Lathe'],
             'next' => ['id' => A::id('planer'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Planer'],
@@ -121,8 +121,8 @@ final class PlacePageTest extends AdminScreenTestCase
         $this->assertSame(['listAreas', AreaList::class, [ListFilter::RETIRED]], [app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->operation, app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->neighbors, app(ListRegistry::class)->named(AreaList::ROUTE, AreaList::OPERATION)->filterFields()]);
         $rows->assertSee('<a href="http://localhost/admin/areas/'.A::id('wood').'?'.$kept.'" data-testid="placeName">Wood shop</a>', false);
 
-        $this->api->answer('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'));
-        $this->api->answer('GET', '/api/v1/areas/'.A::id('wood').'/neighbors', 200, [
+        $this->api->respond('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'));
+        $this->api->respond('GET', '/api/v1/areas/'.A::id('wood').'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => ['id' => A::id('main'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Main building'],
             'next' => null, 'place' => 2, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
@@ -137,7 +137,7 @@ final class PlacePageTest extends AdminScreenTestCase
     public function test_without_the_permissions_save_and_each_act_in_more_are_drawn_disabled(): void
     {
         $this->signInHolding(['access.tool.view']);
-        $this->api->answer('GET', '/api/v1/tools/'.A::id('saw'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::tool('saw', 'Track saw'));
+        $this->api->respond('GET', '/api/v1/tools/'.A::id('saw'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::tool('saw', 'Track saw'));
 
         $page = $this->get('/admin/tools/'.A::id('saw'))->assertOk();
 

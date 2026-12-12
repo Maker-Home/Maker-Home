@@ -114,7 +114,7 @@ final readonly class EventMessageNotices
             return 0;
         }
         $writer = $writerId === null ? null : Person::query()->where('public_id', $writerId)->first();
-        $facts = $this->notices->eventFacts($event);
+        $details = $this->notices->getEventDetails($event);
         $handed = 0;
         foreach ($told as $each) {
             $registration = Registration::query()->where('public_id', $each->registrationId)->first();
@@ -131,8 +131,8 @@ final readonly class EventMessageNotices
                 $this->notifier->send(self::KEY, new NotificationTarget(Recipient::person($person), [
                     'name' => $person->display_name,
                     'sender' => $writer->display_name ?? 'An admin',
-                    'class' => $facts['event'],
-                    'when' => $facts['when'],
+                    'class' => $details['event'],
+                    'when' => $details['when'],
                     'subject' => $subject,
                     'message' => $body,
                     'link' => $link,

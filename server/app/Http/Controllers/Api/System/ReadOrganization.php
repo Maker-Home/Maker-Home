@@ -61,7 +61,7 @@ final readonly class ReadOrganization
      * @param  SettingsStore  $store  Which details have a value stored.
      * @param  PersonAges  $ages  The age groups as set.
      * @param  WaitlistModes  $waitlistModes  The way an event's waiting list follows where it states none.
-     * @param  CalendarFeedAddresses  $feedAddresses  The address of the public calendar feed.
+     * @param  CalendarFeedAddresses  $feedUrls  The address of the public calendar feed.
      * @param  AccessCardReaders  $accessCardReaders  Whether any hardware reads access cards.
      * @param  CheckoutChallenges  $challenges  Whether a challenge plugin is in use.
      * @param  CheckoutConditions  $conditions  Whether public checkout asks a challenge now.
@@ -73,7 +73,7 @@ final readonly class ReadOrganization
         private SettingsStore $store,
         private PersonAges $ages,
         private WaitlistModes $waitlistModes,
-        private CalendarFeedAddresses $feedAddresses,
+        private CalendarFeedAddresses $feedUrls,
         private AccessCardReaders $accessCardReaders,
         private CheckoutChallenges $challenges,
         private CheckoutConditions $conditions,
@@ -109,7 +109,7 @@ final readonly class ReadOrganization
             array_values(array_filter($details, static fn (OrganizationDetail $detail): bool => ! in_array($detail->setting(), $stored, true))),
             array_map(static fn (AgeBand $band): int => $band->from, $this->ages->listBands()),
             $this->waitlistModes->default(),
-            $this->feedAddresses->publicFeed(),
+            $this->feedUrls->publicFeed(),
             $this->accessCardReaders->any(),
             ! Caller::of($request)->isSomebody(AddressDetails::of($request)) && $this->challenges->canAsk() && $this->conditions->now()->state === CheckoutGuardState::Challenged,
             $this->settings->boolean(ReferralSettings::ON),

@@ -103,7 +103,7 @@ final readonly class SignedNoticeReadBack
      *
      * @param  SignedNotice  $notice  The notification.
      * @param  PaymentReport  $said  What its body says.
-     * @param  PayPalResponse|Refusal  $answer  PayPal's answer to the read.
+     * @param  PayPalResponse|Refusal  $response  PayPal's answer to the read.
      * @param  string  $idField  The field of the answer that holds the thing's id.
      * @param  string  $what  What was asked, for an admin.
      * @param  \DateTimeImmutable  $arrivedAt  When the call arrived, for an answer that gives no moment.
@@ -113,17 +113,17 @@ final readonly class SignedNoticeReadBack
      * @throws PluginFailure When the read could not be made.
      * @throws PluginNonsense When the answer is of another thing than was asked for.
      */
-    private function read(SignedNotice $notice, PaymentReport $said, PayPalResponse|Refusal $answer, string $idField, string $what, \DateTimeImmutable $arrivedAt): PaymentReport|false|null
+    private function read(SignedNotice $notice, PaymentReport $said, PayPalResponse|Refusal $response, string $idField, string $what, \DateTimeImmutable $arrivedAt): PaymentReport|false|null
     {
-        $answer = self::answered($answer, $what);
-        if ($answer->notFound()) {
+        $response = self::readResponse($response, $what);
+        if ($response->notFound()) {
             return null;
         }
-        if (PayPalValues::id($answer->body[$idField] ?? null) !== $said->providerReference) {
+        if (PayPalValues::id($response->body[$idField] ?? null) !== $said->providerReference) {
             throw new PluginNonsense("PayPal's answer to {$what} is of another one than was asked for.");
         }
         try {
-            [, $report] = SignedNotice::reportOf($notice->type, $answer->body, SignedNotice::timeOf($answer->body) ?? $arrivedAt);
+            [, $report] = SignedNotice::reportOf($notice->type, $response->body, SignedNotice::timeOf($response->body) ?? $arrivedAt);
         } catch (PluginNonsense) {
             return false;
         }
@@ -135,18 +135,18 @@ final readonly class SignedNoticeReadBack
      * The report of a saved account removed, where PayPal no longer holds it.
      *
      * @param  PaymentReport  $said  What the notification's body says.
-     * @param  PayPalResponse|Refusal  $answer  PayPal's answer to a read of the payment token.
+     * @param  PayPalResponse|Refusal  $response  PayPal's answer to a read of the payment token.
      * @param  \DateTimeImmutable  $arrivedAt  When the notification arrived.
      * @return ?PaymentReport Null when PayPal still holds it.
      *
      * @throws PluginFailure When the read could not be made.
      */
-    private function removed(PaymentReport $said, PayPalResponse|Refusal $answer, \DateTimeImmutable $arrivedAt): ?PaymentReport
+    private function removed(PaymentReport $said, PayPalResponse|Refusal $response, \DateTimeImmutable $arrivedAt): ?PaymentReport
     {
-        if ($answer instanceof PayPalResponse && $answer->notFound()) {
+        if ($response instanceof PayPalResponse && $response->notFound()) {
             return new PaymentReport(PaymentReportType::MethodRemoved, $said->providerReference, $arrivedAt);
         }
-        self::answered($answer, 'reading a saved account');
+        self::readResponse($response, 'reading a saved account');
 
         return null;
     }
@@ -154,21 +154,21 @@ final readonly class SignedNoticeReadBack
     /**
      * PayPal's answer to a read, where it answered the read: a success, or its own not found.
      *
-     * @param  PayPalResponse|Refusal  $answer  The answer.
+     * @param  PayPalResponse|Refusal  $response  The answer.
      * @param  string  $what  What was asked, for an admin.
      *
      * @throws PluginFailure When the read could not be made: no access token, or any other answer.
      */
-    private static function answered(PayPalResponse|Refusal $answer, string $what): PayPalResponse
+    private static function readResponse(PayPalResponse|Refusal $response, string $what): PayPalResponse
     {
-        if ($answer instanceof Refusal) {
-            throw self::unread($answer);
+        if ($response instanceof Refusal) {
+            throw self::unread($response);
         }
-        if (! $answer->succeeded() && ! $answer->notFound()) {
-            throw self::unread($answer->unavailable($what));
+        if (! $response->succeeded() && ! $response->notFound()) {
+            throw self::unread($response->unavailable($what));
         }
 
-        return $answer;
+        return $response;
     }
 
     /**

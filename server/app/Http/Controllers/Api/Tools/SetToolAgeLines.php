@@ -22,11 +22,11 @@ final readonly class SetToolAgeLines
 {
     /**
      * @param  PlaceAgeLines  $ageLines  The age lines of tools and areas.
-     * @param  PlaceResources  $answers  The tool's answer.
+     * @param  PlaceResources  $resources  The tool's answer.
      */
     public function __construct(
         private PlaceAgeLines $ageLines,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class SetToolAgeLines
     {
         $tool = $this->ageLines->setForTool($toolId, $request->ageLines());
 
-        return $tool instanceof Refusal ? $tool : $this->answers->tool($tool, Caller::of($request));
+        return $tool instanceof Refusal ? $tool : $this->resources->tool($tool, Caller::of($request));
     }
 }

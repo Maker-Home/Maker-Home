@@ -33,12 +33,12 @@ final class ReadBackupStatusTest extends BackupsTestCase
         $this->app->make(BackupMaker::class)->run();
         $test = $this->app->make(RestoreTester::class)->test();
 
-        $answer = $this->callOperation('GET', '/api/v1/backups/status', headers: $as);
+        $response = $this->callOperation('GET', '/api/v1/backups/status', headers: $as);
         $files = DB::table('backup_runs')->where('batch', $good->batch)->where('contents', BackupType::StoredFiles->value)->first(['name', 'size_bytes', 'finished_at']);
         $this->assertNotNull($files);
 
-        $answer->assertStatus(200);
-        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        $response->assertStatus(200);
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame([
             'lastGoodBackup' => [
                 'finishedAt' => $good->finishedAt->format('Y-m-d\TH:i:s\Z'),
@@ -57,7 +57,7 @@ final class ReadBackupStatusTest extends BackupsTestCase
                 'destination' => $this->destination,
                 'location' => $this->folder.'/'.$files->name,
             ],
-        ], ApiTestCase::withoutTags($answer->json()), 'The backup of the stored files the good run made is the last whole one.');
+        ], ApiTestCase::withoutTags($response->json()), 'The backup of the stored files the good run made is the last whole one.');
 
         $this->settings->set(BackupSettings::STALE_AFTER_HOURS, 2);
         $this->travel(3)->hours();

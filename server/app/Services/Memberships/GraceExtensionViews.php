@@ -30,14 +30,14 @@ final readonly class GraceExtensionViews
      * The extension in force on a day for each of some memberships, as their facts decide it
      * ({@see MembershipDetails::extensionInForceOn()}).
      *
-     * @param  array<int, MembershipDetails>  $facts  The memberships' facts, by their row keys.
+     * @param  array<int, MembershipDetails>  $details  The memberships' facts, by their row keys.
      * @param  string  $day  The day, `Y-m-d`.
      * @return array<int, GraceExtensionView> By the membership's row key; one with none in force is left out.
      */
-    public function inForceOn(array $facts, string $day): array
+    public function inForceOn(array $details, string $day): array
     {
         $inForce = [];
-        foreach ($facts as $membershipKey => $theirs) {
+        foreach ($details as $membershipKey => $theirs) {
             $key = $theirs->extensionInForceOn($day);
             if ($key !== null) {
                 $inForce[$membershipKey] = $key;

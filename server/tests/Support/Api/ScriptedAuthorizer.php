@@ -23,13 +23,13 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
     use AnswersEachKey;
 
     /** @var array<string, list<Permission>> Person id to the permissions held. */
-    private array $held = [];
+    private array $granted = [];
 
     /** @var array<string, list<string>> Person id to the ids of the records reached. */
-    private array $reached = [];
+    private array $authorized = [];
 
     /** @var array<string, list<VisibilityClass>> "caller person id|subject person id" to the classes seen. */
-    private array $seen = [];
+    private array $visible = [];
 
     /**
      * Give a person a permission.
@@ -37,9 +37,9 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  Permission  $permission  The permission.
      */
-    public function hold(PublicId $personId, Permission $permission): void
+    public function grant(PublicId $personId, Permission $permission): void
     {
-        $this->held[$personId->value][] = $permission;
+        $this->granted[$personId->value][] = $permission;
     }
 
     /**
@@ -48,9 +48,9 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  PublicId  $recordId  The record's id.
      */
-    public function reach(PublicId $personId, PublicId $recordId): void
+    public function authorize(PublicId $personId, PublicId $recordId): void
     {
-        $this->reached[$personId->value][] = $recordId->value;
+        $this->authorized[$personId->value][] = $recordId->value;
     }
 
     /**
@@ -62,7 +62,7 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
      */
     public function see(PublicId $personId, PublicId $subjectId, VisibilityClass ...$classes): void
     {
-        $this->seen[$personId->value.'|'.$subjectId->value] = array_values($classes);
+        $this->visible[$personId->value.'|'.$subjectId->value] = array_values($classes);
     }
 
     /**
@@ -72,11 +72,11 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         $personId = $caller->personId->value ?? '';
 
-        return in_array($permission, $this->held[$personId] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+        return in_array($permission, $this->granted[$personId] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -87,9 +87,9 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
+        return $this->isAuthorized($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**
@@ -99,11 +99,11 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      * @param  object  $record  The record.
      */
-    private function reaches(Caller $caller, Permission $permission, object $record): bool
+    private function isAuthorized(Caller $caller, Permission $permission, object $record): bool
     {
         $recordId = property_exists($record, 'id') && $record->id instanceof PublicId ? $record->id->value : null;
 
-        return in_array($recordId, $this->reached[$caller->personId->value ?? ''] ?? [], true);
+        return in_array($recordId, $this->authorized[$caller->personId->value ?? ''] ?? [], true);
     }
 
     /**
@@ -115,7 +115,7 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        return $this->isGrantedEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -124,7 +124,7 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    private function holdsEverywhere(Caller $caller, Permission $permission): bool
+    private function isGrantedEverywhere(Caller $caller, Permission $permission): bool
     {
         return $this->checkOperation($caller, $permission) === true;
     }
@@ -139,6 +139,6 @@ final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return $this->seen[($caller->personId->value ?? '').'|'.$personId->value] ?? [];
+        return $this->visible[($caller->personId->value ?? '').'|'.$personId->value] ?? [];
     }
 }

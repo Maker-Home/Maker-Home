@@ -23,11 +23,11 @@ final readonly class RemoveCoursePicture
 {
     /**
      * @param  CoursePictures  $pictures  Removes the picture.
-     * @param  CourseResources  $answers  The course as its read gives it to the caller.
+     * @param  CourseResources  $resources  The course as its read gives it to the caller.
      */
     public function __construct(
         private CoursePictures $pictures,
-        private CourseResources $answers,
+        private CourseResources $resources,
     ) {}
 
     /**
@@ -42,6 +42,6 @@ final readonly class RemoveCoursePicture
         $course = CourseForAudience::courseOf($courseId);
         $removed = $this->pictures->remove($course);
 
-        return $removed instanceof Refusal ? $removed : $this->answers->course($course->refresh(), Caller::of($request));
+        return $removed instanceof Refusal ? $removed : $this->resources->course($course->refresh(), Caller::of($request));
     }
 }

@@ -28,13 +28,13 @@ final readonly class WithdrawClassRequest
 {
     /**
      * @param  ClassRequests  $requests  Withdraws it.
-     * @param  ClassRequestResources  $answers  The answer.
+     * @param  ClassRequestResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who withdraws it: the person signed in, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the request keeps the key yet.
      */
     public function __construct(
         private ClassRequests $requests,
-        private ClassRequestResources $answers,
+        private ClassRequestResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -60,6 +60,6 @@ final readonly class WithdrawClassRequest
         }
         $withdrawn = $this->requests->withdraw($classRequestId, $by, $request->reason());
 
-        return $withdrawn instanceof Refusal ? $withdrawn : $this->answers->of([$withdrawn])[0];
+        return $withdrawn instanceof Refusal ? $withdrawn : $this->resources->of([$withdrawn])[0];
     }
 }

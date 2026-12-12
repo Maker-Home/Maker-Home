@@ -72,7 +72,7 @@ final readonly class PortalShell
      *
      * @param  string  $asset  The file, under the public folder (`assets/portal/portal.js`).
      */
-    public function addressOf(string $asset): string
+    public function urlOf(string $asset): string
     {
         return '/'.$asset.'?v='.(int) filemtime($this->publicPath.'/'.$asset);
     }
@@ -95,7 +95,7 @@ final readonly class PortalShell
      *
      * @param  string  $path  The worker's route, as the frontend serves it.
      */
-    public function workerAddress(string $path): string
+    public function workerUrl(string $path): string
     {
         return $path.'?v='.$this->version();
     }
@@ -125,7 +125,7 @@ final readonly class PortalShell
         $icons = [];
         foreach (self::ICONS as $sizes => $asset) {
             $icons[] = [
-                'src' => $this->addressOf($asset),
+                'src' => $this->urlOf($asset),
                 'sizes' => (string) $sizes,
                 'type' => str_ends_with($asset, '.svg') ? 'image/svg+xml' : 'image/png',
                 'purpose' => 'any',

@@ -40,8 +40,8 @@ final class PlaceRequirementsTest extends TestCase
         $api = new ScriptedApi;
         $tool = PlaceScreensTest::tool('laser', 'Laser engraver');
         $area = PlaceScreensTest::area('main', 'Main building');
-        $api->answer('PUT', '/api/v1/tools/'.$tool['id'].'/requirements', 200, $tool);
-        $api->answer('PUT', '/api/v1/areas/'.$area['id'].'/requirements', 200, $area);
+        $api->respond('PUT', '/api/v1/tools/'.$tool['id'].'/requirements', 200, $tool);
+        $api->respond('PUT', '/api/v1/areas/'.$area['id'].'/requirements', 200, $area);
         $requirements = new PlaceRequirements(new ApiClient($api));
 
         $requirements->setRequirements(HardwareLocationType::Tool, $tool['id'], ['CertCertCertCertCert01' => true, 'CertCertCertCertCert02' => false], $tool['etag']);

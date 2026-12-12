@@ -36,13 +36,13 @@ final readonly class ConnectPlugin
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenResponses  $answers  Settles a refusal.
+     * @param  IntegrationScreenResponses  $responses  Settles a refusal.
      * @param  FormOutcome  $outcome  On to the next page, with the address kept for it.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
         private ApiClient $api,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
     ) {}
@@ -56,9 +56,9 @@ final readonly class ConnectPlugin
     public function __invoke(Request $request, string $pluginId): RedirectResponse
     {
         $page = $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...OpenedFrom::keptOrSent($request)]);
-        $started = $this->api->connectPlugin($pluginId, new ConnectPluginRequest(self::returnAddress($this->urls, $pluginId)));
+        $started = $this->api->connectPlugin($pluginId, new ConnectPluginRequest(self::returnUrl($this->urls, $pluginId)));
         if (! $started instanceof PluginConnectionStart) {
-            return $this->answers->refused($started, 'connectPlugin', $page, new ReauthenticationFor(['pluginId' => $pluginId], $request), [], self::FORM);
+            return $this->responses->refused($started, 'connectPlugin', $page, new ReauthenticationFor(['pluginId' => $pluginId], $request), [], self::FORM);
         }
         $this->outcome->keep(self::KEPT, ['address' => $started->address, 'pluginId' => $pluginId]);
 
@@ -72,7 +72,7 @@ final readonly class ConnectPlugin
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  string  $pluginId  The installed plugin's id.
      */
-    public static function returnAddress(UrlGenerator $urls, string $pluginId): string
+    public static function returnUrl(UrlGenerator $urls, string $pluginId): string
     {
         return $urls->route('admin.plugins.connection', ['pluginId' => $pluginId]);
     }

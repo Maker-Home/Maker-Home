@@ -53,7 +53,7 @@ final readonly class AgreementReturn
      *
      * @param  UrlGenerator  $urls  The routes.
      */
-    public function address(UrlGenerator $urls): string
+    public function url(UrlGenerator $urls): string
     {
         if ($this->eventId !== null) {
             return $urls->route('events.event', ['eventId' => $this->eventId]);

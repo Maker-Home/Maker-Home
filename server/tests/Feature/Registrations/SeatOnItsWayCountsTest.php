@@ -93,16 +93,16 @@ final class SeatOnItsWayCountsTest extends OnItsWayTestCase
         $this->work();
         $this->assertNull($seat->refresh()->confirmed_at, 'The earlier seat waits for its payment.');
         $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();
-        foreach (array_keys($this->company->methods) as $token) {
-            $this->company->methodsNowEnd[$token] = 'succeeded';
+        foreach (array_keys($this->provider->methods) as $token) {
+            $this->provider->methodsNowEnd[$token] = 'succeeded';
         }
         $this->register($member, $later, $as)->assertStatus(201);
         $this->work();
         $resting = $this->registrationOf($later, $member);
         $this->assertNotNull($resting->confirmed_at, 'The later one is paid.');
 
-        $held = $this->company->charges[$charge->public_id];
-        $this->company->charges[$charge->public_id] = new PaymentCharge($charge->public_id, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $held->amount, now()->toDateTimeImmutable());
+        $held = $this->provider->charges[$charge->public_id];
+        $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $held->amount, now()->toDateTimeImmutable());
         $this->settle();
         $this->work();
 

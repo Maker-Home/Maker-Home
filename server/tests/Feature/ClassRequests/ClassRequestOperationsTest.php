@@ -36,7 +36,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $made = $this->ask($person, $body, $as, 'ask-once-'.$person->public_id)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
         $again = $this->ask($person, $body, $as, 'ask-once-'.$person->public_id)->assertStatus(201);
 
-        $this->assertAnswersAsDeclared($made);
+        $this->assertRespondsAsDeclared($made);
         $id = (string) $made->json('id');
         $this->assertSame($id, $again->json('id'));
         $this->assertSame(1, $this->stored(ClassRequest::class)->where('person_id', $person->id)->count());
@@ -163,7 +163,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $theirs = (string) $this->ask($other, ['courseId' => $course->id], $asOther)->json('id');
 
         $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/classRequests', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $this->assertAnswersAsDeclared($own);
+        $this->assertRespondsAsDeclared($own);
         $this->assertSame([$suggested, $mine], array_column((array) $own->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/classRequests?suggestion=true', headers: $as)->assertJsonPath('items.0.id', $suggested)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/classRequests', headers: $as)->assertStatus(403)->assertJsonPath('error.permission', 'events.classRequest.view');
@@ -186,7 +186,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $suggested = (string) $this->ask($person, ['suggestion' => ['name' => 'Resin casting', 'description' => 'Molds and resin.']], $as)->json('id');
 
         $changed = $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['sunday', 'friday'], 'timesOfDay' => []], $as)->assertStatus(200);
-        $this->assertAnswersAsDeclared($changed);
+        $this->assertRespondsAsDeclared($changed);
         $changed->assertJsonPath('weekdays', ['friday', 'sunday'])->assertJsonPath('timesOfDay', []);
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$asked, ['weekdays' => ['monday']], $asOther)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PATCH', '/api/v1/classRequests/'.$this->unknownId()->value, ['weekdays' => ['monday']], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -210,7 +210,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
 
         $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine.'?reason=Mine', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $withdrawn = $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine, headers: $as)->assertStatus(200);
-        $this->assertAnswersAsDeclared($withdrawn);
+        $this->assertRespondsAsDeclared($withdrawn);
         $withdrawn->assertJsonPath('status', 'withdrawn');
         $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('endedAt', $withdrawn->json('endedAt'));
         $this->callOperationFromRead('DELETE', '/api/v1/classRequests/'.$suggested, headers: $asAdmin)->assertStatus(400)->assertJsonPath('error.fields.reason', 'Say why. The person is told.');
@@ -236,13 +236,13 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
 
     public function test_a_course_retired_after_it_was_asked_for_is_still_named(): void
     {
-        $facts = $this->course();
+        $details = $this->course();
         [$person, $as] = $this->signedIn();
-        $id = (string) $this->ask($person, ['courseId' => $facts->id], $as)->json('id');
-        $course = $this->stored(Course::class)->where('public_id', $facts->id)->sole();
+        $id = (string) $this->ask($person, ['courseId' => $details->id], $as)->json('id');
+        $course = $this->stored(Course::class)->where('public_id', $details->id)->sole();
         $this->assertInstanceOf(Course::class, $course);
         $this->app->make(Courses::class)->retire($course);
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/classRequests', headers: $as)->assertJsonPath('items.0.id', $id)->assertJsonPath('items.0.course.name', $facts->name);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/classRequests', headers: $as)->assertJsonPath('items.0.id', $id)->assertJsonPath('items.0.course.name', $details->name);
     }
 }

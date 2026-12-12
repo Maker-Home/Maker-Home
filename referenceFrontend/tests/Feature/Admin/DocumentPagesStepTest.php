@@ -82,7 +82,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([self::version(1)]));
         $path = '/api/v1/documents/'.A::id('page').'/neighbors';
-        $this->api->answer('GET', $path, 200, [
+        $this->api->respond('GET', $path, 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"', 'previous' => null,
             'next' => ['id' => A::id('after'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Sample tool notes'],
             'place' => 1, 'totalSize' => 4, 'totalSizeIsMore' => false, 'inList' => true,
@@ -113,8 +113,8 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions/1', 200, self::version(1));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions/3', 200, self::version(3));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page').'/versions/1', 200, self::version(1));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page').'/versions/3', 200, self::version(3));
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/documents');
 
         $first = InPlace::part((string) $this->get(self::page().'/versions/1?'.$kept)->assertOk()->getContent(), 'versionHead');
@@ -139,7 +139,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
         InPlace::assertDisabledIn(InPlace::part($refusedPerson, 'documentHead'), 'save', ListDocuments::AGREEMENTS_ONLY);
 
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('POST', '/api/v1/documents', 400, A::refusal('invalidArgument', 'That audience names nothing on record.'));
+        $this->api->respond('POST', '/api/v1/documents', 400, A::refusal('invalidArgument', 'That audience names nothing on record.'));
         $this->post('/admin/documents', ['bodyType' => 'text', 'title' => 'Typed title', 'body' => 'Typed text.', 'audience' => 'everyone', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect('/admin/documents/new');
         $again = (string) $this->get('/admin/documents/new')->assertOk()->getContent();
@@ -153,7 +153,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
     public function test_a_text_has_no_publish_page(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
         $this->get(self::page().'/versions/new')->assertRedirect(self::page());
     }
@@ -161,7 +161,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
     public function test_publish_version_draws_its_button_disabled_where_the_document_says_the_person_may_not_publish(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false],
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false],
             'yours' => ['mayChange' => true, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
 
         $html = (string) $this->get(self::page().'/versions/new')->assertOk()->getContent();

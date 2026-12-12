@@ -74,8 +74,8 @@ final class SinglePurposeLinksCensusTest extends SignInTestCase
             ['type' => SignInSessionType::Browser, 'person_id' => null, 'address' => 'someone@example.org'],
             ['type' => SignInSessionType::PersonalToken, 'person_id' => null, 'address' => 'someone@example.org'],
             ['type' => SignInSessionType::Link, 'person_id' => $person->id, 'address' => 'someone@example.org'],
-        ] as $facts) {
-            $this->assertThrows(static fn (): mixed => DB::transaction(static fn (): bool => self::sessionWith($facts)->save()), QueryException::class, 'sign_in_sessions_person_or_address');
+        ] as $details) {
+            $this->assertThrows(static fn (): mixed => DB::transaction(static fn (): bool => self::sessionWith($details)->save()), QueryException::class, 'sign_in_sessions_person_or_address');
         }
         $this->assertTrue(DB::transaction(static fn (): bool => self::sessionWith(['type' => SignInSessionType::Link, 'person_id' => null, 'address' => 'someone@example.org'])->save()), 'A link\'s session stands for an address.');
     }
@@ -108,12 +108,12 @@ final class SinglePurposeLinksCensusTest extends SignInTestCase
     /**
      * A session that ends in an hour, with the facts a case gives.
      *
-     * @param  array{type: SignInSessionType, person_id: ?int, address: ?string}  $facts  Its type, person and address.
+     * @param  array{type: SignInSessionType, person_id: ?int, address: ?string}  $details  Its type, person and address.
      */
-    private static function sessionWith(array $facts): SignInSession
+    private static function sessionWith(array $details): SignInSession
     {
         return new SignInSession([
-            ...$facts,
+            ...$details,
             'name' => null,
             'device' => 'A test',
             'made_from_address' => '198.51.100.7',

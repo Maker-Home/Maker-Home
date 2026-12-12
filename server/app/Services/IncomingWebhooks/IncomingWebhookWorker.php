@@ -132,7 +132,7 @@ final readonly class IncomingWebhookWorker
 
             return self::MISSING_RETRY_SECONDS;
         }
-        if (! $plugin->hasAddress()) {
+        if (! $plugin->hasUrl()) {
             $this->log->info('Incoming calls wait until their plugin is handed out again', ['plugin' => $plugin->name()]);
             if ($plugin->unfit !== null && $plugin->state === PluginState::InUse) {
                 $this->unfit->report($plugin);

@@ -33,7 +33,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
 {
     /**
      * @param  RoleService  $roles  The roles' lock.
-     * @param  RoleGrantReader  $holdings  Which holdings count now.
+     * @param  RoleGrantReader  $grants  Which holdings count now.
      * @param  GrantsMemo  $memo  Forgets what callers' roles gave, after the move.
      * @param  GrantUses  $uses  Carries a folded holding's stamp of use.
      * @param  Authorizer  $permissions  Whether the caller holds the global admin permission.
@@ -41,7 +41,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
      */
     public function __construct(
         private RoleService $roles,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $grants,
         private GrantsMemo $memo,
         private GrantUses $uses,
         private Authorizer $permissions,
@@ -60,9 +60,9 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
         if ($merge->by === null) {
             return null;
         }
-        $holds = $this->holdings->inDate()->whereIn('person_id', [$merge->from->id, $merge->to->id])->exists()
-            || $this->holdings->of($merge->from->id)->holdsAnySource()
-            || $this->holdings->of($merge->to->id)->holdsAnySource();
+        $holds = $this->grants->inDate()->whereIn('person_id', [$merge->from->id, $merge->to->id])->exists()
+            || $this->grants->of($merge->from->id)->hasAnySource()
+            || $this->grants->of($merge->to->id)->hasAnySource();
         if (! $holds || $this->permissions->checkAllRecords($merge->by, Permission::SystemGlobalAdmin) === true) {
             return null;
         }
@@ -82,10 +82,10 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
         [$from, $to] = [$merge->from, $merge->to];
         $this->roles->lock();
         $kept = [];
-        foreach ($this->holdings->inDate()->where('person_id', $to->id)->orderBy('id')->get() as $holding) {
+        foreach ($this->grants->inDate()->where('person_id', $to->id)->orderBy('id')->get() as $holding) {
             $kept[self::foldKey($holding)] ??= $holding;
         }
-        $current = $this->holdings->inDate()->where('person_id', $from->id)->pluck('id')->all();
+        $current = $this->grants->inDate()->where('person_id', $from->id)->pluck('id')->all();
         foreach (RoleGrant::query()->where('person_id', $from->id)->orderBy('id')->get() as $grant) {
             $keptHolding = in_array($grant->id, $current, true) ? ($kept[self::foldKey($grant)] ?? null) : null;
             if ($keptHolding !== null) {

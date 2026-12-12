@@ -194,32 +194,32 @@ final readonly class AccessCheck
         $holders = $session !== null && $person !== null && $scanned->refusal === null
             && $session->integration_key_id === $key->id && $session->person_id === $person->id;
         $scanOff = $holders && $session->mode === ToolSessionMode::OnAndOff;
-        $answer = $scanOff
+        $result = $scanOff
             ? AccessResult::refused(AccessReason::SessionEnded)
             : $this->decision->decide(new AccessQuestion($person, $at, $mark === null, $scanned->refusal, $type, $credentialKey, $place, $chain, $session !== null && ! $holders));
         if (! $holders) {
             $session = null;
         }
 
-        $record = $this->record(AccessAction::Start, $key, $person, $type, $answer, $at, $place, $credentialKey, $integrationKeyId);
+        $record = $this->record(AccessAction::Start, $key, $person, $type, $result, $at, $place, $credentialKey, $integrationKeyId);
 
         if ($scanOff && $lockedTool !== null) {
             $ended = $this->sessions->scanOff($session, $lockedTool, $key, $person, $record, $at);
 
-            return new AccessCheckOutcome($answer, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id, 0, $hardware?->typeOf());
+            return new AccessCheckOutcome($result, AccessWords::sessionEnded(ToolSessionState::of($ended, $at)->seconds), $ended->public_id, 0, $hardware?->typeOf());
         }
-        $lines = AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at));
-        if ($lockedTool === null || $person === null || ! $answer->allowed) {
-            return new AccessCheckOutcome($answer, $lines, hardwareType: $hardware?->typeOf());
+        $lines = AccessWords::of($result, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at));
+        if ($lockedTool === null || $person === null || ! $result->allowed) {
+            return new AccessCheckOutcome($result, $lines, hardwareType: $hardware?->typeOf());
         }
         if ($session === null) {
             $opened = $this->sessions->open($lockedTool, $person, $key, $record, $at);
 
-            return new AccessCheckOutcome($answer, $lines, $opened->public_id, $lockedTool->sessionSeconds(), $hardware?->typeOf());
+            return new AccessCheckOutcome($result, $lines, $opened->public_id, $lockedTool->sessionSeconds(), $hardware?->typeOf());
         }
         $this->sessions->extend($session, $lockedTool, $key, $person, $at);
 
-        return new AccessCheckOutcome($answer, $lines, $session->public_id, $lockedTool->sessionSeconds(), $hardware?->typeOf());
+        return new AccessCheckOutcome($result, $lines, $session->public_id, $lockedTool->sessionSeconds(), $hardware?->typeOf());
     }
 
     /**
@@ -294,10 +294,10 @@ final readonly class AccessCheck
         $chain = $chainStart === null ? new AreaChain([]) : $chainStart->chain();
         $mark = $place === null ? null : $chain->markAt($place);
         $holder = $place instanceof Tool ? $this->sessions->holders([$place->id], $at)[$place->id] ?? null : null;
-        $answer = $this->decision->decide(AccessQuestion::atPlace($person, $at, $place, $chain, $holder, $found?->refusal, $type, $credentialKey));
-        $this->record(AccessAction::Ask, $key, $person, $type, $answer, $at, $place, $credentialKey, $integrationKeyId);
+        $result = $this->decision->decide(AccessQuestion::atPlace($person, $at, $place, $chain, $holder, $found?->refusal, $type, $credentialKey));
+        $this->record(AccessAction::Ask, $key, $person, $type, $result, $at, $place, $credentialKey, $integrationKeyId);
 
-        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', null, $this->days->local($at)), hardwareType: $hardware?->typeOf());
+        return new AccessCheckOutcome($result, AccessWords::of($result, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', null, $this->days->local($at)), hardwareType: $hardware?->typeOf());
     }
 
     /**
@@ -318,7 +318,7 @@ final readonly class AccessCheck
     public function stateRead(IntegrationKey $key, Hardware $hardware, \DateTimeImmutable $at): ?AccessUnlock
     {
         $place = $this->hardware->locationOf($hardware);
-        if ($place === null || ! in_array(Permission::AccessAccessCheck, $this->keys->standingOf($key)->held, true)) {
+        if ($place === null || ! in_array(Permission::AccessAccessCheck, $this->keys->getStatus($key)->granted, true)) {
             // Only a place is ever unlocked, and only a key that writes the entry is told to hold a latch.
             return null;
         }
@@ -410,38 +410,38 @@ final readonly class AccessCheck
      * @param  ?IntegrationKey  $key  The key that asked; null where a signed-in person asked.
      * @param  ?Person  $person  The person the credential belongs to, or the person asked about; null for nobody.
      * @param  ?AccessCredentialType  $type  The type of credential shown; null where none is known.
-     * @param  AccessResult  $answer  The answer.
+     * @param  AccessResult  $result  The answer.
      * @param  \DateTimeImmutable  $at  The moment of the check.
      * @param  Tool|Area|null  $place  Where it was asked; null for nowhere.
      * @param  ?int  $credentialKey  The row key of the credential's record; null where its type keeps none.
      * @param  ?PublicId  $integrationKeyId  The key that asked, by its id, for the log.
      */
-    private function record(AccessAction $action, ?IntegrationKey $key, ?Person $person, ?AccessCredentialType $type, AccessResult $answer, \DateTimeImmutable $at, Tool|Area|null $place, ?int $credentialKey, ?PublicId $integrationKeyId): AccessRecord
+    private function record(AccessAction $action, ?IntegrationKey $key, ?Person $person, ?AccessCredentialType $type, AccessResult $result, \DateTimeImmutable $at, Tool|Area|null $place, ?int $credentialKey, ?PublicId $integrationKeyId): AccessRecord
     {
         $record = new AccessRecord([
             'integration_key_id' => $key?->id,
             'action' => $action,
             'person_id' => $person?->id,
             'credential_type' => $type,
-            'allowed' => $answer->allowed,
-            'reason' => $answer->allowed ? null : $answer->reason(),
+            'allowed' => $result->allowed,
+            'reason' => $result->allowed ? null : $result->reason(),
             'checked_at' => $at,
             'tool_id' => $place instanceof Tool ? $place->id : null,
             'area_id' => $place instanceof Area ? $place->id : null,
             'class_pass_id' => $type === AccessCredentialType::ClassPass ? $credentialKey : null,
-            'agreements_not_asked' => $answer->agreementsNotAsked,
-            'rule_plugin' => $answer->firstRuleRefusal()?->plugin,
-            'rule_code' => $answer->firstRuleRefusal()?->code(),
+            'agreements_not_asked' => $result->agreementsNotAsked,
+            'rule_plugin' => $result->firstRuleRefusal()?->plugin,
+            'rule_code' => $result->firstRuleRefusal()?->code(),
         ]);
         $record->save();
 
         $this->log->info('Access checked', [
             'integrationKeyId' => $integrationKeyId?->value,
             'action' => $action->value,
-            'allowed' => $answer->allowed,
-            'reason' => $answer->reason()->value,
+            'allowed' => $result->allowed,
+            'reason' => $result->reason()->value,
             ...($person === null ? [] : ['personId' => $person->public_id]),
-            ...($answer->ruleRefusals === [] ? [] : ['ruleRefusals' => array_map(static fn (RuleVerdict $refusal): array => ['plugin' => $refusal->plugin, 'code' => $refusal->code(), 'words' => $refusal->words()], $answer->ruleRefusals)]),
+            ...($result->ruleRefusals === [] ? [] : ['ruleRefusals' => array_map(static fn (RuleVerdict $refusal): array => ['plugin' => $refusal->plugin, 'code' => $refusal->code(), 'words' => $refusal->words()], $result->ruleRefusals)]),
         ]);
 
         return $record;

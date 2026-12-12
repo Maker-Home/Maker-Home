@@ -363,17 +363,17 @@ final readonly class ChargeWorker
      * rolled back and the charge is recorded again with nothing placed.
      *
      * @param  Charge  $charge  The charge, locked and read afresh.
-     * @param  PaymentCharge  $answer  The charge as the admin states it was taken.
+     * @param  PaymentCharge  $result  The charge as the admin states it was taken.
      */
-    private function succeededByHand(Charge $charge, PaymentCharge $answer): void
+    private function succeededByHand(Charge $charge, PaymentCharge $result): void
     {
         try {
-            $this->connections->connection()->transaction(function () use ($charge, $answer): void {
-                $this->succeeded($charge, $answer, PurchasePlacing::TRIES, true);
+            $this->connections->connection()->transaction(function () use ($charge, $result): void {
+                $this->succeeded($charge, $result, PurchasePlacing::TRIES, true);
             });
         } catch (PaidLineHandlerFailed $failed) {
             $this->handlerFailed($charge, $failed, PurchasePlacing::TRIES);
-            $this->succeeded($this->fresh($charge), $answer, PurchasePlacing::TRIES, true, placeNothing: true);
+            $this->succeeded($this->fresh($charge), $result, PurchasePlacing::TRIES, true, placeNothing: true);
         }
     }
 
@@ -484,14 +484,14 @@ final readonly class ChargeWorker
         if ($completion === null) {
             return;
         }
-        $answer = $payments->completeCheckout($completion);
-        if ($answer instanceof PaymentCheckoutResult) {
-            $made = $answer->charge;
-            $this->record($charge, $made ?? new PaymentResultUnknown('paymentInterface.completeCheckout'), $putBacks, $answer->savedMethod);
+        $result = $payments->completeCheckout($completion);
+        if ($result instanceof PaymentCheckoutResult) {
+            $made = $result->charge;
+            $this->record($charge, $made ?? new PaymentResultUnknown('paymentInterface.completeCheckout'), $putBacks, $result->savedMethod);
 
             return;
         }
-        $this->record($charge, $answer, $putBacks);
+        $this->record($charge, $result, $putBacks);
     }
 
     /**
@@ -637,20 +637,20 @@ final readonly class ChargeWorker
      * for the settling job to read and record again from the start.
      *
      * @param  Charge  $charge  The charge.
-     * @param  PaymentCharge|PaymentResultUnknown|Refusal  $answer  What it answered.
+     * @param  PaymentCharge|PaymentResultUnknown|Refusal  $result  What it answered.
      * @param  int  $putBacks  How many times in a row it was put back before this call.
      * @param  ?SavedPaymentMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
      */
-    private function record(Charge $charge, PaymentCharge|PaymentResultUnknown|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?SavedPaymentMethod $saved = null): void
+    private function record(Charge $charge, PaymentCharge|PaymentResultUnknown|Refusal $result, int $putBacks, #[\SensitiveParameter] ?SavedPaymentMethod $saved = null): void
     {
-        if ($answer instanceof PaymentResultUnknown) {
-            $this->log->warning('A charge\'s outcome is not known, and it is left to be settled by reading it', ['chargeId' => $charge->public_id, 'action' => $answer->action]);
+        if ($result instanceof PaymentResultUnknown) {
+            $this->log->warning('A charge\'s outcome is not known, and it is left to be settled by reading it', ['chargeId' => $charge->public_id, 'action' => $result->action]);
 
             return;
         }
         for ($try = 1; $try <= PurchasePlacing::TRIES; $try++) {
             try {
-                $this->recordOnce($charge, $answer, $putBacks, $saved, $try);
+                $this->recordOnce($charge, $result, $putBacks, $saved, $try);
 
                 return;
             } catch (PlacingFailed) {
@@ -663,14 +663,14 @@ final readonly class ChargeWorker
             }
         }
         // Every try placed the purchase and its paid line's handler threw: nothing of it is placed now.
-        $this->recordOnce($charge, $answer, $putBacks, $saved, PurchasePlacing::TRIES, true);
+        $this->recordOnce($charge, $result, $putBacks, $saved, PurchasePlacing::TRIES, true);
     }
 
     /**
      * Record what the plugin answered, in one transaction: one try of {@see record()}.
      *
      * @param  Charge  $charge  The charge.
-     * @param  PaymentCharge|Refusal  $answer  What it answered.
+     * @param  PaymentCharge|Refusal  $result  What it answered.
      * @param  int  $putBacks  How many times in a row it was put back before this call.
      * @param  ?SavedPaymentMethod  $saved  The method a checkout's completion saved at the payment company; null for none.
      * @param  int  $try  Which try this is, from 1.
@@ -679,10 +679,10 @@ final readonly class ChargeWorker
      * @throws PlacingFailed When placing the purchase it pays failed on a try that is not the last, after the transaction is rolled back.
      * @throws PaidLineHandlerFailed When the purchase it pays was placed and a handler of its paid line threw, after the transaction is rolled back.
      */
-    private function recordOnce(Charge $charge, PaymentCharge|Refusal $answer, int $putBacks, #[\SensitiveParameter] ?SavedPaymentMethod $saved, int $try, bool $placeNothing = false): void
+    private function recordOnce(Charge $charge, PaymentCharge|Refusal $result, int $putBacks, #[\SensitiveParameter] ?SavedPaymentMethod $saved, int $try, bool $placeNothing = false): void
     {
-        $this->connections->connection()->transaction(function () use ($charge, $answer, $putBacks, $saved, $try, $placeNothing): void {
-            if ($answer instanceof PaymentCharge && $answer->outcome === PaymentOutcome::Succeeded) {
+        $this->connections->connection()->transaction(function () use ($charge, $result, $putBacks, $saved, $try, $placeNothing): void {
+            if ($result instanceof PaymentCharge && $result->outcome === PaymentOutcome::Succeeded) {
                 // A purchase's type takes its own locks before any payer's, the order every path keeps.
                 $this->placing->lockForCharge($charge);
                 $this->lockPayerRows($charge);
@@ -694,15 +694,15 @@ final readonly class ChargeWorker
             if ($fresh->state->isSettled()) {
                 return;
             }
-            if ($answer instanceof Refusal) {
-                $this->refused($fresh, $answer, $putBacks);
+            if ($result instanceof Refusal) {
+                $this->refused($fresh, $result, $putBacks);
 
                 return;
             }
-            match ($answer->outcome) {
-                PaymentOutcome::Succeeded => $this->succeeded($fresh, $answer, $try, $try >= PurchasePlacing::TRIES, $saved, $placeNothing),
-                PaymentOutcome::Pending => $this->pending($fresh, $answer),
-                PaymentOutcome::Failed => $this->failed($fresh, $answer->failureReason ?? PaymentFailureReason::CompanyFault, $answer->detail),
+            match ($result->outcome) {
+                PaymentOutcome::Succeeded => $this->succeeded($fresh, $result, $try, $try >= PurchasePlacing::TRIES, $saved, $placeNothing),
+                PaymentOutcome::Pending => $this->pending($fresh, $result),
+                PaymentOutcome::Failed => $this->failed($fresh, $result->failureReason ?? PaymentFailureReason::CompanyFault, $result->detail),
             };
         });
     }
@@ -754,7 +754,7 @@ final readonly class ChargeWorker
      * purchase is left both given and unpaid.
      *
      * @param  Charge  $charge  The charge, locked.
-     * @param  PaymentCharge  $answer  What the plugin answered.
+     * @param  PaymentCharge  $result  What the plugin answered.
      * @param  int  $try  Which try of recording it this is, from 1.
      * @param  bool  $last  Whether it is the last try, on which a purchase that cannot be placed ends unfulfilled.
      * @param  ?SavedPaymentMethod  $saved  The method a checkout's completion saved; null for none.
@@ -765,7 +765,7 @@ final readonly class ChargeWorker
      * @throws PlacingFailed When the purchase it pays could not be placed on a try that is not the last.
      * @throws PaidLineHandlerFailed When the purchase it pays was placed now and a handler of its paid line threw.
      */
-    private function succeeded(Charge $charge, PaymentCharge $answer, int $try, bool $last, #[\SensitiveParameter] ?SavedPaymentMethod $saved = null, bool $placeNothing = false): void
+    private function succeeded(Charge $charge, PaymentCharge $result, int $try, bool $last, #[\SensitiveParameter] ?SavedPaymentMethod $saved = null, bool $placeNothing = false): void
     {
         $placedBefore = $this->placing->purchaseOfCharge($charge)?->completed_at !== null;
         $placed = $this->placing->placeForCharge($charge, $try, $last, $placeNothing);
@@ -779,7 +779,7 @@ final readonly class ChargeWorker
         $plugin = $this->methods->pluginIdOf($charge->plugin_id);
         $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
         do {
-            $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->dayOf($answer->at), $ordered, pluginId: $plugin, upTo: $parts, restAwaitsDecision: true, handlerFaultThrows: $placed === true && ! $placedBefore);
+            $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->dayOf($result->at), $ordered, pluginId: $plugin, upTo: $parts, restAwaitsDecision: true, handlerFaultThrows: $placed === true && ! $placedBefore);
             $recorded = $this->lockLedgerOf($payer, $ordered) ? ($notPlaced === null ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment, $notPlaced)) : StandardRefusals::notFound();
             $kept = $recorded instanceof Refusal && $recorded->code === RefusalCode::NotFound ? $this->keptOf($payer) : null;
             if ($kept !== null) {
@@ -791,7 +791,7 @@ final readonly class ChargeWorker
             throw new \LogicException("The ledger refused a charge that succeeded: {$recorded->devMessage}");
         }
         // A charge that failed and is settled by hand as taken keeps no reason it failed.
-        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $answer->providerReference, 'detail' => $answer->detail, 'failure_reason' => null, 'settled_at' => $this->clock->now()]);
+        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $result->providerReference, 'detail' => $result->detail, 'failure_reason' => null, 'settled_at' => $this->clock->now()]);
         $charge->save();
         // What the payment could not apply goes back at once to the method that paid (PAY-24).
         $this->refunds->ofUnapplied($recorded);
@@ -816,11 +816,11 @@ final readonly class ChargeWorker
      * A charge the payment company took and has not settled.
      *
      * @param  Charge  $charge  The charge, locked.
-     * @param  PaymentCharge  $answer  What the plugin answered.
+     * @param  PaymentCharge  $result  What the plugin answered.
      */
-    private function pending(Charge $charge, PaymentCharge $answer): void
+    private function pending(Charge $charge, PaymentCharge $result): void
     {
-        $charge->fill(['state' => PaymentsChargeState::Pending, 'company_reference' => $answer->providerReference, 'detail' => $answer->detail]);
+        $charge->fill(['state' => PaymentsChargeState::Pending, 'company_reference' => $result->providerReference, 'detail' => $result->detail]);
         $charge->save();
         $this->log->info('Charge pending at its payment company', ['chargeId' => $charge->public_id]);
     }

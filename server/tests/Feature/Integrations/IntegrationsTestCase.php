@@ -107,7 +107,7 @@ abstract class IntegrationsTestCase extends ApiTestCase
         $server = $this->transformHeadersToServerVars($headers);
         $server['CONTENT_TYPE'] = $contentType;
         $response = $this->call('POST', '/api/v1/plugins/'.$pluginId->value.'/incomingWebhooks', [], [], [], $server, $body);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->forgetRequests();
 
         return $response;
@@ -126,7 +126,7 @@ abstract class IntegrationsTestCase extends ApiTestCase
         $credential = CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         foreach ($permissions as $permission) {
-            $this->permissions->hold($personId, $permission);
+            $this->permissions->grant($personId, $permission);
         }
 
         return [$personId, ['Authorization' => 'Bearer '.$personId->value]];

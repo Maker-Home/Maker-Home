@@ -88,10 +88,10 @@ final class StoredFilesUnderFailureTest extends FilesTestCase
         $open = $files->open(self::PICTURES, $person, $kept->public_id);
         rename($this->folder.'-moved', $this->folder);
 
-        foreach (['keep' => $keep, 'open' => $open] as $call => $answer) {
-            $this->assertInstanceOf(Refusal::class, $answer, $call);
-            $this->assertSame(RefusalCode::Unavailable, $answer->code, $call);
-            $this->assertStringNotContainsString($this->folder, $answer->message.' '.$answer->devMessage, "{$call}: the server's folders are not handed to the caller.");
+        foreach (['keep' => $keep, 'open' => $open] as $call => $result) {
+            $this->assertInstanceOf(Refusal::class, $result, $call);
+            $this->assertSame(RefusalCode::Unavailable, $result->code, $call);
+            $this->assertStringNotContainsString($this->folder, $result->message.' '.$result->devMessage, "{$call}: the server's folders are not handed to the caller.");
         }
         $logged = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'The storage plugin refused'));
         $this->assertNotSame([], $logged);

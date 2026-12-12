@@ -68,12 +68,12 @@ final class ManagedDocumentsTest extends DocumentsTestCase
         $listed = [];
         $cursor = null;
         do {
-            $answer = $this->callOperation('GET', '/api/v1/documents?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $admin)->assertStatus(200);
-            foreach ((array) $answer->json('items') as $item) {
+            $response = $this->callOperation('GET', '/api/v1/documents?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $admin)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
                 $item = (array) $item;
                 $listed[(string) $item['id']] = $item['audienceInUse'];
             }
-            $next = $answer->json('nextCursor');
+            $next = $response->json('nextCursor');
             $cursor = is_string($next) ? $next : null;
         } while ($cursor !== null);
 

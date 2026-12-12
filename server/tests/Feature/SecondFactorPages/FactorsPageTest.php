@@ -137,14 +137,14 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $this->signInWithCode($made);
         $authenticator = $this->factors->authenticatorsOf($made['person'])[0];
-        $address = '/signIn/security/secondFactor/authenticators/'.$authenticator->public_id.'/remove';
+        $url = '/signIn/security/secondFactor/authenticators/'.$authenticator->public_id.'/remove';
 
-        $sent = $this->browse('POST', $address);
+        $sent = $this->browse('POST', $url);
         $this->assertSame('/signIn/secondFactor/change', $this->pathOf($sent));
         $this->assertTrue($this->factors->isSetUp($made['person']));
         $back = $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $this->nextCode($made['secret'])]);
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($back), 'The browser goes back to the page the change is made on.');
-        $removed = $this->browse('POST', $address);
+        $removed = $this->browse('POST', $url);
 
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($removed));
         $this->assertFalse($this->factors->isSetUp($made['person']));
@@ -158,12 +158,12 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $theirs = $this->withAuthenticator();
         $this->signInWithCode($made);
-        $address = '/signIn/security/secondFactor/authenticators/'.$this->factors->authenticatorsOf($made['person'])[0]->public_id.'/remove';
-        $this->browse('POST', $address);
+        $url = '/signIn/security/secondFactor/authenticators/'.$this->factors->authenticatorsOf($made['person'])[0]->public_id.'/remove';
+        $this->browse('POST', $url);
         $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $this->nextCode($made['secret'])]);
 
-        $first = $this->browse('POST', $address);
-        $second = $this->browse('POST', $address);
+        $first = $this->browse('POST', $url);
+        $second = $this->browse('POST', $url);
 
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($first));
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($second), 'The second press goes where the first did.');
@@ -172,7 +172,7 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $this->browse('POST', '/signIn/security/secondFactor/authenticators/'.$this->factors->authenticatorsOf($theirs['person'])[0]->public_id.'/remove', ['currentPassword' => self::PASSWORD])->assertStatus(404);
         $this->browse('POST', '/signIn/security/secondFactor/passkeys/'.$this->factors->authenticatorsOf($theirs['person'])[0]->public_id.'/remove', ['currentPassword' => self::PASSWORD])->assertStatus(404);
         $this->travel(SecondPress::SECONDS + 1)->seconds();
-        $this->browse('POST', $address, ['currentPassword' => self::PASSWORD])->assertStatus(404);
+        $this->browse('POST', $url, ['currentPassword' => self::PASSWORD])->assertStatus(404);
     }
 
     public function test_another_persons_factor_is_not_found(): void
@@ -202,12 +202,12 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
 
         $this->assertCount(1, $this->factors->passkeysOf($theirs['person']), 'Another person\'s passkey is still on record.');
         $mineKey = $this->factors->passkeysOf($mine['person'])[0];
-        $address = '/signIn/security/secondFactor/passkeys/'.$mineKey->public_id.'/remove';
-        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($this->browse('POST', $address)));
+        $url = '/signIn/security/secondFactor/passkeys/'.$mineKey->public_id.'/remove';
+        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($this->browse('POST', $url)));
         $this->browse('GET', '/signIn/secondFactor/change')->assertSee('Remove the passkey or security key you chose');
         $page = $this->browse('GET', '/signIn/secondFactor/change');
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('POST', '/signIn/secondFactor/change/passkey', ['answer' => $mine['device']->answer($this->passkeyOptionsOn($page))])), 'A passkey answers the change step too.');
-        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('POST', $address)));
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('POST', $url)));
         $this->assertSame([], $this->factors->passkeysOf($mine['person']));
         $this->assertSame(0, $this->factors->unusedRecoveryCodes($mine['person']), 'The last factor takes its recovery codes with it.');
         $this->assertSame([['personId' => $mine['person']->public_id, 'factor' => 'passkeyOrSecurityKey']], $this->announced(HookName::SecondFactorRemoved));

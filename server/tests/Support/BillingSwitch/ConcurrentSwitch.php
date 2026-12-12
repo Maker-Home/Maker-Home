@@ -81,7 +81,7 @@ final class ConcurrentSwitch
             }
             $locks->releaseForSession($gate);
         }
-        $answer = $app->make(BillerSwitches::class)->set($membership, MembershipBiller::from($to), $reason === '' ? null : $reason);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value.' '.($answer->fields === [] ? $answer->message : implode(' ', $answer->fields)) : $answer->billed_by->value);
+        $result = $app->make(BillerSwitches::class)->set($membership, MembershipBiller::from($to), $reason === '' ? null : $reason);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value.' '.($result->fields === [] ? $result->message : implode(' ', $result->fields)) : $result->billed_by->value);
     }
 }

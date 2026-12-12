@@ -22,16 +22,16 @@ use App\Support\Events\CalendarFilter;
 final readonly class PracticeClasses
 {
     /**
-     * @param  PracticeAuthorization  $reach  Whether the caller is given the practice class.
+     * @param  PracticeAuthorization  $authorization  Whether the caller is given the practice class.
      * @param  PracticeState  $states  What the caller pressed on it.
-     * @param  PracticeResources  $answers  The class as a list's row answers it.
+     * @param  PracticeResources  $resources  The class as a list's row answers it.
      * @param  PersonRepository  $people  The person who calls, who teaches it.
      * @param  EventDays  $days  Today, where the organization is.
      */
     public function __construct(
-        private PracticeAuthorization $reach,
+        private PracticeAuthorization $authorization,
         private PracticeState $states,
-        private PracticeResources $answers,
+        private PracticeResources $resources,
         private PersonRepository $people,
         private EventDays $days,
     ) {}
@@ -46,14 +46,14 @@ final readonly class PracticeClasses
     public function withRow(Caller $caller, CalendarFilter $filter, CalendarEventList $page): CalendarEventList
     {
         $personId = $caller->signedInPersonId();
-        if ($personId === null || $page->previousCursor !== null || $filter->instructorId !== $personId->value || ! $this->only($filter) || ! $this->holdsToday($filter) || ! $this->reach->reaches($caller)) {
+        if ($personId === null || $page->previousCursor !== null || $filter->instructorId !== $personId->value || ! $this->only($filter) || ! $this->holdsToday($filter) || ! $this->authorization->isAuthorized($caller)) {
             return $page;
         }
         $person = $this->people->find($personId->value);
         if ($person === null) {
             return $page;
         }
-        $row = $this->answers->event($this->states->read($person->publicId()), $person, $this->days->now());
+        $row = $this->resources->event($this->states->read($person->publicId()), $person, $this->days->now());
         $starts = $row->meetings[0]->startsAt;
         $items = $page->items;
         $at = count($items);

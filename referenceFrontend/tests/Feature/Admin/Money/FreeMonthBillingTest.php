@@ -91,7 +91,7 @@ final class FreeMonthBillingTest extends AdminScreenTestCase
             'listPrice' => M::money(5000), 'termStartsOn' => M::DAY, 'termEndsOn' => '2030-02-14',
             'freeMonth' => true, 'renewsByInvoice' => false, 'renewalHoldReasons' => [],
         ]], 'listTotal' => M::money(0)]);
-        $this->api->answer('GET', '/api/v1/upcomingRenewals', 200, ['items' => [$covered, B::upcomingRenewal()]]);
+        $this->api->respond('GET', '/api/v1/upcomingRenewals', 200, ['items' => [$covered, B::upcomingRenewal()]]);
 
         $page = $this->get('/admin/billing/renewals?from=2030-01-01&until=2030-01-31')->assertOk();
 

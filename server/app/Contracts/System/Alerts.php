@@ -7,7 +7,7 @@ namespace App\Contracts\System;
 use App\Support\Refusal;
 
 /**
- * Posts an alert where the settings say (docs/design.md LOG-5, SLK-6): the seam the log's alert channel
+ * Posts an alert where the settings say (docs/design.md LOG-5, SLK-6): the contract the log's alert channel
  * sends through, so an error reaches a person without the scheduler or the job queue having to run.
  *
  * An alert is posted at once, to a shared place, never to a person, and carries nothing personal

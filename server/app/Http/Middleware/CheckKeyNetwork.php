@@ -68,11 +68,11 @@ final readonly class CheckKeyNetwork
         if ($keyId === null) {
             return $next($request);
         }
-        $facts = AddressDetails::of($request);
+        $details = AddressDetails::of($request);
         $vouching = VerifiedIntegrationKey::vouchingForCallerKey($request);
         $refusal = $vouching === null
-            ? $this->refusal($keyId, $facts, false)
-            : $this->refusal($vouching->id, $facts, false) ?? $this->refusal($keyId, $facts, true);
+            ? $this->refusal($keyId, $details, false)
+            : $this->refusal($vouching->id, $details, false) ?? $this->refusal($keyId, $details, true);
 
         return $refusal ?? $next($request);
     }
@@ -81,23 +81,23 @@ final readonly class CheckKeyNetwork
      * The refusal of one key on the call, counted; null where it passes.
      *
      * @param  PublicId  $keyId  The key.
-     * @param  AddressDetails  $facts  Where the call came from.
+     * @param  AddressDetails  $details  Where the call came from.
      * @param  bool  $carried  Whether it is a key a frontend carries for a browser, held to the address
      *                         the frontend stated; otherwise it is held to its own call's address.
      */
-    private function refusal(PublicId $keyId, AddressDetails $facts, bool $carried): ?RefusalResponse
+    private function refusal(PublicId $keyId, AddressDetails $details, bool $carried): ?RefusalResponse
     {
         $networks = $this->keys->find($keyId->value)?->allowedNetworks();
         if ($networks === null) {
             return null;
         }
         if ($carried) {
-            $held = $facts->vouchedBy === AddressVoucher::FrontendKey ? $facts->statedAddress : null;
+            $held = $details->vouchedBy === AddressVoucher::FrontendKey ? $details->statedAddress : null;
             $straight = $held;
-            $counted = $facts->callerAddress();
+            $counted = $details->callerAddress();
         } else {
-            $held = $facts->vouchedBy === AddressVoucher::FrontendKey ? $facts->connectionAddress : $facts->callerAddress();
-            $straight = $facts->throughConnector ? null : $facts->connectionAddress;
+            $held = $details->vouchedBy === AddressVoucher::FrontendKey ? $details->connectionAddress : $details->callerAddress();
+            $straight = $details->throughConnector ? null : $details->connectionAddress;
             $counted = $held;
         }
         if ($held !== null && $networks->rangesHold($held)) {

@@ -101,16 +101,16 @@ final class OperationPermission
      *
      * @template T
      *
-     * @param  Closure(): T  $fact  Reads the fact.
+     * @param  Closure(): T  $detail  Reads the fact.
      * @param  string  $operationId  The operation's id.
      * @return T
      *
      * @throws LogicException When the client has no such operation.
      */
-    private static function read(Closure $fact, string $operationId): mixed
+    private static function read(Closure $detail, string $operationId): mixed
     {
         try {
-            return $fact();
+            return $detail();
         } catch (OutOfBoundsException) {
             throw new LogicException('The API has no operation '.$operationId.'.');
         }

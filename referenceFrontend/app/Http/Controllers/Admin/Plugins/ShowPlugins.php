@@ -34,7 +34,7 @@ final readonly class ShowPlugins
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenResponses  $answers  A refused read as a page.
+     * @param  IntegrationScreenResponses  $responses  A refused read as a page.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  CurrentPerson  $permissions  Whether the person is shown plugins' states.
      * @param  ListRegistry  $lists  The list as it declares itself.
@@ -43,7 +43,7 @@ final readonly class ShowPlugins
     public function __construct(
         private ApiPool $pool,
         private Factory $views,
-        private IntegrationScreenResponses $answers,
+        private IntegrationScreenResponses $responses,
         private UrlGenerator $urls,
         private CurrentPerson $permissions,
         private ListRegistry $lists,
@@ -62,7 +62,7 @@ final readonly class ShowPlugins
         $this->permissions->token();
         $answer = $this->pool->listPlugins($capability, $state, FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
         if (! $answer instanceof PluginList) {
-            return $this->answers->unreadable($answer, 'listPlugins', 'Plugins');
+            return $this->responses->unreadable($answer, 'listPlugins', 'Plugins');
         }
         $filters = array_filter(['capability' => $capability?->value, 'state' => $state?->value]);
         $list = $this->lists->named(InstalledPluginList::ROUTE, InstalledPluginList::OPERATION);

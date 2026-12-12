@@ -29,12 +29,12 @@ final readonly class ClassReviewLinks
 
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
-     * @param  ClassReviewStatus  $standing  Where a review stands and when it closes.
+     * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
-        private ClassReviewStatus $standing,
+        private ClassReviewStatus $status,
         private SettingsReader $settings,
     ) {}
 
@@ -78,6 +78,6 @@ final readonly class ClassReviewLinks
     {
         $review = ClassReview::query()->where('public_id', $reviewId)->first();
 
-        return $review !== null && $this->standing->stateOf($review) === ClassReviewState::Open;
+        return $review !== null && $this->status->stateOf($review) === ClassReviewState::Open;
     }
 }

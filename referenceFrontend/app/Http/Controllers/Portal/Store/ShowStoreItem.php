@@ -55,7 +55,7 @@ final readonly class ShowStoreItem
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  PortalPerson  $person  Whose entries the waitlist reads.
      * @param  IdempotencyKeys  $keys  The key of each form of the waitlist.
      * @param  Session  $session  What the last form left.
@@ -64,7 +64,7 @@ final readonly class ShowStoreItem
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private PortalPerson $person,
         private IdempotencyKeys $keys,
         private Session $session,
@@ -84,7 +84,7 @@ final readonly class ShowStoreItem
         $this->access->token();
         $item = $this->pool->readItem($itemId)->answer();
         if ($item instanceof Refusal) {
-            return $this->answers->refusedPage($item, 'readItem', ShowStore::TITLE);
+            return $this->responses->refusedPage($item, 'readItem', ShowStore::TITLE);
         }
         if (! StoreWords::offered($item)) {
             throw new NotFoundHttpException;

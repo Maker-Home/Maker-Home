@@ -32,14 +32,14 @@ final readonly class ListMailingLists
 {
     /**
      * @param  MailingListRepository  $lists  The lists.
-     * @param  MailingListResources  $answers  The answer for each.
+     * @param  MailingListResources  $resources  The answer for each.
      * @param  Authorizer  $permissions  The words a caller is refused the permission to view the lists in.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
         private MailingListRepository $lists,
-        private MailingListResources $answers,
+        private MailingListResources $resources,
         private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
@@ -63,7 +63,7 @@ final readonly class ListMailingLists
             return $page;
         }
 
-        return $page->withItems($this->answers->views($page->items, $readsEvery));
+        return $page->withItems($this->resources->views($page->items, $readsEvery));
     }
 
     /**
@@ -78,11 +78,11 @@ final readonly class ListMailingLists
         if ($caller->isNobody()) {
             return StandardRefusals::noCredential();
         }
-        $answer = $this->permissions->checkOperation($caller, Permission::MessagesMailingListView);
+        $result = $this->permissions->checkOperation($caller, Permission::MessagesMailingListView);
         $this->after->run(function () use ($caller): void {
             $this->refusals->countPermissionRefusal($caller->logName());
         });
 
-        return $answer instanceof Refusal ? $answer : StandardRefusals::permissionMissing(Permission::MessagesMailingListView);
+        return $result instanceof Refusal ? $result : StandardRefusals::permissionMissing(Permission::MessagesMailingListView);
     }
 }

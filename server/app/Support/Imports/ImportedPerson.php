@@ -17,7 +17,7 @@ use App\Support\AccessCards\AccessCardNumber;
 final readonly class ImportedPerson
 {
     /**
-     * @param  string  $outsideId  The source's id for them.
+     * @param  string  $externalId  The source's id for them.
      * @param  string  $name  Their name, as one text.
      * @param  ?string  $email  Their email address, where the source has one.
      * @param  ?string  $phone  Their phone number, as written.
@@ -45,7 +45,7 @@ final readonly class ImportedPerson
      *                                              checked, or null where it gives none.
      */
     public function __construct(
-        public string $outsideId,
+        public string $externalId,
         public string $name,
         public ?string $email,
         public ?string $phone,

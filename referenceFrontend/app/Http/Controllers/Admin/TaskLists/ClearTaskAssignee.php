@@ -45,9 +45,9 @@ final readonly class ClearTaskAssignee
         if ($etag === null) {
             return $this->outcome->untagged($request, 'clearTaskAssignee', $form, $backTo);
         }
-        $answer = $this->api->clearTaskAssignee($taskList, $taskId, $etag);
-        if ($answer instanceof Refusal) {
-            return $this->outcome->refused($request, $answer, 'clearTaskAssignee', $form, $backTo);
+        $result = $this->api->clearTaskAssignee($taskList, $taskId, $etag);
+        if ($result instanceof Refusal) {
+            return $this->outcome->refused($request, $result, 'clearTaskAssignee', $form, $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, ShowTaskList::ITEMS);

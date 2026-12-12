@@ -85,7 +85,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
 
     public function test_a_confirm_pressed_again_after_the_codes_page_was_fetched_shows_the_same_codes_and_the_same_done(): void
     {
-        $admin = $this->adminSentFromTheAuthorizationAddress();
+        $admin = $this->adminSentFromTheAuthorizationUrl();
         $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
         $confirm = ['setUp' => $this->setUpIdOn($page), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp($this->secretShown($page))];
         $first = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', $confirm);
@@ -105,7 +105,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
 
     public function test_a_first_set_up_long_after_the_sign_in_and_new_codes_after_it_never_lead_to_the_client(): void
     {
-        $admin = $this->adminSentFromTheAuthorizationAddress();
+        $admin = $this->adminSentFromTheAuthorizationUrl();
         $this->travel(SetUpReturn::LIFE_SECONDS + 60)->seconds();
         $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
         $secret = $this->secretShown($page);
@@ -124,7 +124,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
     public function test_a_member_set_up_from_a_link_is_not_led_to_a_second_factor(): void
     {
         $person = $this->people->withSignIn();
-        $link = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp)->address;
+        $link = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp)->url;
 
         $this->browse('GET', self::linkPath($link));
         $signedIn = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
@@ -156,7 +156,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
      * A system admin with no second factor, signed in with a password from a client's authorization
      * address and led to the factors page.
      */
-    private function adminSentFromTheAuthorizationAddress(): Person
+    private function adminSentFromTheAuthorizationUrl(): Person
     {
         $admin = $this->people->withSignIn();
         $this->givePassword($admin);

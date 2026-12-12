@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
+use App\Http\Resources\Announcements\Announcement as AnnouncementResource;
 use App\Http\Resources\Reference;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
@@ -75,7 +75,7 @@ final readonly class AnnouncementResources
      * @param  Announcement  $announcement  The announcement.
      * @param  Caller  $caller  Who is asking.
      */
-    public function one(Announcement $announcement, Caller $caller): AnnouncementAnswer
+    public function one(Announcement $announcement, Caller $caller): AnnouncementResource
     {
         return $this->of([$announcement], $caller, $this->readsAll($caller))[0];
     }
@@ -86,7 +86,7 @@ final readonly class AnnouncementResources
      * @param  list<Announcement>  $announcements  The announcements.
      * @param  Caller  $caller  Who is asking.
      * @param  bool  $readsAll  Whether the caller reads every broadcast, and so is given who posted each and its persistent places.
-     * @return list<AnnouncementAnswer>
+     * @return list<AnnouncementResource>
      */
     public function of(array $announcements, Caller $caller, bool $readsAll): array
     {
@@ -105,11 +105,11 @@ final readonly class AnnouncementResources
             $shown = $this->mentions->givenTo($caller);
             $persistent = $this->persistentPlaces->getByAnnouncement($announcements, $now);
         }
-        $answers = [];
+        $resources = [];
         foreach ($announcements as $announcement) {
             $poster = $announcement->posted_by_person_id === null ? null : ($posters[$announcement->posted_by_person_id] ?? null);
             $broadcast = $announcement->broadcast_id === null ? null : ($broadcasts[$announcement->broadcast_id] ?? null);
-            $answers[] = new AnnouncementAnswer(
+            $resources[] = new AnnouncementResource(
                 $announcement->publicId(),
                 $announcement->title,
                 $announcement->body,
@@ -126,7 +126,7 @@ final readonly class AnnouncementResources
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**

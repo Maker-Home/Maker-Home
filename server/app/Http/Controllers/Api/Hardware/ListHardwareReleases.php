@@ -21,9 +21,9 @@ use App\Support\Refusal;
 final readonly class ListHardwareReleases
 {
     /**
-     * @param  HardwareReleaseResources  $answers  The page and the answer for each release.
+     * @param  HardwareReleaseResources  $resources  The page and the answer for each release.
      */
-    public function __construct(private HardwareReleaseResources $answers) {}
+    public function __construct(private HardwareReleaseResources $resources) {}
 
     /**
      * One page of the releases.
@@ -33,6 +33,6 @@ final readonly class ListHardwareReleases
      */
     public function __invoke(ListHardwareReleasesRequest $request): HardwareReleaseList|Refusal
     {
-        return $this->answers->page($request->page(), $request->type(), Caller::of($request));
+        return $this->resources->page($request->page(), $request->type(), Caller::of($request));
     }
 }

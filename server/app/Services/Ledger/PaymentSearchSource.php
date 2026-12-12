@@ -47,12 +47,12 @@ final readonly class PaymentSearchSource implements SearchSource
 
     /**
      * @param  LedgerReader  $reader  Reads the payments as their list does.
-     * @param  PayerVisibility  $sight  Whether the caller sees each payer.
+     * @param  PayerVisibility  $visibility  Whether the caller sees each payer.
      * @param  Authorizer  $permissions  Whether the caller may list payments.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PayerVisibility $sight,
+        private PayerVisibility $visibility,
         private Authorizer $permissions,
     ) {}
 
@@ -200,7 +200,7 @@ final readonly class PaymentSearchSource implements SearchSource
             return [];
         }
         $summaries = $this->reader->paymentSummaries(array_map(static fn (SearchHit $hit): string => $hit->id, $hits));
-        $shown = $this->sight->showsEach($caller, array_values(array_map(static fn (PaymentSummary $summary): Person => $summary->payer, $summaries)));
+        $shown = $this->visibility->showsEach($caller, array_values(array_map(static fn (PaymentSummary $summary): Person => $summary->payer, $summaries)));
         $lines = [];
         foreach ($hits as $hit) {
             $summary = $summaries[$hit->id] ?? null;
@@ -251,6 +251,6 @@ final readonly class PaymentSearchSource implements SearchSource
     private function mayList(Caller $caller): bool
     {
         return $this->permissions->checkAllRecords($caller, Permission::MoneyPaymentView) === true
-            && $this->sight->forEveryone($caller) === true;
+            && $this->visibility->forEveryone($caller) === true;
     }
 }

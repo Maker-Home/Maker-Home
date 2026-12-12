@@ -70,7 +70,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
     public function test_an_admin_reads_every_key_their_roles_give_a_limited_one_among_them_as_the_list_of_their_permissions_lists_them(): void
     {
         $admin = $this->admin([Permission::MembersPersonView]);
-        $this->giveSystemAdminLimitedTo($admin['person'], $this->limitedToAList());
+        $this->grantSystemAdminLimitedTo($admin['person'], $this->limitedToAList());
 
         $held = $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(200)->json('permissionsHeld');
         $listed = $this->callOperation('GET', '/api/v1/people/'.$admin['personId'].'/permissions?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items');

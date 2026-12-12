@@ -25,13 +25,13 @@ use Psr\Clock\ClockInterface;
 final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfStatus
 {
     /**
-     * @param  PeopleStatusReader  $standing  Where people stand.
+     * @param  PeopleStatusReader  $status  Where people stand.
      * @param  HouseholdRepository  $households  Who is in a household a membership covers.
      * @param  ClockInterface  $clock  The time now, for the people on the plan now.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
      */
     public function __construct(
-        private PeopleStatusReader $standing,
+        private PeopleStatusReader $status,
         private HouseholdRepository $households,
         private ClockInterface $clock,
         private MembershipPlans $plans,
@@ -77,7 +77,7 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
             return [];
         }
 
-        return array_values(array_filter($this->listRecordsForStatus($this->standing->at($person, $at), $recordIds), static fn (?string $id): bool => $id !== null));
+        return array_values(array_filter($this->listRecordsForStatus($this->status->at($person, $at), $recordIds), static fn (?string $id): bool => $id !== null));
     }
 
     /**
@@ -89,24 +89,24 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
     #[\Override]
     public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
     {
-        return $this->standing->at($person, $at);
+        return $this->status->at($person, $at);
     }
 
     /**
      * Of some plans, the one a person who stands so is a member on: at most one, the plan of the membership that
      * makes them a member.
      *
-     * @param  PersonStatus  $standing  Where the person stands.
+     * @param  PersonStatus  $status  Where the person stands.
      * @param  list<?string>  $recordIds  The plans' public ids.
      * @return list<?string>
      */
     #[\Override]
-    public function listRecordsForStatus(PersonStatus $standing, array $recordIds): array
+    public function listRecordsForStatus(PersonStatus $status, array $recordIds): array
     {
-        if ($recordIds === [] || ! ($standing->standing?->isMember() ?? false) || $standing->membership === null) {
+        if ($recordIds === [] || ! ($status->standing?->isMember() ?? false) || $status->membership === null) {
             return [];
         }
-        $plan = $this->plans->now($standing->membership);
+        $plan = $this->plans->now($status->membership);
 
         return in_array($plan->public_id, $recordIds, true) ? [$plan->public_id] : [];
     }
@@ -159,9 +159,9 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
      */
     private function onPlan(Person $person, Plan $plan, \DateTimeImmutable $at): bool
     {
-        $standing = $this->standing->at($person, $at);
+        $status = $this->status->at($person, $at);
 
-        return ($standing->standing?->isMember() ?? false) && $standing->membership !== null && $this->plans->now($standing->membership)->id === $plan->id;
+        return ($status->standing?->isMember() ?? false) && $status->membership !== null && $this->plans->now($status->membership)->id === $plan->id;
     }
 
     /**

@@ -22,7 +22,7 @@ use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Until the later parts land, the seams refuse or answer plainly: no token and no key is known, nothing
+ * Until the later parts land, the stubs refuse or answer plainly: no token and no key is known, nothing
  * is permitted, the address is the connection's, and no hook can be announced.
  */
 final class StandInsTest extends TestCase
@@ -68,8 +68,8 @@ final class StandInsTest extends TestCase
         $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9', 'HTTP_MH_CALLER_ADDRESS' => '203.0.113.10']);
         $addresses = new ConnectionOnlyCallerAddress;
 
-        $facts = $addresses->getConnectionAddress($request);
-        $after = $addresses->getCallerAddress($request, $facts, Caller::nobody());
+        $details = $addresses->getConnectionAddress($request);
+        $after = $addresses->getCallerAddress($request, $details, Caller::nobody());
 
         $this->assertSame('198.51.100.7', $after->callerAddress());
         $this->assertNull($after->statedAddress);

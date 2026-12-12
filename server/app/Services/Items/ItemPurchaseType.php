@@ -58,7 +58,7 @@ final readonly class ItemPurchaseType implements PurchaseType
      * @param  PersonRepository  $people  Puts a visitor on record.
      * @param  SignInAddressRepository  $signInAddresses  Gives a visitor who gives a recurring donation a first sign-in address.
      * @param  SetUpLinks  $setUpLinks  That visitor's set-up link.
-     * @param  SignInGrantingPurchases  $signInGiving  The lock and the check of a purchase that gives a sign-in.
+     * @param  SignInGrantingPurchases  $signInGranting  The lock and the check of a purchase that gives a sign-in.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -66,7 +66,7 @@ final readonly class ItemPurchaseType implements PurchaseType
         private PersonRepository $people,
         private SignInAddressRepository $signInAddresses,
         private SetUpLinks $setUpLinks,
-        private SignInGrantingPurchases $signInGiving,
+        private SignInGrantingPurchases $signInGranting,
         private LoggerInterface $log,
     ) {}
 
@@ -89,7 +89,7 @@ final readonly class ItemPurchaseType implements PurchaseType
         $price = $record === null ? null : ItemPrice::query()->whereKey($record->item_price_id)->first();
         $item = $price === null ? null : Item::query()->whereKey($price->item_id)->first();
         if ($price !== null && $price->offered && $item !== null && ItemPurchases::sold($item)) {
-            $refused = $purchase->buyer === null && $price->term->recurs() !== null ? $this->signInGiving->refusalCode($purchase) : null;
+            $refused = $purchase->buyer === null && $price->term->recurs() !== null ? $this->signInGranting->refusalCode($purchase) : null;
 
             return match ($refused) {
                 RefusalCode::AccountExists => self::accountExists(),
@@ -131,7 +131,7 @@ final readonly class ItemPurchaseType implements PurchaseType
     public function lockForPlacing(PurchaseContext $purchase): void
     {
         if ($this->grantsSignIn($purchase)) {
-            $this->signInGiving->lock($purchase);
+            $this->signInGranting->lock($purchase);
         }
     }
 
@@ -184,7 +184,7 @@ final readonly class ItemPurchaseType implements PurchaseType
         $holding = $this->recurringItems->startForPurchase($buyer, $price, $amount, $days, is_string($countedFrom) ? $countedFrom : $days->startsOn);
         $this->log->info('A recurring item was made for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'recurringItemId' => $holding->public_id]);
         if ($purchase->buyer === null) {
-            $this->giveSignIn($purchase, $buyer);
+            $this->grantSignIn($purchase, $buyer);
         }
 
         return new PlacedPurchase($buyer, [0 => $buyer], LedgerInvoiceType::Checkout, [new DueItem($line->type, $holding->public_id, $line->words, $line->amount)], AgreementSigningPlace::Portal, [new PurchaseMadeItem(PurchaseMadeType::RecurringItem, $holding->public_id)]);
@@ -240,7 +240,7 @@ final readonly class ItemPurchaseType implements PurchaseType
      * @param  PurchaseContext  $purchase  The purchase.
      * @param  Person  $person  The visitor, on record with no sign-in.
      */
-    private function giveSignIn(PurchaseContext $purchase, Person $person): void
+    private function grantSignIn(PurchaseContext $purchase, Person $person): void
     {
         $email = $purchase->details?->email;
         if ($email === null || trim($email) === '') {

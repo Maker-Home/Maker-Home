@@ -58,7 +58,7 @@ final class PersonGettingStartedTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $startsAt = self::at('+3 days');
         $this->scriptPerson([], [], null, [], [self::registration($startsAt)]);
-        $this->api->answer('GET', '/api/v1/courses/'.A::id('orientationCourse'), 200, CourseAnswers::course('orientationCourse', ['name' => 'New member orientation', 'grantedCertifications' => [R::summary()]]));
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('orientationCourse'), 200, CourseAnswers::course('orientationCourse', ['name' => 'New member orientation', 'grantedCertifications' => [R::summary()]]));
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
@@ -102,12 +102,12 @@ final class PersonGettingStartedTest extends AdminTestCase
      */
     private function scriptPerson(array $memberships, array $agreements, ?string $signInAddress, array $holdings, array $registrations): void
     {
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'memberships' => $memberships, 'signInAddress' => $signInAddress, 'secondFactorSetUp' => false, 'roles' => [],
             'included' => ['agreements' => self::page($agreements), 'certificationHoldings' => self::page($holdings), 'eventRegistrations' => self::page($registrations)],
             'includable' => ['agreements', 'certificationHoldings', 'eventRegistrations'], 'includeWaiting' => [],
         ]));
-        $this->api->answer('GET', self::PERSON.'/requirements', 200, R::list(self::OTHER, [], [R::summary()]));
+        $this->api->respond('GET', self::PERSON.'/requirements', 200, R::list(self::OTHER, [], [R::summary()]));
         $this->answerOtherSections(self::OTHER);
     }
 

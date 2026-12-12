@@ -38,14 +38,14 @@ use App\Support\Refusal;
 final readonly class ListPersonPermissions
 {
     /**
-     * @param  RoleGrantReader  $holdings  What the person's roles give.
-     * @param  StatusPermissions  $standing  What the person holds by their standing.
+     * @param  RoleGrantReader  $grants  What the person's roles give.
+     * @param  StatusPermissions  $status  What the person holds by their standing.
      * @param  SectionPager  $pager  Pages the list.
      * @param  CertificationSourceResources  $certifications  The certifications that give each, for the page.
      */
     public function __construct(
-        private RoleGrantReader $holdings,
-        private StatusPermissions $standing,
+        private RoleGrantReader $grants,
+        private StatusPermissions $status,
         private SectionPager $pager,
         private CertificationSourceResources $certifications,
     ) {}
@@ -59,19 +59,19 @@ final readonly class ListPersonPermissions
      */
     public function __invoke(Person $personId, PagedListRequest $request): PersonPermissionList|Refusal
     {
-        $held = $this->holdings->of($personId->id);
-        $byStanding = $this->standing->listGrantedByStatus($personId);
+        $held = $this->grants->of($personId->id);
+        $byStatus = $this->status->listGrantedByStatus($personId);
         $rows = [];
         foreach (Permission::cases() as $permission) {
-            $standing = in_array($permission, $byStanding, true);
-            if ($held->gives($permission)) {
-                $rows[] = [$permission, array_map(Reference::of(...), $held->rolesGiving($permission)), self::certificationsEverywhere($held, $permission), [], $standing];
+            $status = in_array($permission, $byStatus, true);
+            if ($held->isGranted($permission)) {
+                $rows[] = [$permission, array_map(Reference::of(...), $held->listRolesGranting($permission)), self::certificationsEverywhere($held, $permission), [], $status];
 
                 continue;
             }
-            $limited = $held->givesWithin($permission);
-            if ($limited !== [] || $standing) {
-                $rows[] = [$permission, self::rolesOf($limited), self::certificationsOf($limited), $standing ? [] : self::limitsOf($limited), $standing];
+            $limited = $held->listLimitedGrants($permission);
+            if ($limited !== [] || $status) {
+                $rows[] = [$permission, self::rolesOf($limited), self::certificationsOf($limited), $status ? [] : self::limitsOf($limited), $status];
             }
         }
         $page = $this->pager->page([$rows], $request->page());
@@ -81,12 +81,12 @@ final readonly class ListPersonPermissions
         /** @var list<array{0: Permission, 1: list<Reference>, 2: list<CertificationGiven>, 3: list<GivenRoleLimit>, 4: bool}> $items */
         $items = $page->items;
         $certifications = $this->certifications->of(array_map(static fn (array $row): array => $row[2], $items), Caller::of($request));
-        $answers = [];
-        foreach ($items as $index => [$permission, $roles, , $limits, $standing]) {
-            $answers[] = new PersonPermission($permission, $roles, $certifications[$index] ?? [], $limits, $standing, $personId->publicId());
+        $resources = [];
+        foreach ($items as $index => [$permission, $roles, , $limits, $status]) {
+            $resources[] = new PersonPermission($permission, $roles, $certifications[$index] ?? [], $limits, $status, $personId->publicId());
         }
 
-        return new PersonPermissionList($answers, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new PersonPermissionList($resources, $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 
     /**
@@ -98,14 +98,14 @@ final readonly class ListPersonPermissions
      */
     private static function certificationsEverywhere(PersonGrants $held, Permission $permission): array
     {
-        $givings = [];
-        foreach ($held->certificationsGiving($permission) as $certification) {
+        $permissionGrants = [];
+        foreach ($held->listCertificationsGranting($permission) as $certification) {
             foreach ($held->certifiedHoldings[$certification->id] ?? [] as $holdingKey) {
-                $givings[] = [$certification, $holdingKey, null];
+                $permissionGrants[] = [$certification, $holdingKey, null];
             }
         }
 
-        return CertificationGiven::gathered($givings);
+        return CertificationGiven::gathered($permissionGrants);
     }
 
     /**
@@ -117,14 +117,14 @@ final readonly class ListPersonPermissions
      */
     private static function certificationsOf(array $limited): array
     {
-        $givings = [];
-        foreach ($limited as $giving) {
-            if ($giving->source instanceof Certification) {
-                $givings[] = [$giving->source, $giving->ref->key, $giving->limit];
+        $permissionGrants = [];
+        foreach ($limited as $permissionGrant) {
+            if ($permissionGrant->source instanceof Certification) {
+                $permissionGrants[] = [$permissionGrant->source, $permissionGrant->ref->key, $permissionGrant->limit];
             }
         }
 
-        return CertificationGiven::gathered($givings);
+        return CertificationGiven::gathered($permissionGrants);
     }
 
     /**
@@ -137,9 +137,9 @@ final readonly class ListPersonPermissions
     private static function rolesOf(array $limited): array
     {
         $roles = [];
-        foreach ($limited as $giving) {
-            if ($giving->source instanceof Role) {
-                $roles[$giving->source->id] ??= Reference::of($giving->source);
+        foreach ($limited as $permissionGrant) {
+            if ($permissionGrant->source instanceof Role) {
+                $roles[$permissionGrant->source->id] ??= Reference::of($permissionGrant->source);
             }
         }
 
@@ -155,8 +155,8 @@ final readonly class ListPersonPermissions
     private static function limitsOf(array $limited): array
     {
         $limits = [];
-        foreach ($limited as $giving) {
-            $limits[$giving->limit->key()] ??= GivenRoleLimit::of($giving->limit);
+        foreach ($limited as $permissionGrant) {
+            $limits[$permissionGrant->limit->key()] ??= GivenRoleLimit::of($permissionGrant->limit);
         }
 
         return array_values($limits);

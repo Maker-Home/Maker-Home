@@ -42,7 +42,7 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         foreach (B::payerLists() as $list) {
             $this->api->fallback('GET', $list, 200, A::list([]));
         }
-        $this->api->answer('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, B::membership());
+        $this->api->respond('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, B::membership());
         $page = self::HERE.'/admin/people/'.A::id('payer');
 
         $billed = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'billedList');
@@ -58,13 +58,13 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $invoice = M::invoice('invoice', ['creditApplied' => M::money(0), 'amountDue' => M::money(1000)]);
         $payment = M::payment('payment', ['awaitingDecision' => true, 'leftAsCredit' => M::money(2000), 'paidLines' => []]);
         $order = M::refundOrder('order');
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $invoice);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, $payment);
-        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, $order);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
-        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $invoice);
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, $payment);
+        $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, $order);
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
+        $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
+        $this->api->respond('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
 
         $pages = [
             (string) $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->getContent(),
@@ -87,10 +87,10 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code');
         $code = ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code'), 'claims' => []];
-        $this->api->answer('GET', $path, 200, $code);
-        $this->api->answer('GET', $path, 200, $code);
-        $this->api->answer('PATCH', $path, 412, A::refusal('changedSinceRead', self::CHANGED));
-        $this->api->answer('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['words' => 'Renamed since']), 'claims' => []]);
+        $this->api->respond('GET', $path, 200, $code);
+        $this->api->respond('GET', $path, 200, $code);
+        $this->api->respond('PATCH', $path, 412, A::refusal('changedSinceRead', self::CHANGED));
+        $this->api->respond('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['words' => 'Renamed since']), 'claims' => []]);
         $this->api->fallback('GET', $path.'/claims', 200, A::list([]));
         $page = '/admin/discountCodes/'.A::id('code');
 
@@ -112,8 +112,8 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $table = B::taxTable();
         $this->api->fallback('GET', '/api/v1/taxTable', 200, $table);
-        $this->api->answer('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, $table);
-        $this->api->answer('PUT', '/api/v1/taxClasses/tools', 200, B::taxClass(['key' => 'tools', 'name' => 'Tools']));
+        $this->api->respond('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, $table);
+        $this->api->respond('PUT', '/api/v1/taxClasses/tools', 200, B::taxClass(['key' => 'tools', 'name' => 'Tools']));
 
         $lineType = (string) $this->get('/admin/taxes/lineTypes/materialsFee/edit')->assertOk()->getContent();
         $addClass = (string) $this->get('/admin/taxes/classes/new')->assertOk()->getContent();
@@ -130,8 +130,8 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $state = ['etag' => '"re187e936001be638fbb6ebaa51421617"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null];
-        $this->api->answer('GET', '/api/v1/checkoutState', 200, $state);
-        $this->api->answer('POST', '/api/v1/checkoutState/pause', 200, ['etag' => '"r1f4e528e57faa920dc7715d4ad23e9f5"', ...$state, 'state' => 'paused', 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, $state);
+        $this->api->respond('POST', '/api/v1/checkoutState/pause', 200, ['etag' => '"r1f4e528e57faa920dc7715d4ad23e9f5"', ...$state, 'state' => 'paused', 'pausedAt' => A::MOMENT, 'pauseCause' => 'byHand']);
 
         $form = (string) $this->get('/admin/limits/checkout/pause')->assertOk()->getContent();
         $this->put('/admin/limits/checkout/pause', ['etag' => $state['etag'], 'reason' => 'Declines from many addresses at once.'])->assertRedirect(self::HERE.'/admin/limits/checkout');

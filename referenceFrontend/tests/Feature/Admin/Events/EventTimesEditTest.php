@@ -35,7 +35,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::managed();
         $meeting = $event['meetings'][0];
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $event);
 
         $page = $this->get('/admin/events/'.self::EVENT);
 
@@ -56,8 +56,8 @@ final class EventTimesEditTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-9 days')], ['over' => true, 'place' => null]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-9 days')], ['over' => true, 'place' => null]));
 
         $published = $this->get('/admin/events/'.self::EVENT)->assertOk();
         $over = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -73,7 +73,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $meeting = $event['meetings'][0];
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
         $later = self::at('+4 days');
         $form = self::unchangedEdit($event);
         $form['meetings'][] = ['startsAt' => self::typed($later), 'endsAt' => ''];
@@ -99,7 +99,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::managed();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
         $later = self::at('+4 days');
         $form = self::unchangedEdit($event);
         $form['drawn']['meetingIds'][] = 'OtherMeetingOtherMeet01';
@@ -127,7 +127,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
             'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 3, 'people' => 0], 'allEvents' => ['events' => 5, 'people' => 0]],
         ]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertSessionHas('admin.done', 'Event saved');
 
@@ -153,7 +153,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $starts = gmdate('Y-m-d\TH:i:s\Z', $back + 1800);
         $event = self::managed([], ['meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => gmdate('Y-m-d\TH:i:s\Z', $back + 9000), 'day' => substr($starts, 0, 10)]]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
         $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'Event saved');
@@ -166,7 +166,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'note' => 'Bring gloves.', 'reason' => 'Typed, with nothing moved.'])
             ->assertSessionHas('admin.done', 'Event saved');
@@ -180,10 +180,10 @@ final class EventTimesEditTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyTaxClassEdit, PermissionKey::MoneyTaxTableView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $general = static fn (array $managed): array => self::managed($managed, ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, $general(['etag' => self::TAXED_TAG]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $general(['etag' => self::MOVED_TAG]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general(['etag' => '"r1111111111111111111111111111111a"']));
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, $general(['etag' => self::TAXED_TAG]));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $general(['etag' => self::MOVED_TAG]));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $general(['etag' => '"r1111111111111111111111111111111a"']));
+        $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none', 'private' => '0',
             'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => '',
             'taxClasses' => ['classSeat' => '', 'materialsFee' => '']];
@@ -212,7 +212,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['reason' => 'Give the reason for the move.']));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['reason' => 'Give the reason for the move.']));
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
 
@@ -233,10 +233,10 @@ final class EventTimesEditTest extends EventsScreenTestCase
             'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 3, 'people' => 0], 'allEvents' => ['events' => 5, 'people' => 0]],
         ]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['range' => 'That would change more than 400 events at once.']));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['range' => 'That would change more than 400 events at once.']));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
 
@@ -259,7 +259,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->holding(PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $form = [...self::unchangedEdit($event), 'repeat' => 'weekly', 'ends' => 'after', 'recurrence' => ['count' => '4'], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/class']];
         $form['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
 
@@ -282,9 +282,9 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $moved = self::at('+3 days');
         $saved = self::managed(['etag' => self::MOVED_TAG], ['meetings' => [['etag' => '"r4fc4baf3cffe3a38a0cab7153df39b1d"', ...$event['meetings'][0], 'startsAt' => $moved, 'endsAt' => self::at('+3 days +2 hours'), 'day' => substr($moved, 0, 10)]]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $saved);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $saved);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['note' => 'A note is at most 500 characters.']));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $saved);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $saved);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['note' => 'A note is at most 500 characters.']));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $saved);
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['meetings'][0]['startsAt'] = self::typed($moved);
         $form['meetings'][0]['endsAt'] = '';
@@ -335,12 +335,12 @@ final class EventTimesEditTest extends EventsScreenTestCase
             default => [...$form, 'note' => 'Bring gloves.', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => ''], 'advisedBy' => 'The accountant'],
         };
         if ($way === 'changedSince') {
-            $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAXED_TAG]));
-            $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 412, self::refused('changedSinceRead', 'Someone changed this event since you opened it. Open it again, then save.'));
+            $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAXED_TAG]));
+            $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 412, self::refused('changedSinceRead', 'Someone changed this event since you opened it. Open it again, then save.'));
         } else {
-            $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
+            $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
         }
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
         $this->patch('/admin/events/'.self::EVENT, $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
@@ -358,14 +358,14 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $event = self::managed();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         // Once the form is drawn, another admin moves the event to another day and another area.
         $moved = self::at('+6 days');
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['etag' => self::MOVED_TAG], [
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['etag' => self::MOVED_TAG], [
             'place' => ['type' => 'area', 'area' => ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3c"', 'name' => 'Area two'], 'address' => null, 'words' => null],
             'meetings' => [['id' => 'MeetingMeetingMeetin02', 'etag' => '"rfdb290a91ce05945ebb714c029ed42af"', 'startsAt' => $moved, 'endsAt' => self::at('+6 days +2 hours'), 'day' => substr($moved, 0, 10), 'areas' => [['area' => ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3c"', 'name' => 'Area two'], 'startsAt' => null, 'endsAt' => null]]]],
         ]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $form = self::editAsDrawn((string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent());
         $typed = [...$form, 'note' => 'Bring gloves.'];
         $typed['meetings'][0]['startsAt'] = self::skipped();
@@ -396,10 +396,10 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $event = self::general($published);
         $moved = self::at('+3 days');
         $saved = self::general([...$published, 'etag' => self::MOVED_TAG], ['meetings' => [['etag' => '"r4fc4baf3cffe3a38a0cab7153df39b1d"', ...$event['meetings'][0], 'startsAt' => $moved, 'endsAt' => self::at('+3 days +2 hours'), 'day' => substr($moved, 0, 10)]]]);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $saved);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $saved);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $saved);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $saved);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
         $typed = [...self::editAsDrawn((string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent()), 'reason' => 'The room was needed.',
             'picture' => UploadedFile::fake()->createWithContent('picture.png', 'not a picture')];
         $typed['meetings'][0]['startsAt'] = self::typed($moved);
@@ -420,7 +420,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $event = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $form = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
         $form['place']['onlineLink'] = 'https://meet.example.org/class';
 
@@ -437,12 +437,12 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/taxTable', 200, self::taxTable());
         $event = self::general();
         $taxed = self::general(['etag' => self::TAXED_TAG, 'taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'supplies']]]);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $taxed);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, $taxed);
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 409, self::refused('areaClash', 'Area one is booked then by another event.', ['meetings' => 'Area one is booked then by another event.']));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, self::general(['etag' => self::MOVED_TAG]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $taxed);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $taxed);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, $taxed);
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 409, self::refused('areaClash', 'Area one is booked then by another event.', ['meetings' => 'Area one is booked then by another event.']));
+        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, self::general(['etag' => self::MOVED_TAG]));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $taxed);
         $typed = [...self::editAsDrawn((string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent()), 'note' => 'Bring gloves.',
             'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => ''], 'advisedBy' => 'The accountant'];
         $typed['meetings'][0]['startsAt'] = self::typed(self::at('+5 days'));
@@ -479,7 +479,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
     public function test_the_times_and_location_form_and_its_press_are_gone(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['meetings' => []]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['meetings' => []]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 

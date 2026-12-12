@@ -140,13 +140,13 @@ final class FeedbackWords
      * address is not one: another scheme or site, or a path that is no page of the admin's area or the portal,
      * whose pages show and never act when opened.
      *
-     * @param  string  $address  The address, as the report gives it.
+     * @param  string  $url  The address, as the report gives it.
      * @param  Request  $request  The request drawing the page, whose host is the frontend's own.
      * @param  Router  $router  The frontend's routes.
      */
-    public static function ownPage(string $address, Request $request, Router $router): ?string
+    public static function ownPage(string $url, Request $request, Router $router): ?string
     {
-        $parts = parse_url($address);
+        $parts = parse_url($url);
         if (! is_array($parts) || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || strtolower($parts['host'] ?? '') !== strtolower($request->getHost())
             || isset($parts['user']) || isset($parts['pass'])) {
             return null;

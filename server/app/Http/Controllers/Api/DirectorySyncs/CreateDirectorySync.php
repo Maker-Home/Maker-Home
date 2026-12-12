@@ -22,11 +22,11 @@ final readonly class CreateDirectorySync
 {
     /**
      * @param  DirectorySyncs  $channels  The channels.
-     * @param  DirectorySyncResources  $answers  The answer.
+     * @param  DirectorySyncResources  $resources  The answer.
      */
     public function __construct(
         private DirectorySyncs $channels,
-        private DirectorySyncResources $answers,
+        private DirectorySyncResources $resources,
     ) {}
 
     /**
@@ -45,6 +45,6 @@ final readonly class CreateDirectorySync
     {
         $channel = $this->channels->create($request->writing());
 
-        return $channel instanceof Refusal ? $channel : $this->answers->one($channel);
+        return $channel instanceof Refusal ? $channel : $this->resources->one($channel);
     }
 }

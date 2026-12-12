@@ -88,10 +88,10 @@ final class AccountApiTransportTest extends TestCase
     {
         $listener = $this->listen(self::$trusted, 'redirect');
 
-        $answer = $this->api($listener)->account('transport-key');
+        $result = $this->api($listener)->account('transport-key');
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('The account answered the token with status 302.', $answer->message);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame('The account answered the token with status 302.', $result->message);
         $this->assertCount(1, $listener->requests(), 'The redirect is not followed.');
     }
 
@@ -163,10 +163,10 @@ final class AccountApiTransportTest extends TestCase
         $this->assertLessThan($limit, strlen((string) gzencode($body)), 'What comes is well inside the limit.');
         $listener = $this->listen(self::$trusted, 'gzipBody', $body);
 
-        $answer = $this->api($listener, $limit)->account('transport-key');
+        $result = $this->api($listener, $limit)->account('transport-key');
 
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame('The account\'s answer for the token was larger than the plugin takes.', $answer->message);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame('The account\'s answer for the token was larger than the plugin takes.', $result->message);
     }
 
     /**

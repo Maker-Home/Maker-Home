@@ -75,21 +75,21 @@ final class LinkPagesTest extends TestCase
         $pages = $this->pages();
         $pages->keep(new OpenedLink('signIn', 'Sample Member', null, null, null, null, self::OPENING));
 
-        $answer = $pages->refused(Refusal::fromArray(A::refusal('linkNotWorking', 'This link does not work.')), 'pressSignInLink', '/signIn/emailedLink');
+        $response = $pages->refused(Refusal::fromArray(A::refusal('linkNotWorking', 'This link does not work.')), 'pressSignInLink', '/signIn/emailedLink');
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame(303, $answer->getStatusCode());
-        $this->assertSame('/signIn/linkNotWorking', $answer->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame(303, $response->getStatusCode());
+        $this->assertSame('/signIn/linkNotWorking', $response->getTargetUrl());
         $this->assertNull($pages->opened());
         $this->assertNull($this->session->get(AdminFeedback::REFUSAL));
     }
 
     public function test_any_other_refusal_goes_back_to_its_form_shown_there_and_the_developers_message_goes_to_the_log(): void
     {
-        $answer = $this->pages()->refused(Refusal::fromArray(A::refusal('overLimit', 'Wait a minute.')), 'requestSignInLink', '/signIn', 'signInLink');
+        $response = $this->pages()->refused(Refusal::fromArray(A::refusal('overLimit', 'Wait a minute.')), 'requestSignInLink', '/signIn', 'signInLink');
 
-        $this->assertInstanceOf(RedirectResponse::class, $answer);
-        $this->assertSame('/signIn', $answer->getTargetUrl());
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('/signIn', $response->getTargetUrl());
         $kept = $this->session->get(AdminFeedback::REFUSAL);
         $this->assertIsArray($kept);
         $this->assertSame(['form' => 'signInLink', 'code' => 'overLimit', 'message' => 'Wait a minute.', 'fields' => []], $kept);
@@ -124,8 +124,8 @@ final class LinkPagesTest extends TestCase
         $keptFailure = $this->session->get(AdminFeedback::REFUSAL);
         $notWorking = $pages->landingRefused(Refusal::fromArray(A::refusal('linkNotWorking', 'This link does not work.')));
 
-        foreach ([$key, $failed, $notWorking] as $answer) {
-            $this->assertSame([303, '/signIn/linkNotWorking'], [$answer->getStatusCode(), $answer->getTargetUrl()]);
+        foreach ([$key, $failed, $notWorking] as $response) {
+            $this->assertSame([303, '/signIn/linkNotWorking'], [$response->getStatusCode(), $response->getTargetUrl()]);
         }
         $this->assertIsArray($keptKey);
         $this->assertSame('permissionMissing', $keptKey['code']);

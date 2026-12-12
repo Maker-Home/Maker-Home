@@ -23,11 +23,11 @@ final readonly class ClearIntegrationKeyAllowedNetworks
 {
     /**
      * @param  IntegrationKeyService  $keys  Clears the networks.
-     * @param  KeyResources  $answers  The key's answer.
+     * @param  KeyResources  $resources  The key's answer.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private KeyResources $answers,
+        private KeyResources $resources,
     ) {}
 
     /**
@@ -41,6 +41,6 @@ final readonly class ClearIntegrationKeyAllowedNetworks
     {
         $key = $this->keys->setAllowedNetworks($integrationKeyId, null);
 
-        return $key instanceof Refusal ? $key : $this->answers->one($key, Caller::of($request));
+        return $key instanceof Refusal ? $key : $this->resources->one($key, Caller::of($request));
     }
 }

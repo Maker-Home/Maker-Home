@@ -92,7 +92,7 @@ final readonly class DocumentInput
      * @param  string  $certificationId  The certification chosen, or empty.
      * @param  bool  $inMenu  Whether a new document is to be shown in the menu.
      * @param  string  $bodyType  The Type: {@see TEXT}, {@see PDF} for a version given as a PDF, or {@see LINK} for a link.
-     * @param  string  $linkAddress  The web address typed, for a link; empty for any other.
+     * @param  string  $linkUrl  The web address typed, for a link; empty for any other.
      */
     public function __construct(
         public string $title,
@@ -103,7 +103,7 @@ final readonly class DocumentInput
         public string $certificationId,
         public bool $inMenu,
         public string $bodyType = self::TEXT,
-        public string $linkAddress = '',
+        public string $linkUrl = '',
     ) {}
 
     /**
@@ -177,7 +177,7 @@ final readonly class DocumentInput
      */
     public function withInMenu(bool $inMenu): self
     {
-        return new self($this->title, $this->body, $this->audience, $this->planId, $this->roleId, $this->certificationId, $inMenu, $this->bodyType, $this->linkAddress);
+        return new self($this->title, $this->body, $this->audience, $this->planId, $this->roleId, $this->certificationId, $inMenu, $this->bodyType, $this->linkUrl);
     }
 
     /**
@@ -208,7 +208,7 @@ final readonly class DocumentInput
 
         return new CreateDocumentRequest(title: $this->title,
             audience: $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field),
-            body: $link ? Omitted::Field : $this->body, linkAddress: $link ? $this->linkAddress : Omitted::Field, inMenu: $this->inMenu);
+            body: $link ? Omitted::Field : $this->body, linkAddress: $link ? $this->linkUrl : Omitted::Field, inMenu: $this->inMenu);
     }
 
     /**
@@ -243,8 +243,8 @@ final readonly class DocumentInput
     public function toVersion(Document $document, ?string $signAgainBy = null): ?PublishDocumentVersionRequest
     {
         if ($document->linkAddress !== null) {
-            return $this->title === $document->title && $this->linkAddress === $document->linkAddress ? null
-                : new PublishDocumentVersionRequest(title: $this->title, linkAddress: $this->linkAddress);
+            return $this->title === $document->title && $this->linkUrl === $document->linkAddress ? null
+                : new PublishDocumentVersionRequest(title: $this->title, linkAddress: $this->linkUrl);
         }
         if ($document->bodyFormat !== DocumentBodyFormat::Pdf && $this->title === $document->title && rtrim($this->body, "\n") === rtrim($document->body ?? '', "\n")) {
             return null;

@@ -99,7 +99,7 @@ final readonly class TeachingOfferSamples implements SampleChapter
         if ($instructor === null) {
             return 0;
         }
-        $courses = array_values(array_filter(array_map(fn (CourseDetails $facts): ?Course => $this->courses->record($facts->id), array_values($context->courses))));
+        $courses = array_values(array_filter(array_map(fn (CourseDetails $details): ?Course => $this->courses->record($details->id), array_values($context->courses))));
         $offered = count(array_filter($courses, fn (Course $course): bool => $this->reader->openFor($instructor->id, $course->id, null) !== null));
         $made = 0;
         foreach ($courses as $course) {

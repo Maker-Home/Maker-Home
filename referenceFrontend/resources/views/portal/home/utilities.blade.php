@@ -23,7 +23,7 @@
 @inject('utilitiesPerson', 'App\Services\Portal\PortalPerson')
 @php
     $utilitiesBadge = \Illuminate\Support\Facades\Route::has('portal.badge');
-    $utilitiesOnboards = \App\Support\Portal\OnboardingPermissions::anyHeld(app(\App\Services\Admin\CurrentPerson::class));
+    $utilitiesOnboards = \App\Support\Portal\OnboardingPermissions::canCallAny(app(\App\Services\Admin\CurrentPerson::class));
     $utilitiesTeaches = \App\Services\Portal\TeachingClasses::offered($utilitiesPerson);
     $utilitiesWork = $utilitiesOnboards || $utilitiesTeaches;
     $utilitiesToday = \App\Services\Portal\TeachingClasses::teaches($utilitiesPerson) ? app(\App\Services\Portal\TeachingClasses::class)->today() : [];

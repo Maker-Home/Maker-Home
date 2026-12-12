@@ -85,7 +85,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 final readonly class EventResources
 {
     /**
-     * @param  EventRepository  $book  The events, their meetings, categories and age lines.
+     * @param  EventRepository  $repository  The events, their meetings, categories and age lines.
      * @param  EventSeats  $seats  How the seats stand.
      * @param  AgeLineCheck  $ageLines  A line for every band.
      * @param  EventDays  $days  The day a meeting starts on, and whether an event is over.
@@ -118,7 +118,7 @@ final readonly class EventResources
      * @param  PictureAddresses  $addresses  The URL of each instructor's photo and of each event's picture.
      */
     public function __construct(
-        private EventRepository $book,
+        private EventRepository $repository,
         private EventSeats $seats,
         private AgeLineCheck $ageLines,
         private EventDays $days,
@@ -182,7 +182,7 @@ final readonly class EventResources
         $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] !== EventAudience::Members || in_array($event->id, $taught, true)));
         $whole = [];
         $rights = $asking === null || $shown === [] ? [[], [], [], [], [], [], []] : $this->rosterRights($asking, $shown, $caller !== null);
-        $managed = $everyEvent ? $this->managedFacts($shown, $rules, $rights, rows: ! $byId) : [];
+        $managed = $everyEvent ? $this->getManagedDetails($shown, $rules, $rights, rows: ! $byId) : [];
         // A walk-in code's answer carries no picture: its reader is not given the bytes (EVT-40, EVT-38).
         foreach ($this->whole($shown, $viewer, $caller, rules: $everyEvent ? $rules : null, rights: $rights, submitted: $submitted ? array_map(static fn (Event $event): int => $event->id, $shown) : [], withPictures: ! $audienceLifted, presentedTo: $asking ?? Caller::nobody(), managed: $managed, everyEvent: $everyEvent, withOthers: $withOthers && $caller !== null, withItems: $byId || $withItems) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
@@ -191,7 +191,7 @@ final readonly class EventResources
             return array_values($whole);
         }
         $short = array_values(array_filter($events, static fn (Event $event): bool => ! isset($whole[$event->id])));
-        $meetings = $this->book->meetingsOf($short);
+        $meetings = $this->repository->meetingsOf($short);
         $rules = $this->rules->of($short);
         $teaching = $this->teachingYours($short, $meetings, $caller, $asking);
         $closed = $this->teachingClosed($short, $meetings, $caller, $caller === null ? [] : $this->instructors->of($short));
@@ -200,11 +200,11 @@ final readonly class EventResources
             $event->publicId(),
             $rules[$event->id]->title,
             $this->whoCanCome($rules[$event->id]),
-            $this->meetingAnswers($meetings[$event->id] ?? []),
+            $this->getMeetingResources($meetings[$event->id] ?? []),
             false,
             cancellation: self::cancellation($event),
             forWhom: $byId ? $outside->message : null,
-            over: $this->book->isOver($meetings[$event->id] ?? []),
+            over: $this->repository->isOver($meetings[$event->id] ?? []),
             move: self::move($event, false),
             yours: $teaching[$event->id] ?? null,
             teachingClosedAt: $closed[$event->id] ?? null,
@@ -234,17 +234,17 @@ final readonly class EventResources
         if ($taught === []) {
             return [];
         }
-        $facts = $this->registrations->listForPerson($caller, $taught, $asking);
+        $details = $this->registrations->listForPerson($caller, $taught, $asking);
         [$takers, , , $askers, $messagers, $setters, $submitters] = $this->rosterRights($asking, $taught, true);
         $movable = $this->movable($taught, $meetings, $askers);
-        $answers = [];
+        $resources = [];
         foreach ($taught as $event) {
-            if (isset($facts[$event->id])) {
-                $answers[$event->id] = self::yoursAnswer($facts[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters));
+            if (isset($details[$event->id])) {
+                $resources[$event->id] = self::getYoursResource($details[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters));
             }
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -252,7 +252,7 @@ final readonly class EventResources
      * event that would count for them, published or private, not canceled and registered for here, whose
      * meetings have all ended and whose attendance is not submitted, and whose relationship `instructor`
      * no longer holds for them, which is then because the organization's days have passed since its last
-     * meeting ended ({@see EventInstructors::reachEndsAt()}). Nothing asked where they are named on none.
+     * meeting ended ({@see EventInstructors::getAuthorizationEndsAt()}). Nothing asked where they are named on none.
      *
      * @param  list<Event>  $events  The events.
      * @param  array<int, list<EventMeeting>>  $meetings  Their meetings, by their row keys.
@@ -286,7 +286,7 @@ final readonly class EventResources
         $closed = [];
         foreach ($ends as $key => $last) {
             if (! in_array($key, $still, true)) {
-                $closed[$key] = $this->instructors->reachEndsAt($last);
+                $closed[$key] = $this->instructors->getAuthorizationEndsAt($last);
             }
         }
 
@@ -315,12 +315,12 @@ final readonly class EventResources
         if ($events === []) {
             return [];
         }
-        $meetings = $this->book->meetingsOf($events);
+        $meetings = $this->repository->meetingsOf($events);
         $rules ??= $this->rules->of($events);
         $seats = $this->seats->of($events, $rules);
         $soldOut = $this->seats->soldOutLevels($events, $rules);
         // Each meeting's areas, the first of the first meeting the calendar's place, read for the page at once (EVT-25).
-        $meetingAreas = $this->book->meetingAreasOf($events);
+        $meetingAreas = $this->repository->meetingAreasOf($events);
         $areas = $this->areas->getByKeys(array_values(array_unique(array_map(static fn (SupportMeetingArea $area): int => $area->areaKey, array_merge([], ...array_values($meetingAreas))))));
         $courses = $this->courses->getByKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->getByKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
@@ -369,7 +369,7 @@ final readonly class EventResources
 
         return array_map(function (Event $event) use ($agreements, $meetings, $meetingAreas, $rules, $seats, $soldOut, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others, $items, $withItems): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
-            $facts = $managed[$event->id] ?? null;
+            $details = $managed[$event->id] ?? null;
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
             $firstArea = $own === [] ? null : (($meetingAreas[$own[0]->id] ?? [])[0] ?? null);
@@ -377,7 +377,7 @@ final readonly class EventResources
             // What the checkout of its seats asks, for anyone, given only where a seat at it can cost anything (PAY-4).
             $pays = self::seatCanCost($event, $set);
             // A retired level is shown to whoever manages the event alone (EVT-43).
-            $shownLevels = $facts !== null ? $set->pricingLevels : $set->offered();
+            $shownLevels = $details !== null ? $set->pricingLevels : $set->offered();
             $lowest = $set->lowest($viewer->priceFor(), $soldOut[$event->id])?->totalMoney($viewer->priceFor());
             $named = [];
             foreach ($set->categoryKeys as $key) {
@@ -390,7 +390,7 @@ final readonly class EventResources
                 $event->publicId(),
                 $set->title,
                 $this->whoCanCome($set),
-                $this->meetingAnswers($own, $counts[$event->id] ?? null, $meetingAreas, $areas),
+                $this->getMeetingResources($own, $counts[$event->id] ?? null, $meetingAreas, $areas),
                 true,
                 cancellation: self::cancellation($event),
                 description: $set->description,
@@ -413,11 +413,11 @@ final readonly class EventResources
                 itemIds: $withItems ? $items[$event->id] ?? [] : null,
                 agreements: $agreements[$event->id] ?? [],
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
-                over: $this->book->isOver($own),
-                started: $this->book->hasStarted($own),
+                over: $this->repository->isOver($own),
+                started: $this->repository->hasStarted($own),
                 move: self::move($event, true),
-                terms: $this->termsAnswer($event, $own),
-                yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters), $others[$event->id] ?? null) : null,
+                terms: $this->getTermsResource($event, $own),
+                yours: isset($yours[$event->id]) ? self::getYoursResource($yours[$event->id], in_array($event->id, $takers, true), in_array($event->id, $submitters, true), in_array($event->id, $movable, true), self::mayMessage($event, $messagers), self::mayMessage($event, $setters), $others[$event->id] ?? null) : null,
                 note: $event->note,
                 guestLimit: GuestRule::limitOf($event, $set, $event->course_id !== null && isset($required[$event->course_id])),
                 requiredCertifications: array_map(Reference::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
@@ -434,26 +434,26 @@ final readonly class EventResources
                 documents: $event->course_id === null || $presentedTo === null ? null : $documents[$event->course_id] ?? [],
                 links: in_array($event->id, $linked, true) ? $links[$event->id] ?? [] : null,
                 // Told to whoever may set its links, who chooses how far a change reaches, and to the admins (EVT-11, EVT-15).
-                inRun: ($facts !== null || (isset($yours[$event->id]) && self::mayMessage($event, $setters))) ? self::inRun($event) : null,
-                state: $facts?->state,
-                private: $facts?->private,
-                onlineLink: $facts?->onlineLink,
-                lengthSeconds: $facts?->lengthSeconds,
-                recordedAt: $facts?->recordedAt,
-                createdAt: $facts?->createdAt,
-                publishedAt: $facts?->publishedAt,
-                firstOfRunId: $facts?->firstOfRunId,
-                runEndsOn: $facts?->runEndsOn,
-                recurrence: $facts?->recurrence,
-                access: $facts?->access,
-                waitlistModeOwn: $facts?->waitlistModeOwn,
-                instructorsNotCertified: $facts?->instructorsNotCertified,
-                mayTakeAttendance: $facts?->mayTakeAttendance,
-                maySubmitAttendance: $facts?->maySubmitAttendance,
-                payArrangement: $facts?->payArrangement,
-                listings: $facts?->listings,
-                ranges: $facts?->ranges,
-                taxClasses: $facts?->taxClasses,
+                inRun: ($details !== null || (isset($yours[$event->id]) && self::mayMessage($event, $setters))) ? self::inRun($event) : null,
+                state: $details?->state,
+                private: $details?->private,
+                onlineLink: $details?->onlineLink,
+                lengthSeconds: $details?->lengthSeconds,
+                recordedAt: $details?->recordedAt,
+                createdAt: $details?->createdAt,
+                publishedAt: $details?->publishedAt,
+                firstOfRunId: $details?->firstOfRunId,
+                runEndsOn: $details?->runEndsOn,
+                recurrence: $details?->recurrence,
+                access: $details?->access,
+                waitlistModeOwn: $details?->waitlistModeOwn,
+                instructorsNotCertified: $details?->instructorsNotCertified,
+                mayTakeAttendance: $details?->mayTakeAttendance,
+                maySubmitAttendance: $details?->maySubmitAttendance,
+                payArrangement: $details?->payArrangement,
+                listings: $details?->listings,
+                ranges: $details?->ranges,
+                taxClasses: $details?->taxClasses,
             );
         }, $events);
     }
@@ -494,7 +494,7 @@ final readonly class EventResources
      * @param  bool  $rows  Whether they are the rows of a list, built without where each is posted.
      * @return array<int, ManagedEventDetails> By the events' row keys.
      */
-    private function managedFacts(array $events, array $rules, array $rights, bool $rows): array
+    private function getManagedDetails(array $events, array $rules, array $rights, bool $rows): array
     {
         if ($events === []) {
             return [];
@@ -505,12 +505,12 @@ final readonly class EventResources
         // A run's rule is kept on its first event, read in the same statement as the first event's id.
         $runRules = [];
         $firstKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->first_of_run_event_id, $events), static fn (?int $key): bool => $key !== null)));
-        foreach ($this->book->byKeys($firstKeys) as $first) {
+        foreach ($this->repository->byKeys($firstKeys) as $first) {
             $firsts[$first->id] = $first->publicId();
             $runRules[$first->id] = $first->recurrence;
         }
-        $stored = $this->book->accessOf($events);
-        $access = $this->places->answers(array_map(static fn (Event $event): EventAccess => $stored[$event->id], $events));
+        $stored = $this->repository->accessOf($events);
+        $access = $this->places->getResources(array_map(static fn (Event $event): EventAccess => $stored[$event->id], $events));
         // Read for every caller, in a few statements for the page: the answer writer gives it only to one who sees money.
         $pay = $this->pay->ofEvents($events);
         $listings = $rows ? [] : $this->listings->ofEvents($events);
@@ -523,9 +523,9 @@ final readonly class EventResources
             }
         }
         $notCertified = $classes === [] ? [] : $this->certifications->notCertifiedToTeach($classes, $this->instructors->of(array_values(array_filter($events, static fn (Event $event): bool => $event->course_id !== null))));
-        $facts = [];
+        $details = [];
         foreach ($events as $index => $event) {
-            $facts[$event->id] = new ManagedEventDetails(
+            $details[$event->id] = new ManagedEventDetails(
                 $event->state(),
                 $event->private,
                 $event->online_link,
@@ -549,7 +549,7 @@ final readonly class EventResources
             );
         }
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -628,7 +628,7 @@ final readonly class EventResources
      * @param  array<int, AreaDetails>  $areas  Those areas, by their row keys.
      * @return list<CalendarMeeting>
      */
-    private function meetingAnswers(array $meetings, ?RosterCount $counts = null, ?array $meetingAreas = null, array $areas = []): array
+    private function getMeetingResources(array $meetings, ?RosterCount $counts = null, ?array $meetingAreas = null, array $areas = []): array
     {
         return array_map(fn (EventMeeting $meeting): CalendarMeeting => new CalendarMeeting(
             $meeting->publicId(),
@@ -652,7 +652,7 @@ final readonly class EventResources
      * @param  Event  $event  The event.
      * @param  list<EventMeeting>  $meetings  Its meetings, the first first.
      */
-    private function termsAnswer(Event $event, array $meetings): CalendarTerms
+    private function getTermsResource(Event $event, array $meetings): CalendarTerms
     {
         $terms = $this->terms->termsOf($event, $meetings);
 
@@ -668,7 +668,7 @@ final readonly class EventResources
      */
     private function takesRegistrations(Event $event, array $meetings): bool
     {
-        if ($event->state() !== EventState::Published || $event->registration !== EventRegistration::Here || $this->book->isOver($meetings)) {
+        if ($event->state() !== EventState::Published || $event->registration !== EventRegistration::Here || $this->repository->isOver($meetings)) {
             return false;
         }
         $closesAt = $this->terms->termsOf($event, $meetings)->closesAt;
@@ -709,7 +709,7 @@ final readonly class EventResources
     {
         $open = [];
         foreach ($events as $event) {
-            if (in_array($event->id, $askers, true) && $event->canceled_at === null && ! $this->book->hasStarted($meetings[$event->id] ?? [])) {
+            if (in_array($event->id, $askers, true) && $event->canceled_at === null && ! $this->repository->hasStarted($meetings[$event->id] ?? [])) {
                 $open[] = $event->id;
             }
         }
@@ -765,7 +765,7 @@ final readonly class EventResources
     /**
      * What an event is to the caller, as the registrations part answered it.
      *
-     * @param  RegistrationDetail  $fact  Its answer.
+     * @param  RegistrationDetail  $detail  Its answer.
      * @param  bool  $mayTakeAttendance  Whether they may take its attendance now.
      * @param  bool  $maySubmitAttendance  Whether they may submit its attendance now.
      * @param  bool  $mayMoveOrCancel  Whether a request of theirs to move or cancel it would be made at once now.
@@ -773,15 +773,15 @@ final readonly class EventResources
      * @param  bool  $maySetLinks  Whether they may set its links now.
      * @param  ?list<CalendarOther>  $others  The other people they may register; null where the answer does not name them.
      */
-    private static function yoursAnswer(RegistrationDetail $fact, bool $mayTakeAttendance, bool $maySubmitAttendance, bool $mayMoveOrCancel, bool $mayMessage, bool $maySetLinks, ?array $others = null): CalendarYours
+    private static function getYoursResource(RegistrationDetail $detail, bool $mayTakeAttendance, bool $maySubmitAttendance, bool $mayMoveOrCancel, bool $mayMessage, bool $maySetLinks, ?array $others = null): CalendarYours
     {
         return new CalendarYours(
-            $fact->registration,
-            $fact->mayRegister,
-            $fact->whyNot === null ? null : new CalendarMissing($fact->whyNot->code, $fact->whyNot->message),
-            array_map(CalendarToSign::of(...), $fact->toSign),
-            $fact->paymentUnderWay,
-            $fact->waitlistEntry,
+            $detail->registration,
+            $detail->mayRegister,
+            $detail->whyNot === null ? null : new CalendarMissing($detail->whyNot->code, $detail->whyNot->message),
+            array_map(CalendarToSign::of(...), $detail->toSign),
+            $detail->paymentUnderWay,
+            $detail->waitlistEntry,
             $mayTakeAttendance,
             $maySubmitAttendance,
             $mayMoveOrCancel,

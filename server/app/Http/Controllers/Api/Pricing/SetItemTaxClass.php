@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Pricing;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Pricing\SetItemTaxClassRequest;
-use App\Http\Resources\Items\Item as ItemAnswer;
+use App\Http\Resources\Items\Item as ItemResource;
 use App\Models\Items\Item;
 use App\Services\Items\ItemRecordResource;
 use App\Services\Items\ItemResources;
@@ -38,12 +38,12 @@ final readonly class SetItemTaxClass
     /**
      * @param  Items  $items  The items, which set an item apart through the tax table.
      * @param  ItemRecordResource  $reads  Whether reading the item gives it to the caller.
-     * @param  ItemResources  $answers  The item as reading it gives it to the caller.
+     * @param  ItemResources  $resources  The item as reading it gives it to the caller.
      */
     public function __construct(
         private Items $items,
         private ItemRecordResource $reads,
-        private ItemResources $answers,
+        private ItemResources $resources,
     ) {}
 
     /**
@@ -51,17 +51,17 @@ final readonly class SetItemTaxClass
      *
      * @param  SetItemTaxClassRequest  $request  The class's key, or null, and the advice.
      * @param  Item  $itemId  The item the path names.
-     * @return ItemAnswer|Refusal The item as reading it gives it to the caller now. A refusal:
-     *                            `permissionMissing` naming `members.item.edit` for an item not offered to a
-     *                            caller who may not manage every item; `notFound` for one gone, or no longer
-     *                            offered to such a caller, by the time it is locked; `unknownReference` naming `taxClassKey` for a key
-     *                            no class has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
-     *                            advice.
+     * @return ItemResource|Refusal The item as reading it gives it to the caller now. A refusal:
+     *                              `permissionMissing` naming `members.item.edit` for an item not offered to a
+     *                              caller who may not manage every item; `notFound` for one gone, or no longer
+     *                              offered to such a caller, by the time it is locked; `unknownReference` naming `taxClassKey` for a key
+     *                              no class has; `invalidArgument` naming `advisedBy` for a taxed class with nobody's
+     *                              advice.
      */
-    public function __invoke(SetItemTaxClassRequest $request, Item $itemId): ItemAnswer|Refusal
+    public function __invoke(SetItemTaxClassRequest $request, Item $itemId): ItemResource|Refusal
     {
         $caller = Caller::of($request);
-        if (! $itemId->offered && ! $this->answers->wholeFor($caller)) {
+        if (! $itemId->offered && ! $this->resources->wholeFor($caller)) {
             return RecordPermissions::notPermitted($request, Permission::MembersItemEdit);
         }
         if ($this->reads->lockAndGet(ResolvedPath::of($request), $caller) === null) {
@@ -69,6 +69,6 @@ final readonly class SetItemTaxClass
         }
         $item = $this->items->setTaxClass($itemId, $request->taxClassKey(), $request->advisedBy());
 
-        return $item instanceof Refusal ? $item : $this->answers->item($itemId->refresh(), $this->answers->wholeFor($caller), caller: $caller);
+        return $item instanceof Refusal ? $item : $this->resources->item($itemId->refresh(), $this->resources->wholeFor($caller), caller: $caller);
     }
 }

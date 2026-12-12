@@ -73,7 +73,7 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
 
         $this->work();
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->whereNot('state', PaymentsChargeState::Dropped->value)->count(), 'Nothing is charged.');
-        $this->assertSame([], $this->company->taken);
+        $this->assertSame([], $this->provider->taken);
         $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $holder->id)->count(), 'Nothing is recorded.');
     }
 
@@ -190,7 +190,7 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
 
         $this->complete((string) $started->json('checkout.id'), (string) $started->json('secret'))->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         $this->work();
-        $this->assertSame([], $this->company->taken);
+        $this->assertSame([], $this->provider->taken);
     }
 
     public function test_a_charge_ordered_before_the_membership_lapsed_and_sent_after_it_is_dropped_unsent(): void
@@ -206,7 +206,7 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
 
         $dropped = $this->stored(Charge::class)->whereKey($charge->id)->sole();
         $this->assertSame([PaymentsChargeState::Dropped, PaymentsDropReason::TermEnded->value], [$dropped->state, $dropped->detail]);
-        $this->assertSame([], $this->company->taken);
+        $this->assertSame([], $this->provider->taken);
     }
 
     public function test_a_members_personal_token_pays_their_invoice_with_one_charge_made_under_the_token(): void

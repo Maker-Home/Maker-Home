@@ -26,16 +26,16 @@ final class SignInPagesTest extends TestCase
     public function test_every_address_the_contract_names_is_a_registered_route(): void
     {
         $flow = ContractFrame::SECURITY_SCHEMES['personToken']['flows']['authorizationCode'];
-        $addresses = [$flow['authorizationUrl'], $flow['tokenUrl'], $flow['refreshUrl']];
+        $urls = [$flow['authorizationUrl'], $flow['tokenUrl'], $flow['refreshUrl']];
         foreach (SignInPages::PAGES as $page) {
             if (str_starts_with($page['address'], '/')) {
-                $addresses[] = $page['address'];
+                $urls[] = $page['address'];
             }
         }
         $registered = array_map(static fn (Route $route): string => '/'.$route->uri(), $this->app->make(Router::class)->getRoutes()->getRoutes());
 
-        $this->assertCount(7, $addresses);
-        foreach ($addresses as $address) {
+        $this->assertCount(7, $urls);
+        foreach ($urls as $address) {
             $this->assertContains($address, $registered, "{$address} is a route the server registers.");
         }
     }
@@ -67,13 +67,13 @@ final class SignInPagesTest extends TestCase
         $granted = [];
         foreach (TokenScope::cases() as $scope) {
             $query = ['code_challenge' => str_repeat('a', 43), 'code_challenge_method' => 'S256', 'scope' => $scope->value];
-            $answer = (new RequireS256Challenge)->handle(Request::create('/oauth/authorize', 'GET', $query), static fn (Request $request): Response => new Response('', 204));
-            if ($answer->getStatusCode() === 204) {
+            $response = (new RequireS256Challenge)->handle(Request::create('/oauth/authorize', 'GET', $query), static fn (Request $request): Response => new Response('', 204));
+            if ($response->getStatusCode() === 204) {
                 $granted[] = $scope;
             }
         }
 
         $this->assertSame([TokenScope::Everything], $granted);
-        $this->assertSame($granted, array_values(array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope->grantedAtAuthorizationAddress())));
+        $this->assertSame($granted, array_values(array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope->grantedAtAuthorizationUrl())));
     }
 }

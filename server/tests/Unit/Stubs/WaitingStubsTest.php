@@ -71,12 +71,12 @@ use Tests\Support\Stubs\SampleDueItemSource;
 use Tests\TestCase;
 
 /**
- * What still waits for the part that fulfils it, since a seam is bound before it is fulfilled: each seam
+ * What still waits for the part that fulfils it, since a contract is bound before it is fulfilled: each contract
  * still at its default, each default a wrapper still holds, and each type of line, reason for a hold, type
  * of link and task list that no part has registered is named, and `mh stubs waiting` fails while any is. Once
  * the tree declares its phase whole, nothing may wait.
  *
- * Every reader here but the last test's is built from values of its own, so a part that fulfils a seam or
+ * Every reader here but the last test's is built from values of its own, so a part that fulfils a contract or
  * registers an entry edits none of this.
  */
 final class WaitingStubsTest extends TestCase
@@ -87,16 +87,16 @@ final class WaitingStubsTest extends TestCase
 
         $this->assertCount(11 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkType::cases()) + count(ClaimingOrderType::cases()) + count(TaskListKey::cases()) + count(HoldingLimitType::cases())
             + count(SinglePurposeLinkType::cases()) + count(PurchaseType::cases()) + count(SearchGroup::cases()) + 1, $waiting);
-        $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Stubs\PausedCheckoutGuard.', $waiting[0]);
-        $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
-        $this->assertContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
-        $this->assertContains('The seam App\Contracts\Items\UnitOccupancy is still answered by its default, App\Support\Items\NoUnitsHeld.', $waiting);
+        $this->assertSame('The contract App\Contracts\Payments\CheckoutGuard is still answered by its stub, App\Support\Stubs\PausedCheckoutGuard.', $waiting[0]);
+        $this->assertContains('The contract App\Contracts\Capabilities\PaymentReports is still answered by its stub, App\Support\Integrations\RefusingPaymentReports.', $waiting);
+        $this->assertContains('The contract App\Contracts\Capabilities\SubscriptionReports is still answered by its stub, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
+        $this->assertContains('The contract App\Contracts\Items\UnitOccupancy is still answered by its stub, App\Support\Items\NoUnitsHeld.', $waiting);
         $this->assertContains('No source of things to bill answers the type of line membershipTerm, so the schedule never bills it.', $waiting);
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
         $this->assertContains('No part owns the type of link waitlistEntry, so a link of it works for no record.', $waiting);
         $this->assertContains('No part declares the task list disputes, so what belongs on it reaches nobody.', $waiting);
         $this->assertContains('No part answers whether an order of the type eventRegistration is live, so a claim of a discount code it holds counts until it is released.', $waiting);
-        $this->assertContains('The seam App\Contracts\Permissions\ScopeSubjectResolver is still answered by its default, App\Support\Permissions\NoScopeSubjectResolver.', $waiting);
+        $this->assertContains('The contract App\Contracts\Permissions\ScopeSubjectResolver is still answered by its stub, App\Support\Permissions\NoScopeSubjectResolver.', $waiting);
         $this->assertContains('No part answers for the records of the type mailingList, so no holding can be limited to one.', $waiting);
         $this->assertContains('No part finds the records of the type of link payOverdue, so no link of it is sent.', $waiting);
         $this->assertContains('No notification declares recovery.paymentProblem with the text channel, so it is never sent a text.', $waiting);
@@ -107,7 +107,7 @@ final class WaitingStubsTest extends TestCase
     {
         $waiting = $this->app->make(WaitingStubs::class)->waiting();
 
-        $this->assertNotContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
+        $this->assertNotContains('The contract App\Contracts\Capabilities\SubscriptionReports is still answered by its stub, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
         $this->assertNotContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $this->atDefaults()->waiting(), 'The line looked for is the one the reader writes.');
     }
@@ -155,17 +155,17 @@ final class WaitingStubsTest extends TestCase
     {
         $waiting = $this->whole(prices: new RefusingPriceQuotes)->waiting();
 
-        $this->assertSame(['The seam App\Contracts\Pricing\PriceQuotes is still answered by its default, App\Support\Stubs\RefusingPriceQuotes.'], $waiting);
+        $this->assertSame(['The contract App\Contracts\Pricing\PriceQuotes is still answered by its stub, App\Support\Stubs\RefusingPriceQuotes.'], $waiting);
     }
 
     public function test_a_taker_of_reports_left_at_its_default_is_named(): void
     {
         $this->assertSame(
-            ['The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.'],
+            ['The contract App\Contracts\Capabilities\PaymentReports is still answered by its stub, App\Support\Integrations\RefusingPaymentReports.'],
             $this->whole(paymentReports: new RefusingPaymentReports)->waiting(),
         );
         $this->assertSame(
-            ['The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.'],
+            ['The contract App\Contracts\Capabilities\SubscriptionReports is still answered by its stub, App\Support\Integrations\RefusingSubscriptionReports.'],
             $this->whole(subscriptionReports: new RefusingSubscriptionReports)->waiting(),
         );
     }
@@ -216,7 +216,7 @@ final class WaitingStubsTest extends TestCase
         $bound = $this->app->make(TermPlans::class);
         $made = $this->app->make(StubBindingsMade::class);
 
-        $this->assertInstanceOf(FakeTermPlans::class, $bound, 'The seam is answered by a class with no mark.');
+        $this->assertInstanceOf(FakeTermPlans::class, $bound, 'The contract is answered by a class with no mark.');
         $this->assertContains(PlanOnRecordTermPlans::class, $made->classes(), 'The default inside it was noted as it was made.');
         $this->assertSame(
             ['The default App\Services\Stubs\PlanOnRecordTermPlans was made and answers behind a class that wraps it.'],
@@ -242,9 +242,9 @@ final class WaitingStubsTest extends TestCase
             }
             $found[] = $class;
             $contracts = array_values(array_diff((new \ReflectionClass($class))->getInterfaceNames(), [StubBinding::class]));
-            $this->assertNotSame([], $contracts, "{$class} answers a seam.");
+            $this->assertNotSame([], $contracts, "{$class} answers a contract.");
             foreach ($contracts as $contract) {
-                $this->assertContains($contract, $read, "{$class} is a default of {$contract}, which the reader of waiting seams does not read.");
+                $this->assertContains($contract, $read, "{$class} is a default of {$contract}, which the reader of waiting stubs does not read.");
             }
         }
 
@@ -258,12 +258,12 @@ final class WaitingStubsTest extends TestCase
         $this->swap(WaitingStubs::class, $this->atDefaults());
         [$exit, $output] = $this->runCommand('mh:stubs:waiting');
         $this->assertSame(1, $exit, $output);
-        $this->assertStringContainsString('still answered by its default', $output);
+        $this->assertStringContainsString('still answered by its stub', $output);
 
         $this->swap(WaitingStubs::class, $this->whole());
         [$exit, $output] = $this->runCommand('mh:stubs:waiting');
         $this->assertSame(0, $exit, $output);
-        $this->assertStringContainsString('Every seam is fulfilled and nothing is missing.', $output);
+        $this->assertStringContainsString('No contract is at its stub and nothing is missing.', $output);
     }
 
     public function test_the_check_mh_update_runs_waits_for_the_phase_to_be_declared_whole(): void
@@ -271,28 +271,28 @@ final class WaitingStubsTest extends TestCase
         $this->swap(WaitingStubs::class, $this->atDefaults());
         [$exit, $output] = $this->runCommand('mh:stubs:waiting', ['--once-whole' => true]);
         $this->assertSame(0, $exit, $output);
-        $this->assertStringContainsString('The phase is not declared whole yet, so no seam is checked.', $output);
-        $this->assertStringNotContainsString('still answered by its default', $output);
+        $this->assertStringContainsString('The phase is not declared whole yet, so no stub is checked.', $output);
+        $this->assertStringNotContainsString('still answered by its stub', $output);
 
         $this->swap(WaitingStubs::class, $this->atDefaults(whole: true));
         [$exit, $output] = $this->runCommand('mh:stubs:waiting', ['--once-whole' => true]);
         $this->assertSame(1, $exit, $output);
-        $this->assertStringContainsString('still answered by its default', $output);
+        $this->assertStringContainsString('still answered by its stub', $output);
     }
 
     public function test_a_seam_a_part_of_this_tree_fulfils_waits_no_longer(): void
     {
         $waiting = $this->app->make(WaitingStubs::class)->waiting();
 
-        $this->assertNotContains('The seam App\Contracts\Pricing\PriceQuotes is still answered by its default, App\Support\Stubs\RefusingPriceQuotes.', $waiting, 'The pricing part fulfils the price quote.');
-        $this->assertNotContains('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Stubs\PausedCheckoutGuard.', $waiting, 'The checkout guard part fulfils the checkout guard.');
-        $this->assertNotContains('The seam App\Contracts\SignIn\SinglePurposeLinkRepository is still answered by its default, App\Support\Stubs\RefusingSinglePurposeLinkRepository.', $waiting, 'The links part fulfils the single-purpose links.');
-        $this->assertNotContains('The seam App\Contracts\Permissions\ScopeSubjectResolver is still answered by its default, App\Support\Permissions\NoScopeSubjectResolver.', $waiting, 'The links part fulfils the subjects of a scope.');
-        $this->assertNotContains('The seam App\Contracts\Recovery\RecoveryCaseRepository is still answered by its default, App\Support\Stubs\RefusingRecoveryCaseRepository.', $waiting, 'The recovery part fulfils the cases of failed payments.');
-        $this->assertNotContains('The seam App\Contracts\Memberships\GraceExtensions is still answered by its default, App\Support\Stubs\NoGraceExtensions.', $waiting, 'The memberships part fulfils the extensions of grace.');
-        $this->assertContains('The seam App\Contracts\Memberships\GraceExtensions is still answered by its default, App\Support\Stubs\NoGraceExtensions.', $this->atDefaults()->waiting(), 'The line looked for is the one the reader writes.');
-        $this->assertNotContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting, 'The payment reports part takes what payment plugins report.');
-        $this->assertNotContains('The seam App\Contracts\Items\UnitOccupancy is still answered by its default, App\Support\Items\NoUnitsHeld.', $waiting, 'The holdings part answers which units are held.');
+        $this->assertNotContains('The contract App\Contracts\Pricing\PriceQuotes is still answered by its stub, App\Support\Stubs\RefusingPriceQuotes.', $waiting, 'The pricing part fulfils the price quote.');
+        $this->assertNotContains('The contract App\Contracts\Payments\CheckoutGuard is still answered by its stub, App\Support\Stubs\PausedCheckoutGuard.', $waiting, 'The checkout guard part fulfils the checkout guard.');
+        $this->assertNotContains('The contract App\Contracts\SignIn\SinglePurposeLinkRepository is still answered by its stub, App\Support\Stubs\RefusingSinglePurposeLinkRepository.', $waiting, 'The links part fulfils the single-purpose links.');
+        $this->assertNotContains('The contract App\Contracts\Permissions\ScopeSubjectResolver is still answered by its stub, App\Support\Permissions\NoScopeSubjectResolver.', $waiting, 'The links part fulfils the subjects of a scope.');
+        $this->assertNotContains('The contract App\Contracts\Recovery\RecoveryCaseRepository is still answered by its stub, App\Support\Stubs\RefusingRecoveryCaseRepository.', $waiting, 'The recovery part fulfils the cases of failed payments.');
+        $this->assertNotContains('The contract App\Contracts\Memberships\GraceExtensions is still answered by its stub, App\Support\Stubs\NoGraceExtensions.', $waiting, 'The memberships part fulfils the extensions of grace.');
+        $this->assertContains('The contract App\Contracts\Memberships\GraceExtensions is still answered by its stub, App\Support\Stubs\NoGraceExtensions.', $this->atDefaults()->waiting(), 'The line looked for is the one the reader writes.');
+        $this->assertNotContains('The contract App\Contracts\Capabilities\PaymentReports is still answered by its stub, App\Support\Integrations\RefusingPaymentReports.', $waiting, 'The payment reports part takes what payment plugins report.');
+        $this->assertNotContains('The contract App\Contracts\Items\UnitOccupancy is still answered by its stub, App\Support\Items\NoUnitsHeld.', $waiting, 'The holdings part answers which units are held.');
         foreach (['membershipTerm' => 'The billing part', 'itemTerm' => 'The holdings part'] as $type => $part) {
             $this->assertNotContains("No source of things to bill answers the type of line {$type}, so the schedule never bills it.", $waiting, "{$part} is the source of {$type}.");
         }
@@ -307,20 +307,20 @@ final class WaitingStubsTest extends TestCase
 
     public function test_a_tree_that_declares_its_phase_whole_has_nothing_waiting(): void
     {
-        $seams = $this->app->make(WaitingStubs::class);
-        $waiting = $seams->waiting();
+        $stubs = $this->app->make(WaitingStubs::class);
+        $waiting = $stubs->waiting();
         $whole = (new \ReflectionClassConstant(WaitingStubs::class, 'PHASE_WHOLE'))->getValue() === true;
 
-        $this->assertSame($whole, $seams->phaseWhole(), 'The application reads the tree\'s own declaration.');
+        $this->assertSame($whole, $stubs->phaseWhole(), 'The application reads the tree\'s own declaration.');
         if ($whole) {
             $this->assertSame([], $waiting, implode("\n", $waiting));
         } else {
-            $this->assertNotSame([], $waiting, 'While the phase is built some seam waits; when none does, the phase can be declared whole.');
+            $this->assertNotSame([], $waiting, 'While the phase is built some stub waits; when none does, the phase can be declared whole.');
         }
     }
 
     /**
-     * A reader of seams each at its default, with nothing registered.
+     * A reader of contracts each at its stub, with nothing registered.
      *
      * @param  bool  $whole  Whether the phase is declared whole.
      */
@@ -335,7 +335,7 @@ final class WaitingStubsTest extends TestCase
     }
 
     /**
-     * A reader of seams every one of which is fulfilled, but for what a test gives in its place.
+     * A reader of contracts every one of which is fulfilled, but for what a test gives in its place.
      *
      * @param  ?PriceQuotes  $prices  The price quote, else a fake.
      * @param  ?TermPlans  $termPlans  The plan of a term, else one that is no default.

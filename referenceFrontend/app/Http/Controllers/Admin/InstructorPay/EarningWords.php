@@ -48,7 +48,7 @@ final class EarningWords
             return $line->reason ?? '';
         }
 
-        return implode(', ', [PayArrangementWords::line($line->facts->terms), ...self::facts($line->facts)]);
+        return implode(', ', [PayArrangementWords::line($line->facts->terms), ...self::getDetails($line->facts)]);
     }
 
     /**
@@ -118,7 +118,7 @@ final class EarningWords
      * @param  EarningFacts  $facts  What the line was worked from.
      * @return list<string>
      */
-    private static function facts(EarningFacts $facts): array
+    private static function getDetails(EarningFacts $facts): array
     {
         $terms = $facts->terms;
         $read = match ($terms->type) {

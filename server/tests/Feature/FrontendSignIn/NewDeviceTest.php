@@ -25,7 +25,7 @@ final class NewDeviceTest extends FrontendSignInTestCase
         $handle = $this->handleOf($this->signOut($this->handleOf($first)));
         $this->signIn($this->addressOf($person), handle: $handle, more: [FirstPartyCall::DEVICE_HEADER => $device]);
 
-        $about = array_values(array_filter($this->announced(HookName::SignInNewDevice), static fn (array $facts): bool => $facts['personId'] === $person->public_id));
+        $about = array_values(array_filter($this->announced(HookName::SignInNewDevice), static fn (array $details): bool => $details['personId'] === $person->public_id));
         $this->assertCount(1, $about, 'Only the first sign-in of the browser is from a new device.');
         $sessions = $this->openSessionsOf($person);
         $this->assertCount(1, $sessions);

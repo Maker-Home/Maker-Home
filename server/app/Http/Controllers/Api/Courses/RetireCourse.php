@@ -20,11 +20,11 @@ final readonly class RetireCourse
 {
     /**
      * @param  Courses  $courses  The courses.
-     * @param  CourseResources  $answers  The answer.
+     * @param  CourseResources  $resources  The answer.
      */
     public function __construct(
         private Courses $courses,
-        private CourseResources $answers,
+        private CourseResources $resources,
     ) {}
 
     /**
@@ -35,6 +35,6 @@ final readonly class RetireCourse
      */
     public function __invoke(Request $request, CourseRecord|CourseForAudience $courseId): Course
     {
-        return $this->answers->course($this->courses->retire(CourseForAudience::courseOf($courseId)), Caller::of($request));
+        return $this->resources->course($this->courses->retire(CourseForAudience::courseOf($courseId)), Caller::of($request));
     }
 }

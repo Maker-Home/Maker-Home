@@ -29,13 +29,13 @@ final readonly class ScheduleClass
     /**
      * @param  ClassScheduling  $scheduling  Schedules it.
      * @param  PersonRepository  $people  The caller's person.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      * @param  Authorizer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private ClassScheduling $scheduling,
         private PersonRepository $people,
-        private EventReadResources $answers,
+        private EventReadResources $resources,
         private Authorizer $permissions,
     ) {}
 
@@ -65,6 +65,6 @@ final readonly class ScheduleClass
         }
         $event = $this->scheduling->schedule($person, CourseForAudience::courseOf($courseId), $request->meetings(), $request->allowDoubleBooking(), fn (): bool => $this->permissions->checkAllRecords($caller, Permission::EventsEventView) === true);
 
-        return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
+        return $event instanceof Refusal ? $event : $this->resources->of([$event], $caller)[0];
     }
 }

@@ -317,7 +317,7 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
     #[\Override]
     protected function senderHosts(): array
     {
-        return array_values(array_map(static fn (string $address): string => (string) parse_url($address, PHP_URL_HOST), PayPalSettings::LEGACY_CONFIRMATION));
+        return array_values(array_map(static fn (string $url): string => (string) parse_url($url, PHP_URL_HOST), PayPalSettings::LEGACY_CONFIRMATION));
     }
 
     /**

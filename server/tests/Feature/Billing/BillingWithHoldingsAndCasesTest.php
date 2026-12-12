@@ -251,9 +251,9 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
      */
     private function stateOf(RecurringItem $holding, string $day): array
     {
-        $facts = $this->app->make(RecurringItemReader::class)->view($holding)->facts;
+        $details = $this->app->make(RecurringItemReader::class)->view($holding)->details;
 
-        return ['state' => $facts->stateOn($day), 'paidThrough' => $facts->paidThrough];
+        return ['state' => $details->stateOn($day), 'paidThrough' => $details->paidThrough];
     }
 
     /**

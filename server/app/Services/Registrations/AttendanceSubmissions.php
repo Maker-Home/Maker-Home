@@ -56,7 +56,7 @@ final readonly class AttendanceSubmissions
      * @param  CertificationsOnTheWay  $onItsWay  The later registrations that rested on the class and need what was not earned there.
      * @param  Dispatcher  $jobs  Pushes the notice to each of them, and the settling of the no-shows' ladder.
      * @param  ClassCertifications  $certifications  Which people completed still lack a requirement of a certification the course grants.
-     * @param  RosterAuthorization  $reach  Which registrations the caller is given, as the roster gives them.
+     * @param  RosterAuthorization  $authorization  Which registrations the caller is given, as the roster gives them.
      * @param  ClassEnding  $ending  Records what ends with the class.
      * @param  HookAnnouncer  $hooks  Announces that it was submitted.
      */
@@ -67,7 +67,7 @@ final readonly class AttendanceSubmissions
         private CertificationsOnTheWay $onItsWay,
         private Dispatcher $jobs,
         private ClassCertifications $certifications,
-        private RosterAuthorization $reach,
+        private RosterAuthorization $authorization,
         private ClassEnding $ending,
         private HookAnnouncer $hooks,
     ) {}
@@ -160,7 +160,7 @@ final readonly class AttendanceSubmissions
      */
     private function requirementsNotMet(?Caller $caller, Event $event, array $lacking): Refusal
     {
-        $shown = $caller === null ? $lacking : $this->reach->shown($caller, $event, $lacking);
+        $shown = $caller === null ? $lacking : $this->authorization->shown($caller, $event, $lacking);
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $shown))))->get()->keyBy('id');
         $named = [];
         foreach ($shown as $registration) {

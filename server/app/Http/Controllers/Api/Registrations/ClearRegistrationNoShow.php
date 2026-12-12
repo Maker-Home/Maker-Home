@@ -23,13 +23,13 @@ final readonly class ClearRegistrationNoShow
 {
     /**
      * @param  CheckIns  $checkIns  Clears it.
-     * @param  RegistrationResources  $answers  The roster's row.
-     * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
+     * @param  RegistrationResources  $resources  The roster's row.
+     * @param  RosterAuthorization  $authorization  Whether the caller manages events, and reads the roster whole.
      */
     public function __construct(
         private CheckIns $checkIns,
-        private RegistrationResources $answers,
-        private RosterAuthorization $reach,
+        private RegistrationResources $resources,
+        private RosterAuthorization $authorization,
     ) {}
 
     /**
@@ -45,15 +45,15 @@ final readonly class ClearRegistrationNoShow
     {
         $caller = Caller::of($request);
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
-        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
+        $withheld = $this->authorization->withheld($request, $event, $eventRegistrationId);
         if ($withheld !== null) {
             return $withheld;
         }
-        $done = $this->checkIns->clearNoShow($eventRegistrationId, $meetingId, $this->reach->manages($caller, $event));
+        $done = $this->checkIns->clearNoShow($eventRegistrationId, $meetingId, $this->authorization->manages($caller, $event));
         if ($done instanceof Refusal) {
             return $done;
         }
 
-        return $this->answers->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->reach->whole($caller), $caller)[0];
+        return $this->resources->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->authorization->whole($caller), $caller)[0];
     }
 }

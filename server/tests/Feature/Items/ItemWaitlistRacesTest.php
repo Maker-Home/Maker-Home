@@ -36,12 +36,12 @@ final class ItemWaitlistRacesTest extends ItemWaitlistsTestCase
         $term = $this->yearly($item);
         $gate = 'test.gate:itemOfferTake-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $responses = $this->runTogether($gate, [
             ConcurrentItemTake::command($other->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
             ConcurrentItemTake::command($offered->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
-        $this->assertSame(['noUnitFree', 'taken'], $answers);
+        $this->assertSame(['noUnitFree', 'taken'], $responses);
         $holding = $this->stored(RecurringItem::class)->where('item_unit_id', $unit->id)->sole();
         $this->assertSame($offered->id, $holding->holder_person_id);
         $this->assertNull($this->fresh($entry)->ended_at, 'The entry stands until the take\'s charge has paid it.');
@@ -102,7 +102,7 @@ final class ItemWaitlistRacesTest extends ItemWaitlistsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -110,9 +110,9 @@ final class ItemWaitlistRacesTest extends ItemWaitlistsTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

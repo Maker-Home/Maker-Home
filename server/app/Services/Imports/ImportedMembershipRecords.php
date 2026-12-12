@@ -34,15 +34,15 @@ final class ImportedMembershipRecords
      * table is not there.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  string  $outsideId  The source's id for the record.
+     * @param  string  $externalId  The source's id for the record.
      */
-    public function of(int $pluginId, string $outsideId): ?ImportedMembershipRecord
+    public function of(int $pluginId, string $externalId): ?ImportedMembershipRecord
     {
         if (! $this->isThere()) {
             return null;
         }
 
-        return ImportedMembershipRecord::query()->where('plugin_id', $pluginId)->where('source_reference', $outsideId)->first();
+        return ImportedMembershipRecord::query()->where('plugin_id', $pluginId)->where('source_reference', $externalId)->first();
     }
 
     /**
@@ -50,16 +50,16 @@ final class ImportedMembershipRecords
      * one statement; a record it never gave is left out, and every one while the table is not there.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  list<string>  $outsideIds  The source's ids for the records.
+     * @param  list<string>  $externalIds  The source's ids for the records.
      * @return array<string, ImportedMembershipRecord>
      */
-    public function ofEach(int $pluginId, array $outsideIds): array
+    public function ofEach(int $pluginId, array $externalIds): array
     {
-        if ($outsideIds === [] || ! $this->isThere()) {
+        if ($externalIds === [] || ! $this->isThere()) {
             return [];
         }
         $records = [];
-        foreach (ImportedMembershipRecord::query()->where('plugin_id', $pluginId)->whereIn('source_reference', $outsideIds)->get() as $record) {
+        foreach (ImportedMembershipRecord::query()->where('plugin_id', $pluginId)->whereIn('source_reference', $externalIds)->get() as $record) {
             $records[$record->source_reference] = $record;
         }
 
@@ -81,8 +81,8 @@ final class ImportedMembershipRecords
         }
 
         return $this->connections->connection()->transaction(function () use ($pluginId, $imported): bool {
-            $row = ImportedMembershipRecord::query()->where('plugin_id', $pluginId)->where('source_reference', $imported->outsideId)->lockForUpdate()->first()
-                ?? new ImportedMembershipRecord(['plugin_id' => $pluginId, 'source_reference' => $imported->outsideId]);
+            $row = ImportedMembershipRecord::query()->where('plugin_id', $pluginId)->where('source_reference', $imported->externalId)->lockForUpdate()->first()
+                ?? new ImportedMembershipRecord(['plugin_id' => $pluginId, 'source_reference' => $imported->externalId]);
             $row->fill([
                 'person_reference' => $imported->personReference,
                 'plan_reference' => $imported->planReference,

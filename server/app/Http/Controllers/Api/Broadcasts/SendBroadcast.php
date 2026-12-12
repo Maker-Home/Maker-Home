@@ -31,14 +31,14 @@ final readonly class SendBroadcast
 {
     /**
      * @param  BroadcastSendOrders  $orders  Judges and orders the send.
-     * @param  BroadcastResources  $answers  The answer.
+     * @param  BroadcastResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who orders it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the broadcast keeps the key yet.
      * @param  AnnouncementRepository  $announcements  Whether the broadcast sends an announcement.
      */
     public function __construct(
         private BroadcastSendOrders $orders,
-        private BroadcastResources $answers,
+        private BroadcastResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private AnnouncementRepository $announcements,
@@ -75,6 +75,6 @@ final readonly class SendBroadcast
         }
         $broadcast = $this->orders->order($broadcastId, $request->sendAt(), $caller, $orderedBy);
 
-        return $broadcast instanceof Refusal ? $broadcast : $this->answers->one($broadcast, $caller);
+        return $broadcast instanceof Refusal ? $broadcast : $this->resources->one($broadcast, $caller);
     }
 }

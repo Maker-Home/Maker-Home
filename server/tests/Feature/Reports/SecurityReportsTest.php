@@ -116,9 +116,9 @@ final class SecurityReportsTest extends ReportsTestCase
         $steward = $this->role([Permission::AccessToolView]);
         $short = $this->role([Permission::AccessToolView]);
         $grants = $this->app->make(RoleGrantService::class);
-        $given = $grants->give($holder, $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id));
+        $given = $grants->grantRole($holder, $steward, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id));
         $this->assertInstanceOf(RoleGrant::class, $given);
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $short, CarbonImmutable::now()->addDay(), ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($holder, $short, CarbonImmutable::now()->addDay(), ActedBy::system()));
         $this->travel(2)->days();
         $this->app->make(GrantUses::class)->stamp($holder->publicId(), [GrantRef::roleGrant($given->id)]);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData, Permission::AccessAreaView]);
@@ -163,11 +163,11 @@ final class SecurityReportsTest extends ReportsTestCase
         [$expired, $revoked, $neverHeld, $halfway, $counting, $keeper, $ended] = array_map(fn (int $each): Person => $this->people->person(), range(1, 7));
         $grants = $this->app->make(RoleGrantService::class);
         foreach ([$expired, $revoked, $neverHeld, $counting] as $holder) {
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $needsOne, null, ActedBy::system()));
+            $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($holder, $needsOne, null, ActedBy::system()));
         }
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($halfway, $needsTwo, null, ActedBy::system()));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($keeper, $globalAdmin, null, ActedBy::system()));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($ended, $needsOne, CarbonImmutable::now()->addDay(), ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($halfway, $needsTwo, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($keeper, $globalAdmin, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($ended, $needsOne, CarbonImmutable::now()->addDay(), ActedBy::system()));
         $first = [];
         foreach ([$expired, $revoked, $halfway, $counting, $ended] as $holder) {
             $first[$holder->public_id] = $this->grantTo($holder, $expiring);
@@ -205,7 +205,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertInstanceOf(Area::class, $area);
         $needed = $this->certification(null);
         $holder = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$needed]), null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $this->roleNeeding([Permission::AccessToolView], [$needed]), null, ActedBy::system(), new GrantLimit(HoldingLimitType::Area, $area->public_id)));
         $seeing = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData];
         [, $admin] = $this->signedIn([...$seeing, Permission::AccessAreaView]);
         [, $areaBlind] = $this->signedIn($seeing);
@@ -229,7 +229,7 @@ final class SecurityReportsTest extends ReportsTestCase
         [$first, $last] = [$this->people->person(), $this->people->person()];
         $grants = $this->app->make(RoleGrantService::class);
         foreach ([$first, $last] as $holder) {
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $role, null, ActedBy::system()));
+            $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($holder, $role, null, ActedBy::system()));
         }
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $holdings = $this->app->make(RoleGrantReader::class);
@@ -245,7 +245,7 @@ final class SecurityReportsTest extends ReportsTestCase
     {
         $due = $this->certification(self::DUE_AT_ONCE);
         $holder = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$due]), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $this->roleNeeding([Permission::AccessToolView], [$due]), null, ActedBy::system()));
         $this->grantTo($holder, $due);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
@@ -259,7 +259,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $first = $this->certification(self::DUE_AT_ONCE);
         $second = $this->certification(self::DUE_AT_ONCE);
         $holder = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $this->roleNeeding([Permission::AccessToolView], [$first, $second]), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $this->roleNeeding([Permission::AccessToolView], [$first, $second]), null, ActedBy::system()));
         $this->grantTo($holder, $second);
         $this->grantTo($holder, $first);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
@@ -275,8 +275,8 @@ final class SecurityReportsTest extends ReportsTestCase
         $missing = $this->certification(null);
         [$counting, $stopped] = [$this->people->person(), $this->people->person()];
         $grants = $this->app->make(RoleGrantService::class);
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($counting, $this->roleNeeding([Permission::AccessToolView], [$lasting]), null, ActedBy::system()));
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($stopped, $this->roleNeeding([Permission::AccessToolView], [$missing]), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($counting, $this->roleNeeding([Permission::AccessToolView], [$lasting]), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($stopped, $this->roleNeeding([Permission::AccessToolView], [$missing]), null, ActedBy::system()));
         $this->grantTo($counting, $lasting);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
@@ -290,7 +290,7 @@ final class SecurityReportsTest extends ReportsTestCase
     {
         $due = $this->certification(self::DUE_AT_ONCE);
         $keeper = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($keeper, $this->roleNeeding([Permission::SystemGlobalAdmin], [$due]), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($keeper, $this->roleNeeding([Permission::SystemGlobalAdmin], [$due]), null, ActedBy::system()));
         $this->grantTo($keeper, $due);
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
 
@@ -317,7 +317,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $more = 3;
         $this->roomInOneBatch($counts, $stops, $more + 1);
         $grants = $this->app->make(RoleGrantService::class);
-        $this->giveDue($grants, $due, $dueOne);
+        $this->grantDue($grants, $due, $dueOne);
         $definition = $this->app->make(ReportDefinitions::class)->find('adminRoles');
         $this->assertNotNull($definition);
         $days = $this->app->make(MembershipDays::class);
@@ -325,8 +325,8 @@ final class SecurityReportsTest extends ReportsTestCase
         $definition->rows($query, 100_000);
         $few = $this->statementsOf(static fn (): array => $definition->rows($query, 100_000));
         foreach (range(1, $more) as $each) {
-            $this->assertInstanceOf(RoleGrant::class, $grants->give($this->people->person(), $stops, null, ActedBy::system()));
-            $this->giveDue($grants, $due, $dueOne);
+            $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($this->people->person(), $stops, null, ActedBy::system()));
+            $this->grantDue($grants, $due, $dueOne);
         }
 
         $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 100_000)), 'More holdings, counting, due to stop or stopped, take no read of their own.');
@@ -337,7 +337,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $area = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(Areas::class)->create('Shop '.$this->ids->next()->value, null, null));
         $this->assertInstanceOf(Area::class, $area);
         [$roleHolder, $holder, $limited, $nothingHolder, $expiredHolder, $revokedHolder] = array_map(fn (int $each): Person => $this->people->person(), range(1, 6));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($roleHolder, $this->role([Permission::AccessToolView]), null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($roleHolder, $this->role([Permission::AccessToolView]), null, ActedBy::system()));
         $everywhere = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: 30);
         $withinArea = $this->carrying([Permission::AccessToolView], PermissionsWithin::Area, $area);
         $nothing = $this->carrying([]);
@@ -448,10 +448,10 @@ final class SecurityReportsTest extends ReportsTestCase
      * @param  Role  $role  A role that needs the certification.
      * @param  Certification  $certification  A certification due for renewal as soon as it is given.
      */
-    private function giveDue(RoleGrantService $grants, Role $role, Certification $certification): void
+    private function grantDue(RoleGrantService $grants, Role $role, Certification $certification): void
     {
         $holder = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($holder, $role, null, ActedBy::system()));
         $this->grantTo($holder, $certification);
     }
 
@@ -472,7 +472,7 @@ final class SecurityReportsTest extends ReportsTestCase
         $grants = $this->app->make(RoleGrantService::class);
         foreach ([[$counts, static fn (): int => $holdings->current()->count()], [$stops, static fn (): int => $holdings->stopped()->count()]] as [$role, $held]) {
             while (! $fits($held())) {
-                $this->assertInstanceOf(RoleGrant::class, $grants->give($this->people->person(), $role, null, ActedBy::system()));
+                $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($this->people->person(), $role, null, ActedBy::system()));
             }
         }
     }
@@ -578,7 +578,7 @@ final class SecurityReportsTest extends ReportsTestCase
     private function runReport(string $report, array $body, array $as): TestResponse
     {
         $response = $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $body, $as)->assertStatus(202);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $this->assertSame('done', $response->json('state'));
 
         return $response;

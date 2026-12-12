@@ -166,29 +166,29 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
-        $secret = self::secretOf($issued->address);
+        $secret = self::secretOf($issued->url);
 
         $other = $this->flowRequest();
         $refused = $this->flows()->openLink($other, $secret, LinkType::SignIn);
         $this->finish($other);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::LinkNotWorking, $refused->code);
-        $this->assertInstanceOf(Refusal::class, $this->flows()->openedFacts($this->flowRequest(), LinkType::Reset), 'A link refused is not kept.');
+        $this->assertInstanceOf(Refusal::class, $this->flows()->getOpenedDetails($this->flowRequest(), LinkType::Reset), 'A link refused is not kept.');
 
         $request = $this->flowRequest();
         $opened = $this->flows()->openLink($request, $secret, LinkType::SignIn, LinkType::Reset);
         $this->finish($request);
-        $facts = $this->flows()->openedFacts($this->flowRequest(), LinkType::Reset);
+        $details = $this->flows()->getOpenedDetails($this->flowRequest(), LinkType::Reset);
 
         $this->assertInstanceOf(LinkOpened::class, $opened);
         $this->assertSame(LinkType::Reset, $opened->type);
         $this->assertSame(SignInPagesAddresses::NEW_PASSWORD, $opened->next);
-        $this->assertInstanceOf(LinkDetails::class, $facts);
-        $this->assertSame($person->display_name, $facts->name);
-        $this->assertSame($this->addressOf($person), $facts->signInAddress);
-        $this->assertNull($facts->replaces);
-        $this->assertSame($this->app->make(Passwords::class)->minPasswordLength($person), $facts->minPasswordLength);
-        $this->assertNull($facts->stepFirst);
+        $this->assertInstanceOf(LinkDetails::class, $details);
+        $this->assertSame($person->display_name, $details->name);
+        $this->assertSame($this->addressOf($person), $details->signInAddress);
+        $this->assertNull($details->replaces);
+        $this->assertSame($this->app->make(Passwords::class)->minPasswordLength($person), $details->minPasswordLength);
+        $this->assertNull($details->stepFirst);
         $this->assertNull($this->link($issued->link)->used_at, 'Opening never acts.');
     }
 
@@ -203,12 +203,12 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
         $request = $this->flowRequest();
-        $this->flows()->openLink($request, self::secretOf($issued->address));
+        $this->flows()->openLink($request, self::secretOf($issued->url));
         $this->finish($request);
-        $facts = $this->flows()->openedFacts($this->flowRequest(), LinkType::SignIn);
+        $details = $this->flows()->getOpenedDetails($this->flowRequest(), LinkType::SignIn);
 
-        $this->assertInstanceOf(LinkDetails::class, $facts);
-        $this->assertSame($signedIn->display_name, $facts->replaces);
+        $this->assertInstanceOf(LinkDetails::class, $details);
+        $this->assertSame($signedIn->display_name, $details->replaces);
     }
 
     public function test_a_press_signs_in_and_a_second_press_with_the_handle_the_store_no_longer_held_is_answered_as_the_first(): void
@@ -216,7 +216,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $request = $this->flowRequest(self::newKey());
-        $this->flows()->openLink($request, self::secretOf($issued->address), LinkType::SignIn);
+        $this->flows()->openLink($request, self::secretOf($issued->url), LinkType::SignIn);
         $this->finish($request);
         $handle = (string) $this->cookie;
 

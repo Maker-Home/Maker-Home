@@ -39,7 +39,7 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_the_head_links_every_section_for_an_admin_with_every_permission_and_flags_billing_overdue(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['balance' => self::balance(2500)]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['balance' => self::balance(2500)]));
         $this->answerOtherSections(self::OTHER);
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -53,9 +53,9 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_the_summary_of_the_at_a_glance_column_sums_up_the_tabs_each_line_a_link_to_its_tab(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"ra7793ccd8b15242824471acee7188626"', 'name' => 'Sample plan'], 'balance' => self::balance(2500), 'emailConfirmed' => false]));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard('CardCardCardCardCard02', 'Old fob', ['unassignedAt' => self::at('-9 days')])]));
-        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel')]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"ra7793ccd8b15242824471acee7188626"', 'name' => 'Sample plan'], 'balance' => self::balance(2500), 'emailConfirmed' => false]));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard('CardCardCardCardCard02', 'Old fob', ['unassignedAt' => self::at('-9 days')])]));
+        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel')]));
         $this->answerOtherSections(self::OTHER);
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -85,14 +85,14 @@ final class PersonAccessSectionTest extends AdminTestCase
             'recordedBy' => null, 'recordedByIntegrationKey' => null, 'endedBy' => null, 'endedByIntegrationKey' => null, 'endReason' => $holds ? null : 'Left the school',
         ];
         $check = ['id' => 'CheckCheckCheckCheck01', 'etag' => self::PERSON_TAG, 'personId' => self::OTHER, 'documentType' => 'passport', 'checkedBy' => null, 'checkedAt' => '2026-03-14T15:00:00Z'];
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')],
             'guardians' => [['id' => self::THIRD, 'etag' => self::PERSON_TAG, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null], ['id' => self::ME, 'etag' => self::PERSON_TAG, 'name' => 'Other Guardian', 'email' => null, 'phone' => null]],
             'included' => ['identityChecks' => self::page([$check]), 'affiliations' => self::page([$affiliation(true), $affiliation(false)])],
             'includable' => ['identityChecks', 'affiliations'], 'includeWaiting' => [],
         ]));
-        $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
+        $this->api->respond('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
+        $this->api->respond('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
         $this->answerOtherSections(self::OTHER);
 
         $summary = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personSummary');
@@ -124,7 +124,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView);
         $person = self::person(self::OTHER);
         unset($person['contactPoints']);
-        $this->api->answer('GET', self::PERSON, 200, $person);
+        $this->api->respond('GET', self::PERSON, 200, $person);
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -149,7 +149,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->answerOtherSections(self::OTHER);
         foreach ([PermissionKey::CertificationsCertificationHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView] as $permission) {
             $this->holding(PermissionKey::MembersPersonView, $permission);
-            $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+            $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
 
             $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -161,7 +161,7 @@ final class PersonAccessSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingRevoke,
             PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardDelete, PermissionKey::AccessAccessCardMineDelete, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessBadgeEnrollmentDelete, PermissionKey::AccessBadgeEnrollmentMineDelete, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->scriptCards(
             [self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current')],
             [self::accessCard(self::CARD, 'Blue fob', ['assignedBy' => ['id' => self::THIRD, 'etag' => '"r26c159807ca8e23a63d13e89470fd545"', 'name' => 'Door Admin']]), self::accessCard('CardCardCardCardCard02', 'Old card', ['unassignedAt' => self::at('-2 days')])],
@@ -194,9 +194,9 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_empty_cards_say_so(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([]));
-        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page([]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('No access cards.')->assertSee('No phones enrolled.');
     }
@@ -204,8 +204,8 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_each_card_is_left_out_without_its_permission_and_the_scans_link_is_drawn_disabled(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -221,9 +221,9 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_cancel_on_grant_and_on_revoke_leads_to_the_access_section(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingRevoke);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', '/api/v1/certifications', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/certificationHoldings/HoldingHoldingHolding1', 200, self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', '/api/v1/certifications', 200, self::page([]));
+        $this->api->respond('GET', '/api/v1/certificationHoldings/HoldingHoldingHolding1', 200, self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current'));
 
         $grant = (string) $this->get(self::PAGE.'/certifications/new')->assertOk()->getContent();
         $revoke = (string) $this->get('/admin/certificationHoldings/HoldingHoldingHolding1/revoke')->assertOk()->getContent();
@@ -238,11 +238,11 @@ final class PersonAccessSectionTest extends AdminTestCase
     {
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView], function (): void {
             $this->answerOtherSections(self::OTHER);
-            $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+            $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
             $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
         }, ['giveItem', 'recordPaper', 'toAccount', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -257,10 +257,10 @@ final class PersonAccessSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardDelete, PermissionKey::AccessAccessCardMineDelete);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('DELETE', self::PERSON.'/accessCards/'.self::CARD, 200, self::accessCard(self::CARD, 'Blue fob', ['unassignedAt' => self::at('-1 minute')]));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob', ['unassignedAt' => self::at('-1 minute')])]));
-        $this->api->answer('DELETE', self::PERSON.'/accessCards/'.self::CARD, 404, self::refusal('notFound', 'That was not found.'));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')]));
+        $this->api->respond('DELETE', self::PERSON.'/accessCards/'.self::CARD, 200, self::accessCard(self::CARD, 'Blue fob', ['unassignedAt' => self::at('-1 minute')]));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob', ['unassignedAt' => self::at('-1 minute')])]));
+        $this->api->respond('DELETE', self::PERSON.'/accessCards/'.self::CARD, 404, self::refusal('notFound', 'That was not found.'));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')]));
 
         $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(PersonAccessReader::CARDS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::ACCESS);
@@ -281,8 +281,8 @@ final class PersonAccessSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessBadgeEnrollmentDelete, PermissionKey::AccessBadgeEnrollmentMineDelete);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('DELETE', self::PERSON.'/badgeEnrollments/'.self::PHONE, 200, self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')]));
-        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')])]));
+        $this->api->respond('DELETE', self::PERSON.'/badgeEnrollments/'.self::PHONE, 200, self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')]));
+        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')])]));
 
         $this->call('POST', self::PAGE.'/badgeEnrollments/'.self::PHONE.'/revocation', [], [], [], InPlace::pressed(PersonAccessReader::BADGE, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::ACCESS);
@@ -298,10 +298,10 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_a_card_the_persons_read_could_not_give_says_so_in_its_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 503, self::refusal('unavailable', 'The certifications cannot be read now.'));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 503, self::refusal('unavailable', 'The access cards cannot be read now.'));
-        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 503, self::refusal('unavailable', 'The phones cannot be read now.'));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/certificationHoldings', 503, self::refusal('unavailable', 'The certifications cannot be read now.'));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 503, self::refusal('unavailable', 'The access cards cannot be read now.'));
+        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 503, self::refusal('unavailable', 'The phones cannot be read now.'));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -313,9 +313,9 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_each_card_says_the_total_its_include_counts(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, ['totalSize' => 42, 'totalSizeIsMore' => false] + self::page([self::accessCard(self::CARD, 'Blue fob')], 'cardsTwo'));
-        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, ['totalSize' => 7, 'totalSizeIsMore' => false] + self::page([self::phone(self::PHONE, 'Pixel')]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, ['totalSize' => 42, 'totalSizeIsMore' => false] + self::page([self::accessCard(self::CARD, 'Blue fob')], 'cardsTwo'));
+        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, ['totalSize' => 7, 'totalSizeIsMore' => false] + self::page([self::phone(self::PHONE, 'Pixel')]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -325,9 +325,9 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_a_later_page_of_the_cards_keeps_the_phones_page(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')], 'cardsThree'));
-        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel')]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')], 'cardsThree'));
+        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel')]));
 
         $page = $this->get(self::PAGE.'?accessCardsCursor=cardsTwo&phonesCursor=phonesTwo')->assertOk();
 
@@ -348,13 +348,13 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_the_certifications_card_is_a_table_of_a_row_a_holding_each_name_leading_to_its_certification(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingRevoke);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $past = self::certificationHolding('HoldingHoldingHolding3', 'Wood lathe', 'expired', refresher: ['course' => ['id' => 'CourseCourseCourseCou2', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Lathe refresher'], 'nextClass' => ['id' => 'EventEventEventEvent01', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d07"', 'title' => 'Lathe refresher', 'startsAt' => self::at('+9 days')]]);
         $past['lastGrant']['unmetRequirements'] = [
             ['type' => 'agreement', 'document' => ['id' => 'DocumentDocumentDocum1', 'etag' => '"r2c4e6a8b0d1f3e5a7c9b1d3f5e7a9c0b"', 'title' => 'Shop rules'], 'accepts' => null],
         ];
         $past['lastGrant']['note'] = 'Checked <the> fence and the push stick.';
-        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([
+        $this->api->respond('GET', self::PERSON.'/certificationHoldings', 200, self::page([
             self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'dueForRenewal', refresher: ['course' => ['id' => 'CourseCourseCourseCou1', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Laser refresher'], 'nextClass' => null]),
             self::certificationHolding('HoldingHoldingHolding2', 'Track saw', 'revoked', revocation: ['revokedAt' => self::at('-1 day'), 'revokedBy' => null, 'reason' => 'Ran it <i>without</i> the guard.']),
             $past,
@@ -385,9 +385,9 @@ final class PersonAccessSectionTest extends AdminTestCase
      */
     private function scriptCards(array $holdings, array $cards, array $phones): void
     {
-        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page($holdings));
-        $this->api->answer('GET', self::PERSON.'/accessCards', 200, self::page($cards));
-        $this->api->answer('GET', self::PERSON.'/badgeEnrollments', 200, self::page($phones));
+        $this->api->respond('GET', self::PERSON.'/certificationHoldings', 200, self::page($holdings));
+        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page($cards));
+        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page($phones));
     }
 
     /**

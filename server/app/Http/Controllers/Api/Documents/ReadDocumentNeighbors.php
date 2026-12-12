@@ -32,10 +32,10 @@ use App\Support\Refusal;
 final readonly class ReadDocumentNeighbors
 {
     /**
-     * @param  DocumentRepository  $book  Whether the caller may read it, and the list.
+     * @param  DocumentRepository  $repository  Whether the caller may read it, and the list.
      */
     public function __construct(
-        private DocumentRepository $book,
+        private DocumentRepository $repository,
     ) {}
 
     /**
@@ -54,11 +54,11 @@ final readonly class ReadDocumentNeighbors
         $document = DocumentForAudience::documentOf($documentId);
         $current = $documentId instanceof DocumentForAudience ? $documentId->current : null;
 
-        $refused = $this->book->refusalToRead($caller, $document, $current);
+        $refused = $this->repository->refusalToRead($caller, $document, $current);
         if ($refused !== null) {
             return $refused->code === RefusalCode::PermissionMissing ? RecordPermissions::notPermitted($request, Permission::MessagesDocumentView) : $refused;
         }
-        $neighbors = $this->book->neighbors($caller, $document, $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId(), $request->retired());
+        $neighbors = $this->repository->neighbors($caller, $document, $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId(), $request->retired());
 
         return ListNeighbors::of($neighbors->map(static fn (Document $neighbor): ListNeighbor => new ListNeighbor($neighbor->publicId(), (string) $neighbor->getAttribute('current_title'))));
     }

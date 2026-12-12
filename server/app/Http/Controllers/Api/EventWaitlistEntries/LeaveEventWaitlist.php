@@ -30,13 +30,13 @@ final readonly class LeaveEventWaitlist
 {
     /**
      * @param  Waitlists  $waitlists  Leaves it.
-     * @param  WaitlistResources  $answers  The answer.
+     * @param  WaitlistResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who leaves it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the place keeps the key yet.
      */
     public function __construct(
         private Waitlists $waitlists,
-        private WaitlistResources $answers,
+        private WaitlistResources $resources,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -62,6 +62,6 @@ final readonly class LeaveEventWaitlist
         }
         $left = $this->waitlists->leave($eventWaitlistEntryId, $by);
 
-        return $this->answers->read($left, $caller);
+        return $this->resources->read($left, $caller);
     }
 }

@@ -53,7 +53,7 @@ final class SetUpLinkAddressTest extends SignInPagesTestCase
 
         foreach ($issued as [$person, $link]) {
             $this->cookie = null;
-            $this->browse('GET', self::linkPath($link->address));
+            $this->browse('GET', self::linkPath($link->url));
             $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD])));
             $this->assertNull($this->confirmedAt($person));
         }

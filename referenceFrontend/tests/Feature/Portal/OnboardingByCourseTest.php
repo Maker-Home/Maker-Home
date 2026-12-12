@@ -63,8 +63,8 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_an_instructor_finds_waiting_the_members_of_their_course_who_have_not_completed_it_each_opening_with_the_course(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding']), CourseAnswers::course('saw', ['whole' => true, 'rosterScope' => 'notCompleted'])]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding']), CourseAnswers::course('saw', ['whole' => true, 'rosterScope' => 'notCompleted'])]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -80,8 +80,8 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_an_instructor_who_may_not_identify_a_person_by_a_code_is_drawn_scan_a_code_disabled_and_search_enabled(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation')]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -92,9 +92,9 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_an_instructors_search_is_by_name_among_their_students_who_have_not_completed_each_course(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation')]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
 
         $page = $this->get(self::PAGE.'?search=Sam')->assertOk();
 
@@ -107,11 +107,11 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_two_such_courses_are_two_waiting_cards_titled_by_the_course_and_each_person_found_names_its_course(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), self::onboardingCourse('woodshop', 'Woodshop orientation')]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::student('other', 'Riley')]));
-        $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), self::onboardingCourse('woodshop', 'Woodshop orientation')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::student('newMember', 'Sam')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::student('other', 'Riley')]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([]));
 
         $html = (string) $this->get(self::PAGE.'?search=Sam')->assertOk()->getContent();
 
@@ -123,8 +123,8 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_a_scan_by_an_instructor_of_one_such_course_opens_the_person_with_the_course(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('POST', '/api/v1/people/identify', 200, self::student('newMember', 'Sam'));
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding'])]));
+        $this->api->respond('POST', '/api/v1/people/identify', 200, self::student('newMember', 'Sam'));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), CourseAnswers::course('lathe', ['rosterType' => 'onboarding'])]));
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/onboarding/'.A::id('newMember').'?course='.A::id('orientation'));
@@ -135,13 +135,13 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_a_scan_by_an_instructor_of_two_such_courses_opens_the_person_with_a_link_for_each(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('POST', '/api/v1/people/identify', 200, self::student('newMember', 'Sam'));
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), self::onboardingCourse('woodshop', 'Woodshop orientation')]));
+        $this->api->respond('POST', '/api/v1/people/identify', 200, self::student('newMember', 'Sam'));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation'), self::onboardingCourse('woodshop', 'Woodshop orientation')]));
         $person = 'http://localhost/portal/onboarding/'.A::id('newMember');
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $person);
-        $this->api->answer('GET', '/api/v1/people/'.A::id('newMember'), 200, self::personAnswer(A::id('newMember'), ['displayName' => 'Sam', 'privatePhoto' => null, 'standing' => 'good']));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('newMember'), 200, self::personResponse(A::id('newMember'), ['displayName' => 'Sam', 'privatePhoto' => null, 'standing' => 'good']));
         $html = (string) $this->get($person)->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/courses'), 'The courses are read once, by the scan.');
@@ -152,7 +152,7 @@ final class OnboardingByCourseTest extends PortalTestCase
     public function test_an_instructor_who_teaches_no_such_course_is_told_so_and_nobody_is_read(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([CourseAnswers::course('lathe')]));
+        $this->api->respond('GET', '/api/v1/courses', 200, A::list([CourseAnswers::course('lathe')]));
 
         $page = $this->get(self::PAGE.'?search=Sam')->assertOk();
 

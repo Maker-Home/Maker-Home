@@ -80,7 +80,7 @@ final class DroppedRenewalTest extends BillingTestCase
     {
         [$payer, $invoice] = $this->waitingRenewal();
         $this->app->make(PaymentMethods::class)->replace($payer, $this->plugin, $this->fakeMethod());
-        $this->company->answersWrong['chargePaymentMethod'] = 'emptyRefusal';
+        $this->provider->answersWrong['chargePaymentMethod'] = 'emptyRefusal';
         $this->sendAgain(keepRefusing: true);
         $this->assertCount(2, $this->charges($payer));
         $this->ledgerRows->pay($invoice, 100);
@@ -96,7 +96,7 @@ final class DroppedRenewalTest extends BillingTestCase
     public function test_a_renewal_not_yet_sent_gives_way_to_the_payer_paying_it_themselves_and_is_not_ordered_again(): void
     {
         [$payer, $invoice, $renewal] = $this->waitingRenewal();
-        unset($this->company->answersWrong['chargePaymentMethod']);
+        unset($this->provider->answersWrong['chargePaymentMethod']);
         [, $as] = $this->signedIn(person: $payer);
 
         $paid = $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
@@ -166,7 +166,7 @@ final class DroppedRenewalTest extends BillingTestCase
         $billingDay = new BillingDay($today);
         $this->paidMembership($payer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         $this->onDay($billingDay->monthsAfter($today, 1));
-        $this->company->answersWrong['chargePaymentMethod'] = 'emptyRefusal';
+        $this->provider->answersWrong['chargePaymentMethod'] = 'emptyRefusal';
         $this->runHour();
         $charge = $this->charges($payer)[0];
         $this->assertSame(PaymentsChargeState::Ordered, $charge->state);
@@ -182,7 +182,7 @@ final class DroppedRenewalTest extends BillingTestCase
     private function sendAgain(bool $keepRefusing = false): void
     {
         if (! $keepRefusing) {
-            unset($this->company->answersWrong['chargePaymentMethod']);
+            unset($this->provider->answersWrong['chargePaymentMethod']);
         }
         $this->travel(5)->minutes();
         $this->settle();

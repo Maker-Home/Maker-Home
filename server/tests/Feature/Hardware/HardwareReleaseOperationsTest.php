@@ -400,9 +400,9 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
             'a release on file not ordered' => $this->statement($ordered['key'], $later['version']),
             'the same version written otherwise' => $this->statement($ordered['key'], $release['version'].'.0'),
             'a frontend\'s key' => $this->statement($this->makeKey($admin['headers'], ['access.hardware.view', 'access.hardwareRelease.view'])['key'], $release['version']),
-        ] as $case => $answer) {
-            $this->assertSame(404, $answer->getStatusCode(), $case);
-            $this->assertSame($notFound, $answer->json(), $case.' is answered as a version never ordered is.');
+        ] as $case => $response) {
+            $this->assertSame(404, $response->getStatusCode(), $case);
+            $this->assertSame($notFound, $response->json(), $case.' is answered as a version never ordered is.');
         }
         $this->callOperation('GET', '/api/v1/hardware/current/releases/'.$release['version'].'/statement', headers: $admin['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
 

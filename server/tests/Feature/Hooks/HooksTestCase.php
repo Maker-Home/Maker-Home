@@ -124,7 +124,7 @@ abstract class HooksTestCase extends ApiTestCase
         $credential = CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         foreach ($permissions as $permission) {
-            $this->permissions->hold($personId, $permission);
+            $this->permissions->grant($personId, $permission);
         }
 
         return [$personId, ['Authorization' => 'Bearer '.$personId->value]];
@@ -147,7 +147,7 @@ abstract class HooksTestCase extends ApiTestCase
             'hooks' => array_map(static fn (HookName $hook): string => $hook->value, $hooks),
         ], $as)->assertStatus(201);
         $id = (string) $response->json('webhookSubscription.id');
-        $this->permissions->reach($adminId, $id);
+        $this->permissions->authorize($adminId, $id);
         // Making it is announced; its jobs are worked now, so the test's own hooks are the only work waiting.
         $this->workAll();
 

@@ -20,12 +20,12 @@ use App\Support\Api\Caller;
 final readonly class EventReadResources
 {
     /**
-     * @param  EventResources  $answers  The calendar's answers.
+     * @param  EventResources  $resources  The calendar's answers.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
      * @param  PersonRepository  $people  The person signed in.
      */
     public function __construct(
-        private EventResources $answers,
+        private EventResources $resources,
         private EventAudiences $audiences,
         private PersonRepository $people,
     ) {}
@@ -40,7 +40,7 @@ final readonly class EventReadResources
      */
     public function of(array $events, Caller $caller, bool $submitted = false): array
     {
-        return $this->answersOf($events, $caller, $this->audiences->readsEveryEvent($caller), $submitted);
+        return $this->getResources($events, $caller, $this->audiences->readsEveryEvent($caller), $submitted);
     }
 
     /**
@@ -57,7 +57,7 @@ final readonly class EventReadResources
             return null;
         }
 
-        return $this->answersOf([$event], $caller, $everyEvent)[0];
+        return $this->getResources([$event], $caller, $everyEvent)[0];
     }
 
     /**
@@ -69,11 +69,11 @@ final readonly class EventReadResources
      * @param  bool  $submitted  Whether the caller has just submitted the events' attendance.
      * @return list<CalendarEvent> In the order given.
      */
-    private function answersOf(array $events, Caller $caller, bool $everyEvent, bool $submitted = false): array
+    private function getResources(array $events, Caller $caller, bool $everyEvent, bool $submitted = false): array
     {
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
 
-        return $this->answers->calendar($events, $this->audiences->viewerOf($caller), $person, byId: true, asking: $caller, submitted: $submitted, everyEvent: $everyEvent, withOthers: true);
+        return $this->resources->calendar($events, $this->audiences->viewerOf($caller), $person, byId: true, asking: $caller, submitted: $submitted, everyEvent: $everyEvent, withOthers: true);
     }
 }

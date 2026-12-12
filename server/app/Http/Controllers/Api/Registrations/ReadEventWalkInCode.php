@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Registrations\ReadEventWalkInCodeRequest;
-use App\Http\Resources\Registrations\EventWalkInCode as EventWalkInCodeAnswer;
+use App\Http\Resources\Registrations\EventWalkInCode as EventWalkInCodeResource;
 use App\Models\Registrations\EventWalkInCode;
 use App\Services\Registrations\EventWalkInCodeResources;
 use App\Services\Registrations\EventWalkInCodes;
@@ -31,12 +31,12 @@ final readonly class ReadEventWalkInCode
 {
     /**
      * @param  EventWalkInCodes  $codes  The secret's check.
-     * @param  EventWalkInCodeResources  $answers  The answer.
+     * @param  EventWalkInCodeResources  $resources  The answer.
      * @param  PersonRepository  $people  The caller signed in.
      */
     public function __construct(
         private EventWalkInCodes $codes,
-        private EventWalkInCodeResources $answers,
+        private EventWalkInCodeResources $resources,
         private PersonRepository $people,
     ) {}
 
@@ -45,9 +45,9 @@ final readonly class ReadEventWalkInCode
      *
      * @param  ReadEventWalkInCodeRequest  $request  The secret.
      * @param  EventWalkInCode  $eventWalkInCodeId  The code the path names.
-     * @return EventWalkInCodeAnswer|Refusal A refusal with code `notFound` for a wrong secret.
+     * @return EventWalkInCodeResource|Refusal A refusal with code `notFound` for a wrong secret.
      */
-    public function __invoke(ReadEventWalkInCodeRequest $request, EventWalkInCode $eventWalkInCodeId): EventWalkInCodeAnswer|Refusal
+    public function __invoke(ReadEventWalkInCodeRequest $request, EventWalkInCode $eventWalkInCodeId): EventWalkInCodeResource|Refusal
     {
         $proven = $this->codes->proven($eventWalkInCodeId, $request->secret(), AddressDetails::of($request)->callerAddress());
 
@@ -57,6 +57,6 @@ final readonly class ReadEventWalkInCode
         $caller = Caller::of($request);
         $signedIn = $caller->signedInPersonId();
 
-        return $this->answers->read($eventWalkInCodeId, $caller, $signedIn === null ? null : $this->people->find($signedIn->value), $request->pricingLevelId());
+        return $this->resources->read($eventWalkInCodeId, $caller, $signedIn === null ? null : $this->people->find($signedIn->value), $request->pricingLevelId());
     }
 }

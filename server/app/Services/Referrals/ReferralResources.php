@@ -7,7 +7,7 @@ namespace App\Services\Referrals;
 use App\Enums\Referrals\ReferralSettlement;
 use App\Enums\Referrals\ReferralStatus;
 use App\Http\Resources\Reference;
-use App\Http\Resources\Referrals\Referral as Answer;
+use App\Http\Resources\Referrals\Referral as ReferralResource;
 use App\Http\Resources\Referrals\ReferralReward;
 use App\Models\People\Person;
 use App\Models\Referrals\Referral;
@@ -42,12 +42,12 @@ final readonly class ReferralResources
 
     /**
      * @param  CursorPager  $pager  Pages the referrals.
-     * @param  ReferralStatusService  $standing  Where each stands.
+     * @param  ReferralStatusService  $referralStatus  Where each stands.
      * @param  MembershipDays  $days  The day each was made, in the organization's time zone.
      */
     public function __construct(
         private CursorPager $pager,
-        private ReferralStatusService $standing,
+        private ReferralStatusService $referralStatus,
         private MembershipDays $days,
     ) {}
 
@@ -59,7 +59,7 @@ final readonly class ReferralResources
      * @param  list<ReferralStatus>  $statuses  Only those standing one of these ways now; none for every one.
      * @param  PageRequest  $page  The page asked for.
      * @param  Caller  $caller  Who is asking.
-     * @return Page<Answer>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<ReferralResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function page(?int $referrerKey, ?int $referredKey, array $statuses, PageRequest $page, Caller $caller): Page|Refusal
     {
@@ -80,7 +80,7 @@ final readonly class ReferralResources
             return $read;
         }
 
-        return $read->withItems($this->answers($read->items, $caller));
+        return $read->withItems($this->getResources($read->items, $caller));
     }
 
     /**
@@ -89,9 +89,9 @@ final readonly class ReferralResources
      * @param  Referral  $referral  The referral.
      * @param  Caller  $caller  Who is asking.
      */
-    public function one(Referral $referral, Caller $caller): Answer
+    public function one(Referral $referral, Caller $caller): ReferralResource
     {
-        return $this->answers([$referral], $caller)[0];
+        return $this->getResources([$referral], $caller)[0];
     }
 
     /**
@@ -118,7 +118,7 @@ final readonly class ReferralResources
             do {
                 /** @var list<Referral> $batch */
                 $batch = array_values((clone $query)->reorder()->whereNull('settlement')->where('id', '>', $after)->orderBy('id')->limit(self::BATCH)->get()->all());
-                foreach ($this->standing->of($batch) as $key => $view) {
+                foreach ($this->referralStatus->of($batch) as $key => $view) {
                     if (in_array($view->status, $statuses, true)) {
                         $judged[] = $key;
                     }
@@ -143,14 +143,14 @@ final readonly class ReferralResources
      *
      * @param  list<Referral>  $referrals  The referrals.
      * @param  Caller  $caller  Who is asking.
-     * @return list<Answer>
+     * @return list<ReferralResource>
      */
-    private function answers(array $referrals, Caller $caller): array
+    private function getResources(array $referrals, Caller $caller): array
     {
         if ($referrals === []) {
             return [];
         }
-        $standings = $this->standing->of($referrals);
+        $standings = $this->referralStatus->of($referrals);
         $keys = [];
         foreach ($referrals as $referral) {
             $keys[] = $referral->referrer_person_id;
@@ -162,23 +162,23 @@ final readonly class ReferralResources
         foreach ($people as $person) {
             $named[$person->id] = Reference::of($person);
         }
-        $answers = [];
+        $resources = [];
         foreach ($referrals as $referral) {
-            $standing = $standings[$referral->id];
-            $answers[] = new Answer(
+            $referralStatus = $standings[$referral->id];
+            $resources[] = new ReferralResource(
                 $referral->publicId(),
                 $named[$referral->referrer_person_id] ?? null,
                 $named[$referral->referred_person_id] ?? null,
                 $referral->code,
                 $this->days->dayOf($referral->created_at),
-                $standing->status,
-                $standing->detail,
-                $standing->qualifiesOn,
+                $referralStatus->status,
+                $referralStatus->detail,
+                $referralStatus->qualifiesOn,
                 $referral->settled_at,
-                ReferralReward::of($standing->reward),
+                ReferralReward::of($referralStatus->reward),
             );
         }
 
-        return $answers;
+        return $resources;
     }
 }

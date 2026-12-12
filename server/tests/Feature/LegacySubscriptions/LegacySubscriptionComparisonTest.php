@@ -205,8 +205,8 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $this->assertNotNull($last);
         $before = MembershipDetails::addDays($last, -1);
         foreach (['I-BOUNDARY0001' => $last, 'I-BOUNDARY0002' => $before] as $key => $day) {
-            $this->company->subscriptionPayments[] = $this->payment($key, MembershipDetails::addDays($day, -30), 2500);
-            $this->company->subscriptionPayments[] = $this->payment($key, $day, 2500);
+            $this->provider->subscriptionPayments[] = $this->payment($key, MembershipDetails::addDays($day, -30), 2500);
+            $this->provider->subscriptionPayments[] = $this->payment($key, $day, 2500);
         }
         [, $admin] = $this->signedIn(self::ADMIN);
 
@@ -253,7 +253,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 
     public function test_thirteen_periods_of_thirty_days_are_asked_oldest_first_and_each_page_by_its_cursor(): void
     {
-        $this->company->answersWrong['listSubscriptionPayments'] = 'onePerPage';
+        $this->provider->answersWrong['listSubscriptionPayments'] = 'onePerPage';
         foreach ([5, 4, 3] as $daysAgo) {
             $this->paid('I-PAGED0000001', $daysAgo * 30 + 2, 2500, null);
         }
@@ -264,7 +264,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
 
         $periods = [];
-        foreach ($this->company->subscriptionPaymentsAsked as $asked) {
+        foreach ($this->provider->subscriptionPaymentsAsked as $asked) {
             $periods[$asked->from->getTimestamp().'-'.$asked->until->getTimestamp()] = [$asked->from, $asked->until];
         }
         $periods = array_values($periods);
@@ -278,12 +278,12 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
             }
         }
         $this->assertSame(5, $item['differences'][0]['paymentsAtProvider'] ?? null, 'Every page of each period is read.');
-        $this->assertSame([null, 14], [$item['readRefused'], count($this->company->subscriptionPaymentsAsked)], 'A page for each period, and two for the last, which holds two payments.');
+        $this->assertSame([null, 14], [$item['readRefused'], count($this->provider->subscriptionPaymentsAsked)], 'A page for each period, and two for the last, which holds two payments.');
     }
 
     public function test_a_period_past_a_hundred_pages_refuses_the_plugin_s_item(): void
     {
-        $this->company->answersWrong['listSubscriptionPayments'] = 'neverEnds';
+        $this->provider->answersWrong['listSubscriptionPayments'] = 'neverEnds';
         $this->record($this->holder(), 'I-PAGES0000001', 2500, 1);
         [, $admin] = $this->signedIn(self::ADMIN);
 
@@ -291,14 +291,14 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 
         $this->assertSame(['code' => 'unavailable', 'message' => 'The payment company answered more than one comparison reads. Compare by hand.'], $item['readRefused']);
         $this->assertSame([[], [], 0], [$item['lines'], $item['differences'], $item['differencesNotShown']]);
-        $this->assertCount(LegacySubscriptionComparison::MOST_PAGES, $this->company->subscriptionPaymentsAsked, 'The first period is read to its limit, and nothing after.');
+        $this->assertCount(LegacySubscriptionComparison::MOST_PAGES, $this->provider->subscriptionPaymentsAsked, 'The first period is read to its limit, and nothing after.');
     }
 
     public function test_a_reading_past_the_limit_on_one_call_to_a_plugin_refuses_the_plugin_s_item(): void
     {
         $limit = $this->app->make(SettingsReader::class)->integer(IntegrationSettings::CALL_SECONDS);
-        $this->company->answersWrong['listSubscriptionPayments'] = 'neverEnds';
-        $this->company->whileAsked['listSubscriptionPayments'] = static function () use ($limit): void {
+        $this->provider->answersWrong['listSubscriptionPayments'] = 'neverEnds';
+        $this->provider->whileAsked['listSubscriptionPayments'] = static function () use ($limit): void {
             Carbon::setTestNow(Carbon::now()->addSeconds(intdiv($limit, 3)));
         };
         [, $admin] = $this->signedIn(self::ADMIN);
@@ -306,7 +306,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $response = $this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200);
 
         $this->assertSame(['code' => 'unavailable', 'message' => 'The payment company took too long to answer. Try again later.'], $this->itemOf($response, $this->plugin)['readRefused']);
-        $this->assertLessThan(LegacySubscriptionComparison::MOST_PAGES, count($this->company->subscriptionPaymentsAsked), 'It stops at the limit, long before the page cap.');
+        $this->assertLessThan(LegacySubscriptionComparison::MOST_PAGES, count($this->provider->subscriptionPaymentsAsked), 'It stops at the limit, long before the page cap.');
     }
 
     public function test_the_payments_the_listener_would_have_recorded_are_set_beside_the_companys_on_three_lines(): void
@@ -319,7 +319,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $rows = $this->app->make(LegacyShadowRows::class);
         $rows->write($subscription, LegacyShadowRowType::PaymentRecorded, $this->dayAgo(0), new Money(3000, self::CURRENCY), null);
         $rows->write($subscription, LegacyShadowRowType::PaymentRecorded, $this->dayAgo(1), new Money(2500, self::CURRENCY), null);
-        $this->company->subscriptionPayments[] = new PaymentSubscriptionPayment($key, 'PAY-SHADOW-1', new Money(2500, self::CURRENCY), $this->now()->modify('-1 hour'), $email);
+        $this->provider->subscriptionPayments[] = new PaymentSubscriptionPayment($key, 'PAY-SHADOW-1', new Money(2500, self::CURRENCY), $this->now()->modify('-1 hour'), $email);
         $this->paid($key, 0, 2500, $email, '-30 minutes');
         $this->paid($key, 0, 2500, $email, '-20 minutes');
         [, $admin] = $this->signedIn(self::ADMIN);
@@ -371,9 +371,9 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $this->assertContains($this->plugin->id->value, array_column($items, 'pluginId'));
 
         $this->enable($this->plugin->name(), PluginState::Off);
-        $this->company->subscriptionPaymentsAsked = [];
+        $this->provider->subscriptionPaymentsAsked = [];
         $this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200)->assertExactJson(['items' => []]);
-        $this->assertSame([], $this->company->subscriptionPaymentsAsked, 'No plugin is asked.');
+        $this->assertSame([], $this->provider->subscriptionPaymentsAsked, 'No plugin is asked.');
     }
 
     public function test_a_caller_is_given_only_the_differences_they_may_see_and_the_rest_are_counted(): void
@@ -517,7 +517,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
     private function paid(string $key, int $daysAgo, int $amount, ?string $payer, string $shift = '+0 seconds'): void
     {
         $at = $this->now()->modify("-{$daysAgo} days")->modify($shift);
-        $this->company->subscriptionPayments[] = new PaymentSubscriptionPayment($key, 'PAY-'.$key.'-'.$at->getTimestamp(), new Money($amount, self::CURRENCY), $at, $payer);
+        $this->provider->subscriptionPayments[] = new PaymentSubscriptionPayment($key, 'PAY-'.$key.'-'.$at->getTimestamp(), new Money($amount, self::CURRENCY), $at, $payer);
     }
 
     /**

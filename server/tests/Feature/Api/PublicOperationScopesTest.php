@@ -38,8 +38,8 @@ final class PublicOperationScopesTest extends ApiTestCase
         }
         $this->swap(CallerIdentifier::class, $callers);
         $permissions = new ScriptedAuthorizer;
-        $permissions->hold($personId, Permission::MembersPersonView);
-        $permissions->reach($personId, $sample->id);
+        $permissions->grant($personId, Permission::MembersPersonView);
+        $permissions->authorize($personId, $sample->id);
         $this->swap(Authorizer::class, $permissions);
 
         foreach (TokenScope::cases() as $scope) {

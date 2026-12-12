@@ -89,17 +89,17 @@ final class PartsToSignTest extends SignatureRequestsTestCase
             $this->registered($event, $person);
         }
         $four = array_values($this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
-        $answers = $this->app->make(RegistrationResources::class);
-        $answers->registrants($event, $four);
+        $resources = $this->app->make(RegistrationResources::class);
+        $resources->registrants($event, $four);
 
-        $this->assertSame($this->ofTheAgreements(static fn (): mixed => $answers->registrants($alone, $one)), $this->ofTheAgreements(static fn (): mixed => $answers->registrants($event, $four)));
+        $this->assertSame($this->ofTheAgreements(static fn (): mixed => $resources->registrants($alone, $one)), $this->ofTheAgreements(static fn (): mixed => $resources->registrants($event, $four)));
         $ages = [];
         DB::listen(static function (QueryExecuted $query) use (&$ages): void {
             if (str_contains($query->sql, 'added_as_age_band')) {
                 $ages[] = $query->bindings;
             }
         });
-        $answers->registrants($event, $four);
+        $resources->registrants($event, $four);
         $keys = array_map(static fn (Person $person): int => $person->id, $unsaid);
         $this->assertNotSame([], array_filter($ages, static fn (array $bindings): bool => array_diff($keys, $bindings) === []), 'The ages are read for the whole page together.');
     }

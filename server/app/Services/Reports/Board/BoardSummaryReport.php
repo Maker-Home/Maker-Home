@@ -84,7 +84,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     public const string NOT_MEETING_DEMAND = 'Not meeting demand: ';
 
     /** The standings a member is counted in, with the words of each on a line. */
-    private const array MEMBER_STANDINGS = ['good' => 'good standing', 'grace' => 'grace'];
+    private const array MEMBER_STATUSES = ['good' => 'good standing', 'grace' => 'grace'];
 
     /**
      * @param  MemberCounts  $counts  Who was a member at each moment, and the joins and departures between.
@@ -333,8 +333,8 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         $plans = $planKeys === [] ? [] : array_values(Plan::query()->whereKey($planKeys)->orderBy('name')->orderBy('id')->get()->all());
         $rows = [];
         foreach ($plans as $plan) {
-            foreach (self::MEMBER_STANDINGS as $standing => $words) {
-                $counts = [$byPlan[1][$plan->id][$standing] ?? 0, $byPlan[0][$plan->id][$standing] ?? 0];
+            foreach (self::MEMBER_STATUSES as $status => $words) {
+                $counts = [$byPlan[1][$plan->id][$status] ?? 0, $byPlan[0][$plan->id][$status] ?? 0];
                 if ($counts !== [0, 0]) {
                     array_push($rows, ...self::line(self::MEMBERS, $plan->name.', '.$words, 'members', $counts[0], $counts[1]));
                 }

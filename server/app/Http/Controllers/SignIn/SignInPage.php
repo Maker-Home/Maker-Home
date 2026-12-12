@@ -62,7 +62,7 @@ final readonly class SignInPage extends SignInPageController
     public function show(Request $request): Response|RedirectResponse
     {
         if ($this->signIns->current() !== null) {
-            return $this->onTo($this->signIns->returnAddress($request));
+            return $this->onTo($this->signIns->returnUrl($request));
         }
 
         return $this->page('signIn.signIn');

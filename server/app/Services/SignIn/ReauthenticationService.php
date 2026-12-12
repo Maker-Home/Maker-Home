@@ -190,15 +190,15 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
      * @param  CurrentAccessToken  $token  The token the call is made with.
      * @param  string  $operationId  The operation.
      * @param  array<string, string>  $pathParameters  Its path parameters, by name.
-     * @param  ?string  $returnAddress  Where to send the browser back; null for a first-party frontend's own dialog.
+     * @param  ?string  $returnUrl  Where to send the browser back; null for a first-party frontend's own dialog.
      * @param  ?string  $state  The client's value; null exactly when the address is.
      *
      * @throws \LogicException For a state with no address, or an address with no state.
      */
     #[\Override]
-    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, ?string $returnAddress = null, ?string $state = null): Reauthentication|Refusal
+    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, ?string $returnUrl = null, ?string $state = null): Reauthentication|Refusal
     {
-        if (($returnAddress === null) !== ($state === null)) {
+        if (($returnUrl === null) !== ($state === null)) {
             throw new \LogicException('A reauthentication is asked with a return address and a state, or with neither.');
         }
         $route = $this->routeOf($operationId);
@@ -218,8 +218,8 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
         if ($given !== $wanted) {
             return StandardRefusals::invalidArgument(['pathParameters' => 'These are the path parameters of the operation, by name: '.($names === [] ? 'none' : implode(', ', $names)).'.']);
         }
-        $client = $returnAddress === null || $token->clientId === null ? null : Client::query()->where('revoked', false)->find($token->clientId);
-        if ($returnAddress !== null && (! $client instanceof Client || ! in_array($returnAddress, $client->redirect_uris, true))) {
+        $client = $returnUrl === null || $token->clientId === null ? null : Client::query()->where('revoked', false)->find($token->clientId);
+        if ($returnUrl !== null && (! $client instanceof Client || ! in_array($returnUrl, $client->redirect_uris, true))) {
             return new Refusal(
                 RefusalCode::ReturnAddressRefused,
                 'That address to come back to is not one this app registered.',
@@ -228,17 +228,17 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
             );
         }
         $recordIds = array_values(array_map(static fn (string $name): string => $pathParameters[$name], $names));
-        $waiting = $returnAddress === null ? $this->waitingInDialog($token->session, $operationId, $recordIds) : null;
+        $waiting = $returnUrl === null ? $this->waitingInDialog($token->session, $operationId, $recordIds) : null;
         if ($waiting !== null) {
             return $waiting;
         }
 
-        return $this->connections->connection()->transaction(function () use ($token, $operationId, $recordIds, $returnAddress, $state): Reauthentication {
+        return $this->connections->connection()->transaction(function () use ($token, $operationId, $recordIds, $returnUrl, $state): Reauthentication {
             $reauthentication = new Reauthentication([
                 'sign_in_session_id' => $token->session->id,
                 'operation' => $operationId,
                 'record_ids' => $recordIds,
-                'return_address' => $returnAddress,
+                'return_address' => $returnUrl,
                 'state' => $state,
                 'expires_at' => $this->now()->addSeconds($this->settings->integer(SignInSettings::REAUTHENTICATION_REQUEST_SECONDS)),
                 'given_at' => null,

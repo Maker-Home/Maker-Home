@@ -7,7 +7,7 @@ namespace App\Services\NoShows;
 use App\Contracts\NoShows\NoShows;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\NoShows\RegistrationBlockStatus;
-use App\Http\Resources\NoShows\NoShowAppeal as NoShowAppealAnswer;
+use App\Http\Resources\NoShows\NoShowAppeal as NoShowAppealResource;
 use App\Http\Resources\NoShows\PersonNoShowBlock;
 use App\Http\Resources\Reference;
 use App\Models\NoShows\NoShowAppeal;
@@ -41,7 +41,7 @@ final readonly class NoShowAppealResources
      *
      * @param  NoShowAppeal  $appeal  The appeal.
      */
-    public function of(NoShowAppeal $appeal): NoShowAppealAnswer
+    public function of(NoShowAppeal $appeal): NoShowAppealResource
     {
         $registration = Registration::query()->whereKey($appeal->event_registration_id)->firstOrFail();
         /** @var array<int, Person> $people */
@@ -60,7 +60,7 @@ final readonly class NoShowAppealResources
         $endedEarly = $block !== null && $block->end_reason !== null ? $block : null;
         $decider = $appeal->declined_by_person_id === null ? null : ($people[$appeal->declined_by_person_id] ?? null);
 
-        return new NoShowAppealAnswer(
+        return new NoShowAppealResource(
             $appeal->publicId(),
             Reference::of($person),
             $this->blocks->registrationsOf([$registration])[$registration->id],

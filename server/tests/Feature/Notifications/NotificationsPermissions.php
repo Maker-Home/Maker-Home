@@ -31,10 +31,10 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
     use AnswersEachKey;
 
     /** @var array<string, list<Permission>> A person's id to what they hold. */
-    private array $held = [];
+    private array $granted = [];
 
     /** @var array<string, list<string>> A person's id to the public ids of the people they reach. */
-    private array $reached = [];
+    private array $authorized = [];
 
     /**
      * Give a person permissions.
@@ -42,10 +42,10 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  Permission  ...$permissions  The permissions.
      */
-    public function hold(PublicId $personId, Permission ...$permissions): void
+    public function grant(PublicId $personId, Permission ...$permissions): void
     {
         foreach ($permissions as $permission) {
-            $this->held[$personId->value][] = $permission;
+            $this->granted[$personId->value][] = $permission;
         }
     }
 
@@ -55,10 +55,10 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  string  ...$personIds  The public ids of the people.
      */
-    public function reach(PublicId $personId, string ...$personIds): void
+    public function authorize(PublicId $personId, string ...$personIds): void
     {
-        foreach ($personIds as $reached) {
-            $this->reached[$personId->value][] = $reached;
+        foreach ($personIds as $authorized) {
+            $this->authorized[$personId->value][] = $authorized;
         }
     }
 
@@ -69,9 +69,9 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
-        return in_array($permission, $this->held[($caller->personId ?? $caller->integrationKeyId)->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+        return in_array($permission, $this->granted[($caller->personId ?? $caller->integrationKeyId)->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -82,9 +82,9 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
+        return $this->isAuthorized($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**
@@ -94,7 +94,7 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      * @param  object  $record  The record the path named.
      */
-    private function reaches(Caller $caller, Permission $permission, object $record): bool
+    private function isAuthorized(Caller $caller, Permission $permission, object $record): bool
     {
         if ($record instanceof NotificationEntry || $record instanceof InstalledPlugin) {
             return true;
@@ -104,7 +104,7 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
             $record = $record->person;
         }
 
-        return $record instanceof Person && ($record->public_id === $callerId || in_array($record->public_id, $this->reached[$callerId] ?? [], true));
+        return $record instanceof Person && ($record->public_id === $callerId || in_array($record->public_id, $this->authorized[$callerId] ?? [], true));
     }
 
     /**
@@ -116,7 +116,7 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        return $this->isGrantedEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -125,7 +125,7 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    private function holdsEverywhere(Caller $caller, Permission $permission): bool
+    private function isGrantedEverywhere(Caller $caller, Permission $permission): bool
     {
         return $this->checkOperation($caller, $permission) === true;
     }
@@ -142,6 +142,6 @@ final class NotificationsPermissions implements AnswersOneKey, Authorizer
     {
         $callerId = ($caller->personId ?? $caller->integrationKeyId)->value ?? '';
 
-        return $callerId === $personId->value || in_array($personId->value, $this->reached[$callerId] ?? [], true) ? VisibilityClass::cases() : [];
+        return $callerId === $personId->value || in_array($personId->value, $this->authorized[$callerId] ?? [], true) ? VisibilityClass::cases() : [];
     }
 }

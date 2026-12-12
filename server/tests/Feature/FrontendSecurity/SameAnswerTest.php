@@ -26,17 +26,17 @@ final class SameAnswerTest extends FrontendSecurityTestCase
         $first = $this->throughFrontend();
         $second = $this->throughFrontend();
 
-        $answers = [];
+        $responses = [];
         foreach ([[$first, $taken], [$second, $nobodys], [$second, $pastTheNumber]] as [$browser, $address]) {
             $this->proven($browser['session'], 'requestOwnSignInAddressChange', $browser['person']);
-            $answers[] = $this->callOperation('POST', $this->pathOf($browser['person'], 'ownSignInAddressChanges'), ['address' => $address], $browser['headers']);
+            $responses[] = $this->callOperation('POST', $this->pathOf($browser['person'], 'ownSignInAddressChanges'), ['address' => $address], $browser['headers']);
         }
         $this->workQueue();
 
-        foreach ($answers as $answer) {
-            $answer->assertStatus(202);
-            $this->assertSame('', $answer->getContent());
-            $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+        foreach ($responses as $response) {
+            $response->assertStatus(202);
+            $this->assertSame('', $response->getContent());
+            $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         }
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $taken), 'An address on file is asked like any other.');
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $nobodys));

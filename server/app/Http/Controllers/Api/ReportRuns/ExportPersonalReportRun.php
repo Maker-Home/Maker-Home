@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class ExportPersonalReportRun
 {
     /**
-     * @param  ReportRunResources  $answers  Exports the run.
+     * @param  ReportRunResources  $resources  Exports the run.
      */
-    public function __construct(private ReportRunResources $answers) {}
+    public function __construct(private ReportRunResources $resources) {}
 
     /**
      * The file.
@@ -35,6 +35,6 @@ final readonly class ExportPersonalReportRun
      */
     public function __invoke(Request $request, KeptReportRun $reportRunId): StoredFileDownload|Refusal
     {
-        return $this->answers->export($request, $reportRunId);
+        return $this->resources->export($request, $reportRunId);
     }
 }

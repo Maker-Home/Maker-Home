@@ -44,7 +44,7 @@ final readonly class ShowStoreCharge
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiClient  $api  The API.
      * @param  CheckoutWait  $wait  The wait for the charge to settle.
-     * @param  PortalResponses  $answers  The page when the API refuses.
+     * @param  PortalResponses  $responses  The page when the API refuses.
      * @param  FormOutcome  $outcome  Back to the Store, with the line that says it is paid.
      * @param  UrlGenerator  $urls  The Store.
      * @param  Factory  $views  Blade.
@@ -53,7 +53,7 @@ final readonly class ShowStoreCharge
         private CurrentPerson $access,
         private ApiClient $api,
         private CheckoutWait $wait,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
         private Factory $views,
@@ -70,7 +70,7 @@ final readonly class ShowStoreCharge
         $this->access->token();
         $charge = $this->wait->charge($this->api, $chargeId);
         if ($charge instanceof Refusal) {
-            return $this->answers->refusedPage($charge, 'readCharge', self::TITLE);
+            return $this->responses->refusedPage($charge, 'readCharge', self::TITLE);
         }
         $from = RecurringPage::tryFrom(FormInput::query($request, RecurringPage::FIELD) ?? '') ?? RecurringPage::Store;
         if ($charge->state === PaymentsChargeState::Succeeded) {

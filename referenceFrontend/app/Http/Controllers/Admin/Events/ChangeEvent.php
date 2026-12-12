@@ -536,21 +536,21 @@ final readonly class ChangeEvent
      * saved, the tag it was sent with, since its answer carries no tag of the event. Only the repeat, which
      * takes no tag, follows it.
      *
-     * @param  EventPayArrangement|Refusal  $answer  The API's answer.
+     * @param  EventPayArrangement|Refusal  $result  The API's answer.
      * @param  string  $sent  The tag the call was sent with.
      */
-    private static function payTagOf(EventPayArrangement|Refusal $answer, string $sent): Refusal|string
+    private static function payTagOf(EventPayArrangement|Refusal $result, string $sent): Refusal|string
     {
-        return $answer instanceof Refusal ? PayArrangementInput::onItsFields($answer) : $sent;
+        return $result instanceof Refusal ? PayArrangementInput::onItsFields($result) : $sent;
     }
 
     /**
      * The version tag an answer carries, or its refusal.
      *
-     * @param  CalendarEvent|Refusal  $answer  The API's answer.
+     * @param  CalendarEvent|Refusal  $result  The API's answer.
      */
-    private static function tagOf(CalendarEvent|Refusal $answer): Refusal|string
+    private static function tagOf(CalendarEvent|Refusal $result): Refusal|string
     {
-        return $answer instanceof Refusal ? $answer : $answer->etag;
+        return $result instanceof Refusal ? $result : $result->etag;
     }
 }

@@ -7,7 +7,7 @@ namespace App\Services\Events;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
+use App\Http\Resources\Events\EventAccess as EventAccessResource;
 use App\Http\Resources\Events\EventAccessTool;
 use App\Http\Resources\Events\EventAccessUnlock;
 use App\Http\Resources\Reference;
@@ -167,7 +167,7 @@ final readonly class EventAccessPlaces
             return null;
         }
         foreach ($onRecord->areaKeys === [] ? [] : Area::query()->whereKey($onRecord->areaKeys)->orderBy('id')->get() as $area) {
-            if (! $this->places->reaches($caller, Permission::AccessAreaView, $area)) {
+            if (! $this->places->isAuthorized($caller, Permission::AccessAreaView, $area)) {
                 $refused = $this->places->area($caller, Permission::AccessAreaView, $area->public_id, $prefix.$field);
 
                 return $refused instanceof Refusal ? $refused : null;
@@ -175,7 +175,7 @@ final readonly class EventAccessPlaces
         }
         $toolKeys = array_keys($onRecord->tools);
         foreach ($toolKeys === [] ? [] : Tool::query()->whereKey($toolKeys)->orderBy('id')->get() as $tool) {
-            if (! $this->places->reaches($caller, Permission::AccessAreaView, $tool)) {
+            if (! $this->places->isAuthorized($caller, Permission::AccessAreaView, $tool)) {
                 $refused = $this->places->tool($caller, Permission::AccessAreaView, $tool->public_id, $prefix.$field);
 
                 return $refused instanceof Refusal ? $refused : null;
@@ -213,11 +213,11 @@ final readonly class EventAccessPlaces
         $toolKeys = array_values(array_unique([...array_keys($resolved->tools), ...array_keys($own->tools)]));
         $seenAreas = [];
         foreach ($areaKeys === [] ? [] : Area::query()->whereKey($areaKeys)->get() as $area) {
-            $seenAreas[$area->id] = $this->places->reaches($caller, Permission::AccessAreaView, $area);
+            $seenAreas[$area->id] = $this->places->isAuthorized($caller, Permission::AccessAreaView, $area);
         }
         $seenTools = [];
         foreach ($toolKeys === [] ? [] : Tool::query()->whereKey($toolKeys)->get() as $tool) {
-            $seenTools[$tool->id] = $this->places->reaches($caller, Permission::AccessAreaView, $tool);
+            $seenTools[$tool->id] = $this->places->isAuthorized($caller, Permission::AccessAreaView, $tool);
         }
         $areas = [];
         $unlocks = [];
@@ -273,9 +273,9 @@ final readonly class EventAccessPlaces
      * statements, each list by name.
      *
      * @param  list<EventAccess>  $arrangements  The arrangements.
-     * @return list<EventAccessAnswer>
+     * @return list<EventAccessResource>
      */
-    public function answers(array $arrangements): array
+    public function getResources(array $arrangements): array
     {
         $areaKeys = array_values(array_unique(array_merge([], ...array_map(static fn (EventAccess $access): array => $access->areaKeys, $arrangements))));
         $toolKeys = array_values(array_unique(array_merge([], ...array_map(static fn (EventAccess $access): array => array_keys($access->tools), $arrangements))));
@@ -284,7 +284,7 @@ final readonly class EventAccessPlaces
         /** @var array<int, Tool> $tools */
         $tools = $toolKeys === [] ? [] : Tool::query()->whereKey($toolKeys)->orderBy('name')->orderBy('id')->get()->keyBy('id')->all();
 
-        $answers = [];
+        $resources = [];
         foreach ($arrangements as $access) {
             $areaSummaries = [];
             foreach ($areas as $key => $area) {
@@ -304,9 +304,9 @@ final readonly class EventAccessPlaces
                     $unlockLines[] = new EventAccessUnlock(Reference::of($area), $access->unlockSeconds[$key]);
                 }
             }
-            $answers[] = new EventAccessAnswer($areaSummaries, $toolLines, $access->startsBeforeSeconds, $access->endsAfterSeconds, $access->instructorFirstAtOutsideDoors, $unlockLines);
+            $resources[] = new EventAccessResource($areaSummaries, $toolLines, $access->startsBeforeSeconds, $access->endsAfterSeconds, $access->instructorFirstAtOutsideDoors, $unlockLines);
         }
 
-        return $answers;
+        return $resources;
     }
 }

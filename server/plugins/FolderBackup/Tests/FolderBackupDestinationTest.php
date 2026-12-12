@@ -284,13 +284,13 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
     /**
      * The code of an answer that must be a refusal.
      *
-     * @param  true|Refusal  $answer  The answer.
+     * @param  true|Refusal  $result  The answer.
      */
-    private function codeOf(true|Refusal $answer): RefusalCode
+    private function codeOf(true|Refusal $result): RefusalCode
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertInstanceOf(Refusal::class, $result);
 
-        return $answer->code;
+        return $result->code;
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Pricing;
 
-use App\Http\Resources\Pricing\TaxTable as TaxTableAnswer;
+use App\Http\Resources\Pricing\TaxTable as TaxTableResource;
 use App\Services\Pricing\TaxTableResources;
 
 /**
@@ -14,15 +14,15 @@ use App\Services\Pricing\TaxTableResources;
 final readonly class ReadTaxTable
 {
     /**
-     * @param  TaxTableResources  $answers  The table as its read answers it.
+     * @param  TaxTableResources  $resources  The table as its read answers it.
      */
-    public function __construct(private TaxTableResources $answers) {}
+    public function __construct(private TaxTableResources $resources) {}
 
     /**
      * The table.
      */
-    public function __invoke(): TaxTableAnswer
+    public function __invoke(): TaxTableResource
     {
-        return $this->answers->whole();
+        return $this->resources->whole();
     }
 }

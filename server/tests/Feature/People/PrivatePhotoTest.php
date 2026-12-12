@@ -82,7 +82,7 @@ final class PrivatePhotoTest extends PersonProfileTestCase
     {
         $person = $this->people->person();
         $admin = $this->people->withSignIn();
-        $this->give($admin, [Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $this->grantPermissionsTo($admin, [Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [, $nameless] = $this->signedIn([Permission::MembersPrivatePhotoEdit]);
         $path = $this->personPath($person, 'privatePhoto');
 
@@ -98,7 +98,7 @@ final class PrivatePhotoTest extends PersonProfileTestCase
         $person = $this->people->person();
         $picture = $this->privatePhoto($person);
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView, Permission::MembersPersonPhotoView], null, null, $maker->publicId()));
         [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
@@ -111,7 +111,7 @@ final class PrivatePhotoTest extends PersonProfileTestCase
     {
         $person = $this->people->person();
         $maker = $this->people->person();
-        $this->give($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView, Permission::MembersPersonPhotoView], null, null, $maker->publicId()));
         $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($maker, [Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]), 'A maker gives a key only what the maker holds.');
         [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPrivatePhotoEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);

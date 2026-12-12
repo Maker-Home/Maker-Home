@@ -70,13 +70,13 @@ final readonly class LinkLandings
             return null;
         }
         $host = parse_url($intended, PHP_URL_HOST);
-        if (($host !== null && $host !== $request->getHost()) || ltrim((string) parse_url($intended, PHP_URL_PATH), '/') !== SignInServiceProvider::AUTHORIZATION_ADDRESS) {
+        if (($host !== null && $host !== $request->getHost()) || ltrim((string) parse_url($intended, PHP_URL_PATH), '/') !== SignInServiceProvider::AUTHORIZATION_URL) {
             return null;
         }
         parse_str((string) parse_url($intended, PHP_URL_QUERY), $query);
         $clientId = $query['client_id'] ?? null;
-        $returnAddress = $query['redirect_uri'] ?? null;
+        $returnUrl = $query['redirect_uri'] ?? null;
 
-        return is_string($clientId) && is_string($returnAddress) ? $this->home->originOf($clientId, $returnAddress) : null;
+        return is_string($clientId) && is_string($returnUrl) ? $this->home->originOf($clientId, $returnUrl) : null;
     }
 }

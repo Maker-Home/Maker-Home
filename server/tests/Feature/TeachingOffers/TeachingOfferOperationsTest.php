@@ -44,7 +44,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $made = $this->offer($teacher, $body, $as, 'offer-once-'.$teacher->public_id)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
         $again = $this->offer($teacher, $body, $as, 'offer-once-'.$teacher->public_id)->assertStatus(201);
 
-        $this->assertAnswersAsDeclared($made);
+        $this->assertRespondsAsDeclared($made);
         $id = (string) $made->json('id');
         $this->assertSame($id, $again->json('id'));
         $this->assertSame(1, $this->stored(TeachingOffer::class)->where('person_id', $teacher->id)->count());

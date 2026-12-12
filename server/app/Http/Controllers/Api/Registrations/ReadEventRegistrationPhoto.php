@@ -33,12 +33,12 @@ final readonly class ReadEventRegistrationPhoto
     /**
      * @param  PersonPhotoFiles  $photos  Gives the photo.
      * @param  CheckIns  $checkIns  The event of the registration.
-     * @param  RosterAuthorization  $reach  Whether the caller is given the person.
+     * @param  RosterAuthorization  $authorization  Whether the caller is given the person.
      */
     public function __construct(
         private PersonPhotoFiles $photos,
         private CheckIns $checkIns,
-        private RosterAuthorization $reach,
+        private RosterAuthorization $authorization,
     ) {}
 
     /**
@@ -54,7 +54,7 @@ final readonly class ReadEventRegistrationPhoto
     public function __invoke(Request $request, Registration $eventRegistrationId): StoredFileDownload|Refusal
     {
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
-        $withheld = $this->reach->withheld($request, $event, $eventRegistrationId);
+        $withheld = $this->authorization->withheld($request, $event, $eventRegistrationId);
         if ($withheld !== null) {
             return $withheld;
         }
@@ -65,8 +65,8 @@ final readonly class ReadEventRegistrationPhoto
         }
         $caller = Caller::of($request);
         $key = $eventRegistrationId->person_id;
-        $person = $this->reach->personOf($eventRegistrationId);
-        $privatePhoto = isset($this->photos->getPrivatePhotoHolders([$key])[$key]) && $this->reach->privatePhotosGiven($caller, $event, [$person]) !== [];
+        $person = $this->authorization->personOf($eventRegistrationId);
+        $privatePhoto = isset($this->photos->getPrivatePhotoHolders([$key])[$key]) && $this->authorization->privatePhotosGiven($caller, $event, [$person]) !== [];
 
         return $privatePhoto ? $this->photos->downloadRosterPhoto($key) : $this->photos->downloadGivenPhoto($person);
     }

@@ -29,13 +29,13 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     public function test_a_new_tools_form_starts_at_on_and_off_and_four_hours_and_sends_both_as_the_operation_takes_them(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([]));
 
         $form = $this->get('/admin/tools/new');
 
         $form->assertSeeInOrder(['Area', 'Session', 'value="onAndOff" checked', 'On and off', 'value="onOnly"', 'On only', 'Time limit', 'value="240"', 'minutes',
             'On and off: the member scans off or presses Done. On only: it switches off by itself; scanning again starts the time over.'], false);
-        $this->api->answer('POST', '/api/v1/tools', 201, P::tool('laser', 'Laser engraver'));
+        $this->api->respond('POST', '/api/v1/tools', 201, P::tool('laser', 'Laser engraver'));
         $this->post('/admin/tools', ['name' => 'Laser engraver', 'areaId' => '', 'sessionMode' => 'onOnly', 'sessionMinutes' => '30', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::PAGE);
         $this->assertSame(['name' => 'Laser engraver', 'areaId' => null, 'sessionMode' => 'onOnly', 'sessionSeconds' => 1800], $this->api->callsTo('POST', '/api/v1/tools')[0]['body']);
     }
@@ -43,13 +43,13 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     public function test_an_edited_tools_form_starts_at_what_it_holds_and_sends_both(): void
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit', 'access.area.view']);
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->answer('GET', self::TOOL, 200, ['sessionMode' => 'onOnly', 'sessionSeconds' => 5400] + P::tool('laser', 'Laser engraver'));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->respond('GET', self::TOOL, 200, ['sessionMode' => 'onOnly', 'sessionSeconds' => 5400] + P::tool('laser', 'Laser engraver'));
 
         $form = $this->get(self::PAGE);
 
         $form->assertSee('value="onOnly" checked', false)->assertDontSee('value="onAndOff" checked', false)->assertSee('value="90"', false);
-        $this->api->answer('PATCH', self::TOOL, 200, P::tool('laser', 'Laser engraver'));
+        $this->api->respond('PATCH', self::TOOL, 200, P::tool('laser', 'Laser engraver'));
         $this->patch('/admin/tools/'.A::id('laser'), ['name' => 'Laser engraver', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'etag' => '"rd36b7b3110816836da70cca8c8386b79"'])->assertRedirect('/admin/tools/'.A::id('laser'));
         $this->assertSame(['name' => 'Laser engraver', 'areaId' => null, 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('PATCH', self::TOOL)[0]['body']);
     }
@@ -58,11 +58,11 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.delete', 'access.tool.edit']);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->answer('POST', '/api/v1/tools', 400, A::refusal('invalidArgument', 'Check the time limit.', ['sessionSeconds' => 'A session runs from 1 minute to 24 hours.']));
+        $this->api->respond('POST', '/api/v1/tools', 400, A::refusal('invalidArgument', 'Check the time limit.', ['sessionSeconds' => 'A session runs from 1 minute to 24 hours.']));
 
-        $answer = $this->from('/admin/tools/new')->post('/admin/tools', ['name' => 'Laser engraver', 'areaId' => '', 'sessionMode' => 'onOnly', 'sessionMinutes' => '2000', 'idempotencyKey' => str_repeat('b', 32)]);
+        $response = $this->from('/admin/tools/new')->post('/admin/tools', ['name' => 'Laser engraver', 'areaId' => '', 'sessionMode' => 'onOnly', 'sessionMinutes' => '2000', 'idempotencyKey' => str_repeat('b', 32)]);
 
-        $answer->assertRedirect('/admin/tools/new');
+        $response->assertRedirect('/admin/tools/new');
         $form = $this->get('/admin/tools/new');
         $form->assertSee('Check the time limit.')->assertSee('id="placeSessionMinutes-error">A session runs from 1 minute to 24 hours.</div>', false)->assertSee('value="2000"', false);
         $this->assertMatchesRegularExpression('/<input[^>]*class="[^"]*is-invalid[^"]*"[^>]*id="placeSessionMinutes"/', (string) $form->getContent());
@@ -71,7 +71,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     public function test_an_areas_form_has_no_session(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([]));
 
         $this->get('/admin/areas/new')->assertOk()->assertDontSee('Time limit')->assertDontSee('name="sessionMode"', false);
     }
@@ -79,8 +79,8 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     public function test_a_tools_page_says_in_use_or_free_and_draws_how_its_sessions_run_as_its_fields(): void
     {
         $this->signInHolding(['access.tool.view']);
-        $this->api->answer('GET', self::TOOL, 200, ['inUse' => true] + P::tool('laser', 'Laser engraver'));
-        $this->api->answer('GET', self::TOOL, 200, ['sessionMode' => 'onOnly', 'sessionSeconds' => 1800] + P::tool('laser', 'Laser engraver'));
+        $this->api->respond('GET', self::TOOL, 200, ['inUse' => true] + P::tool('laser', 'Laser engraver'));
+        $this->api->respond('GET', self::TOOL, 200, ['sessionMode' => 'onOnly', 'sessionSeconds' => 1800] + P::tool('laser', 'Laser engraver'));
 
         $this->get(self::PAGE)->assertSeeInOrder(['Status', 'In service', 'In use', 'Session', 'value="onAndOff" checked', 'Time limit', 'value="240"'], false);
         $this->get(self::PAGE)->assertSeeInOrder(['Status', 'In service', 'Free', 'Session', 'value="onOnly" checked', 'Time limit', 'value="30"'], false);
@@ -90,7 +90,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.accessRecord.view', 'access.toolSession.view']);
         $this->api->fallback('GET', self::TOOL, 200, ['hardware' => []] + P::tool('laser', 'Laser engraver'));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([
             self::toolSession('open', true, null, false, 125, 'Pat Member'),
             self::toolSession('done', false, 'done', true, 4320),
             self::toolSession('off', false, 'scannedOff', true, 1800),
@@ -99,7 +99,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
             self::toolSession('idle', false, 'idle', true, 40),
             self::toolSession('stopped', false, 'stopped', true, 600, null),
         ], 'NextCursorNextCursor01'));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([self::toolSession('older', false, 'done', true, 60)]));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([self::toolSession('older', false, 'done', true, 60)]));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ToolSessions::PART);
 
@@ -122,8 +122,8 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     public function test_the_sessions_card_with_no_rows_says_nobody_has_used_the_tool(): void
     {
         $this->signInHolding(['access.tool.view', 'access.accessRecord.view', 'access.toolSession.view']);
-        $this->api->answer('GET', self::TOOL, 200, P::tool('laser', 'Laser engraver'));
-        $this->api->answer('GET', self::SESSIONS, 200, A::list([]));
+        $this->api->respond('GET', self::TOOL, 200, P::tool('laser', 'Laser engraver'));
+        $this->api->respond('GET', self::SESSIONS, 200, A::list([]));
 
         $this->assertStringContainsString('Nobody has used this tool yet.', InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ToolSessions::PART));
     }
@@ -132,9 +132,9 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.accessRecord.view', 'access.toolSession.view']);
         $this->api->fallback('GET', self::TOOL, 200, P::tool('laser', 'Laser engraver'));
-        $this->api->answer('GET', self::SESSIONS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('GET', self::SESSIONS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('GET', self::SESSIONS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('GET', self::SESSIONS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ToolSessions::PART);
 
@@ -152,7 +152,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
     public function test_the_sessions_card_for_a_person_who_may_not_read_the_access_record_says_so_and_reads_nothing(): void
     {
         $this->signInHolding(['access.tool.view']);
-        $this->api->answer('GET', self::TOOL, 200, P::tool('laser', 'Laser engraver'));
+        $this->api->respond('GET', self::TOOL, 200, P::tool('laser', 'Laser engraver'));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ToolSessions::PART);
 
@@ -169,9 +169,9 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         $until = 'In use until '.$endsAt->setTimezone($zone)->format('g:i A');
         $piece = ['session' => ['id' => A::id('open'), 'etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'startedAt' => P::moment(), 'endsAt' => $endsAt->format('Y-m-d\TH:i:s\Z')]] + self::piece('front', 'Laser reader');
         $this->signInHolding(['access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view'], $zone);
-        $this->api->answer('GET', self::TOOL, 200, ['hardware' => [$piece, self::piece('spare', 'Spare reader')]] + P::tool('laser', 'Laser engraver'));
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$piece, self::piece('spare', 'Spare reader')]));
-        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([]));
+        $this->api->respond('GET', self::TOOL, 200, ['hardware' => [$piece, self::piece('spare', 'Spare reader')]] + P::tool('laser', 'Laser engraver'));
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([$piece, self::piece('spare', 'Spare reader')]));
+        $this->api->respond('GET', '/api/v1/hardwareReleases', 200, A::list([]));
 
         $tool = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $list = (string) $this->get('/admin/hardware')->assertOk()->getContent();

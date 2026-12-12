@@ -575,13 +575,13 @@ final class ImportEngineTest extends ImportsTestCase
      *
      * @param  ?int  $pluginId  The source's plugin record.
      * @param  ImportLinkType  $type  The type.
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  class-string<TModel>  $model  The local record's model.
      * @return TModel
      */
-    private function linked(?int $pluginId, ImportLinkType $type, string $outsideId, string $model): object
+    private function linked(?int $pluginId, ImportLinkType $type, string $externalId, string $model): object
     {
-        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $outsideId)->sole();
+        $link = $this->stored(ImportLink::class)->where('plugin_id', $pluginId)->where('type', $type->value)->where('source_reference', $externalId)->sole();
 
         return (new $model)->newQuery()->whereKey($link->localId())->sole();
     }

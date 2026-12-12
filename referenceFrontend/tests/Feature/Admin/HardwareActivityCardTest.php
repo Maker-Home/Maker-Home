@@ -32,9 +32,9 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
     public function test_both_lists_are_drawn_newest_first_five_each_with_their_way_to_the_whole_list(): void
     {
         $this->signInHolding(self::READER);
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, A::list([self::delivery('one', 'delivered', 200), self::delivery('two', 'failed', 500)]));
-        $this->api->answer('GET', '/api/v1/accessRecords', 200, A::list([self::record('one', true, null), self::record('two', false, 'certificationMissing')]));
+        $this->api->respond('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
+        $this->api->respond('GET', '/api/v1/webhookDeliveries', 200, A::list([self::delivery('one', 'delivered', 200), self::delivery('two', 'failed', 500)]));
+        $this->api->respond('GET', '/api/v1/accessRecords', 200, A::list([self::record('one', true, null), self::record('two', false, 'certificationMissing')]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -62,7 +62,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/hardware/'.A::id('front'), 200, $piece);
         $this->api->fallback('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
         $this->signInHolding(self::READER);
-        $this->api->answer('GET', '/api/v1/accessRecords', 200, A::list([self::record('one', true, null), self::record('two', false, 'certificationMissing')]));
+        $this->api->respond('GET', '/api/v1/accessRecords', 200, A::list([self::record('one', true, null), self::record('two', false, 'certificationMissing')]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -82,9 +82,9 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
     public function test_each_list_empty_says_so(): void
     {
         $this->signInHolding(self::READER);
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/accessRecords', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
+        $this->api->respond('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/accessRecords', 200, A::list([]));
 
         $this->get(self::PAGE)->assertOk()->assertSee('No hooks sent yet.')->assertSee('No scans yet.');
     }
@@ -92,8 +92,8 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
     public function test_the_access_record_for_a_person_who_may_not_read_it_says_so_reads_nothing_and_its_button_is_disabled(): void
     {
         $this->signInHolding(['access.hardware.view', 'system.webhookDelivery.view']);
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
-        $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
+        $this->api->respond('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -110,7 +110,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
         $this->api->fallback('GET', '/api/v1/webhookDeliveries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/accessRecords', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -128,7 +128,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
     public function test_a_type_that_does_not_ask_the_access_check_draws_no_card_and_reads_nothing(): void
     {
         $this->signInHolding(self::READER);
-        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null]] + self::piece());
+        $this->api->respond('GET', '/api/v1/hardware/'.A::id('front'), 200, ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null]] + self::piece());
 
         $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="hardwareActivity"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/accessRecords'));

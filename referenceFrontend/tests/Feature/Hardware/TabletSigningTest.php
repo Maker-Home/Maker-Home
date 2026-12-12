@@ -196,7 +196,7 @@ final class TabletSigningTest extends SigningTestCase
 
         $this->withSession([TabletSigning::SESSION => $this->code(3600)]);
         $this->mark()->assertNoContent();
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
         $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD));
         $this->assertNull(session(TabletSigning::SESSION), 'Finishing forgets a code marked hidden.');
     }
@@ -228,7 +228,7 @@ final class TabletSigningTest extends SigningTestCase
 
     public function test_the_last_part_signed_goes_back_to_check_in_which_says_they_are_checked_in_and_the_code_is_forgotten(): void
     {
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
 
         $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD));
 
@@ -245,7 +245,7 @@ final class TabletSigningTest extends SigningTestCase
     {
         $left = [['documentId' => A::id('shopRules'), 'title' => 'Shop rules', 'stillToSign' => ['person'], 'signers' => ['person']]];
         $signed = $this->request('signed');
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, ['etag' => '"rc95d4fd3ee504d3c25e0b5d194e00710"', ...$signed, 'event' => ['etag' => '"r039333bfe8f864b9b21b40a0842e938c"', ...$signed['event'], 'toSign' => $left]]);
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, ['etag' => '"rc95d4fd3ee504d3c25e0b5d194e00710"', ...$signed, 'event' => ['etag' => '"r039333bfe8f864b9b21b40a0842e938c"', ...$signed['event'], 'toSign' => $left]]);
 
         $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD));
 
@@ -260,8 +260,8 @@ final class TabletSigningTest extends SigningTestCase
     public function test_the_last_part_of_a_scan_to_sign_with_nothing_left_says_thank_you_on_the_tablets_own_page_and_forgets_the_code(): void
     {
         $this->withSession([TabletSigning::SESSION => $this->code(600, null, null)]);
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', 'person', ['place' => ['toSign' => []]]));
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, TabletSignScreenTest::current(null));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', 'person', ['place' => ['toSign' => []]]));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, TabletSignScreenTest::current(null));
 
         $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet');
 
@@ -277,8 +277,8 @@ final class TabletSigningTest extends SigningTestCase
     {
         $this->withSession([TabletSigning::SESSION => $this->code(600, self::CLASS_WORD, null)]);
         $left = [['documentId' => A::id('shopRules'), 'title' => 'Shop rules', 'stillToSign' => ['person'], 'signers' => ['person']]];
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', 'person', ['place' => ['toSign' => $left]]));
-        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, TabletSignScreenTest::current(CheckInTabletTest::pointedAt()));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', 'person', ['place' => ['toSign' => $left]]));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, TabletSignScreenTest::current(CheckInTabletTest::pointedAt()));
 
         $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD).'/agreements');
 
@@ -335,7 +335,7 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertStringContainsString(TabletWords::SIGNING_ENDED, $ended);
         $this->assertStringNotContainsString('instructor', $ended);
 
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
         $this->post(self::page().'/signature', self::press())->assertStatus(303);
         $refused = (string) $this->get(self::page())->assertOk()->getContent();
         $this->assertStringContainsString(TabletWords::SIGNING_ENDED, $refused);
@@ -345,7 +345,7 @@ final class TabletSigningTest extends SigningTestCase
     public function test_a_minors_first_part_comes_back_to_the_tablets_page_and_keeps_the_code_for_its_wait_again(): void
     {
         $this->travelTo($this->now->addSeconds(30));
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('open', 'guardian', ['stillToSign' => ['guardian']]));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('open', 'guardian', ['stillToSign' => ['guardian']]));
 
         $this->post(self::page().'/signature', self::press())->assertRedirect(self::page());
 

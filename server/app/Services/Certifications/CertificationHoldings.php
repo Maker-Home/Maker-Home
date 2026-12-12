@@ -73,7 +73,7 @@ final readonly class CertificationHoldings
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  MembershipDays  $days  The organization's today and the moment now.
-     * @param  CertificationStatuses  $standings  Where a holding stands.
+     * @param  CertificationStatuses  $statuses  Where a holding stands.
      * @param  HookAnnouncer  $hooks  Announces a grant and a revocation.
      * @param  CertificationRequirements  $requirements  What each certification's joined list asks, and who does not meet it.
      * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
@@ -88,7 +88,7 @@ final readonly class CertificationHoldings
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
-        private CertificationStatuses $standings,
+        private CertificationStatuses $statuses,
         private HookAnnouncer $hooks,
         private CertificationRequirements $requirements,
         private NewlyCertified $newlyCertified,
@@ -157,19 +157,19 @@ final readonly class CertificationHoldings
             $startsOn = $today;
             $renewal = false;
             if ($holding !== null) {
-                $standing = $this->standingOf($holding, $certification, $this->lastGrantOf($holding), $today);
-                if ($standing->state === CertificationState::Current) {
+                $status = $this->getStatus($holding, $certification, $this->lastGrantOf($holding), $today);
+                if ($status->state === CertificationState::Current) {
                     return new Refusal(
                         RefusalCode::CertificationHeld,
-                        $standing->validUntil === null ? 'This person holds this certification already, and it does not expire.' : 'This person holds this certification already. It can be granted again once its renewal opens.',
+                        $status->validUntil === null ? 'This person holds this certification already, and it does not expire.' : 'This person holds this certification already. It can be granted again once its renewal opens.',
                         'The person holds the certification, current and before renewal opens.',
                     );
                 }
-                $renewal = $standing->state !== CertificationState::Lapsed;
+                $renewal = $status->state !== CertificationState::Lapsed;
                 if ($renewal && $method === GrantMethod::Hand && ! $certification->renews_by_grant) {
                     return new Refusal(RefusalCode::RenewalMethodNotAllowed, 'This certification is not renewed by a new grant. It is renewed by its refresher course or by taking its course again.', 'The certification is not renewed by a new grant.');
                 }
-                $startsOn = $this->standings->renewalStartsOn($standing, $today);
+                $startsOn = $this->statuses->renewalStartsOn($status, $today);
             }
             $refused = $this->carried->refusal($by, $person, $certification, $renewal) ?? $this->ownNeededRefusal($by, $person, $certification);
             if ($refused !== null) {
@@ -302,7 +302,7 @@ final readonly class CertificationHoldings
         $today = $this->days->today();
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? null;
-            if ($grant !== null && isset($unmet[$holding->person_id][$holding->certification_id]) && $this->standingOf($holding, $byKey[$holding->certification_id], $grant, $today)->state !== CertificationState::Lapsed) {
+            if ($grant !== null && isset($unmet[$holding->person_id][$holding->certification_id]) && $this->getStatus($holding, $byKey[$holding->certification_id], $grant, $today)->state !== CertificationState::Lapsed) {
                 unset($unmet[$holding->person_id][$holding->certification_id]);
                 if ($unmet[$holding->person_id] === []) {
                     unset($unmet[$holding->person_id]);
@@ -373,9 +373,9 @@ final readonly class CertificationHoldings
      * @param  CertificationGrant  $last  Its last grant.
      * @param  string  $today  The day, `Y-m-d`.
      */
-    public function standingOf(CertificationHolding $holding, Certification $certification, CertificationGrant $last, string $today): CertificationStatus
+    public function getStatus(CertificationHolding $holding, Certification $certification, CertificationGrant $last, string $today): CertificationStatus
     {
-        return $this->standings->standing($certification, $last->period_starts_on, $holding->revoked_at !== null, $today);
+        return $this->statuses->getStatus($certification, $last->period_starts_on, $holding->revoked_at !== null, $today);
     }
 
     /**
@@ -438,7 +438,7 @@ final readonly class CertificationHoldings
         $counting = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? null;
-            if ($grant !== null && $this->standingOf($holding, $holding->certification, $grant, $today)->state->counts()) {
+            if ($grant !== null && $this->getStatus($holding, $holding->certification, $grant, $today)->state->counts()) {
                 $counting[$holding->person_id][] = $holding->certification_id;
             }
         }
@@ -455,7 +455,7 @@ final readonly class CertificationHoldings
      */
     public function holdersNow(int $certificationKey): QueryBuilder
     {
-        [$counting, $bindings] = $this->standings->countingCondition($this->days->today());
+        [$counting, $bindings] = $this->statuses->countingCondition($this->days->today());
 
         return CertificationHolding::query()->toBase()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -475,9 +475,9 @@ final readonly class CertificationHoldings
     public function holdersWhileRenewable(int $certificationKey): QueryBuilder
     {
         $today = $this->days->today();
-        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
-        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
-        [$expired, $expiredBindings] = $this->standings->condition(CertificationState::Expired, $today);
+        [$current, $currentBindings] = $this->statuses->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->statuses->condition(CertificationState::DueForRenewal, $today);
+        [$expired, $expiredBindings] = $this->statuses->condition(CertificationState::Expired, $today);
 
         return CertificationHolding::query()->toBase()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -497,7 +497,7 @@ final readonly class CertificationHoldings
      */
     public function holdersOfEveryRequiredToEnter(): QueryBuilder
     {
-        [$condition, $bindings] = $this->standings->countingCondition($this->days->today());
+        [$condition, $bindings] = $this->statuses->countingCondition($this->days->today());
         $counting = CertificationHolding::query()->toBase()->selectRaw('1')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->whereColumn('certification_holdings.person_id', 'holder.id')
@@ -549,7 +549,7 @@ final readonly class CertificationHoldings
      */
     public function countingAt(array $records, \DateTimeImmutable $at): array
     {
-        return $this->standingAt($records, $at, static fn (CertificationState $state): bool => $state->counts());
+        return $this->getStatusesAt($records, $at, static fn (CertificationState $state): bool => $state->counts());
     }
 
     /**
@@ -564,7 +564,7 @@ final readonly class CertificationHoldings
      */
     public function renewableAt(array $records, \DateTimeImmutable $at): array
     {
-        return $this->standingAt($records, $at, static fn (CertificationState $state): bool => $state->renewable());
+        return $this->getStatusesAt($records, $at, static fn (CertificationState $state): bool => $state->renewable());
     }
 
     /**
@@ -614,17 +614,17 @@ final readonly class CertificationHoldings
      * left out in the query before the page is cut, so neither a count nor an empty page tells of them.
      *
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?CertificationAuthorization  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
+     * @param  ?CertificationAuthorization  $authorization  Only the holdings of the certifications a caller's limits reach; null for every holding.
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so today; null for any.
      * @param  RowsAuthorization  $rows  The rows the caller reaches by the list's permission ({@see listQuery()}).
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Page<CertificationHolding>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationAuthorization $reach, ?Certification $certification, ?CertificationState $state, RowsAuthorization $rows, ?string $carries = null): Page|Refusal
+    public function page(PageRequest $page, ?CertificationAuthorization $authorization, ?Certification $certification, ?CertificationState $state, RowsAuthorization $rows, ?string $carries = null): Page|Refusal
     {
         /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $this->listQuery($reach, $certification, $state, $this->days->today(), $rows, $carries);
+        $ordered = $this->listQuery($authorization, $certification, $state, $this->days->today(), $rows, $carries);
 
         /** @var Page<CertificationHolding>|Refusal */
         return $this->pager->page($ordered, $page);
@@ -635,7 +635,7 @@ final readonly class CertificationHoldings
      * included, by the holder's name and then as made, each read with its holder's name. The list and the
      * report of it both read through it.
      *
-     * @param  ?CertificationAuthorization  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
+     * @param  ?CertificationAuthorization  $authorization  Only the holdings of the certifications a caller's limits reach; null for every holding.
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so on the day; null for any.
      * @param  string  $day  The day a state is asked about, `Y-m-d`.
@@ -643,22 +643,22 @@ final readonly class CertificationHoldings
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Builder<CertificationHolding>
      */
-    public function listQuery(?CertificationAuthorization $reach, ?Certification $certification, ?CertificationState $state, string $day, ?RowsAuthorization $rows, ?string $carries = null): Builder
+    public function listQuery(?CertificationAuthorization $authorization, ?Certification $certification, ?CertificationState $state, string $day, ?RowsAuthorization $rows, ?string $carries = null): Builder
     {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->join('people', 'people.id', '=', 'certification_holdings.person_id')
             ->select(['certification_holdings.*', 'people.display_name']);
         if ($rows !== null && ! $rows->every) {
-            self::keepReached($query->getQuery(), $reach, $rows);
-        } elseif ($reach !== null) {
-            $reach->keep($query->getQuery(), 'certifications');
+            self::keepAuthorized($query->getQuery(), $authorization, $rows);
+        } elseif ($authorization !== null) {
+            $authorization->keep($query->getQuery(), 'certifications');
         }
         if ($certification !== null) {
             $query->where('certification_holdings.certification_id', $certification->id);
         }
         if ($state !== null) {
-            [$condition, $bindings] = $this->standings->condition($state, $day);
+            [$condition, $bindings] = $this->statuses->condition($state, $day);
             $query->whereRaw($condition, $bindings);
         }
         if ($carries !== null) {
@@ -675,15 +675,15 @@ final readonly class CertificationHoldings
      * list gives them.
      *
      * @param  QueryBuilder  $query  The query, which joins `certifications`; changed in place.
-     * @param  ?CertificationAuthorization  $reach  The certifications the caller's limits reach.
+     * @param  ?CertificationAuthorization  $authorization  The certifications the caller's limits reach.
      * @param  RowsAuthorization  $rows  The rows the caller reaches.
      */
-    private static function keepReached(QueryBuilder $query, ?CertificationAuthorization $reach, RowsAuthorization $rows): void
+    private static function keepAuthorized(QueryBuilder $query, ?CertificationAuthorization $authorization, RowsAuthorization $rows): void
     {
-        $query->where(static function (QueryBuilder $reached) use ($reach, $rows): void {
+        $query->where(static function (QueryBuilder $reached) use ($authorization, $rows): void {
             $reached->whereRaw('false');
-            if ($reach !== null && $reach->areaKeys !== []) {
-                $reached->orWhereIn('certifications.area_id', $reach->areaKeys);
+            if ($authorization !== null && $authorization->areaKeys !== []) {
+                $reached->orWhereIn('certifications.area_id', $authorization->areaKeys);
             }
             foreach ($rows->students as $courseKey => $students) {
                 $reached->orWhere(static fn (QueryBuilder $one): QueryBuilder => $one
@@ -702,17 +702,17 @@ final readonly class CertificationHoldings
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?CertificationAuthorization  $reach  Only the holdings of the certifications a caller's limits reach; null for every one of the person's.
+     * @param  ?CertificationAuthorization  $authorization  Only the holdings of the certifications a caller's limits reach; null for every one of the person's.
      * @return Page<CertificationHolding>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function pageOfPerson(Person $person, PageRequest $page, ?CertificationAuthorization $reach): Page|Refusal
+    public function pageOfPerson(Person $person, PageRequest $page, ?CertificationAuthorization $authorization): Page|Refusal
     {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('certification_holdings.person_id', $person->id)
             ->select(['certification_holdings.*', 'certifications.name']);
-        if ($reach !== null) {
-            $reach->keep($query->getQuery(), 'certifications');
+        if ($authorization !== null) {
+            $authorization->keep($query->getQuery(), 'certifications');
         }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $query->orderBy('certifications.name')->orderByDesc('certification_holdings.id');
@@ -761,8 +761,8 @@ final readonly class CertificationHoldings
         foreach ($moved as $holding) {
             $other = $holding->revoked_at === null ? ($kept[$holding->certification_id] ?? null) : null;
             if ($other !== null) {
-                $mine = $this->standingOf($holding, $holding->certification, $last[$holding->id], $today);
-                $theirs = $this->standingOf($other, $other->certification, $last[$other->id], $today);
+                $mine = $this->getStatus($holding, $holding->certification, $last[$holding->id], $today);
+                $theirs = $this->getStatus($other, $other->certification, $last[$other->id], $today);
                 $loser = self::endsLater($mine, $theirs) ? $other : $holding;
                 $loser->revoked_at = $now;
                 $loser->fill($this->keyColumns->columns($revoker, 'certification_holdings', 'revoked'));
@@ -808,7 +808,7 @@ final readonly class CertificationHoldings
      * @param  \Closure(CertificationState): bool  $kept  Whether a holding in a state is kept.
      * @return list<int> The row keys of the certifications kept, each once.
      */
-    private function standingAt(array $records, \DateTimeImmutable $at, \Closure $kept): array
+    private function getStatusesAt(array $records, \DateTimeImmutable $at, \Closure $kept): array
     {
         $day = $this->days->dayOf($at);
         $found = [];
@@ -823,7 +823,7 @@ final readonly class CertificationHoldings
                     $last = $grant;
                 }
             }
-            if ($last !== null && $kept($this->standings->standing($holding->certification, $last->period_starts_on, false, $day)->state)) {
+            if ($last !== null && $kept($this->statuses->getStatus($holding->certification, $last->period_starts_on, false, $day)->state)) {
                 $found[] = $holding->certification_id;
             }
         }

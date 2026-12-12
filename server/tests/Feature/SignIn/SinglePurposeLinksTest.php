@@ -635,14 +635,14 @@ final class SinglePurposeLinksTest extends SignInTestCase
     /**
      * The code of a refusal; fails the test for anything else.
      *
-     * @param  string|Refusal  $answer  The answer.
+     * @param  string|Refusal  $result  The answer.
      */
-    private function refusalCode(string|Refusal $answer): string
+    private function refusalCode(string|Refusal $result): string
     {
-        if (! $answer instanceof Refusal) {
+        if (! $result instanceof Refusal) {
             $this->fail('A link was issued.');
         }
 
-        return $answer->code->value;
+        return $result->code->value;
     }
 }

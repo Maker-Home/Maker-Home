@@ -35,7 +35,7 @@ final readonly class ShowAskToCancel
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PortalResponses  $answers  The page when the class cannot be read.
+     * @param  PortalResponses  $responses  The page when the class cannot be read.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
      * @param  Session  $session  What the last sending of the form left.
@@ -44,7 +44,7 @@ final readonly class ShowAskToCancel
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Session $session,
@@ -62,7 +62,7 @@ final readonly class ShowAskToCancel
         $this->access->token();
         $event = $this->pool->readEvent($eventId)->answer();
         if ($event instanceof Refusal) {
-            return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
+            return $this->responses->refusedPage($event, 'readEvent', self::TITLE);
         }
 
         $atOnce = $event->yours?->mayMoveOrCancel === true;

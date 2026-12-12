@@ -26,9 +26,9 @@ interface PeopleSetOfStatus extends PeopleSet
      * Which of some choices of the set hold a person who stands so, each answered as
      * {@see PeopleSet::contains()} answers it: a set that names no record is asked with the one id null.
      *
-     * @param  PersonStatus  $standing  Where the person stands at the moment asked.
+     * @param  PersonStatus  $status  Where the person stands at the moment asked.
      * @param  list<?string>  $recordIds  The records' public ids; null for a set that names none.
      * @return list<?string> Those whose set holds the person.
      */
-    public function listRecordsForStatus(PersonStatus $standing, array $recordIds): array;
+    public function listRecordsForStatus(PersonStatus $status, array $recordIds): array;
 }

@@ -22,7 +22,7 @@ final class EventWalkInAuthorizationEndsTest extends EventWalkInsTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->orderBy('starts_at')->firstOrFail();
-        $closes = $this->app->make(EventInstructors::class)->reachEndsAt($meeting->ends_at);
+        $closes = $this->app->make(EventInstructors::class)->getAuthorizationEndsAt($meeting->ends_at);
         $this->travelTo(CarbonImmutable::instance($closes)->subMinute());
         $code = $this->code($event, $teacher);
         $this->assertSame('open', $this->statusOf($code), 'Made while the instructor still reaches the class.');

@@ -39,7 +39,7 @@ final class PortalPersonTest extends TestCase
     {
         $this->currentToken();
         $money = ['amount' => 0, 'currency' => 'USD'];
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON_ID, 200, [
+        $this->api->respond('GET', '/api/v1/people/'.self::PERSON_ID, 200, [
             'id' => self::PERSON_ID,
             'etag' => '"r1a659a37eab6ba520c928881ddbc730b"',
             'displayName' => 'Sample Member',
@@ -78,7 +78,7 @@ final class PortalPersonTest extends TestCase
 
     public function test_a_refused_token_is_the_apis_refusal_and_nothing_more_is_asked(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'No.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]]);
+        $this->api->respond('GET', '/api/v1/tokens/current', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'No.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]]);
         $person = $this->person(signedIn: true);
 
         $record = $person->record();
@@ -93,7 +93,7 @@ final class PortalPersonTest extends TestCase
     public function test_a_record_the_client_cannot_read_is_answered_as_unexpected_and_told(): void
     {
         $this->currentToken();
-        $this->api->answerOutsideTheContract('GET', '/api/v1/people/'.self::PERSON_ID, 200, ['etag' => '"r84e2980e52b2307594f8c3ae420bc3b7"', 'name' => 'No id']);
+        $this->api->respondOutsideTheContract('GET', '/api/v1/people/'.self::PERSON_ID, 200, ['etag' => '"r84e2980e52b2307594f8c3ae420bc3b7"', 'name' => 'No id']);
         $log = new MemoryLogger;
         $person = $this->person(signedIn: true, log: $log);
 
@@ -125,7 +125,7 @@ final class PortalPersonTest extends TestCase
      */
     private function currentToken(): void
     {
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, [
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"r7f0358a13603a169f233ccb6a8456700"',
             'person' => ['id' => self::PERSON_ID, 'etag' => '"r1a659a37eab6ba520c928881ddbc730b"', 'name' => 'Sample Person'], 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), 'expiresAt' => CarbonImmutable::now()->utc()->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'signInSessionId' => 'SessionId0000000000001',

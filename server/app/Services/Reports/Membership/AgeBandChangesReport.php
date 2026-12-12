@@ -52,13 +52,13 @@ final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinitio
     /**
      * @param  PersonAges  $ages  The bands.
      * @param  AgeBandNotices  $notices  The day a person turns an age.
-     * @param  MembershipStatuses  $standings  Where each person stood at the end of the day.
+     * @param  MembershipStatuses  $statuses  Where each person stood at the end of the day.
      * @param  SettingsReader  $settings  The days the notice is sent ahead.
      */
     public function __construct(
         private PersonAges $ages,
         private AgeBandNotices $notices,
-        private MembershipStatuses $standings,
+        private MembershipStatuses $statuses,
         private SettingsReader $settings,
     ) {}
 
@@ -245,9 +245,9 @@ final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinitio
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $standings = $this->standings->getPersonStatusesAt($batch, $query->at);
+            $statuses = $this->statuses->getPersonStatusesAt($batch, $query->at);
             foreach ($batch as $person) {
-                if (! MemberCounts::isMember($standings[$person->id] ?? null)) {
+                if (! MemberCounts::isMember($statuses[$person->id] ?? null)) {
                     continue;
                 }
                 foreach ($starting as $band) {

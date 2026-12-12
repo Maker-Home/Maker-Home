@@ -93,7 +93,7 @@ final readonly class Purchases
      * @param  LedgerReader  $ledger  The organization's currency, and what a purchase's invoice owes.
      * @param  PurchaseDetailsStore  $details  What was typed.
      * @param  PurchaseTypes  $types  Each type's part.
-     * @param  AgreementDocuments  $book  The agreements and their versions.
+     * @param  AgreementDocuments  $repository  The agreements and their versions.
      * @param  AgreementRepository  $agreements  Whether a buyer on record is current.
      * @param  Keyring  $keyring  The key the digests are made with.
      * @param  RandomSource  $random  The secret.
@@ -111,7 +111,7 @@ final readonly class Purchases
         private LedgerReader $ledger,
         private PurchaseDetailsStore $details,
         private PurchaseTypes $types,
-        private AgreementDocuments $book,
+        private AgreementDocuments $repository,
         private AgreementRepository $agreements,
         private Keyring $keyring,
         private RandomSource $random,
@@ -335,7 +335,7 @@ final readonly class Purchases
      *
      * @param  Purchase  $purchase  The purchase.
      */
-    public function facts(Purchase $purchase): PurchaseContext
+    public function getDetails(Purchase $purchase): PurchaseContext
     {
         $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
         $made = array_map(static fn (PurchaseMade $row): PurchaseMadeItem => new PurchaseMadeItem($row->type, $row->made_reference), array_values(PurchaseMade::query()->where('purchase_id', $purchase->id)->orderBy('position')->get()->all()));
@@ -362,7 +362,7 @@ final readonly class Purchases
      */
     public function view(Purchase $purchase): PurchaseView
     {
-        $facts = $this->facts($purchase);
+        $facts = $this->getDetails($purchase);
         $checkout = Checkout::query()->where('purchase_id', $purchase->id)->orderByDesc('id')->value('public_id');
         $checkoutId = is_string($checkout) ? PublicId::fromText($checkout) : null;
         $state = $this->stateOf($purchase);
@@ -515,7 +515,7 @@ final readonly class Purchases
         $states = [];
         $now = $this->days->now();
         foreach (array_slice($this->types->of($facts->purchase->type)->listRequiredAgreements($facts), 0, self::MOST_AGREEMENTS) as $asked) {
-            $agreement = $this->book->agreementOf($asked->version);
+            $agreement = $this->repository->agreementOf($asked->version);
             $signed = $asked->attendee === 0 && $facts->buyer !== null
                 ? $this->agreements->isCurrent($facts->buyer, $agreement, $now)
                 : self::keptFor($facts->details, $agreement->public_id, $asked->attendee) !== null;
@@ -548,17 +548,17 @@ final readonly class Purchases
             return self::notOpen($state);
         }
         // The agreement is held as a signature holds it, so a version deleted meanwhile is never the one kept (AGR-1).
-        $agreement = $this->book->find($documentId);
+        $agreement = $this->repository->find($documentId);
         if ($agreement !== null) {
-            $this->book->lockToSign($agreement);
+            $this->repository->lockToSign($agreement);
         }
-        $facts = $this->facts($fresh);
+        $facts = $this->getDetails($fresh);
         if ($attendee === 0 && $facts->buyer !== null) {
             return StandardRefusals::invalidArgument(['attendee' => 'A buyer on record signs on their own record.'], 'A buyer on record signs with signAgreement, and the purchase reads their record.');
         }
         $asked = null;
         foreach ($this->types->of($fresh->type)->listRequiredAgreements($facts) as $one) {
-            if ($one->attendee === $attendee && $this->book->agreementOf($one->version)->public_id === $documentId) {
+            if ($one->attendee === $attendee && $this->repository->agreementOf($one->version)->public_id === $documentId) {
                 $asked = $one;
             }
         }
@@ -619,7 +619,7 @@ final readonly class Purchases
         if ($first !== null) {
             return $first;
         }
-        $facts = $this->facts($purchase);
+        $facts = $this->getDetails($purchase);
         $missing = [];
         foreach ($this->agreementStates($facts) as $agreement) {
             if ($agreement->required && ! $agreement->signed) {
@@ -663,7 +663,7 @@ final readonly class Purchases
      */
     public function attemptOf(Purchase $purchase, string $address, bool $buyerSignedIn): CheckoutAttempt
     {
-        $facts = $this->facts($purchase);
+        $facts = $this->getDetails($purchase);
 
         return new CheckoutAttempt(
             $address,

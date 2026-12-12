@@ -26,7 +26,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
     public function test_each_row_names_the_person_their_area_and_their_last_scan_and_links_only_where_the_answer_gives_an_id(): void
     {
         $this->signInHolding(['access.presence.view', 'members.person.view']);
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([H::presence('Robin T.', 'personRobin'), H::presence('Sam K.', null, 'annex', 'Annex')]));
+        $this->api->respond('GET', '/api/v1/presences', 200, A::list([H::presence('Robin T.', 'personRobin'), H::presence('Sam K.', null, 'annex', 'Annex')]));
 
         $page = $this->get('/admin/presences');
 
@@ -44,7 +44,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
     public function test_a_name_the_caller_may_not_open_is_plain_text_with_no_read_of_the_person(): void
     {
         $this->signInHolding(['access.presence.view']);
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([H::presence('Robin T.', 'personRobin')]));
+        $this->api->respond('GET', '/api/v1/presences', 200, A::list([H::presence('Robin T.', 'personRobin')]));
 
         $page = $this->get('/admin/presences')->assertOk();
 
@@ -56,16 +56,16 @@ final class PresencesScreenTest extends AdminScreenTestCase
     public function test_the_links_of_the_areas_at_the_top_filter_the_list_in_place_and_as_a_page(): void
     {
         foreach ([true, false] as $inPlace) {
-            $this->api->forgetAnswers();
+            $this->api->forgetResponses();
             $this->signInHolding(['access.presence.view', 'access.area.view']);
-            $this->api->answer('GET', '/api/v1/areas', 200, A::list([
+            $this->api->respond('GET', '/api/v1/areas', 200, A::list([
                 PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'),
                 PlaceScreensTest::area('annex', 'Annex'), ['retiredAt' => PlaceScreensTest::moment()] + PlaceScreensTest::area('old', 'Old site'),
             ]));
-            $this->api->answer('GET', '/api/v1/presences', 200, A::list([H::presence('Sam K.', null, 'annex', 'Annex')]));
-            $address = route('admin.presences', ['areaId' => A::id('annex')]);
+            $this->api->respond('GET', '/api/v1/presences', 200, A::list([H::presence('Sam K.', null, 'annex', 'Annex')]));
+            $url = route('admin.presences', ['areaId' => A::id('annex')]);
 
-            $html = (string) ($inPlace ? $this->get($address, InPlace::read(ListPresences::LIST)) : $this->get($address))->assertOk()->getContent();
+            $html = (string) ($inPlace ? $this->get($url, InPlace::read(ListPresences::LIST)) : $this->get($url))->assertOk()->getContent();
 
             $list = InPlace::part($html, ListPresences::LIST);
             $chips = HTMLDocument::createFromString($list, LIBXML_NOERROR)->querySelectorAll('.mh-chip');
@@ -74,7 +74,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
                 $this->assertSame(ListPresences::LIST, $chip->getAttribute('data-mh-target'));
             }
             $this->assertSame(route('admin.presences'), $chips[0]->getAttribute('href'));
-            $this->assertSame($address, $chips[2]->getAttribute('href'));
+            $this->assertSame($url, $chips[2]->getAttribute('href'));
             $this->assertSame('true', $chips[2]->getAttribute('aria-current'), 'The area filtered by is the one shown chosen.');
             $this->assertStringContainsString('Sam K.', $list);
             $last = array_last($this->api->callsTo('GET', '/api/v1/presences'));
@@ -86,7 +86,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
     public function test_an_empty_list_says_nobody_is_in_the_building(): void
     {
         $this->signInHolding(['access.presence.view']);
-        $this->api->answer('GET', '/api/v1/presences', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/presences', 200, A::list([]));
 
         $page = $this->get('/admin/presences');
 
@@ -97,7 +97,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
     public function test_a_refused_list_is_drawn_in_the_lists_place_and_the_entry_is_drawn_disabled_for_a_person_without_the_permission(): void
     {
         $this->signInHolding(['access.accessRecord.view', 'access.toolSession.view']);
-        $this->api->answer('GET', '/api/v1/presences', 403, A::refusal('permissionMissing', 'You may not see who is in the building.', permission: 'access.presence.view'));
+        $this->api->respond('GET', '/api/v1/presences', 403, A::refusal('permissionMissing', 'You may not see who is in the building.', permission: 'access.presence.view'));
 
         $page = $this->get('/admin/presences');
 
@@ -109,8 +109,8 @@ final class PresencesScreenTest extends AdminScreenTestCase
     public function test_the_hardware_page_lists_a_wall_display_by_the_words_of_its_type(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view']);
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([H::hardware()]));
-        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([H::hardware()]));
+        $this->api->respond('GET', '/api/v1/hardwareReleases', 200, A::list([]));
 
         $page = $this->get('/admin/hardware');
 
@@ -121,12 +121,12 @@ final class PresencesScreenTest extends AdminScreenTestCase
     public function test_the_page_drawn_with_its_permission_alone_leaves_out_no_control_and_nobody_signed_in_is_sent_to_sign_in(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin/presences', [PermissionKey::AccessPresenceView], function (): void {
-            $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('annex', 'Annex')]));
-            $this->api->answer('GET', '/api/v1/presences', 200, A::list([H::presence('Robin T.', 'personRobin')]));
+            $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('annex', 'Annex')]));
+            $this->api->respond('GET', '/api/v1/presences', 200, A::list([H::presence('Robin T.', 'personRobin')]));
         });
 
         $this->flushSession();
-        $this->api->forgetAnswers();
+        $this->api->forgetResponses();
         $before = count($this->api->callsTo('GET', '/api/v1/presences'));
         $this->get('/admin/presences')->assertRedirectContains('/signIn?returnTo=');
         $this->assertCount($before, $this->api->callsTo('GET', '/api/v1/presences'), 'Nothing is read for nobody.');

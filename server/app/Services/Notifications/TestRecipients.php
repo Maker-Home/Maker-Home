@@ -60,6 +60,6 @@ final readonly class TestRecipients
             return $mayReach;
         }
 
-        return $this->reads->reaches($caller, $named) ? $named : ResolveInputIds::unknown('toPersonId');
+        return $this->reads->isAuthorized($caller, $named) ? $named : ResolveInputIds::unknown('toPersonId');
     }
 }

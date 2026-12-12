@@ -65,9 +65,9 @@ final class InstructorsNotCertifiedTest extends EventsTestCase
                 $pages[$count][] = $this->fresh($class);
             }
         }
-        $answers = $this->app->make(EventResources::class);
-        $answers->calendar($pages[2], new CalendarViewer(null), everyEvent: true);
-        $answers->calendar($pages[5], new CalendarViewer(null), everyEvent: true);
+        $resources = $this->app->make(EventResources::class);
+        $resources->calendar($pages[2], new CalendarViewer(null), everyEvent: true);
+        $resources->calendar($pages[5], new CalendarViewer(null), everyEvent: true);
 
         $statements = 0;
         DB::listen(static function () use (&$statements): void {
@@ -76,7 +76,7 @@ final class InstructorsNotCertifiedTest extends EventsTestCase
         $counts = [];
         foreach ($pages as $count => $events) {
             $statements = 0;
-            $managed = $answers->calendar($events, new CalendarViewer(null), everyEvent: true);
+            $managed = $resources->calendar($events, new CalendarViewer(null), everyEvent: true);
             $counts[$count] = $statements;
             $this->assertCount(1, $managed[0]->instructorsNotCertified ?? [], 'One of each class\'s two instructors is no longer certified.');
         }

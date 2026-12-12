@@ -78,7 +78,7 @@ final readonly class EventPanel
      * @param  list<string>  $who  Who can come, each a plain mark after the categories; none where the
      *                             event is open to everyone of every age.
      * @param  list<string>  $text  The description, one paragraph a line, as plain text.
-     * @param  list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>  $facts  The facts under the picture ({@see self::facts()}).
+     * @param  list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>  $details  The facts under the picture ({@see self::getDetails()}).
      * @param  ?string  $meetingDays  For an event of several meetings, the line that names each one's day.
      * @param  ?string  $asks  What the event asks, in the server's words; null for nothing.
      * @param  ?string  $notice  A move or a canceling, as one sentence; that it is over; null for none.
@@ -99,7 +99,7 @@ final readonly class EventPanel
         public array $marks,
         public array $who,
         public array $text,
-        public array $facts,
+        public array $details,
         public ?string $meetingDays,
         public ?string $asks,
         public ?string $notice,
@@ -139,7 +139,7 @@ final readonly class EventPanel
             marks: $marks,
             who: ClassRequestWords::whoCanCome($event->whoCanCome),
             text: self::paragraphs($event->description ?? ''),
-            facts: self::facts($event, $meetings),
+            details: self::getDetails($event, $meetings),
             meetingDays: self::meetingDays($meetings),
             asks: ($event->asks ?? []) === [] ? null : implode(' ', array_map(static fn (CalendarAsk $ask): string => self::sentence($ask->words), $event->asks ?? [])),
             notice: self::notice($event),
@@ -179,7 +179,7 @@ final readonly class EventPanel
         $drawn = $seat === null ? null : self::price($seat);
 
         return new self(
-            mark: $this->mark, tone: $this->tone, marks: $this->marks, who: $this->who, text: $this->text, facts: $this->facts,
+            mark: $this->mark, tone: $this->tone, marks: $this->marks, who: $this->who, text: $this->text, details: $this->details,
             meetingDays: $this->meetingDays, asks: $this->asks,
             notice: $event->cancellation === null && $event->over === true ? null : $this->notice,
             sides: $sides, line: $sides ? null : $this->line,
@@ -241,7 +241,7 @@ final readonly class EventPanel
             marks: [],
             who: array_values(array_diff(ClassRequestWords::whoCanCome($event->whoCanCome), [self::FOR_MEMBERS])),
             text: [],
-            facts: $when === null ? [] : [$when],
+            details: $when === null ? [] : [$when],
             meetingDays: self::meetingDays($meetings),
             asks: null,
             notice: null,
@@ -339,20 +339,20 @@ final readonly class EventPanel
      * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
      * @return list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>
      */
-    private static function facts(CalendarEvent $event, array $meetings): array
+    private static function getDetails(CalendarEvent $event, array $meetings): array
     {
-        $facts = [];
+        $details = [];
         $when = self::when($meetings);
         if ($when !== null) {
-            $facts[] = $when;
+            $details[] = $when;
         }
         $where = self::where($event);
         if ($where !== null) {
-            $facts[] = ['label' => 'Location', 'value' => $where, 'attention' => false];
+            $details[] = ['label' => 'Location', 'value' => $where, 'attention' => false];
         }
         $length = self::length($meetings);
         if ($length !== null) {
-            $facts[] = ['label' => 'Length', 'value' => $length, 'attention' => false];
+            $details[] = ['label' => 'Length', 'value' => $length, 'attention' => false];
         }
         $several = PricingLevelChoices::several($event);
         $level = PricingLevelChoices::first($event);
@@ -360,19 +360,19 @@ final readonly class EventPanel
         $registers = $event->registration !== EventRegistration::None;
         $price = $several ? self::fromLeast($event, 'nonmemberPrice') : self::price($level?->nonmemberPrice);
         if ($registers && $price !== null) {
-            $facts[] = ['label' => 'Price', 'value' => $price, 'attention' => false];
+            $details[] = ['label' => 'Price', 'value' => $price, 'attention' => false];
         }
         $memberPrice = $several ? self::fromLeast($event, 'memberPrice') : self::price($level?->memberPrice);
         if ($registers && $memberPrice !== null) {
-            $facts[] = ['label' => 'Member price', 'value' => $memberPrice, 'attention' => false];
+            $details[] = ['label' => 'Member price', 'value' => $memberPrice, 'attention' => false];
         }
         $who = ClassRequestWords::whoCanCome($event->whoCanCome);
         if ($who !== []) {
-            $facts[] = ['label' => 'Who can come', 'value' => $who, 'attention' => false];
+            $details[] = ['label' => 'Who can come', 'value' => $who, 'attention' => false];
         }
         $instructors = $event->instructors ?? [];
         if ($instructors !== []) {
-            $facts[] = [
+            $details[] = [
                 'label' => count($instructors) === 1 ? 'Instructor' : 'Instructors',
                 'value' => implode(', ', array_map(static fn (CalendarInstructor $instructor): string => $instructor->name, $instructors)),
                 'attention' => false,
@@ -381,10 +381,10 @@ final readonly class EventPanel
         }
         $seats = $event->seats;
         if ($event->registration === EventRegistration::None) {
-            $facts[] = ['label' => 'Seats', 'value' => self::NO_SIGN_UP, 'attention' => false];
+            $details[] = ['label' => 'Seats', 'value' => self::NO_SIGN_UP, 'attention' => false];
         } elseif ($event->registration === EventRegistration::Here && $seats !== null && $seats->limit !== null && $seats->left !== null) {
             $full = $seats->standing === EventSeatsStanding::Full;
-            $facts[] = [
+            $details[] = [
                 'label' => 'Seats',
                 'value' => $full ? 'Full' : $seats->left.' of '.$seats->limit.' left',
                 'attention' => $full || $seats->standing === EventSeatsStanding::Few,
@@ -393,10 +393,10 @@ final readonly class EventPanel
         // A materials fee is a fact of an event with one level; with several, each choice says its own.
         $fee = $several ? null : $level?->materialsFee;
         if ($fee !== null && $fee->amount !== 0) {
-            $facts[] = ['label' => 'Materials', 'value' => MoneyAmount::shown($fee->amount, $fee->currency), 'attention' => false];
+            $details[] = ['label' => 'Materials', 'value' => MoneyAmount::shown($fee->amount, $fee->currency), 'attention' => false];
         }
 
-        return $facts;
+        return $details;
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Certifications;
 
 use App\Http\Requests\Certifications\CreateCertificationDocumentRequest;
-use App\Http\Resources\Documents\Document as DocumentAnswer;
+use App\Http\Resources\Documents\Document as DocumentResource;
 use App\Models\Certifications\Certification;
 use App\Services\Documents\CertificationDocuments;
 use App\Services\Documents\DocumentAuthors;
@@ -26,12 +26,12 @@ final readonly class CreateCertificationDocument
     /**
      * @param  CertificationDocuments  $documents  Makes it and adds it to the certification.
      * @param  DocumentAuthors  $authors  Who is making it.
-     * @param  DocumentResources  $answers  The answer.
+     * @param  DocumentResources  $resources  The answer.
      */
     public function __construct(
         private CertificationDocuments $documents,
         private DocumentAuthors $authors,
-        private DocumentResources $answers,
+        private DocumentResources $resources,
     ) {}
 
     /**
@@ -39,13 +39,13 @@ final readonly class CreateCertificationDocument
      *
      * @param  CreateCertificationDocumentRequest  $request  The document, and the request, which names the caller.
      * @param  Certification  $certificationId  The certification the path named.
-     * @return DocumentAnswer|Refusal A refusal with code `unknownReference` for an audience that names nothing on
-     *                                record, or naming `certificationId` for a certification that carries twenty
-     *                                documents already; `notFound` for a deleted certification; or `unavailable`
-     *                                for a key while a version cannot keep it, or while the migration that lets a
-     *                                certification carry documents is pending.
+     * @return DocumentResource|Refusal A refusal with code `unknownReference` for an audience that names nothing on
+     *                                  record, or naming `certificationId` for a certification that carries twenty
+     *                                  documents already; `notFound` for a deleted certification; or `unavailable`
+     *                                  for a key while a version cannot keep it, or while the migration that lets a
+     *                                  certification carry documents is pending.
      */
-    public function __invoke(CreateCertificationDocumentRequest $request, Certification $certificationId): DocumentAnswer|Refusal
+    public function __invoke(CreateCertificationDocumentRequest $request, Certification $certificationId): DocumentResource|Refusal
     {
         $by = $this->authors->of($request);
         if ($by instanceof Refusal) {
@@ -54,6 +54,6 @@ final readonly class CreateCertificationDocument
         $audience = $request->sendsAudience() ? $request->audience() : CertificationDocuments::holdersOf($certificationId);
         $document = $this->documents->create($certificationId, $request->writing(), $audience, $by);
 
-        return $document instanceof Refusal ? $document : $this->answers->one(Caller::of($request), $document);
+        return $document instanceof Refusal ? $document : $this->resources->one(Caller::of($request), $document);
     }
 }

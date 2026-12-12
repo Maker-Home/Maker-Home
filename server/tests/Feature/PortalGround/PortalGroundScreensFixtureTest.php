@@ -26,8 +26,8 @@ final class PortalGroundScreensFixtureTest extends SignInPagesTestCase
 
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($member['address'])));
         $this->assertSame($member['person']->id, $member['membership']->person_id);
-        $standings = $this->app->make(MembershipStatusService::class)->standingsAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
-        $this->assertSame(Standing::Good, $standings[$member['membership']->id]);
+        $statuses = $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
+        $this->assertSame(Standing::Good, $statuses[$member['membership']->id]);
     }
 
     public function test_its_guardian_and_child_each_sign_in_and_are_tied(): void

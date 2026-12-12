@@ -42,6 +42,6 @@ final readonly class CurrentIntegrationKey
      */
     public static function of(IntegrationKeyRecord $key, KeyStatus $standing, ?Hardware $hardware): self
     {
-        return new self($key->name, $standing->held, $key->heartbeat_interval_seconds, $key->expires_at, $hardware);
+        return new self($key->name, $standing->granted, $key->heartbeat_interval_seconds, $key->expires_at, $hardware);
     }
 }

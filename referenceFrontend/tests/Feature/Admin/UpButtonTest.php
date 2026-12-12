@@ -18,15 +18,15 @@ final class UpButtonTest extends AdminScreenTestCase
         $pages = ['/' => 'public', '/admin/courses' => 'admin', '/portal/search' => 'member'];
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
 
-        foreach ($pages as $address => $area) {
+        foreach ($pages as $url => $area) {
             if ($area === 'admin') {
                 $this->signInHolding(['events.course.view']);
             }
-            $html = (string) $this->get($address)->assertOk()->getContent();
+            $html = (string) $this->get($url)->assertOk()->getContent();
 
-            $this->assertStringContainsString('mh-area-'.$area, $html, $address.' is drawn in its area.');
-            $this->assertMatchesRegularExpression('#<a class="btn btn-outline-primary mh-up" href="\#" title="Back to the top" data-mh-up hidden data-testid="upButton"><svg[^>]*>.*?</svg>\s*<span class="visually-hidden"> Back to the top</span></a>#s', $html, $address.' draws the button.');
-            $this->assertMatchesRegularExpression('#<script src="/assets/upButton\.js\?v=\d+" defer></script>#', $html, $address.' loads its script.');
+            $this->assertStringContainsString('mh-area-'.$area, $html, $url.' is drawn in its area.');
+            $this->assertMatchesRegularExpression('#<a class="btn btn-outline-primary mh-up" href="\#" title="Back to the top" data-mh-up hidden data-testid="upButton"><svg[^>]*>.*?</svg>\s*<span class="visually-hidden"> Back to the top</span></a>#s', $html, $url.' draws the button.');
+            $this->assertMatchesRegularExpression('#<script src="/assets/upButton\.js\?v=\d+" defer></script>#', $html, $url.' loads its script.');
         }
     }
 }

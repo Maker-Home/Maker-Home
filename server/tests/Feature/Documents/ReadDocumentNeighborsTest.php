@@ -85,7 +85,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         $this->retired($documents['retired']);
         [$member, $asMember] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding($plan));
         [$holder, $asHolder] = $this->signedIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($holder, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));
         $forEveryone = ['everyone', 'everyoneToo'];
         $callers = [
             'nobody' => [[], $forEveryone],
@@ -459,7 +459,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
     private function lapsedAdmin(): array
     {
         $made = $this->callers->signedIn(null, null, false);
-        $this->give($made['person'], [Permission::MessagesDocumentView]);
+        $this->grantPermissionsTo($made['person'], [Permission::MessagesDocumentView]);
 
         return $made['headers'];
     }

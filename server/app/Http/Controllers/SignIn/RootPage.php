@@ -27,7 +27,7 @@ final readonly class RootPage
      */
     public function __invoke(): RedirectResponse|Response
     {
-        $home = $this->home->address();
+        $home = $this->home->url();
         if ($home === null) {
             return new Response('', 404);
         }

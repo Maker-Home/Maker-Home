@@ -92,7 +92,7 @@ final readonly class ListPlaces
         $bar = $this->bars->bar($list, $query, $view);
         $from = $bar->from;
         if ($bar->openView !== $view) {
-            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+            return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
         $kept = $query->withoutPage();
         $retired = $query->bool(ListFilter::RETIRED) === true;

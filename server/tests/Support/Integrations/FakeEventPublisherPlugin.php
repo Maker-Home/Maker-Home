@@ -25,7 +25,7 @@ use App\Support\Refusal;
 final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginStatus
 {
     /** The address its listings are at, before each one's id. */
-    public const string ADDRESS = 'https://listings.example.org/events/';
+    public const string URL = 'https://listings.example.org/events/';
 
     /** @var array<string, array{listing: EventListingRequest, canceled: bool}> What it holds, by its own id. */
     private array $held = [];
@@ -64,7 +64,7 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginS
             $this->held[$id] = ['listing' => $listing, 'canceled' => false];
         }
 
-        return new PublishedEventListing($id, self::ADDRESS.$id);
+        return new PublishedEventListing($id, self::URL.$id);
     }
 
     /**

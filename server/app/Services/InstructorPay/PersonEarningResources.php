@@ -7,7 +7,7 @@ namespace App\Services\InstructorPay;
 use App\Enums\InstructorPay\PersonEarningStatus;
 use App\Http\Resources\InstructorPay\EarningFacts;
 use App\Http\Resources\InstructorPay\EarningPayment;
-use App\Http\Resources\InstructorPay\PersonEarning as Answer;
+use App\Http\Resources\InstructorPay\PersonEarning as PersonEarningResource;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Models\Events\Event;
@@ -41,7 +41,7 @@ final readonly class PersonEarningResources
      *
      * @param  PersonEarning  $earning  The line.
      */
-    public function one(PersonEarning $earning): Answer
+    public function one(PersonEarning $earning): PersonEarningResource
     {
         return $this->of([$earning])[0];
     }
@@ -50,7 +50,7 @@ final readonly class PersonEarningResources
      * The answers for some lines, in the order given.
      *
      * @param  list<PersonEarning>  $earnings  The lines.
-     * @return list<Answer>
+     * @return list<PersonEarningResource>
      */
     public function of(array $earnings): array
     {
@@ -92,12 +92,12 @@ final readonly class PersonEarningResources
             $corrected[$key] = $line->publicId();
         }
 
-        return array_map(static function (PersonEarning $line) use ($people, $byKey, $titles, $requests, $approved, $approvingKeys, $payments, $corrected, $keyIds): Answer {
+        return array_map(static function (PersonEarning $line) use ($people, $byKey, $titles, $requests, $approved, $approvingKeys, $payments, $corrected, $keyIds): PersonEarningResource {
             $person = $people->get($line->person_id);
             if (! $person instanceof Person) {
                 throw new \LogicException('An instructor of a line of earnings is never removed.');
             }
-            $facts = $line->facts();
+            $facts = $line->getDetails();
             $payment = $payments[$line->id] ?? null;
             $status = match (true) {
                 $payment !== null => PersonEarningStatus::Paid,
@@ -105,7 +105,7 @@ final readonly class PersonEarningResources
                 default => PersonEarningStatus::Waiting,
             };
 
-            return new Answer(
+            return new PersonEarningResource(
                 $line->publicId(),
                 Reference::of($person),
                 $line->event_id === null ? null : Reference::byId($byKey[$line->event_id]->publicId(), $titles[$line->event_id] ?? ''),

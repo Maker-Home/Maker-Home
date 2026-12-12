@@ -30,14 +30,14 @@ use Illuminate\Database\ConnectionResolverInterface;
 final readonly class CreateEvent
 {
     /**
-     * @param  EventRepository  $book  The events.
-     * @param  EventReadResources  $answers  The answer, as reading the event gives it to the caller.
+     * @param  EventRepository  $repository  The events.
+     * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction the event and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
-        private EventRepository $book,
-        private EventReadResources $answers,
+        private EventRepository $repository,
+        private EventReadResources $resources,
         private EventListingChoices $choices,
         private ConnectionResolverInterface $connections,
     ) {}
@@ -67,7 +67,7 @@ final readonly class CreateEvent
             return ResolveInputIds::unknown('fromEventId');
         }
         $event = $this->connections->connection()->transaction(function () use ($request, $choices, $from): Event|Refusal {
-            $event = $this->book->create($request->facts(), $from, $request->place(), $request->meetings(), $request->allowDoubleBooking());
+            $event = $this->repository->create($request->getDetails(), $from, $request->place(), $request->meetings(), $request->allowDoubleBooking());
             if ($event instanceof Event && $choices !== null) {
                 $this->choices->write($event, $choices);
             } elseif ($event instanceof Event && $from !== null) {
@@ -77,6 +77,6 @@ final readonly class CreateEvent
             return $event;
         });
 
-        return $event instanceof Refusal ? $event : $this->answers->of([$event], Caller::of($request))[0];
+        return $event instanceof Refusal ? $event : $this->resources->of([$event], Caller::of($request))[0];
     }
 }

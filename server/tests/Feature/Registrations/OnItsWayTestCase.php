@@ -43,8 +43,8 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      */
     protected function course(int $price = 0, ?Certification $requires = null, ?int $seats = null): CourseDetails
     {
-        $facts = $this->ground->twoPriceCourse($this->money($price), $this->money($price), $this->money(0));
-        $course = $this->courseRecord($facts);
+        $details = $this->ground->twoPriceCourse($this->money($price), $this->money($price), $this->money(0));
+        $course = $this->courseRecord($details);
         if ($seats !== null) {
             DB::transaction(static function () use ($course, $seats): void {
                 $course->seats = $seats;
@@ -55,7 +55,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
             $this->app->make(CourseCertifications::class)->setRequired($course, [$requires]);
         }
 
-        return $facts;
+        return $details;
     }
 
     /**
@@ -158,11 +158,11 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
     /**
      * The record of a course.
      *
-     * @param  CourseDetails  $facts  The course.
+     * @param  CourseDetails  $details  The course.
      */
-    private function courseRecord(CourseDetails $facts): Course
+    private function courseRecord(CourseDetails $details): Course
     {
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
 
         return $course;

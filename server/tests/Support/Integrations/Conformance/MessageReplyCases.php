@@ -93,7 +93,7 @@ trait MessageReplyCases
 
     public function test_a_reply_the_core_cannot_take_now_holds_its_call(): void
     {
-        $this->messageReplies()->answer = new Refusal(RefusalCode::Unavailable, 'Not now.', 'The core cannot take it now.');
+        $this->messageReplies()->result = new Refusal(RefusalCode::Unavailable, 'Not now.', 'The core cannot take it now.');
 
         $processed = $this->messageReplyTaken($this->messageReplyCall($this->answeredMessage(), $this->replySender(), 'See you there.', 'message-reply-4'));
 

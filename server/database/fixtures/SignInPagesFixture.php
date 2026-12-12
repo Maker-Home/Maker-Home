@@ -138,7 +138,7 @@ final readonly class SignInPagesFixture
             throw new \InvalidArgumentException('A link is made for an address a person signs in with, of a type that goes to it alone.');
         }
 
-        $link = $this->links->issue($person, $linkType)->address;
+        $link = $this->links->issue($person, $linkType)->url;
 
         return ($onFrontend ? SignInPagesAddresses::FRONTEND_LINK : (string) parse_url($link, PHP_URL_PATH)).'?'.(string) parse_url($link, PHP_URL_QUERY);
     }
@@ -163,7 +163,7 @@ final readonly class SignInPagesFixture
             throw new \InvalidArgumentException('A reauthentication\'s link is made for a person who signs in, for a reauthentication their browser asked that still waits.');
         }
 
-        $link = $this->links->issue($person, LinkType::Reauthentication, $reauthentication)->address;
+        $link = $this->links->issue($person, LinkType::Reauthentication, $reauthentication)->url;
 
         return SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK.'?'.(string) parse_url($link, PHP_URL_QUERY);
     }

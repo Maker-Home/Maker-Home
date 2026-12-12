@@ -24,11 +24,11 @@ use Illuminate\Http\Request;
 final readonly class ReadDocumentVersionPdf
 {
     /**
-     * @param  DocumentRepository  $book  Whether the caller may read the version.
+     * @param  DocumentRepository  $repository  Whether the caller may read the version.
      * @param  DocumentVersionPdfs  $pdfs  Gives the file.
      */
     public function __construct(
-        private DocumentRepository $book,
+        private DocumentRepository $repository,
         private DocumentVersionPdfs $pdfs,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class ReadDocumentVersionPdf
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentVersion $documentVersionNumber): StoredFileDownload|Refusal
     {
-        $refused = $this->book->refusalToReadVersion($request, DocumentForAudience::documentOf($documentId), $documentVersionNumber);
+        $refused = $this->repository->refusalToReadVersion($request, DocumentForAudience::documentOf($documentId), $documentVersionNumber);
         if ($refused !== null) {
             return $refused;
         }

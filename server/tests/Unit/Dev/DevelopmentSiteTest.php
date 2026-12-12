@@ -231,7 +231,7 @@ final class DevelopmentSiteTest extends TestCase
     {
         $site = new DevelopmentSite(new Repository(['app' => ['url' => $server, 'development' => ['second_address' => $secondGiven]]]));
 
-        $this->assertSame($address, $site->address());
+        $this->assertSame($address, $site->url());
         $this->assertSame($second, $site->secondAddress());
         $this->assertSame($address !== null && in_array($address, $signIn, true) ? $address : null, $site->signInAddress(), 'The first address alone.');
         $this->assertSame($signIn, $site->signInAddresses());

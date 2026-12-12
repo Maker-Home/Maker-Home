@@ -44,7 +44,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     /** A time zone behind UTC that keeps no summer time. */
     private const string ZONE_BEHIND_UTC = 'Pacific/Honolulu';
 
-    protected TestAgreements $book;
+    protected TestAgreements $repository;
 
     protected AgreementSignatures $signatures;
 
@@ -56,7 +56,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
         foreach ([DocumentRepository::class, AgreementSignatures::class, AgreementRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
-        $this->book = $this->app->make(TestAgreements::class);
+        $this->repository = $this->app->make(TestAgreements::class);
         $this->signatures = $this->app->make(AgreementSignatures::class);
     }
 
@@ -88,7 +88,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
      */
     protected function agreement(bool $holdsMemberships = true, ?int $lifetimeDays = null): Document
     {
-        return $this->book->create('A sample agreement', 'The first text.', $holdsMemberships, $lifetimeDays);
+        return $this->repository->create('A sample agreement', 'The first text.', $holdsMemberships, $lifetimeDays);
     }
 
     /**
@@ -98,7 +98,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
      */
     protected function currentOf(Document $agreement): DocumentVersion
     {
-        return $this->book->currentVersions([$agreement])[$agreement->id];
+        return $this->repository->currentVersions([$agreement])[$agreement->id];
     }
 
     /**

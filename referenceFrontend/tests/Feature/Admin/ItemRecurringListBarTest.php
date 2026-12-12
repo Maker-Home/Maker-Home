@@ -65,8 +65,8 @@ final class ItemRecurringListBarTest extends AdminScreenTestCase
     {
         $this->signInHolding($permissions);
         $id = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
-        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
+        $this->api->respond('GET', '/api/v1/recurringItems', 200, A::list([]));
 
         return $id;
     }

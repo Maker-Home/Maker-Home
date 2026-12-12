@@ -29,13 +29,13 @@ final class TwoBadgeChecksAtOnceTest extends BadgesTestCase
         $code = $this->codeOfPhone($phone, $person, 1);
         $before = $this->lastRecord();
 
-        $answers = $this->together(['code' => $code, 'key' => $made['key'], 'address' => $this->address], 2);
+        $responses = $this->together(['code' => $code, 'key' => $made['key'], 'address' => $this->address], 2);
 
-        sort($answers);
+        sort($responses);
         $this->assertSame([
             '200 {"allowed":false,"reason":"badgeReplayed","line1":"Code already used","line2":"Wait for a new code","sessionId":"","seconds":0,"missingAgreements":[]}',
             '200 {"allowed":true,"reason":"","line1":"Sample Member One","line2":"Go ahead","sessionId":"","seconds":0,"missingAgreements":[]}',
-        ], $answers);
+        ], $responses);
         $records = $this->recordsAfter($before);
         $this->assertCount(2, $records);
         foreach ($records as $record) {
@@ -76,7 +76,7 @@ final class TwoBadgeChecksAtOnceTest extends BadgesTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A sender did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $answers = [];
+        $responses = [];
         foreach ($senders as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
             $errors = (string) stream_get_contents($pipes[2]);
@@ -84,9 +84,9 @@ final class TwoBadgeChecksAtOnceTest extends BadgesTestCase
             fclose($pipes[2]);
             $this->assertSame(0, proc_close($process), "A sender failed: {$answer} {$errors}");
             $this->assertSame('', $errors);
-            $answers[] = $answer;
+            $responses[] = $answer;
         }
 
-        return $answers;
+        return $responses;
     }
 }

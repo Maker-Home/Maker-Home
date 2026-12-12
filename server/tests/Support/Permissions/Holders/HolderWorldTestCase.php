@@ -307,7 +307,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
      *
      * @param  bool  $given  Whether it counts.
      */
-    protected function reauthenticationsGiven(bool $given): void
+    protected function reauthenticationsGranted(bool $given): void
     {
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = $given;

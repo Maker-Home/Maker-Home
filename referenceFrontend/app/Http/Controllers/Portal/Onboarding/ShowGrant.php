@@ -49,7 +49,7 @@ final readonly class ShowGrant
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  ApiClient  $api  The API.
-     * @param  PortalResponses  $answers  The page when the person or what is granted cannot be read.
+     * @param  PortalResponses  $responses  The page when the person or what is granted cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.
@@ -58,7 +58,7 @@ final readonly class ShowGrant
         private CurrentPerson $access,
         private ApiPool $pool,
         private ApiClient $api,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
         private Factory $views,
@@ -75,12 +75,12 @@ final readonly class ShowGrant
         $this->access->token();
         $person = $this->pool->readPerson($personId, PersonInclude::CertificationHoldings->value)->answer();
         if ($person instanceof Refusal) {
-            return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
+            return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
         $from = OnboardingFrom::query($request);
         $granted = self::granted($this->api, $from[OnboardingFrom::COURSE] ?? null);
         if ($granted instanceof Refusal) {
-            return $this->answers->refusedPage($granted, isset($from[OnboardingFrom::COURSE]) ? 'readCourse' : 'listCertifications', self::TITLE);
+            return $this->responses->refusedPage($granted, isset($from[OnboardingFrom::COURSE]) ? 'readCourse' : 'listCertifications', self::TITLE);
         }
 
         return new Response($this->views->make('portal.onboarding.grant', [

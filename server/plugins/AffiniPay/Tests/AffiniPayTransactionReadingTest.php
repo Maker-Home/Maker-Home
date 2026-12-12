@@ -62,7 +62,7 @@ final class AffiniPayTransactionReadingTest extends TestCase
 
         $requests = $this->harness->gateway->requests();
         $this->assertCount(1, $requests, 'One call asks the gateway once.');
-        $this->assertSame(GatewayApi::ADDRESS.'/v1/transactions', strtok($requests[0]->url(), '?'));
+        $this->assertSame(GatewayApi::URL.'/v1/transactions', strtok($requests[0]->url(), '?'));
         parse_str((string) parse_url($requests[0]->url(), PHP_URL_QUERY), $query);
         $this->assertSame([
             'start_date' => $period->from->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z'),

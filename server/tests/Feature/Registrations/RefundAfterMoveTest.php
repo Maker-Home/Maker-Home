@@ -163,7 +163,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         }
         $this->move($earlier, CarbonImmutable::instance($this->at(3, 17)));
 
-        $this->assertSame(self::moment(CarbonImmutable::instance($this->at(3, 17))), $this->registrationAnswer($this->registrationOf($earlier, $member), $member)->json('fullRefundUntil'));
+        $this->assertSame(self::moment(CarbonImmutable::instance($this->at(3, 17))), $this->registrationResponse($this->registrationOf($earlier, $member), $member)->json('fullRefundUntil'));
         $this->cancel($this->registrationOf($earlier, $member), $as, ['cancelLinked' => true])->assertStatus(200)
             ->assertJsonPath('canceled.0.givenBack.amount', self::PRICE)
             ->assertJsonPath('canceled.1.givenBack.amount', intdiv(2000 * self::SHARE, 100));
@@ -256,9 +256,9 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
 
         $this->submit($this->stored(Event::class)->whereKey($class->id)->sole());
 
-        $this->assertSame('noShow', $this->registrationAnswer($this->registrationOf($class, $lateBefore), $lateBefore)->json('attendance'), 'Canceled late before the move: the move changes nothing of it.');
-        $this->assertNull($this->registrationAnswer($this->registrationOf($class, $inTheMove), $inTheMove)->json('attendance'), 'In the event at the move: in time until the start.');
-        $this->assertSame('noShow', $this->registrationAnswer($this->registrationOf($class, $registeredAfter), $registeredAfter)->json('attendance'), 'Registered after the move: the event\'s deadline.');
+        $this->assertSame('noShow', $this->registrationResponse($this->registrationOf($class, $lateBefore), $lateBefore)->json('attendance'), 'Canceled late before the move: the move changes nothing of it.');
+        $this->assertNull($this->registrationResponse($this->registrationOf($class, $inTheMove), $inTheMove)->json('attendance'), 'In the event at the move: in time until the start.');
+        $this->assertSame('noShow', $this->registrationResponse($this->registrationOf($class, $registeredAfter), $registeredAfter)->json('attendance'), 'Registered after the move: the event\'s deadline.');
     }
 
     public function test_a_seat_taken_before_the_moment_of_the_move_has_the_full_refund_and_one_taken_at_or_after_it_the_events_terms(): void
@@ -311,7 +311,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->assertEquals($kept, $this->keptFor($class, $member), 'Neither a second cancel nor a move changes it.');
         $this->submit($this->stored(Event::class)->whereKey($class->id)->sole());
 
-        $this->assertSame('noShow', $this->registrationAnswer($this->registrationOf($class, $member), $member)->json('attendance'), 'Canceled 12 hours before the start it had: late, though the class moved two days later.');
+        $this->assertSame('noShow', $this->registrationResponse($this->registrationOf($class, $member), $member)->json('attendance'), 'Canceled 12 hours before the start it had: late, though the class moved two days later.');
         $this->assertSame([intdiv(self::PRICE * self::SHARE, 100)], array_map(intval(...), $this->stored(RefundOrder::class)->where('person_id', $member->id)->pluck('amount')->all()));
     }
 
@@ -324,7 +324,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->move($class, CarbonImmutable::now()->addHours(12));
         $this->submit($this->stored(Event::class)->whereKey($class->id)->sole());
 
-        $this->assertNull($this->registrationAnswer($this->registrationOf($class, $member), $member)->json('attendance'), 'Canceled ten days ahead: in time, though the class moved up to start 12 hours after the cancel.');
+        $this->assertNull($this->registrationResponse($this->registrationOf($class, $member), $member)->json('attendance'), 'Canceled ten days ahead: in time, though the class moved up to start 12 hours after the cancel.');
     }
 
     public function test_a_cancel_between_two_moves_keeps_the_terms_of_the_person_who_made_it(): void
@@ -344,8 +344,8 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
             $this->move($class, $firstStart->addHours($hours));
             $this->submit($this->stored(Event::class)->whereKey($class->id)->sole());
 
-            $this->assertNull($this->registrationAnswer($this->registrationOf($class, $inTheMove), $inTheMove)->json('attendance'), "Told the full refund ran to the start, and canceled before it: in time, the second move {$case} later.");
-            $this->assertSame('noShow', $this->registrationAnswer($this->registrationOf($class, $afterTheMove), $afterTheMove)->json('attendance'), "Canceled past the event's deadline: late, the second move {$case} later.");
+            $this->assertNull($this->registrationResponse($this->registrationOf($class, $inTheMove), $inTheMove)->json('attendance'), "Told the full refund ran to the start, and canceled before it: in time, the second move {$case} later.");
+            $this->assertSame('noShow', $this->registrationResponse($this->registrationOf($class, $afterTheMove), $afterTheMove)->json('attendance'), "Canceled past the event's deadline: late, the second move {$case} later.");
             // The next case starts at noon on a day well past this one's class, as the first did.
             $from += 30;
             $this->travelTo($this->today->addDays($from)->setTime(12, 0));
@@ -667,7 +667,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
      * @param  Person  $member  Its person.
      * @return TestResponse<Response>
      */
-    private function registrationAnswer(Registration $registration, Person $member): TestResponse
+    private function registrationResponse(Registration $registration, Person $member): TestResponse
     {
         [, $as] = $this->signedIn(person: $member);
 
@@ -688,14 +688,14 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     {
         $registration = $this->registrationOf($class, $member);
         $this->read($class, $member)->assertJsonPath('yours.registration.fullRefundUntil', $until)->assertJsonPath('yours.registration.mayCancel', true);
-        $this->registrationAnswer($registration, $member)->assertJsonPath('fullRefundUntil', $until);
+        $this->registrationResponse($registration, $member)->assertJsonPath('fullRefundUntil', $until);
         $full = CarbonImmutable::now() <= CarbonImmutable::parse($until);
         $this->assertSame($full, $amount === self::PRICE, $why.' What they are told is what the cancel gives back.');
         [, $as] = $this->signedIn(person: $member);
 
         $this->cancel($registration, $as)->assertStatus(200)->assertJsonPath('givenBack.amount', $amount);
 
-        $this->registrationAnswer($registration, $member)->assertJsonPath('fullRefundUntil', null);
+        $this->registrationResponse($registration, $member)->assertJsonPath('fullRefundUntil', null);
     }
 
     /**

@@ -22,7 +22,7 @@ final class TieChatAccountAgainTest extends NotificationsTestCase
         $chat = $this->transport(['carriesChat']);
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
-        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $this->permissions->authorize($admin->publicId(), $person->public_id);
         $tie = '/api/v1/people/'.$person->public_id.'/chatAccounts';
         $key = ['Idempotency-Key' => 'tie-'.bin2hex(random_bytes(6))];
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();

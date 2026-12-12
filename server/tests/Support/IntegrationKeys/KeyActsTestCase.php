@@ -134,7 +134,7 @@ abstract class KeyActsTestCase extends ApiTestCase
     {
         $made = $this->callers->signedIn($person);
         if ($permissions !== []) {
-            $this->give($made['person'], $permissions);
+            $this->grantPermissionsTo($made['person'], $permissions);
         }
 
         return [$made['person'], $made['headers']];
@@ -174,10 +174,10 @@ abstract class KeyActsTestCase extends ApiTestCase
      * @param  Person  $person  The person.
      * @param  list<Permission>  $permissions  What it gives.
      */
-    protected function give(Person $person, array $permissions): void
+    protected function grantPermissionsTo(Person $person, array $permissions): void
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.bin2hex(random_bytes(6)), $permissions));
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
     }
 
     /**

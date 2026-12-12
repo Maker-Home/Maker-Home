@@ -60,7 +60,7 @@ final class CheckedOutboundHttpTest extends TestCase
      *
      * @return array<string, array{0: string}>
      */
-    public static function refusedAddresses(): array
+    public static function refusedUrls(): array
     {
         return [
             'plain http' => ['http://listener.example.org/hooks'],
@@ -85,14 +85,14 @@ final class CheckedOutboundHttpTest extends TestCase
         ];
     }
 
-    #[DataProvider('refusedAddresses')]
-    public function test_an_address_it_may_not_call_is_refused_and_not_called(string $address): void
+    #[DataProvider('refusedUrls')]
+    public function test_an_address_it_may_not_call_is_refused_and_not_called(string $url): void
     {
         Http::fake();
         $http = $this->http();
 
-        $checked = $http->check($address);
-        $posted = $http->post($address, '{}', ['Content-Type' => 'application/json']);
+        $checked = $http->check($url);
+        $posted = $http->post($url, '{}', ['Content-Type' => 'application/json']);
 
         $this->assertInstanceOf(Refusal::class, $checked);
         $this->assertSame('addressRefused', $checked->code->value);
@@ -104,11 +104,11 @@ final class CheckedOutboundHttpTest extends TestCase
     {
         Http::fake(['https://listener.example.org/*' => Http::response('', 202)]);
 
-        $answer = $this->http()->post('https://listener.example.org/hooks', '{"id":"x"}', ['Content-Type' => 'application/json', 'MH-Signature' => 'abc']);
+        $response = $this->http()->post('https://listener.example.org/hooks', '{"id":"x"}', ['Content-Type' => 'application/json', 'MH-Signature' => 'abc']);
 
-        $this->assertInstanceOf(OutboundResponse::class, $answer);
-        $this->assertSame(202, $answer->status);
-        $this->assertTrue($answer->succeeded());
+        $this->assertInstanceOf(OutboundResponse::class, $response);
+        $this->assertSame(202, $response->status);
+        $this->assertTrue($response->succeeded());
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'https://listener.example.org/hooks' && $request->method() === 'POST'
             && $request->body() === '{"id":"x"}' && $request->header('MH-Signature') === ['abc']);
     }
@@ -145,11 +145,11 @@ final class CheckedOutboundHttpTest extends TestCase
             'https://127.0.0.1/*' => Http::response('', 200),
         ]);
 
-        $answer = $this->http()->post('https://listener.example.org/hooks', '{}', ['Content-Type' => 'application/json']);
+        $response = $this->http()->post('https://listener.example.org/hooks', '{}', ['Content-Type' => 'application/json']);
 
-        $this->assertInstanceOf(OutboundResponse::class, $answer);
-        $this->assertSame(302, $answer->status);
-        $this->assertFalse($answer->succeeded(), 'A redirect is a failure, not a delivery.');
+        $this->assertInstanceOf(OutboundResponse::class, $response);
+        $this->assertSame(302, $response->status);
+        $this->assertFalse($response->succeeded(), 'A redirect is a failure, not a delivery.');
         Http::assertSentCount(1);
         Http::assertNotSent(static fn (Request $request): bool => str_starts_with($request->url(), 'https://127.0.0.1'));
     }

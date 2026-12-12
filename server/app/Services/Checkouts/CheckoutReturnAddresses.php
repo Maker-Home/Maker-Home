@@ -23,22 +23,22 @@ final readonly class CheckoutReturnAddresses
      * The refusal of a redirect's addresses that no registered client holds exactly; none for addresses
      * that each one does.
      *
-     * @param  string  $returnAddress  Where the payer comes back after going through with it.
-     * @param  string  $cancelAddress  Where the payer comes back after turning back.
+     * @param  string  $returnUrl  Where the payer comes back after going through with it.
+     * @param  string  $cancelUrl  Where the payer comes back after turning back.
      */
-    public function refusalOf(string $returnAddress, string $cancelAddress): ?Refusal
+    public function refusalOf(string $returnUrl, string $cancelUrl): ?Refusal
     {
         $registered = [];
         foreach (Client::query()->where('revoked', false)->get() as $client) {
-            foreach ($client->redirect_uris as $address) {
-                $registered[$address] = true;
+            foreach ($client->redirect_uris as $url) {
+                $registered[$url] = true;
             }
         }
         $fields = [];
-        if (! isset($registered[$returnAddress])) {
+        if (! isset($registered[$returnUrl])) {
             $fields['returnAddress'] = 'This is not an address a registered client holds.';
         }
-        if (! isset($registered[$cancelAddress])) {
+        if (! isset($registered[$cancelUrl])) {
             $fields['cancelAddress'] = 'This is not an address a registered client holds.';
         }
 

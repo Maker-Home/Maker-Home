@@ -24,11 +24,11 @@ final readonly class SetAreaRequirements
 {
     /**
      * @param  PlaceRequirements  $requirements  What tools and areas require.
-     * @param  PlaceResources  $answers  The area's answer.
+     * @param  PlaceResources  $resources  The area's answer.
      */
     public function __construct(
         private PlaceRequirements $requirements,
-        private PlaceResources $answers,
+        private PlaceResources $resources,
     ) {}
 
     /**
@@ -43,6 +43,6 @@ final readonly class SetAreaRequirements
     {
         $area = $this->requirements->setForArea($areaId, $request->certifications(), $request->requirements());
 
-        return $area instanceof Refusal ? $area : $this->answers->area($area, Caller::of($request));
+        return $area instanceof Refusal ? $area : $this->resources->area($area, Caller::of($request));
     }
 }

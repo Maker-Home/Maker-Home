@@ -204,14 +204,14 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
      */
     protected function requiringClass(int $member = 3000): Event
     {
-        $facts = $this->ground->twoPriceCourse($this->money($member), $this->money($member + 1500), $this->money(0));
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $this->ground->twoPriceCourse($this->money($member), $this->money($member + 1500), $this->money(0));
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         $required = $this->app->make(Certifications::class)->create(new CertificationDetails('Sample certification '.bin2hex(random_bytes(3)), '', null, null, 60, 90, [], null, null));
         $this->assertInstanceOf(Certification::class, $required);
         $this->app->make(CourseCertifications::class)->setRequired($course, [$required]);
 
-        return $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10));
+        return $this->events->twoPriceClass($this->ground->area(), $this->category, $details, $this->at(10));
     }
 
     /**
@@ -220,12 +220,12 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
      */
     protected function refresherClass(): Event
     {
-        $facts = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         $this->app->make(Certifications::class)->create(new CertificationDetails('Sample certification '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::RefresherCourse], null, $course));
 
-        return $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10));
+        return $this->events->twoPriceClass($this->ground->area(), $this->category, $details, $this->at(10));
     }
 
     /**

@@ -81,7 +81,7 @@ use Psr\Log\LoggerInterface;
  * permissions its run asks for everyone by its parameters, its order and its day (as
  * {@see ReportEngine::mayAsk()} asks of a caller) and, for a report that holds personal data sent to a
  * role, the permission to export it; a key's sends only while the key stands (not revoked, not past its
- * end) and holds each of those permissions now, as {@see IntegrationKeyService::standingOf()} says. Where
+ * end) and holds each of those permissions now, as {@see IntegrationKeyService::getStatus()} says. Where
  * one is gone it has outlived its maker, which is derived and not stored: nothing is sent, each day that
  * was due logs an error, which reaches the system faults list, and the list shows it. Each send is the
  * system's doing at its maker's request, so what it writes names the maker (AUD-4); a key's is the
@@ -110,7 +110,7 @@ final readonly class ReportSchedules
      * @param  ReportDefinitions  $definitions  The catalogue.
      * @param  Authorizer  $permissions  Whether the maker reaches the view they name.
      * @param  RoleGrantService  $grants  Who holds a role now.
-     * @param  RoleGrantReader  $holdings  What the maker's roles give now.
+     * @param  RoleGrantReader  $roleGrants  What the maker's roles give now.
      * @param  SuspensionRepository  $suspensions  Whether the maker is suspended.
      * @param  MessageTransports  $transports  Whether a place is at a transport that posts to it.
      * @param  ReportScheduleSends  $sends  The claims of the days sent.
@@ -133,7 +133,7 @@ final readonly class ReportSchedules
         private ReportDefinitions $definitions,
         private Authorizer $permissions,
         private RoleGrantService $grants,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $roleGrants,
         private SuspensionRepository $suspensions,
         private MessageTransports $transports,
         private ReportScheduleSends $sends,
@@ -543,10 +543,10 @@ final readonly class ReportSchedules
             }
         }
         $suspended = $people === [] ? [] : $this->suspensions->getCurrentByPerson(array_values($people));
-        /** @var array<int, KeyStatus> $keyStandings By the key's row key, each read once. */
-        $keyStandings = [];
-        /** @var array<int, PersonGrants> $holdings By the person's row key, each read once. */
-        $holdings = [];
+        /** @var array<int, KeyStatus> $keyStatuses By the key's row key, each read once. */
+        $keyStatuses = [];
+        /** @var array<int, PersonGrants> $roleGrants By the person's row key, each read once. */
+        $roleGrants = [];
         $stands = [];
         foreach ($asked as [$schedule, $maker, $definition]) {
             if ($maker === null || ($maker->person !== null && isset($suspended[$maker->person->id]))) {
@@ -566,13 +566,13 @@ final readonly class ReportSchedules
                 }
             }
             if ($maker->key !== null) {
-                $standing = $keyStandings[$maker->key->id] ??= $this->keys->standingOf($maker->key);
-                if ($standing->state !== IntegrationKeyState::Working) {
+                $status = $keyStatuses[$maker->key->id] ??= $this->keys->getStatus($maker->key);
+                if ($status->state !== IntegrationKeyState::Working) {
                     $stands[$schedule->id] = false;
-                } elseif (in_array(Permission::SystemGlobalAdmin, $standing->held, true)) {
+                } elseif (in_array(Permission::SystemGlobalAdmin, $status->granted, true)) {
                     $stands[$schedule->id] = true;
                 } else {
-                    $stands[$schedule->id] = array_diff(array_map(static fn (Permission $permission): string => $permission->value, $needed), array_map(static fn (Permission $permission): string => $permission->value, $standing->held)) === [];
+                    $stands[$schedule->id] = array_diff(array_map(static fn (Permission $permission): string => $permission->value, $needed), array_map(static fn (Permission $permission): string => $permission->value, $status->granted)) === [];
                 }
 
                 continue;
@@ -582,8 +582,8 @@ final readonly class ReportSchedules
 
                 continue;
             }
-            $held = $holdings[$maker->person->id] ??= $this->holdings->of($maker->person->id);
-            $stands[$schedule->id] = array_filter($needed, static fn (Permission $permission): bool => ! $held->gives($permission)) === [];
+            $held = $roleGrants[$maker->person->id] ??= $this->roleGrants->of($maker->person->id);
+            $stands[$schedule->id] = array_filter($needed, static fn (Permission $permission): bool => ! $held->isGranted($permission)) === [];
         }
 
         return $stands;

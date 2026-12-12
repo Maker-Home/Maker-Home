@@ -31,12 +31,12 @@ final class BadgeTest extends PortalTestCase
 
     public function test_the_badge_page_is_generic_and_holds_nothing_of_the_person_signed_in(): void
     {
-        $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good')]);
+        $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipResponse('good')]);
         $this->app->make('session.store')->flash('badgeSample', 'kept for the next page');
 
         $response = $this->get('/portal/badge');
 
-        self::assertGenericAnswer($response, 'text/html; charset=utf-8');
+        self::assertGenericResponse($response, 'text/html; charset=utf-8');
         $html = (string) $response->getContent();
         $response->assertDontSee('Ada Sample')->assertDontSee('member@example.org')->assertDontSee($this->personId);
         $this->assertStringNotContainsString('<form', $html, 'The page the worker keeps carries no form and so no forgery secret.');
@@ -66,7 +66,7 @@ final class BadgeTest extends PortalTestCase
 
         $response = $this->get('/portal/badge/time');
 
-        self::assertGenericAnswer($response, 'application/json');
+        self::assertGenericResponse($response, 'application/json');
         $response->assertHeader('Cache-Control', 'no-store, private');
         $this->assertSame(['now' => 1_900_000_000_250], $response->json());
         $this->assertSame([], $this->api->calls);
@@ -75,7 +75,7 @@ final class BadgeTest extends PortalTestCase
     public function test_enrolling_enrolls_the_signed_in_persons_phone_with_its_key_and_the_browsers_name(): void
     {
         $this->signInAsMember(['displayName' => 'Ada Sample']);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 201, self::enrollment('thisPhone', 'Safari on iPhone'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 201, self::enrollment('thisPhone', 'Safari on iPhone'));
 
         $response = $this->postJson('/portal/badge/enrollments', ['publicKey' => self::KEY], ['User-Agent' => self::PHONE]);
 
@@ -91,8 +91,8 @@ final class BadgeTest extends PortalTestCase
     public function test_the_cap_and_any_other_refusal_are_answered_as_their_code_and_the_sentence_for_the_person(): void
     {
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 422, A::refusal('badgeEnrollmentLimitReached', 'You have enrolled the most phones allowed. Revoke one first.'));
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 409, A::refusal('publicKeyTaken', 'That key is enrolled already.'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 422, A::refusal('badgeEnrollmentLimitReached', 'You have enrolled the most phones allowed. Revoke one first.'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 409, A::refusal('publicKeyTaken', 'That key is enrolled already.'));
 
         $cap = $this->postJson('/portal/badge/enrollments', ['publicKey' => self::KEY]);
         $taken = $this->postJson('/portal/badge/enrollments', ['publicKey' => self::KEY]);
@@ -131,7 +131,7 @@ final class BadgeTest extends PortalTestCase
         $this->app['env'] = 'production';
         $this->assertFalse($this->app->runningUnitTests());
         $this->signInAsMember();
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 201, self::enrollment('thisPhone', 'Phone'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/badgeEnrollments', 201, self::enrollment('thisPhone', 'Phone'));
         $path = '/api/v1/people/'.$this->personId.'/badgeEnrollments';
 
         foreach (['cross-site', 'same-site', 'none', null] as $site) {
@@ -161,8 +161,8 @@ final class BadgeTest extends PortalTestCase
     {
         $this->signInAsMember();
         $list = '/api/v1/people/'.$this->personId.'/badgeEnrollments';
-        $this->api->answer('GET', $list, 200, ['items' => [self::enrollment('otherPhone', 'Chrome on Android')], 'previousCursor' => null, 'nextCursor' => 'second']);
-        $this->api->answer('GET', $list, 200, ['items' => [self::enrollment('oldPhone', 'Phone')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', $list, 200, ['items' => [self::enrollment('otherPhone', 'Chrome on Android')], 'previousCursor' => null, 'nextCursor' => 'second']);
+        $this->api->respond('GET', $list, 200, ['items' => [self::enrollment('oldPhone', 'Phone')], 'previousCursor' => null, 'nextCursor' => null]);
 
         $answer = $this->getJson('/portal/badge/enrollments/'.A::id('someoneElses'));
 
@@ -245,7 +245,7 @@ final class BadgeTest extends PortalTestCase
      * @param  TestResponse<Response>  $response  The answer.
      * @param  string  $type  Its content type.
      */
-    private static function assertGenericAnswer(TestResponse $response, string $type): void
+    private static function assertGenericResponse(TestResponse $response, string $type): void
     {
         $response->assertOk();
         $response->assertHeader('Content-Type', $type);

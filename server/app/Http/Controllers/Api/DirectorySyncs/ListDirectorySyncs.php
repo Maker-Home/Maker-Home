@@ -19,11 +19,11 @@ final readonly class ListDirectorySyncs
 {
     /**
      * @param  DirectorySyncs  $channels  The channels.
-     * @param  DirectorySyncResources  $answers  Each row.
+     * @param  DirectorySyncResources  $resources  Each row.
      */
     public function __construct(
         private DirectorySyncs $channels,
-        private DirectorySyncResources $answers,
+        private DirectorySyncResources $resources,
     ) {}
 
     /**
@@ -39,6 +39,6 @@ final readonly class ListDirectorySyncs
             return $page;
         }
 
-        return $page->withItems($this->answers->many($page->items));
+        return $page->withItems($this->resources->many($page->items));
     }
 }

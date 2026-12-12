@@ -91,13 +91,13 @@ abstract class CalendarFeedsTestCase extends RegistrationsTestCase
      * @param  Person  $person  The person.
      * @return array{address: string, path: string} The whole address, and its path and query as a call sends them.
      */
-    protected function addressOf(Person $person): array
+    protected function urlOf(Person $person): array
     {
         [, $as] = $this->signedIn(person: $person);
-        $address = (string) $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/calendarFeed/resetAddress', headers: $as)->assertStatus(201)->json('address');
-        $path = (string) parse_url($address, PHP_URL_PATH);
-        $query = (string) parse_url($address, PHP_URL_QUERY);
+        $url = (string) $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/calendarFeed/resetAddress', headers: $as)->assertStatus(201)->json('address');
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $query = (string) parse_url($url, PHP_URL_QUERY);
 
-        return ['address' => $address, 'path' => $path.'?'.$query];
+        return ['address' => $url, 'path' => $path.'?'.$query];
     }
 }

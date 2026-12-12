@@ -45,7 +45,7 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  */
 final class CertificationDecisionTest extends TestCase
 {
-    private ScriptedStatuses $standings;
+    private ScriptedStatuses $statuses;
 
     private ScriptedAccessRegistrations $registrations;
 
@@ -72,11 +72,11 @@ final class CertificationDecisionTest extends TestCase
     {
         parent::setUp();
         $this->at = new \DateTimeImmutable('@2000000000');
-        $this->standings = new ScriptedStatuses;
-        $this->standings->standing = Standing::Good;
+        $this->statuses = new ScriptedStatuses;
+        $this->statuses->standing = Standing::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
-        $this->decision = new AccessDecision($this->standings, $this->registrations, new ScriptedAccessDoors, $this->certifications, ...(new ScriptedStepsFiveAndSix)->parts());
+        $this->decision = new AccessDecision($this->statuses, $this->registrations, new ScriptedAccessDoors, $this->certifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $this->building = $this->area(1, 'Main building');
         $this->shop = $this->area(2, 'The wood shop at the back');
         $this->saw = new Tool;
@@ -99,14 +99,14 @@ final class CertificationDecisionTest extends TestCase
         ];
 
         foreach ($expected as [$state, $allowed, $reasons, $notice, $lines]) {
-            $this->certifications->standings = $state === null ? [] : [2 => $state];
+            $this->certifications->statuses = $state === null ? [] : [2 => $state];
 
-            $answer = $this->badge($this->saw);
+            $result = $this->badge($this->saw);
 
             $label = $state->value ?? 'none';
-            $this->assertSame([$allowed, $reasons, $notice], [$answer->allowed, $answer->reasons, $answer->notice], $label);
-            $this->assertSame($lines, self::lines(AccessWords::of($answer, 'Sam Rivera')), $label);
-            $this->assertSame($reasons === [] ? [] : [$this->sawCertification], array_map(static fn (CertificationShortfall $shortfall): ?Certification => $shortfall->certification, $answer->shortfalls), "{$label}: what lacks is the tool's own, and no area's adds to it.");
+            $this->assertSame([$allowed, $reasons, $notice], [$result->allowed, $result->reasons, $result->notice], $label);
+            $this->assertSame($lines, self::lines(AccessWords::of($result, 'Sam Rivera')), $label);
+            $this->assertSame($reasons === [] ? [] : [$this->sawCertification], array_map(static fn (CertificationShortfall $shortfall): ?Certification => $shortfall->certification, $result->shortfalls), "{$label}: what lacks is the tool's own, and no area's adds to it.");
         }
     }
 
@@ -124,31 +124,31 @@ final class CertificationDecisionTest extends TestCase
         ];
 
         foreach ($expected as [$state, $allowed, $reasons, $lines]) {
-            $this->certifications->standings = $state === null ? [] : [2 => $state];
+            $this->certifications->statuses = $state === null ? [] : [2 => $state];
 
-            $answer = $this->badge($this->building);
+            $result = $this->badge($this->building);
 
             $label = $state->value ?? 'none';
-            $this->assertSame([$allowed, $reasons], [$answer->allowed, $answer->reasons], $label);
-            $this->assertSame($lines, self::lines(AccessWords::of($answer, 'Sam Rivera')), $label);
+            $this->assertSame([$allowed, $reasons], [$result->allowed, $result->reasons], $label);
+            $this->assertSame($lines, self::lines(AccessWords::of($result, 'Sam Rivera')), $label);
         }
     }
 
     public function test_a_required_one_comes_first_the_top_first_and_holds_whatever_else_is_held(): void
     {
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], [$this->level($this->building, [$this->orientation], [1, 2, 3]), $this->level($this->shop, [], [2, 3])]);
-        $this->certifications->standings = [2 => CertificationState::Current, 3 => CertificationState::Current];
+        $this->certifications->statuses = [2 => CertificationState::Current, 3 => CertificationState::Current];
 
-        $answer = $this->badge($this->saw);
+        $result = $this->badge($this->saw);
 
-        $this->assertSame([AccessReason::CertificationMissing], $answer->reasons, 'The required one, whatever else is held (MEM-5).');
-        $this->assertSame($this->building, $answer->shortfalls[0]->area);
-        $this->assertSame(['Orientation needed', 'Orientation'], self::lines(AccessWords::of($answer, '')), 'The required one by its name; take and the course would not fit, so the name.');
+        $this->assertSame([AccessReason::CertificationMissing], $result->reasons, 'The required one, whatever else is held (MEM-5).');
+        $this->assertSame($this->building, $result->shortfalls[0]->area);
+        $this->assertSame(['Orientation needed', 'Orientation'], self::lines(AccessWords::of($result, '')), 'The required one by its name; take and the course would not fit, so the name.');
 
-        $this->certifications->standings = [];
+        $this->certifications->statuses = [];
         $this->assertSame([$this->orientation, $this->sawCertification], array_map(static fn (CertificationShortfall $shortfall): ?Certification => $shortfall->certification, $this->badge($this->saw)->shortfalls), 'The required one, then the tool\'s own.');
 
-        $this->certifications->standings = [1 => CertificationState::Current, 2 => CertificationState::Current];
+        $this->certifications->statuses = [1 => CertificationState::Current, 2 => CertificationState::Current];
         $this->assertTrue($this->badge($this->saw)->allowed);
     }
 
@@ -156,39 +156,39 @@ final class CertificationDecisionTest extends TestCase
     {
         $this->certifications->asked = new PlaceCertifications([], [$this->level($this->shop, [], [2, 3], [$this->sawCertification, $this->shopSafety])]);
 
-        $answer = $this->badge($this->shop);
+        $result = $this->badge($this->shop);
 
-        $this->assertSame([AccessReason::CertificationMissing], $answer->reasons);
-        $this->assertSame([null, $this->shop, [$this->sawCertification, $this->shopSafety]], [$answer->shortfalls[0]->certification, $answer->shortfalls[0]->area, $answer->shortfalls[0]->choices]);
-        $this->assertSame(['Not certified', 'The wood shop at the'], self::lines(AccessWords::of($answer, '')), 'The area\'s name, cut to fit.');
+        $this->assertSame([AccessReason::CertificationMissing], $result->reasons);
+        $this->assertSame([null, $this->shop, [$this->sawCertification, $this->shopSafety]], [$result->shortfalls[0]->certification, $result->shortfalls[0]->area, $result->shortfalls[0]->choices]);
+        $this->assertSame(['Not certified', 'The wood shop at the'], self::lines(AccessWords::of($result, '')), 'The area\'s name, cut to fit.');
 
         foreach ([2, 3] as $key) {
-            $this->certifications->standings = [$key => CertificationState::Current];
+            $this->certifications->statuses = [$key => CertificationState::Current];
             $this->assertSame([true, null], [$this->badge($this->shop)->allowed, $this->badge($this->shop)->notice], "One attached inside, {$key}, lets the holder in.");
         }
-        $this->certifications->standings = [3 => CertificationState::DueForRenewal];
+        $this->certifications->statuses = [3 => CertificationState::DueForRenewal];
         $this->assertSame(AccessNotice::CertificationExpiresSoon, $this->badge($this->shop)->notice, 'Held only due, it says so.');
-        $this->certifications->standings = [3 => CertificationState::Expired];
+        $this->certifications->statuses = [3 => CertificationState::Expired];
         $this->assertFalse($this->badge($this->shop)->allowed, 'An expired one does not count.');
 
         $this->certifications->asked = new PlaceCertifications([], [$this->level($this->shop, [], [])]);
-        $this->certifications->standings = [];
+        $this->certifications->statuses = [];
         $this->assertTrue($this->badge($this->shop)->allowed, 'An area with nothing attached inside asks nothing.');
     }
 
     public function test_every_reason_is_collected_after_the_membership_and_the_first_is_unchanged(): void
     {
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
-        $this->standings->standing = Standing::Lapsed;
+        $this->statuses->standing = Standing::Lapsed;
 
         $this->assertSame([AccessReason::MembershipLapsed, AccessReason::CertificationMissing], $this->badge($this->saw)->reasons);
         $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipLapsed, AccessReason::CertificationMissing], $this->decision->decide(new AccessQuestion(new Person, $this->at, false, null, AccessCredentialType::Badge, 3, $this->saw))->reasons);
 
-        $this->standings->standing = Standing::Grace;
-        $this->certifications->standings = [2 => CertificationState::DueForRenewal];
+        $this->statuses->standing = Standing::Grace;
+        $this->certifications->statuses = [2 => CertificationState::DueForRenewal];
         $this->assertSame(AccessNotice::PaymentOverdue, $this->badge($this->saw)->notice, 'The payment overdue is told first.');
 
-        $this->standings->standing = Standing::Suspended;
+        $this->statuses->standing = Standing::Suspended;
         $this->assertSame([AccessReason::Suspended], $this->badge($this->saw)->reasons, 'A suspension is the one reason.');
     }
 
@@ -200,7 +200,7 @@ final class CertificationDecisionTest extends TestCase
         $this->assertTrue($this->badge($this->saw)->allowed, 'A member registered for a class at the saw now (EVT-36).');
         $this->assertFalse($this->badge($this->saw, $this->at->modify('+1 day'))->allowed, 'Outside its window it does not.');
 
-        $this->standings->standing = Standing::Lapsed;
+        $this->statuses->standing = Standing::Lapsed;
         $this->assertTrue($this->badge($this->saw)->allowed, 'A registration that let the person in passes the step.');
 
         $this->certifications->questions = [];
@@ -214,10 +214,10 @@ final class CertificationDecisionTest extends TestCase
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
         $this->registrations->confirmed = [new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => true], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))], [], [])];
 
-        $answer = $this->badge($this->saw);
+        $result = $this->badge($this->saw);
 
-        $this->assertSame([AccessReason::InstructorNotPresent, AccessReason::CertificationMissing], $answer->reasons, 'The registration that would let them on waits for the instructor, which is said first.');
-        $this->assertSame(['Not open yet', 'Wait for instructor'], self::lines(AccessWords::of($answer, 'Sam Rivera')));
+        $this->assertSame([AccessReason::InstructorNotPresent, AccessReason::CertificationMissing], $result->reasons, 'The registration that would let them on waits for the instructor, which is said first.');
+        $this->assertSame(['Not open yet', 'Wait for instructor'], self::lines(AccessWords::of($result, 'Sam Rivera')));
     }
 
     public function test_hardware_located_nowhere_asks_nothing_and_no_registration_is_read_when_nothing_lacks(): void
@@ -226,7 +226,7 @@ final class CertificationDecisionTest extends TestCase
         $this->assertTrue($this->badge(null)->allowed);
         $this->assertSame([], $this->certifications->questions);
 
-        $this->certifications->standings = [2 => CertificationState::Current];
+        $this->certifications->statuses = [2 => CertificationState::Current];
         $this->assertTrue($this->badge($this->saw)->allowed);
         $this->assertSame([], $this->registrations->asked);
     }

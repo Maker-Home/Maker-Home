@@ -43,7 +43,7 @@ final class NothingSecretKeptTest extends FrontendSignInTestCase
         $this->assertNowhere([$right, $wrong, $code]);
         $this->assertNotInSessionsOrKeptAnswers([$right, $wrong, $code]);
         $this->assertNotInAnswers([$right, $wrong], $answers);
-        $this->assertNotLogged(array_values(array_unique(array_filter(array_map(static fn (TestResponse $answer): ?string => $answer->headers->get(FirstPartyCall::HANDLE_HEADER), $answers), is_string(...)))));
+        $this->assertNotLogged(array_values(array_unique(array_filter(array_map(static fn (TestResponse $response): ?string => $response->headers->get(FirstPartyCall::HANDLE_HEADER), $answers), is_string(...)))));
     }
 
     public function test_a_failure_in_the_middle_of_the_check_reports_no_password_with_debugging_on(): void
@@ -114,8 +114,8 @@ final class NothingSecretKeptTest extends FrontendSignInTestCase
      */
     private function assertNotInAnswers(array $values, array $answers): void
     {
-        foreach ($answers as $answer) {
-            $text = (string) $answer->getContent().json_encode($answer->headers->all());
+        foreach ($answers as $response) {
+            $text = (string) $response->getContent().json_encode($response->headers->all());
             foreach ($values as $value) {
                 $this->assertStringNotContainsString($value, $text);
             }

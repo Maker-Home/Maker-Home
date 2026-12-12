@@ -45,7 +45,7 @@ final class NothingSecretKeptTest extends TestCase
 
     public function test_a_link_opened_leaves_its_secret_nowhere(): void
     {
-        $api = $this->scripted()->answer('POST', '/api/v1/frontendSignIns/openedLinks', 200, [
+        $api = $this->scripted()->respond('POST', '/api/v1/frontendSignIns/openedLinks', 200, [
             'type' => 'signIn', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org', 'replaces' => null,
             'minPasswordLength' => null, 'suggestedPasswordLength' => null, 'secondFactorFirst' => false, 'address' => null, 'messagesMove' => false, 'openingId' => '0SampleOpening00000000',
         ]);
@@ -63,10 +63,10 @@ final class NothingSecretKeptTest extends TestCase
         $links = ['signInAddress' => ['/signIn/confirmAddress', 'signInAddressConfirmations'], 'undoSignInAddress' => ['/signIn/undoAddress', 'signInAddressUndos'], 'messageAddress' => ['/signIn/confirmMessageAddress', 'messageAddressConfirmations']];
         $api = $this->scripted();
         foreach ($links as $type => [, $operation]) {
-            $api->answer('POST', '/api/v1/frontendSignIns/openedLinks', 200, [
+            $api->respond('POST', '/api/v1/frontendSignIns/openedLinks', 200, [
                 'type' => $type, 'name' => null, 'signInAddress' => null, 'replaces' => null, 'minPasswordLength' => null, 'suggestedPasswordLength' => null,
                 'secondFactorFirst' => false, 'address' => 'sample@example.org', 'messagesMove' => false, 'openingId' => self::OPENING,
-            ])->answer('POST', '/api/v1/frontendSignIns/'.$operation, 204);
+            ])->respond('POST', '/api/v1/frontendSignIns/'.$operation, 204);
         }
 
         $drawn = [];
@@ -89,8 +89,8 @@ final class NothingSecretKeptTest extends TestCase
     public function test_a_link_refused_leaves_its_secret_nowhere(): void
     {
         $this->scripted()
-            ->answer('POST', '/api/v1/frontendSignIns/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'))
-            ->answer('POST', '/api/v1/frontendSignIns/openedLinks', 429, A::refusal('overLimit', 'Wait a minute and try again.'));
+            ->respond('POST', '/api/v1/frontendSignIns/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'))
+            ->respond('POST', '/api/v1/frontendSignIns/openedLinks', 429, A::refusal('overLimit', 'Wait a minute and try again.'));
 
         $first = $this->get('/signIn/link?secret='.self::SECRET);
         $second = $this->get('/signIn/link?secret='.self::SECRET);
@@ -116,7 +116,7 @@ final class NothingSecretKeptTest extends TestCase
     public function test_a_link_that_is_refused_or_fails_for_a_person_signed_in_keeps_its_address_out_of_every_link_and_the_session(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
-        $this->scripted()->answer('POST', '/api/v1/frontendSignIns/openedLinks', 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
+        $this->scripted()->respond('POST', '/api/v1/frontendSignIns/openedLinks', 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
 
         $refused = $this->get('/signIn/link?secret='.self::SECRET);
         $keyPage = $this->get('/signIn/linkNotWorking');
@@ -133,8 +133,8 @@ final class NothingSecretKeptTest extends TestCase
     public function test_a_password_set_or_refused_is_kept_nowhere_and_never_put_back(): void
     {
         $api = $this->scripted()
-            ->answer('POST', '/api/v1/frontendSignIns/newPasswords', 400, A::refusal('invalidArgument', 'The password is not one the account takes.', ['password' => 'Use at least 15 characters.']))
-            ->answer('POST', '/api/v1/frontendSignIns/newPasswords', 200, ['state' => 'signedIn']);
+            ->respond('POST', '/api/v1/frontendSignIns/newPasswords', 400, A::refusal('invalidArgument', 'The password is not one the account takes.', ['password' => 'Use at least 15 characters.']))
+            ->respond('POST', '/api/v1/frontendSignIns/newPasswords', 200, ['state' => 'signedIn']);
         $this->withAResetLinkOpen();
 
         $refused = $this->post('/signIn/newPassword', ['password' => self::PASSWORD, OpenedLink::FIELD => self::OPENING]);

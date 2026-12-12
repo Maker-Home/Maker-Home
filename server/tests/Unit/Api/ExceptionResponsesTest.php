@@ -20,25 +20,25 @@ final class ExceptionResponsesTest extends TestCase
 {
     public function test_maintenance_is_unavailable(): void
     {
-        $this->assertAnswer(503, 'unavailable', $this->answer(new HttpException(503)));
+        $this->assertResponse(503, 'unavailable', $this->render(new HttpException(503)));
     }
 
     public function test_a_request_too_large_is_request_too_large(): void
     {
-        $this->assertAnswer(413, 'requestTooLarge', $this->answer(new PostTooLargeException));
+        $this->assertResponse(413, 'requestTooLarge', $this->render(new PostTooLargeException));
     }
 
     public function test_anything_else_unexpected_is_unexpected_and_says_nothing_of_it(): void
     {
-        $answer = $this->answer(new \RuntimeException('The disk is full at /var/lib.'));
+        $response = $this->render(new \RuntimeException('The disk is full at /var/lib.'));
 
-        $this->assertAnswer(500, 'unexpected', $answer);
-        $this->assertStringNotContainsString('disk', (string) $answer?->getContent());
+        $this->assertResponse(500, 'unexpected', $response);
+        $this->assertStringNotContainsString('disk', (string) $response?->getContent());
     }
 
     public function test_a_request_that_is_not_to_the_api_is_not_answered_here(): void
     {
-        $this->assertNull((new ExceptionResponses(new TransactionTry))->answer(new \RuntimeException('Failed.'), Request::create('/signIn')));
+        $this->assertNull((new ExceptionResponses(new TransactionTry))->render(new \RuntimeException('Failed.'), Request::create('/signIn')));
     }
 
     /**
@@ -46,9 +46,9 @@ final class ExceptionResponsesTest extends TestCase
      *
      * @param  \Throwable  $exception  What was thrown.
      */
-    private function answer(\Throwable $exception): ?Response
+    private function render(\Throwable $exception): ?Response
     {
-        return (new ExceptionResponses(new TransactionTry))->answer($exception, Request::create('/api/v1/sample', 'POST'));
+        return (new ExceptionResponses(new TransactionTry))->render($exception, Request::create('/api/v1/sample', 'POST'));
     }
 
     /**
@@ -56,13 +56,13 @@ final class ExceptionResponsesTest extends TestCase
      *
      * @param  int  $status  The status expected.
      * @param  string  $code  The code expected in `error.code`.
-     * @param  ?Response  $answer  The answer.
+     * @param  ?Response  $response  The answer.
      */
-    private function assertAnswer(int $status, string $code, ?Response $answer): void
+    private function assertResponse(int $status, string $code, ?Response $response): void
     {
-        $this->assertNotNull($answer);
-        $this->assertSame($status, $answer->getStatusCode());
-        $body = json_decode((string) $answer->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertNotNull($response);
+        $this->assertSame($status, $response->getStatusCode());
+        $body = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($body);
         $this->assertSame($code, $body['error']['code'] ?? null);
     }

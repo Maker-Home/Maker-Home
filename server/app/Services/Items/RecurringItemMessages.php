@@ -39,12 +39,12 @@ final readonly class RecurringItemMessages
     private const string HOLDING_ID = "((parameters::jsonb) ->> 'recurringItemId')";
 
     /**
-     * @param  MessageResources  $answers  The answers of a page's messages.
+     * @param  MessageResources  $resources  The answers of a page's messages.
      * @param  CursorPager  $pager  Pages a holding's messages.
      */
     public function __construct(
         private CursorPager $pager,
-        private MessageResources $answers,
+        private MessageResources $resources,
     ) {}
 
     /**
@@ -66,6 +66,6 @@ final readonly class RecurringItemMessages
             return $messages;
         }
 
-        return $messages->withItems($this->answers->rows($messages->items, $caller));
+        return $messages->withItems($this->resources->rows($messages->items, $caller));
     }
 }

@@ -22,9 +22,9 @@ use App\Support\Refusal;
 final readonly class ListClassRequestMessages
 {
     /**
-     * @param  ClassRequestMessageResources  $answers  The messages, with their answers.
+     * @param  ClassRequestMessageResources  $resources  The messages, with their answers.
      */
-    public function __construct(private ClassRequestMessageResources $answers) {}
+    public function __construct(private ClassRequestMessageResources $resources) {}
 
     /**
      * One page of the messages.
@@ -35,6 +35,6 @@ final readonly class ListClassRequestMessages
      */
     public function __invoke(PagedListRequest $request, ClassRequest $classRequestId): Page|Refusal
     {
-        return $this->answers->page($classRequestId, $request->page(), Caller::of($request));
+        return $this->resources->page($classRequestId, $request->page(), Caller::of($request));
     }
 }

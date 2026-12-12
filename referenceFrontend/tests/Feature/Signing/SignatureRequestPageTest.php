@@ -42,9 +42,9 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_the_version_the_request_asks_is_drawn_as_typed_reading_no_mark_or_with_the_marks_and_nothing_else_is_read(): void
     {
         $this->holdCode();
-        $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('agreement'), 'versionNumber' => 2, 'title' => 'Sample agreement',
+        $this->api->respond('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('agreement'), 'versionNumber' => 2, 'title' => 'Sample agreement',
             'body' => "# not a heading\n- not a list\n*not emphasis*", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]));
-        $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('agreement'), 'versionNumber' => 2, 'title' => 'Sample agreement',
+        $this->api->respond('GET', '/api/v1/signatureRequests/'.$this->requestId, 200, $this->request('open', fields: ['agreement' => ['documentId' => A::id('agreement'), 'versionNumber' => 2, 'title' => 'Sample agreement',
             'body' => "# A heading\n- An item\n*emphasis*", 'bodyFormat' => 'marks', 'pdf' => null, 'files' => []]]));
 
         $plain = (string) $this->get('/sign/'.$this->requestId)->assertOk()->getContent();
@@ -76,7 +76,7 @@ final class SignatureRequestPageTest extends SigningTestCase
 
     public function test_the_class_day_is_written_in_the_organizations_time_zone(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('Pacific/Kiritimati'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('Pacific/Kiritimati'));
         $this->startsAt = $this->startsAt->setTime(23, 0);
         $this->holdCode();
         $this->scriptRequest('open');
@@ -92,7 +92,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
         $page->assertSeeInOrder(['Sample agreement', 'For Sample Person', 'First paragraph of the agreement.', '>Sign</button>'], false)->assertDontSee('Sample class')->assertDontSee('For Sample Person ·');
 
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', fields: ['event' => null]));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', fields: ['event' => null]));
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSeeInOrder([SignSignatureRequest::DONE_FOR_PERSON, 'Sample agreement', 'For Sample Person'])->assertDontSee('Sample class');
     }
@@ -129,7 +129,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_a_read_answered_not_found_forgets_what_was_kept_and_goes_to_the_page_that_says_it_no_longer_works(): void
     {
         $this->holdToken();
-        $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 404, A::refusal('notFound', 'There is no such signature request.'));
+        $this->api->respond('GET', '/api/v1/signatureRequests/'.$this->requestId, 404, A::refusal('notFound', 'There is no such signature request.'));
 
         $this->get('/sign/'.$this->requestId)->assertStatus(303)->assertRedirect('/sign/notWorking');
 
@@ -139,7 +139,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_the_press_with_a_code_sends_its_secret_the_version_the_name_and_the_key_and_once_signed_says_so_and_forgets_the_code(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['nameAsSigned' => '  Sample Person ']))->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
@@ -158,7 +158,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_the_press_with_a_link_sends_no_secret_and_once_signed_forgets_the_token(): void
     {
         $this->holdToken();
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
 
@@ -187,7 +187,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_a_new_version_draws_the_page_again_with_it_and_the_servers_words_and_keeps_the_code(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
         $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Sample agreement', 'body' => 'The newer text of the agreement.', 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
@@ -202,7 +202,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $this->holdCode();
         $this->scriptRequest('open');
         $words = 'This is no longer asked of you. Nothing was signed.';
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
@@ -214,7 +214,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_a_request_that_no_longer_works_says_the_servers_words_draws_no_form_and_forgets_the_code(): void
     {
         $this->holdCode();
-        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
@@ -227,7 +227,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_where_the_request_cannot_be_read_the_page_is_titled_sign_an_agreement_with_the_servers_words(): void
     {
         $this->holdCode();
-        $this->api->answer('GET', '/api/v1/signatureRequests/'.$this->requestId, 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/signatureRequests/'.$this->requestId, 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 

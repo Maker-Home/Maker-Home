@@ -69,7 +69,7 @@ final class ConcurrentClassRequest
         }
         $locks->releaseForSession($gate);
         $ask = $courseId === null ? new ClassRequestAsk(null, 'Suggested at once '.bin2hex(random_bytes(3)), 'What it teaches.', [], []) : new ClassRequestAsk($courseId, null, null, [], []);
-        $answer = $requests->request($person, $ask, null);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'made');
+        $result = $requests->request($person, $ask, null);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'made');
     }
 }

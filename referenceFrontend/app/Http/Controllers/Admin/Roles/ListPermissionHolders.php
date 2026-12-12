@@ -26,13 +26,13 @@ final readonly class ListPermissionHolders
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  PermissionCatalogue  $catalogue  What the permission lets a person do.
      */
     public function __construct(
         private ApiPool $pool,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
         private PermissionCatalogue $catalogue,
     ) {}
@@ -51,7 +51,7 @@ final readonly class ListPermissionHolders
             $holders = UnreadableResponse::of($failure);
         }
         if ($holders instanceof Refusal) {
-            return $this->answers->refusedPage($holders, 'listPermissionHolders', 'Who has this permission');
+            return $this->responses->refusedPage($holders, 'listPermissionHolders', 'Who has this permission');
         }
 
         return new Response($this->views->make('admin.roles.holders', [

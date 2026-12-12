@@ -23,14 +23,14 @@ final readonly class ListPermissions
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  PermissionCatalogue  $catalogue  The grid.
-     * @param  AdminResponses  $answers  The page when the API refuses.
+     * @param  AdminResponses  $responses  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The page of who holds each permission.
      */
     public function __construct(
         private CurrentPerson $access,
         private PermissionCatalogue $catalogue,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private Factory $views,
         private UrlGenerator $urls,
     ) {}
@@ -44,7 +44,7 @@ final readonly class ListPermissions
         $this->catalogue->askAll();
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
-            return $this->answers->refusedPage($grid, 'listPermissions', 'Permissions');
+            return $this->responses->refusedPage($grid, 'listPermissions', 'Permissions');
         }
         $aside = [];
         foreach ($grid->keys() as $key) {

@@ -36,17 +36,17 @@ final class BrokenPaymentSuite extends FakePaymentPluginTest
      * A company whose plugin is broken as asked.
      */
     #[\Override]
-    protected function company(): FakePaymentGateway
+    protected function createProvider(): FakePaymentGateway
     {
-        $company = new FakePaymentGateway;
+        $provider = new FakePaymentGateway;
         match ($this->flaw) {
-            BrokenPaymentFlaw::SavesAgainAfterRemoval => $company->answersWrong['completeCheckout'] = 'savesAgain',
-            BrokenPaymentFlaw::RefundsByCompanyIdAlone => $company->answersWrong['refund'] = 'byCompanyIdAlone',
-            BrokenPaymentFlaw::RefundsByReferenceAlone => $company->answersWrong['refund'] = 'byReferenceAlone',
-            BrokenPaymentFlaw::KeepsASavedCardsHolder => $company->answersWrong['keep'] = 'methodCardholder',
+            BrokenPaymentFlaw::SavesAgainAfterRemoval => $provider->answersWrong['completeCheckout'] = 'savesAgain',
+            BrokenPaymentFlaw::RefundsByCompanyIdAlone => $provider->answersWrong['refund'] = 'byCompanyIdAlone',
+            BrokenPaymentFlaw::RefundsByReferenceAlone => $provider->answersWrong['refund'] = 'byReferenceAlone',
+            BrokenPaymentFlaw::KeepsASavedCardsHolder => $provider->answersWrong['keep'] = 'methodCardholder',
             null => null,
         };
 
-        return $company;
+        return $provider;
     }
 }

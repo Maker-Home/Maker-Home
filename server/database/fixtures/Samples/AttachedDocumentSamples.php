@@ -70,7 +70,7 @@ final readonly class AttachedDocumentSamples
      * @param  Certifications  $certifications  The certification, by its name.
      * @param  Courses  $courses  The course that carries the handout.
      * @param  AgreementFixture  $agreementFixture  Makes the agreement the laser course asks.
-     * @param  AgreementDocuments  $agreementBook  The version it stands at.
+     * @param  AgreementDocuments  $agreementRepository  The version it stands at.
      * @param  AgreementRepository  $agreements  Records the one registrant's signature.
      * @param  Minors  $minors  Whether a registrant is under 18, whose own signature alone does not count.
      * @param  ConnectionResolverInterface  $connections  The transaction the signature is recorded in. Its default connection is asked at each call.
@@ -82,7 +82,7 @@ final readonly class AttachedDocumentSamples
         private Certifications $certifications,
         private Courses $courses,
         private AgreementFixture $agreementFixture,
-        private AgreementDocuments $agreementBook,
+        private AgreementDocuments $agreementRepository,
         private AgreementRepository $agreements,
         private Minors $minors,
         private ConnectionResolverInterface $connections,
@@ -110,8 +110,8 @@ final readonly class AttachedDocumentSamples
             self::accepted($this->fromCertification->create($certification, new DocumentWriting(...self::PROCEDURE), CertificationDocuments::holdersOf($certification), $by));
             $made++;
         }
-        $facts = $context->courses[self::COURSE] ?? null;
-        $course = $facts === null ? null : $this->courses->record($facts->id);
+        $details = $context->courses[self::COURSE] ?? null;
+        $course = $details === null ? null : $this->courses->record($details->id);
         if ($course !== null && ($this->attached->ofCourses([$course->id])[$course->id] ?? []) === []) {
             // Members read it, until a document can be for the people registered for the course.
             $handout = self::accepted($this->documents->create(new DocumentWriting(...self::HANDOUT), new PeopleSetChoice(PeopleSetKey::GoodStanding), false, ActedBy::person($context->admin())));
@@ -135,14 +135,14 @@ final readonly class AttachedDocumentSamples
      */
     private function agreementMade(SampleContext $context): int
     {
-        $facts = $context->courses[self::AGREEMENT_COURSE] ?? null;
-        $course = $facts === null ? null : $this->courses->record($facts->id);
+        $details = $context->courses[self::AGREEMENT_COURSE] ?? null;
+        $course = $details === null ? null : $this->courses->record($details->id);
         if ($course === null || ($this->attached->ofCourses([$course->id])[$course->id] ?? []) !== []) {
             return 0;
         }
         $agreement = $this->agreementFixture->make(self::AGREEMENT[0], self::AGREEMENT[1], by: $context->admin());
         self::accepted($this->attached->setOnCourse($course, [$agreement]) ?? $agreement);
-        $version = $this->agreementBook->currentVersions([$agreement])[$agreement->id];
+        $version = $this->agreementRepository->currentVersions([$agreement])[$agreement->id];
         $registered = (new Registration)->newQuery()->whereIn('event_id', (new Event)->newQuery()->where('course_id', $course->id)->select('id'))->whereNull('canceled_at')->orderBy('id')->pluck('person_id')->all();
         $adults = array_values(array_filter((new Person)->newQuery()->whereKey(array_values(array_unique($registered)))->orderBy('id')->get()->all(), fn (Person $person): bool => ! $this->minors->isUnder18($person)));
         if ($adults === []) {
@@ -160,12 +160,12 @@ final readonly class AttachedDocumentSamples
     /**
      * An answer that is no refusal.
      *
-     * @param  Document|Refusal  $answer  The answer.
+     * @param  Document|Refusal  $result  The answer.
      *
      * @throws \LogicException When it is a refusal, which a sample never is.
      */
-    private static function accepted(Document|Refusal $answer): Document
+    private static function accepted(Document|Refusal $result): Document
     {
-        return $answer instanceof Refusal ? throw new \LogicException('A sample document was refused: '.$answer->message) : $answer;
+        return $result instanceof Refusal ? throw new \LogicException('A sample document was refused: '.$result->message) : $result;
     }
 }

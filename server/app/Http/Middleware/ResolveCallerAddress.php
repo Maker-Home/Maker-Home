@@ -57,20 +57,20 @@ final readonly class ResolveCallerAddress
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $facts = $this->addresses->getCallerAddress($request, AddressDetails::of($request), Caller::of($request));
-        if ($facts instanceof Refusal) {
-            return new RefusalResponse($facts);
+        $details = $this->addresses->getCallerAddress($request, AddressDetails::of($request), Caller::of($request));
+        if ($details instanceof Refusal) {
+            return new RefusalResponse($details);
         }
         $origin = $request->headers->get(FirstPartyCall::ORIGIN_HEADER);
-        if ($facts->frontendKeyId !== null && is_string($origin) && $origin !== '') {
-            $facts = $facts->withFrontendOrigin($this->frontends->findStatedOrigin($facts->frontendKeyId->value, $origin));
+        if ($details->frontendKeyId !== null && is_string($origin) && $origin !== '') {
+            $details = $details->withFrontendOrigin($this->frontends->findStatedOrigin($details->frontendKeyId->value, $origin));
         }
-        $facts->keepOn($request);
-        $this->context->add(LogContextKey::StatedAddress->value, $facts->statedAddress);
-        $this->context->add(LogContextKey::AddressVouchedBy->value, $facts->vouchedBy->value);
-        $this->context->add(LogContextKey::VouchingIntegrationKeyId->value, $facts->vouchingIntegrationKeyId?->value);
+        $details->keepOn($request);
+        $this->context->add(LogContextKey::StatedAddress->value, $details->statedAddress);
+        $this->context->add(LogContextKey::AddressVouchedBy->value, $details->vouchedBy->value);
+        $this->context->add(LogContextKey::VouchingIntegrationKeyId->value, $details->vouchingIntegrationKeyId?->value);
         $stated = $request->headers->get(TraceRequest::HEADER);
-        if ($facts->vouchingIntegrationKeyId !== null && is_string($stated) && preg_match(self::REQUEST_ID_PATTERN, $stated) === 1) {
+        if ($details->vouchingIntegrationKeyId !== null && is_string($stated) && preg_match(self::REQUEST_ID_PATTERN, $stated) === 1) {
             $this->context->add(LogContextKey::FrontendRequestId->value, $stated);
         }
 

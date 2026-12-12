@@ -66,7 +66,7 @@ use App\Support\Refusal;
 final readonly class CheckAccess
 {
     /** The classes of a person's fields an answer about them can tell. */
-    private const array CLASSES_AN_ANSWER_TELLS = [VisibilityClass::Account, VisibilityClass::Private];
+    private const array CLASSES_A_RESULT_TELLS = [VisibilityClass::Account, VisibilityClass::Private];
 
     /**
      * @param  AccessCheck  $check  The check.
@@ -114,7 +114,7 @@ final readonly class CheckAccess
             $person = null;
             if ($request->personId() !== null) {
                 $person = InputRecords::of($request)->one('personId', Person::class);
-                if ($person === null || ! $this->seesWhatAnAnswerTells($caller, $person->publicId())) {
+                if ($person === null || ! $this->seesWhatAResultTells($caller, $person->publicId())) {
                     return ResolveInputIds::unknown('personId');
                 }
             }
@@ -123,7 +123,7 @@ final readonly class CheckAccess
         if ($outcome instanceof Refusal) {
             return $outcome;
         }
-        if ($outcome->answer->reason() === AccessReason::CredentialUnknown) {
+        if ($outcome->result->reason() === AccessReason::CredentialUnknown) {
             FailedResponse::mark($request);
         }
 
@@ -143,10 +143,10 @@ final readonly class CheckAccess
      * @param  Caller  $caller  Who is asking.
      * @param  PublicId  $personId  The person asked about.
      */
-    private function seesWhatAnAnswerTells(Caller $caller, PublicId $personId): bool
+    private function seesWhatAResultTells(Caller $caller, PublicId $personId): bool
     {
         $visible = $this->permissions->visibleClasses($caller, $personId);
-        foreach (self::CLASSES_AN_ANSWER_TELLS as $class) {
+        foreach (self::CLASSES_A_RESULT_TELLS as $class) {
             if (! in_array($class, $visible, true)) {
                 return false;
             }

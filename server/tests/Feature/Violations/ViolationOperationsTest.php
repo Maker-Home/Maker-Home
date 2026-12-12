@@ -67,7 +67,7 @@ final class ViolationOperationsTest extends ViolationsTestCase
         ];
         $every = self::BOARD;
         foreach ($calls as $permission => $tries) {
-            $others = array_values(array_filter($every, static fn (Permission $held): bool => $held->value !== $permission));
+            $others = array_values(array_filter($every, static fn (Permission $granted): bool => $granted->value !== $permission));
             $headers = $this->signedIn($this->staff($others));
             foreach ($tries as [$method, $uri, $body]) {
                 $this->callOperationFromRead($method, $uri, $body, $headers)->assertStatus(403)->assertJsonPath('error.permission', $permission);

@@ -13,7 +13,7 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Access\AccessRecord as AccessRecordAnswer;
+use App\Http\Resources\Access\AccessRecord as AccessRecordResource;
 use App\Http\Resources\Access\AccessRuleRefusal;
 use App\Http\Resources\Reference;
 use App\Models\Access\AccessRecord;
@@ -95,7 +95,7 @@ final readonly class AccessRecords
      * @param  Permission  $permission  The permission.
      * @return ?list<int> Null where the caller holds it for every record; otherwise the areas their limits name and every area inside them.
      */
-    public function reach(Caller $caller, Permission $permission): ?array
+    public function getAuthorization(Caller $caller, Permission $permission): ?array
     {
         $within = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Area);
 
@@ -110,9 +110,9 @@ final readonly class AccessRecords
      * @param  Permission  $permission  The permission.
      * @param  ?int  $areaKey  The record's area, by row key; null for none, which only a reach of every record takes in.
      */
-    public function reachesArea(Caller $caller, Permission $permission, ?int $areaKey): bool
+    public function isAuthorizedForArea(Caller $caller, Permission $permission, ?int $areaKey): bool
     {
-        return self::reaches($this->reach($caller, $permission), $areaKey);
+        return self::isAuthorized($this->getAuthorization($caller, $permission), $areaKey);
     }
 
     /**
@@ -247,9 +247,9 @@ final readonly class AccessRecords
      *
      * @param  list<AccessRecord>  $records  The entries, saved.
      * @param  Caller  $caller  Who is asking.
-     * @return list<AccessRecordAnswer>
+     * @return list<AccessRecordResource>
      */
-    public function answers(array $records, Caller $caller): array
+    public function getResources(array $records, Caller $caller): array
     {
         $people = self::byKey(Person::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->person_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_person_id, $records)]);
         $tools = self::byKey(Tool::query(), array_map(static fn (AccessRecord $record): ?int => $record->tool_id, $records));
@@ -259,7 +259,7 @@ final readonly class AccessRecords
         $seesRegistrations = $this->permissions->checkOperation($caller, Permission::EventsEventRegistrationView) === true;
         $registrationIds = $this->registrations->getRegistrationIdsByClassPass(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
         $events = $this->unlocks->listSummaries(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
-        $answers = [];
+        $resources = [];
         foreach ($records as $record) {
             $person = self::named($record->person_id, $people);
             $unlocker = self::named($record->unlocked_by_person_id, $people);
@@ -268,7 +268,7 @@ final readonly class AccessRecords
             $area = $record->area_id === null ? null : $areas[$record->area_id] ?? null;
             $key = $record->integration_key_id === null ? null : $keys[$record->integration_key_id] ?? null;
             $piece = $key?->hardware_id === null ? null : $hardware[$key->hardware_id] ?? null;
-            $answers[] = new AccessRecordAnswer(
+            $resources[] = new AccessRecordResource(
                 $record->publicId(),
                 $record->checked_at,
                 $record->action,
@@ -289,7 +289,7 @@ final readonly class AccessRecords
             );
         }
 
-        return $answers;
+        return $resources;
     }
 
     /**
@@ -306,12 +306,12 @@ final readonly class AccessRecords
     /**
      * Whether a reach takes in a record of an area.
      *
-     * @param  ?list<int>  $reach  The areas reached, by row key; null for every record.
+     * @param  ?list<int>  $authorization  The areas reached, by row key; null for every record.
      * @param  ?int  $areaId  The record's area; null for none, which only a reach of every record takes in.
      */
-    public static function reaches(?array $reach, ?int $areaId): bool
+    public static function isAuthorized(?array $authorization, ?int $areaId): bool
     {
-        return $reach === null || ($areaId !== null && in_array($areaId, $reach, true));
+        return $authorization === null || ($areaId !== null && in_array($areaId, $authorization, true));
     }
 
     /**

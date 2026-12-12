@@ -105,7 +105,7 @@ final readonly class InstalledPlugin
     /**
      * Whether it has an address for incoming calls now: it receives calls, it fits, and it is on.
      */
-    public function hasAddress(): bool
+    public function hasUrl(): bool
     {
         return $this->receivesCalls() && $this->unfit === null && $this->state === PluginState::InUse;
     }

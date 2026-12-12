@@ -24,7 +24,7 @@ final class ActorsTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
-        $pressed = $this->press($this->opened(self::secretOf($issued->address)));
+        $pressed = $this->press($this->opened(self::secretOf($issued->url)));
 
         $pressed->assertStatus(200);
         $this->assertActors($pressed, 'pressSignInLink', ['signInLink', 'signInSession']);
@@ -36,7 +36,7 @@ final class ActorsTest extends FrontendSignInLinksTestCase
         $this->givePassword($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
 
-        $set = $this->pass('newPasswords', ['password' => 'a long enough new password'], $this->opened(self::secretOf($issued->address)));
+        $set = $this->pass('newPasswords', ['password' => 'a long enough new password'], $this->opened(self::secretOf($issued->url)));
 
         $set->assertStatus(200);
         $this->assertActors($set, 'setPasswordFromLink', ['password', 'signInLink', 'signInSession']);

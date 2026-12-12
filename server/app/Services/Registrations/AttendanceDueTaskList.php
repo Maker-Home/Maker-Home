@@ -31,7 +31,7 @@ final readonly class AttendanceDueTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        return array_map($this->factOf(...), array_values($this->due->events()->get()->all()));
+        return array_map($this->getTaskDetails(...), array_values($this->due->events()->get()->all()));
     }
 
     /**
@@ -53,7 +53,7 @@ final readonly class AttendanceDueTaskList implements TaskListReader
     {
         $event = $this->due->events()->where('events.public_id', $recordId->value)->first();
 
-        return $event instanceof Event ? $this->factOf($event) : null;
+        return $event instanceof Event ? $this->getTaskDetails($event) : null;
     }
 
     /**
@@ -61,7 +61,7 @@ final readonly class AttendanceDueTaskList implements TaskListReader
      *
      * @param  Event  $event  The event, read by {@see AttendanceDue::events()}.
      */
-    private function factOf(Event $event): TaskDetails
+    private function getTaskDetails(Event $event): TaskDetails
     {
         return new TaskDetails(TaskRecordType::Event, $event->publicId(), null, $this->due->dueAt($event));
     }

@@ -22,11 +22,11 @@ use App\Support\Refusal;
 final readonly class OpenReauthenticationLink
 {
     /**
-     * @param  Reauthenticating  $giving  Opens the link.
+     * @param  Reauthenticating  $reauthenticating  Opens the link.
      * @param  ReauthenticationWords  $words  What the reauthentication is for.
      */
     public function __construct(
-        private Reauthenticating $giving,
+        private Reauthenticating $reauthenticating,
         private ReauthenticationWords $words,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class OpenReauthenticationLink
      */
     public function __invoke(OpenReauthenticationLinkRequest $request): OpenedReauthenticationLink|Refusal
     {
-        $opened = $this->giving->openLink($request, $request->secret())->answer;
+        $opened = $this->reauthenticating->openLink($request, $request->secret())->result;
         if ($opened instanceof Refusal) {
             return $opened;
         }

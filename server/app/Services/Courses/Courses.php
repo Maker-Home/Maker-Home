@@ -223,7 +223,7 @@ final readonly class Courses implements CourseRepository
 
         return $this->connections->connection()->transaction(function () use ($course, $change, $lines, $categoryKeys, $access): Course|Refusal {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
-            $this->records->recordOverOf($this->facts([$stored])[$stored->id]);
+            $this->records->recordOverOf($this->getDetails([$stored])[$stored->id]);
             $needed = $this->neededPriceCleared($stored, $change)
                 ?? PricingLevels::bothLimitsRefusal($change->seatsSent ? $change->seats : $stored->seats, $change->pricingLevels ?? array_values(array_filter($this->levels->ofCourses([$stored->id])[$stored->id], static fn (PricingLevelDetails $level): bool => ! $level->retired)));
             if ($needed !== null) {
@@ -619,7 +619,7 @@ final readonly class Courses implements CourseRepository
     {
         $course = $this->record($courseId);
 
-        return $course === null ? null : $this->facts([$course])[$course->id];
+        return $course === null ? null : $this->getDetails([$course])[$course->id];
     }
 
     /**
@@ -637,7 +637,7 @@ final readonly class Courses implements CourseRepository
         $keys = array_values(array_unique($keys));
         sort($keys);
 
-        return $this->memo->many(self::class.'::byKeys', $keys, fn (array $missing): array => $this->facts(array_values(Course::query()->whereKey($missing)->orderBy('id')->get()->all())));
+        return $this->memo->many(self::class.'::byKeys', $keys, fn (array $missing): array => $this->getDetails(array_values(Course::query()->whereKey($missing)->orderBy('id')->get()->all())));
     }
 
     /**
@@ -672,15 +672,15 @@ final readonly class Courses implements CourseRepository
      * @param  list<Course>  $courses  The courses.
      * @return array<int, CourseDetails> By row key.
      */
-    private function facts(array $courses): array
+    private function getDetails(array $courses): array
     {
         $lines = $this->linesOf($courses);
         $categoryKeys = $this->categoryKeysOf($courses);
         $access = $this->accessOf($courses);
         $levels = $this->levels->ofCourses(array_map(static fn (Course $course): int => $course->id, $courses));
-        $facts = [];
+        $details = [];
         foreach ($courses as $course) {
-            $facts[$course->id] = new CourseDetails(
+            $details[$course->id] = new CourseDetails(
                 $course->id,
                 $course->public_id,
                 $course->name,
@@ -700,7 +700,7 @@ final readonly class Courses implements CourseRepository
             );
         }
 
-        return $facts;
+        return $details;
     }
 
     /**

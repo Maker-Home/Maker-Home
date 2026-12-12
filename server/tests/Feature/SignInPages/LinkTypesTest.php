@@ -32,7 +32,7 @@ final class LinkTypesTest extends SignInPagesTestCase
         ];
         foreach ($others as $issued) {
             $this->cookie = null;
-            $this->browse('GET', self::linkPath($issued->address));
+            $this->browse('GET', self::linkPath($issued->url));
 
             $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/emailedLink')), $issued->link->type->value.' signs nobody in.');
             $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'set from the wrong link', 'passwordAgain' => 'set from the wrong link'])));
@@ -66,7 +66,7 @@ final class LinkTypesTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $address = $this->addressOf($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
-        $this->browse('GET', self::linkPath($issued->address));
+        $this->browse('GET', self::linkPath($issued->url));
 
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/confirmAddress')));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'set from the wrong link', 'passwordAgain' => 'set from the wrong link'])));
@@ -88,13 +88,13 @@ final class LinkTypesTest extends SignInPagesTestCase
         $this->signInWithPassword($this->addressOf($other));
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
-        $this->browse('GET', self::linkPath($issued->address));
+        $this->browse('GET', self::linkPath($issued->url));
         $page = $this->browse('GET', '/signIn/emailedLink');
 
         $page->assertStatus(200)->assertSee($person->display_name)->assertSee($this->addressOf($person));
         $page->assertSee('This browser is signed in as '.$other->display_name.'. Pressing the button signs that out and signs in '.$person->display_name.' instead.');
         $this->cookie = null;
-        $this->browse('GET', self::linkPath($this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn)->address));
+        $this->browse('GET', self::linkPath($this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn)->url));
         $this->browse('GET', '/signIn/emailedLink')->assertSee($person->display_name)->assertDontSee('This browser is signed in as');
     }
 

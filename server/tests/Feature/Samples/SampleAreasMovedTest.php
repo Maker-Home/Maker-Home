@@ -128,13 +128,13 @@ final class SampleAreasMovedTest extends ApiTestCase
     /**
      * An area the areas' service made, changed or found.
      *
-     * @param  Area|Refusal|null  $answer  What it answered.
+     * @param  Area|Refusal|null  $result  What it answered.
      */
-    private static function made(Area|Refusal|null $answer): Area
+    private static function made(Area|Refusal|null $result): Area
     {
-        self::assertInstanceOf(Area::class, $answer);
+        self::assertInstanceOf(Area::class, $result);
 
-        return $answer;
+        return $result;
     }
 
     /**

@@ -8,7 +8,7 @@ use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\PersistentPlaceFit;
 use App\Enums\Announcements\PersistentPlaceState;
 use App\Enums\Announcements\PersistentPlaceWait;
-use App\Http\Resources\Announcements\AnnouncementPersistentPlace as PlaceAnswer;
+use App\Http\Resources\Announcements\AnnouncementPersistentPlace as PlaceResource;
 use App\Models\Announcements\Announcement;
 use App\Models\Announcements\AnnouncementPersistentPlace;
 use App\Models\Announcements\PersistentPlaceHolding;
@@ -44,7 +44,7 @@ final readonly class PersistentPlaceStates
      *
      * @param  list<Announcement>  $announcements  The announcements.
      * @param  CarbonImmutable  $now  The time now.
-     * @return array<int, list<PlaceAnswer>> By the announcement's row key, in the order the places were chosen; none for one with none.
+     * @return array<int, list<PlaceResource>> By the announcement's row key, in the order the places were chosen; none for one with none.
      */
     public function getByAnnouncement(array $announcements, CarbonImmutable $now): array
     {
@@ -74,7 +74,7 @@ final readonly class PersistentPlaceStates
             $announcement = $byId[$tick->announcement_id];
             $holding = $tick->holding_id === null ? null : ($holdings[$tick->holding_id] ?? null);
             [$state, $waitingFor] = self::state($announcement, $holding, $texts[$tick->holding_id ?? 0] ?? null, isset($keeping[$tick->plugin_id]), $now);
-            $answers[$tick->announcement_id][] = new PlaceAnswer(
+            $answers[$tick->announcement_id][] = new PlaceResource(
                 $pluginId,
                 $tick->place,
                 $tick->name,

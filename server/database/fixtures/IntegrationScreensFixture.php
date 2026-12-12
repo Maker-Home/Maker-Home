@@ -67,10 +67,10 @@ final readonly class IntegrationScreensFixture
      */
     public function subscription(): array
     {
-        $address = 'https://hooks-'.$this->tail().'.example.org/in';
-        $added = $this->database->transaction(fn (): WebhookSubscription => $this->subscriptions->add($address, [HookName::PersonCreated])->subscription);
+        $url = 'https://hooks-'.$this->tail().'.example.org/in';
+        $added = $this->database->transaction(fn (): WebhookSubscription => $this->subscriptions->add($url, [HookName::PersonCreated])->subscription);
 
-        return ['subscription' => $added, 'address' => $address];
+        return ['subscription' => $added, 'address' => $url];
     }
 
     /**

@@ -35,7 +35,7 @@ final readonly class ShowAttendancePerson
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RosterSheet  $sheet  The sheet.
-     * @param  AdminResponses  $answers  The page when the event cannot be read.
+     * @param  AdminResponses  $responses  The page when the event cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage events.
      * @param  UrlGenerator  $urls  The roster's routes.
      * @param  IdempotencyKeys  $keys  The key Send carries.
@@ -43,7 +43,7 @@ final readonly class ShowAttendancePerson
     public function __construct(
         private ApiPool $pool,
         private RosterSheet $sheet,
-        private AdminResponses $answers,
+        private AdminResponses $responses,
         private CurrentPerson $person,
         private UrlGenerator $urls,
         private IdempotencyKeys $keys,
@@ -61,14 +61,14 @@ final readonly class ShowAttendancePerson
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
     {
-        $unopened = $this->answers->unlessRoleGives('readEventNeighbors', RosterSheet::TITLE);
+        $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', RosterSheet::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
         $this->person->token();
         $managed = $this->pool->readEvent($eventId)->answer();
         if ($managed instanceof Refusal) {
-            return $this->answers->refusedPage($managed, 'readEvent', RosterSheet::TITLE);
+            return $this->responses->refusedPage($managed, 'readEvent', RosterSheet::TITLE);
         }
         $event = $managed;
         if (! in_array($meetingId, array_map(static fn (CalendarMeeting $meeting): string => $meeting->id, $event->meetings), true)) {

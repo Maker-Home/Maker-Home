@@ -398,7 +398,7 @@ final readonly class EventRepository
                 $this->items->setOnEvent($locked, $items);
             }
             if ($changed !== []) {
-                $this->writeFacts($locked, $after);
+                $this->writeDetails($locked, $after);
                 $locked->save();
                 $this->writeTies($locked, $after);
                 if ($locked->state() === EventState::Published) {
@@ -872,7 +872,7 @@ final readonly class EventRepository
         $event = new Event(['first_of_run_event_id' => $firstOfRun, 'published_at' => $published ? CarbonImmutable::instance($this->days->now()) : null]);
         // A new event's pricing levels are its own, so a level given by another record's id is a copy of it.
         $facts = $facts->asCopy(true);
-        $this->writeFacts($event, $facts);
+        $this->writeDetails($event, $facts);
         self::writePlace($event, $place);
         self::writeAccess($event, $access);
         $event->save();
@@ -1320,7 +1320,7 @@ final readonly class EventRepository
             if ($course === null) {
                 return self::unknown('courseId', 'No course in use has that id.');
             }
-            $sent = $input->courseFactsSent();
+            $sent = $input->getCourseDetailsSent();
             if ($sent !== []) {
                 $words = 'This is set on the course, and every class of it follows it. Change it on the course.';
 
@@ -1679,7 +1679,7 @@ final readonly class EventRepository
      * @param  Event  $event  The event.
      * @param  EventDetails  $facts  Its facts, settled.
      */
-    private function writeFacts(Event $event, EventDetails $facts): void
+    private function writeDetails(Event $event, EventDetails $facts): void
     {
         $event->fill($event->recorded_at !== null ? [
             'private' => $facts->private,

@@ -33,7 +33,7 @@ use Tests\Support\MemoryLogger;
 
 /**
  * The price quote (docs/design.md INT-10, PAY-65 to PAY-70, D95, D103): the pricing part's fulfilment of
- * the seam, with the tax table and the discount code rule. Nothing is taxed until told, each tax on a line
+ * the contract, with the tax table and the discount code rule. Nothing is taxed until told, each tax on a line
  * is rounded and named, a rate is in force from its day and not before, a discount comes off before tax, a
  * rule that throws or answers an amount in another currency stops the quote, and a code that cannot be
  * used is one answer whatever the reason.
@@ -261,10 +261,10 @@ final class PriceQuotesTest extends PricingTestCase
 
         $answers = [];
         foreach (['NO-SUCH-CODE', $usedUp->code, $ended->code, $forAnother->code, $forMemberships->code] as $code) {
-            $answer = $this->quoteOrRefusal([$item], code: $code, payer: $payer->public_id);
-            $this->assertInstanceOf(Refusal::class, $answer);
-            $this->assertSame(RefusalCode::CodeRefused, $answer->code);
-            $answers[] = [$answer->message, $answer->devMessage, $answer->fields];
+            $result = $this->quoteOrRefusal([$item], code: $code, payer: $payer->public_id);
+            $this->assertInstanceOf(Refusal::class, $result);
+            $this->assertSame(RefusalCode::CodeRefused, $result->code);
+            $answers[] = [$result->message, $result->devMessage, $result->fields];
         }
         $this->assertCount(1, array_unique(array_map('serialize', $answers)), 'A stranger learns nothing of which.');
         $this->assertIsArray($this->quoteOrRefusal([$item], code: $forAnother->code, payer: $other->public_id));
@@ -326,9 +326,9 @@ final class PriceQuotesTest extends PricingTestCase
         $this->app->forgetInstance(PriceQuotes::class);
         $entries = $this->auditEntries();
 
-        $answer = DB::transaction(fn (): array|Refusal => $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$this->item(InvoiceLineType::Fee, 1000)], $this->fixture->day(0))));
+        $result = DB::transaction(fn (): array|Refusal => $this->app->make(PriceQuotes::class)->quote(new PriceRequest([$this->item(InvoiceLineType::Fee, 1000)], $this->fixture->day(0))));
 
-        $this->assertRefusal(RefusalCode::PriceUnavailable, $answer);
+        $this->assertRefusal(RefusalCode::PriceUnavailable, $result);
         $this->assertSame($entries, $this->auditEntries());
     }
 
@@ -401,10 +401,10 @@ final class PriceQuotesTest extends PricingTestCase
      */
     private function quote(array $items, ?string $day = null, ?string $code = null): array
     {
-        $answer = $this->quoteOrRefusal($items, $day, $code);
-        $this->assertIsArray($answer, $answer instanceof Refusal ? $answer->devMessage : '');
+        $result = $this->quoteOrRefusal($items, $day, $code);
+        $this->assertIsArray($result, $result instanceof Refusal ? $result->devMessage : '');
 
-        return $answer;
+        return $result;
     }
 
     /**
@@ -454,11 +454,11 @@ final class PriceQuotesTest extends PricingTestCase
      * That an answer is a refusal of a code.
      *
      * @param  RefusalCode  $code  The code.
-     * @param  list<PricedLine>|Refusal  $answer  The answer.
+     * @param  list<PricedLine>|Refusal  $result  The answer.
      */
-    private function assertRefusal(RefusalCode $code, array|Refusal $answer): void
+    private function assertRefusal(RefusalCode $code, array|Refusal $result): void
     {
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame($code, $answer->code);
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame($code, $result->code);
     }
 }

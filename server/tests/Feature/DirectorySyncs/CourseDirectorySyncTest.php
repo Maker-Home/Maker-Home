@@ -40,15 +40,15 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $ground = $this->app->make(SetUpForEvents::class);
         $events = $this->app->make(EventFixture::class);
-        $facts = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         DB::transaction(static function () use ($course): void {
             $course->agreements_asked = false;
             $course->save();
         });
-        $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
-        $again = $events->twoPriceClass($ground->area('Area two'), $ground->category(), $facts, CarbonImmutable::now()->addDays(4)->setTime(16, 0)->toDateTimeImmutable());
+        $class = $events->twoPriceClass($ground->area(), $ground->category(), $details, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
+        $again = $events->twoPriceClass($ground->area('Area two'), $ground->category(), $details, CarbonImmutable::now()->addDays(4)->setTime(16, 0)->toDateTimeImmutable());
         $admin = $this->people->withSignIn();
         $completer = $this->people->person();
         $completerAccount = $this->tieChat($completer, $chat);
@@ -76,15 +76,15 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $ground = $this->app->make(SetUpForEvents::class);
         $events = $this->app->make(EventFixture::class);
-        $facts = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
-        $course = $this->app->make(Courses::class)->record($facts->id);
+        $details = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
+        $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         DB::transaction(static function () use ($course): void {
             $course->agreements_asked = false;
             $course->save();
         });
-        $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
-        $again = $events->twoPriceClass($ground->area('Area two'), $ground->category(), $facts, CarbonImmutable::now()->addDays(4)->setTime(16, 0)->toDateTimeImmutable());
+        $class = $events->twoPriceClass($ground->area(), $ground->category(), $details, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
+        $again = $events->twoPriceClass($ground->area('Area two'), $ground->category(), $details, CarbonImmutable::now()->addDays(4)->setTime(16, 0)->toDateTimeImmutable());
         $admin = $this->people->withSignIn();
         $cleared = $this->people->person();
         $clearedAccount = $this->tieChat($cleared, $chat);

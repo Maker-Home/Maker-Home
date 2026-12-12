@@ -34,7 +34,7 @@ final class ItemPriceTakenOffTest extends RecurringItemsTestCase
         [, $admin] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['prices' => [['term' => 'monthly', 'price' => 600], ['term' => 'yearly', 'price' => 6000]]], $admin)->assertStatus(200);
 
-        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
+        $next = (string) $this->app->make(RecurringItemReader::class)->view($holding)->details->nextDueOn();
         $due = array_values(array_filter($this->app->make(RecurringItemDues::class)->itemsDue($old->public_id, $next, MembershipBiller::Here), static fn (DueItem $item): bool => $item->forId === $holding->public_id));
         $this->assertSame([500], array_map(static fn (DueItem $item): int => $item->amount->amount, $due));
         $this->travelTo(CarbonImmutable::parse($next.' 12:00:00', 'UTC'));

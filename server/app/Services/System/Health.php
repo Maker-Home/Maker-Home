@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
 final readonly class Health
 {
     /** The health address, as a request's path is matched before the API layer has found its route. */
-    public const string ADDRESS = 'api/v1/health';
+    public const string URL = 'api/v1/health';
 
     /**
      * @param  ConnectionResolverInterface  $connections  The database.

@@ -37,12 +37,12 @@ final class EventLinkRows
         foreach (array_values($sent) as $at => $row) {
             $row = is_array($row) ? $row : [];
             $title = self::text($row, 'title');
-            $address = self::text($row, 'address');
-            if (trim($title) === '' && trim($address) === '') {
+            $url = self::text($row, 'address');
+            if (trim($title) === '' && trim($url) === '') {
                 continue;
             }
             $position = is_string($row['position'] ?? null) ? FormInput::wholeNumberOf(trim($row['position'])) : null;
-            $rows[] = ['title' => $title, 'address' => $address, 'at' => $at, 'position' => $position ?? PHP_INT_MAX];
+            $rows[] = ['title' => $title, 'address' => $url, 'at' => $at, 'position' => $position ?? PHP_INT_MAX];
         }
         usort($rows, static fn (array $one, array $other): int => [$one['position'], $one['at']] <=> [$other['position'], $other['at']]);
 

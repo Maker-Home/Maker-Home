@@ -30,7 +30,7 @@
     $lapsed = $refusal->code === \App\ApiClient\RefusalCode::SecondFactorNeeded->value;
     $wayOn = $lapsed ? app(\App\Services\Admin\Reauthentications::class)->wayOn($refusal, request()) : null;
     $signInNeeded = $refusal->code === \App\ApiClient\RefusalCode::SignInNeeded->value;
-    $comeBackTo = $signInNeeded && request()->isMethod('GET') && ! \App\Support\SecretFields::inAddress(request()) ? request()->getPathInfo() : null;
+    $comeBackTo = $signInNeeded && request()->isMethod('GET') && ! \App\Support\SecretFields::inUrl(request()) ? request()->getPathInfo() : null;
     app(\App\Support\Kit\PageNotices::class)->drew($refusal);
 @endphp
 <div class="alert alert-danger" role="alert" data-testid="refusal" data-code="{{ $refusal->code }}"@if ($notice) data-mh-notice @endif>

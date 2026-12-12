@@ -47,7 +47,7 @@ trait PageReadWalk
     {
         $walked = [];
         foreach ($this->pages() as $route) {
-            $uri = self::address($route);
+            $uri = self::url($route);
             if ($uri === null) {
                 continue;
             }
@@ -145,7 +145,7 @@ trait PageReadWalk
      * @param  Route  $route  The route.
      * @return ?string Null where a parameter takes nothing a sample gives.
      */
-    private static function address(Route $route): ?string
+    private static function url(Route $route): ?string
     {
         $uri = '/'.ltrim($route->uri(), '/');
         foreach ($route->parameterNames() as $name) {

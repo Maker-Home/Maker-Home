@@ -49,7 +49,7 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  */
 final class PlanAndHoursDecisionTest extends TestCase
 {
-    private ScriptedStatuses $standings;
+    private ScriptedStatuses $statuses;
 
     private ScriptedAccessRegistrations $registrations;
 
@@ -80,12 +80,12 @@ final class PlanAndHoursDecisionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->standings = new ScriptedStatuses;
-        $this->standings->standing = Standing::Good;
+        $this->statuses = new ScriptedStatuses;
+        $this->statuses->standing = Standing::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
         $this->steps = new ScriptedStepsFiveAndSix;
-        $this->decision = new AccessDecision($this->standings, $this->registrations, new ScriptedAccessDoors, $this->certifications, ...$this->steps->parts());
+        $this->decision = new AccessDecision($this->statuses, $this->registrations, new ScriptedAccessDoors, $this->certifications, ...$this->steps->parts());
         $this->noon = (new \DateTimeImmutable('@2000000000'))->modify('next monday')->setTime(12, 0);
         $this->building = self::area(1, null);
         $this->woodShop = self::area(2, 1);
@@ -111,9 +111,9 @@ final class PlanAndHoursDecisionTest extends TestCase
         ];
 
         foreach ($expected as $where => [$place, $allowed]) {
-            $answer = $this->ask($place);
+            $result = $this->ask($place);
 
-            $this->assertSame($allowed ? [] : [AccessReason::PlanNotValidHere], $answer->reasons, $where);
+            $this->assertSame($allowed ? [] : [AccessReason::PlanNotValidHere], $result->reasons, $where);
         }
     }
 
@@ -130,10 +130,10 @@ final class PlanAndHoursDecisionTest extends TestCase
     {
         $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [4], [1])];
 
-        $answer = $this->ask($this->saw);
+        $result = $this->ask($this->saw);
 
-        $this->assertSame([false, [AccessReason::PlanNotValidHere], null], [$answer->allowed, $answer->reasons, $answer->opensAt]);
-        $this->assertSame(['Not on your plan', 'Ask about plans'], self::lines($answer, $this->noon));
+        $this->assertSame([false, [AccessReason::PlanNotValidHere], null], [$result->allowed, $result->reasons, $result->opensAt]);
+        $this->assertSame(['Not on your plan', 'Ask about plans'], self::lines($result, $this->noon));
         $this->assertSame([], $this->steps->hours->asked, 'No area\'s hours are read where no plan covers the place.');
     }
 
@@ -164,9 +164,9 @@ final class PlanAndHoursDecisionTest extends TestCase
             ScriptedAccessPlans::grant(Standing::Good, [4], [1]),
         ];
 
-        $answer = $this->ask($this->saw);
+        $result = $this->ask($this->saw);
 
-        $this->assertEquals([[AccessReason::OutsideHours], $this->noon->modify('+1 day')->setTime(9, 0)], [$answer->reasons, $answer->opensAt], 'The metal shop\'s plan is open now but does not cover the saw; the wood shop\'s covers it but is closed: no one plan covers both.');
+        $this->assertEquals([[AccessReason::OutsideHours], $this->noon->modify('+1 day')->setTime(9, 0)], [$result->reasons, $result->opensAt], 'The metal shop\'s plan is open now but does not cover the saw; the wood shop\'s covers it but is closed: no one plan covers both.');
     }
 
     public function test_outside_the_plans_hours_is_refused_with_when_it_next_opens(): void
@@ -206,10 +206,10 @@ final class PlanAndHoursDecisionTest extends TestCase
         $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 12 * 60]))];
         $this->steps->hours->give($this->woodShop, self::hours([Weekday::Monday, 13 * 60, 17 * 60]));
 
-        $answer = $this->ask($this->saw);
+        $result = $this->ask($this->saw);
 
-        $this->assertSame([[AccessReason::OutsideHours], null], [$answer->reasons, $answer->opensAt]);
-        $this->assertSame(['Outside hours', 'Ask an admin'], self::lines($answer, $this->noon));
+        $this->assertSame([[AccessReason::OutsideHours], null], [$result->reasons, $result->opensAt]);
+        $this->assertSame(['Outside hours', 'Ask an admin'], self::lines($result, $this->noon));
     }
 
     public function test_a_period_to_24_00_and_a_night_written_as_two_periods_hold_across_midnight(): void
@@ -260,9 +260,9 @@ final class PlanAndHoursDecisionTest extends TestCase
         foreach ($cases as $case => [$grants, $notice]) {
             $this->steps->plans->grants = $grants;
 
-            $answer = $this->ask($this->saw, $this->noon->setTime(20, 0));
+            $result = $this->ask($this->saw, $this->noon->setTime(20, 0));
 
-            $this->assertSame([true, $notice], [$answer->allowed, $answer->notice], $case);
+            $this->assertSame([true, $notice], [$result->allowed, $result->notice], $case);
         }
         $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Grace, [], [], $daytime)];
         $this->assertSame([AccessReason::OutsideHours], $this->ask($this->saw, $this->noon->setTime(20, 0))->reasons, 'Grace that does not allow tells nothing of the payment.');
@@ -273,7 +273,7 @@ final class PlanAndHoursDecisionTest extends TestCase
         $this->steps->plans->grants = [];
 
         foreach ([Standing::Good, Standing::Grace] as $standing) {
-            $this->standings->standing = $standing;
+            $this->statuses->standing = $standing;
 
             $this->assertSame([AccessReason::NoMembership], $this->ask($this->saw)->reasons);
         }
@@ -291,7 +291,7 @@ final class PlanAndHoursDecisionTest extends TestCase
         ];
 
         foreach ($expected as [$standing, $reasons]) {
-            $this->standings->standing = $standing;
+            $this->statuses->standing = $standing;
 
             $this->assertSame($reasons, $this->ask($this->saw)->reasons);
         }
@@ -324,7 +324,7 @@ final class PlanAndHoursDecisionTest extends TestCase
         $this->registrations->passes[7] = $this->registration();
 
         foreach ([Standing::Good, Standing::Grace, null] as $standing) {
-            $this->standings->standing = $standing;
+            $this->statuses->standing = $standing;
 
             $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->noon, true, null, AccessCredentialType::ClassPass, 7, $this->saw, $this->chainOf($this->saw)))->allowed);
         }
@@ -339,12 +339,12 @@ final class PlanAndHoursDecisionTest extends TestCase
         $this->steps->ageLines->lines = [new AgeLineInForce(new AgeBand(0, 16), AgeLine::NotAtAll, AgeLine::NotAtAll, null), new AgeLineInForce(new AgeBand(16, null), AgeLine::Alone, AgeLine::Alone, null)];
         $this->certifications->asked = new PlaceCertifications([self::certification(5)], []);
 
-        $answer = $this->decision->decide(new AccessQuestion(new Person, $this->noon, false, null, AccessCredentialType::Badge, 3, $this->saw, $this->chainOf($this->saw), true));
+        $result = $this->decision->decide(new AccessQuestion(new Person, $this->noon, false, null, AccessCredentialType::Badge, 3, $this->saw, $this->chainOf($this->saw), true));
         $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [], [], self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]))];
         $hours = $this->ask($this->saw);
 
-        $this->assertSame([AccessReason::OutOfService, AccessReason::InUse, AccessReason::PlanNotValidHere, AccessReason::AgreementMissing, AccessReason::AgeLimit, AccessReason::CertificationMissing], $answer->reasons);
-        $this->assertNull($answer->opensAt, 'A place out of service says nothing of when it opens.');
+        $this->assertSame([AccessReason::OutOfService, AccessReason::InUse, AccessReason::PlanNotValidHere, AccessReason::AgreementMissing, AccessReason::AgeLimit, AccessReason::CertificationMissing], $result->reasons);
+        $this->assertNull($result->opensAt, 'A place out of service says nothing of when it opens.');
         $this->assertSame([AccessReason::OutsideHours, AccessReason::AgreementMissing, AccessReason::AgeLimit, AccessReason::CertificationMissing], $hours->reasons);
         $this->assertEquals($this->noon->modify('+1 day')->setTime(9, 0), $hours->opensAt, 'The first reason says when it opens.');
         $this->assertSame(['Outside hours', 'From Tue 9:00 am'], self::lines($hours, $this->noon));
@@ -398,13 +398,13 @@ final class PlanAndHoursDecisionTest extends TestCase
     /**
      * The two lines of an answer, at the moment of the check.
      *
-     * @param  AccessResult  $answer  The answer.
+     * @param  AccessResult  $result  The answer.
      * @param  \DateTimeImmutable  $now  The moment of the check.
      * @return list<string>
      */
-    private static function lines(AccessResult $answer, \DateTimeImmutable $now): array
+    private static function lines(AccessResult $result, \DateTimeImmutable $now): array
     {
-        $lines = AccessWords::of($answer, '', '', null, $now);
+        $lines = AccessWords::of($result, '', '', null, $now);
 
         return [$lines->line1, $lines->line2];
     }

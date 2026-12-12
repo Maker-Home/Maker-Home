@@ -27,11 +27,11 @@ use App\Support\Refusal;
 final readonly class ListEventTimeEntries
 {
     /**
-     * @param  TimeEntryResources  $answers  The entries, and whose the caller is given.
+     * @param  TimeEntryResources  $resources  The entries, and whose the caller is given.
      * @param  TimedClasses  $timed  Whether the class is timed.
      */
     public function __construct(
-        private TimeEntryResources $answers,
+        private TimeEntryResources $resources,
         private TimedClasses $timed,
     ) {}
 
@@ -50,13 +50,13 @@ final readonly class ListEventTimeEntries
             return new TimeEntryList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
         $meetingId = $request->meetingId();
-        $meeting = $meetingId === null ? null : $this->answers->meetingOf($eventId, $meetingId);
+        $meeting = $meetingId === null ? null : $this->resources->meetingOf($eventId, $meetingId);
         if ($meetingId !== null && $meeting === null) {
             $none = Page::empty($request->page());
 
             return new TimeEntryList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
-        $page = $this->answers->page($eventId, $meeting, $request->page(), $this->answers->onlyPersonOf(Caller::of($request), $eventId));
+        $page = $this->resources->page($eventId, $meeting, $request->page(), $this->resources->onlyPersonOf(Caller::of($request), $eventId));
         if ($page instanceof Refusal) {
             return $page;
         }

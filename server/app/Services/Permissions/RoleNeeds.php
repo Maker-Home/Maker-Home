@@ -48,7 +48,7 @@ final readonly class RoleNeeds implements RoleRequirements
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each announcement the job makes. Its default connection is asked at each call.
-     * @param  RoleGrantReader  $holdings  The holdings in date and those that count, and what a role gives.
+     * @param  RoleGrantReader  $roleGrants  The holdings in date and those that count, and what a role gives.
      * @param  CertificationGrantSources  $certifications  Where each holder's holding of a needed certification stands.
      * @param  HookAnnouncer  $hooks  Announces a system admin's role kept working.
      * @param  WorkingStore  $store  Writes the claims of each day's announcement.
@@ -56,7 +56,7 @@ final readonly class RoleNeeds implements RoleRequirements
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private RoleGrantReader $holdings,
+        private RoleGrantReader $roleGrants,
         private CertificationGrantSources $certifications,
         private HookAnnouncer $hooks,
         private WorkingStore $store,
@@ -139,7 +139,7 @@ final readonly class RoleNeeds implements RoleRequirements
         }
         $certificationKeys = array_values(array_unique(array_merge(...array_values($needed))));
         $certifications = self::certifications($certificationKeys);
-        $standings = $this->certifications->getNeededStandings(array_values(array_unique(array_map(static fn (RoleGrant $grant): int => $grant->person_id, $grants))), $certificationKeys);
+        $standings = $this->certifications->getNeededStatuses(array_values(array_unique(array_map(static fn (RoleGrant $grant): int => $grant->person_id, $grants))), $certificationKeys);
         $working = RolePermission::query()->whereIn('role_id', array_keys($needed))->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
         foreach ($grants as $grant) {
             $unmet = [];
@@ -176,9 +176,9 @@ final readonly class RoleNeeds implements RoleRequirements
      */
     public function stoppedNaming(int $personKey, Permission $permission): ?UnmetNeed
     {
-        foreach ($this->holdings->stopped()->where('person_id', $personKey)->orderBy('id')->get()->all() as $grant) {
-            $role = $this->holdings->inUse()->whereKey($grant->role_id)->first();
-            if (! $role instanceof Role || ! in_array($permission, $this->holdings->gives($role), true)) {
+        foreach ($this->roleGrants->stopped()->where('person_id', $personKey)->orderBy('id')->get()->all() as $grant) {
+            $role = $this->roleGrants->inUse()->whereKey($grant->role_id)->first();
+            if (! $role instanceof Role || ! in_array($permission, $this->roleGrants->listGrantedPermissions($role), true)) {
                 continue;
             }
             $limit = $grant->limit();
@@ -208,13 +208,13 @@ final readonly class RoleNeeds implements RoleRequirements
         if ($needs === [] || self::carriesGlobalAdmin($role->id)) {
             return [];
         }
-        $grants = $this->holdings->current()->where('role_id', $role->id)->orderBy('id')->get()->all();
+        $grants = $this->roleGrants->current()->where('role_id', $role->id)->orderBy('id')->get()->all();
         $personKeys = array_values(array_unique(array_map(static fn (RoleGrant $grant): int => $grant->person_id, $grants)));
         if ($personKeys === []) {
             return [];
         }
         $certificationKeys = array_map(static fn (Certification $certification): int => $certification->id, $needs);
-        $standings = $this->certifications->getNeededStandings($personKeys, $certificationKeys);
+        $standings = $this->certifications->getNeededStatuses($personKeys, $certificationKeys);
         $stopping = [];
         foreach ($personKeys as $personKey) {
             foreach ($certificationKeys as $certificationKey) {
@@ -247,7 +247,7 @@ final readonly class RoleNeeds implements RoleRequirements
             return [];
         }
         $needs = RoleNeededCertification::query()->whereIn('certification_id', array_values(array_unique($certificationKeys)))
-            ->whereIn('role_id', $this->holdings->inUse()->select('id'))->orderBy('id')->get(['role_id', 'certification_id'])->all();
+            ->whereIn('role_id', $this->roleGrants->inUse()->select('id'))->orderBy('id')->get(['role_id', 'certification_id'])->all();
         if ($needs === []) {
             return [];
         }
@@ -255,8 +255,8 @@ final readonly class RoleNeeds implements RoleRequirements
         foreach ($needs as $need) {
             $byRole[$need->role_id][] = $need->certification_id;
         }
-        $held = $this->holdings->inDate()->whereIn('person_id', array_values(array_unique($personKeys)))->whereIn('role_id', array_keys($byRole))->get(['person_id', 'role_id'])->all();
-        $roles = $this->holdings->inUse()->whereIn('id', array_keys($byRole))->orderBy('id')->get()->all();
+        $held = $this->roleGrants->inDate()->whereIn('person_id', array_values(array_unique($personKeys)))->whereIn('role_id', array_keys($byRole))->get(['person_id', 'role_id'])->all();
+        $roles = $this->roleGrants->inUse()->whereIn('id', array_keys($byRole))->orderBy('id')->get()->all();
         $holding = [];
         foreach ($held as $grant) {
             $holding[$grant->person_id][$grant->role_id] = true;
@@ -284,7 +284,7 @@ final readonly class RoleNeeds implements RoleRequirements
     #[\Override]
     public function getRoleRequiring(int $certificationKey): ?Role
     {
-        return $this->holdings->inUse()
+        return $this->roleGrants->inUse()
             ->whereIn('id', RoleNeededCertification::query()->where('certification_id', $certificationKey)->select('role_id'))
             ->orderBy('id')->first();
     }
@@ -383,7 +383,7 @@ final readonly class RoleNeeds implements RoleRequirements
      */
     private function systemAdminGrants(): \Illuminate\Database\Eloquent\Builder
     {
-        return $this->holdings->inDate()->whereNull('limit_type')
+        return $this->roleGrants->inDate()->whereNull('limit_type')
             ->whereIn('role_id', RolePermission::query()->where('permission', Permission::SystemGlobalAdmin->value)->select('role_id'));
     }
 

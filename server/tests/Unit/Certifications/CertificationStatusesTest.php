@@ -22,13 +22,13 @@ use Tests\TestCase;
  */
 final class CertificationStatusesTest extends TestCase
 {
-    private CertificationStatuses $standings;
+    private CertificationStatuses $statuses;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->standings = new CertificationStatuses;
+        $this->statuses = new CertificationStatuses;
     }
 
     public function test_each_state_holds_from_its_first_day_to_its_last(): void
@@ -47,10 +47,10 @@ final class CertificationStatusesTest extends TestCase
         ];
 
         foreach ($expected as $offset => $state) {
-            $this->assertSame($state, $this->standings->standing($certification, $this->day(0), false, $this->day($offset))->state, "Day {$offset} of the period.");
+            $this->assertSame($state, $this->statuses->getStatus($certification, $this->day(0), false, $this->day($offset))->state, "Day {$offset} of the period.");
         }
-        $standing = $this->standings->standing($certification, $this->day(0), false, $this->day(0));
-        $this->assertSame([$this->day(0), $this->day(9), $this->day(7), $this->day(14)], [$standing->validFrom, $standing->validUntil, $standing->renewableFrom, $standing->renewableUntil]);
+        $status = $this->statuses->getStatus($certification, $this->day(0), false, $this->day(0));
+        $this->assertSame([$this->day(0), $this->day(9), $this->day(7), $this->day(14)], [$status->validFrom, $status->validUntil, $status->renewableFrom, $status->renewableUntil]);
     }
 
     public function test_a_revoked_holding_is_revoked_on_every_day_and_keeps_its_dates(): void
@@ -58,39 +58,39 @@ final class CertificationStatusesTest extends TestCase
         $certification = $this->certification(10, 3, 5);
 
         foreach ([0, 8, 12, 30] as $offset) {
-            $this->assertSame(CertificationState::Revoked, $this->standings->standing($certification, $this->day(0), true, $this->day($offset))->state);
+            $this->assertSame(CertificationState::Revoked, $this->statuses->getStatus($certification, $this->day(0), true, $this->day($offset))->state);
         }
-        $this->assertSame($this->day(9), $this->standings->standing($certification, $this->day(0), true, $this->day(0))->validUntil);
+        $this->assertSame($this->day(9), $this->statuses->getStatus($certification, $this->day(0), true, $this->day(0))->validUntil);
     }
 
     public function test_one_with_no_validity_period_is_always_current_and_has_no_end(): void
     {
-        $standing = $this->standings->standing($this->certification(null, 3, 5), $this->day(0), false, $this->day(36500));
+        $status = $this->statuses->getStatus($this->certification(null, 3, 5), $this->day(0), false, $this->day(36500));
 
-        $this->assertSame([CertificationState::Current, $this->day(0), null, null, null], [$standing->state, $standing->validFrom, $standing->validUntil, $standing->renewableFrom, $standing->renewableUntil]);
+        $this->assertSame([CertificationState::Current, $this->day(0), null, null, null], [$status->state, $status->validFrom, $status->validUntil, $status->renewableFrom, $status->renewableUntil]);
     }
 
     public function test_no_window_before_the_end_leaves_it_current_to_its_last_day_and_none_after_lapses_it_the_next(): void
     {
         $certification = $this->certification(10, 0, 0);
 
-        $this->assertSame(CertificationState::Current, $this->standings->standing($certification, $this->day(0), false, $this->day(9))->state);
-        $this->assertSame(CertificationState::Lapsed, $this->standings->standing($certification, $this->day(0), false, $this->day(10))->state);
+        $this->assertSame(CertificationState::Current, $this->statuses->getStatus($certification, $this->day(0), false, $this->day(9))->state);
+        $this->assertSame(CertificationState::Lapsed, $this->statuses->getStatus($certification, $this->day(0), false, $this->day(10))->state);
     }
 
     public function test_a_window_longer_than_the_period_opens_renewal_on_its_first_day(): void
     {
-        $standing = $this->standings->standing($this->certification(10, 30, 5), $this->day(0), false, $this->day(0));
+        $status = $this->statuses->getStatus($this->certification(10, 30, 5), $this->day(0), false, $this->day(0));
 
-        $this->assertSame([CertificationState::DueForRenewal, $this->day(0)], [$standing->state, $standing->renewableFrom]);
+        $this->assertSame([CertificationState::DueForRenewal, $this->day(0)], [$status->state, $status->renewableFrom]);
     }
 
     public function test_a_change_of_the_validity_period_counts_a_period_from_the_day_it_took_effect(): void
     {
         $certification = $this->certification(10, 3, 5, appliesFrom: $this->day(20));
 
-        $before = $this->standings->standing($certification, $this->day(0), false, $this->day(25));
-        $after = $this->standings->standing($certification, $this->day(30), false, $this->day(30));
+        $before = $this->statuses->getStatus($certification, $this->day(0), false, $this->day(25));
+        $after = $this->statuses->getStatus($certification, $this->day(30), false, $this->day(30));
 
         $this->assertSame([CertificationState::Current, $this->day(20), $this->day(29)], [$before->state, $before->validFrom, $before->validUntil]);
         $this->assertSame([$this->day(30), $this->day(39)], [$after->validFrom, $after->validUntil], 'A period that starts after the change counts from its own start.');
@@ -99,13 +99,13 @@ final class CertificationStatusesTest extends TestCase
     public function test_a_renewal_starts_the_day_after_the_old_period_ends_early_or_late_and_a_lapse_starts_afresh(): void
     {
         $certification = $this->certification(10, 3, 5);
-        $on = fn (int $offset): string => $this->standings->renewalStartsOn($this->standings->standing($certification, $this->day(0), false, $this->day($offset)), $this->day($offset));
+        $on = fn (int $offset): string => $this->statuses->renewalStartsOn($this->statuses->getStatus($certification, $this->day(0), false, $this->day($offset)), $this->day($offset));
 
         $this->assertSame($this->day(10), $on(8), 'Early, it starts after the old end, so nothing is lost.');
         $this->assertSame($this->day(10), $on(12), 'Late, it still starts after the old end.');
         $this->assertSame($this->day(20), $on(20), 'After a lapse it starts that day.');
         $this->assertSame($this->day(3), $on(3), 'A holding still current gives no renewal, and a grant starts that day.');
-        $this->assertSame($this->day(5), $this->standings->renewalStartsOn($this->standings->standing($this->certification(null, 3, 5), $this->day(0), false, $this->day(5)), $this->day(5)));
+        $this->assertSame($this->day(5), $this->statuses->renewalStartsOn($this->statuses->getStatus($this->certification(null, 3, 5), $this->day(0), false, $this->day(5)), $this->day(5)));
     }
 
     public function test_only_current_and_due_for_renewal_count(): void

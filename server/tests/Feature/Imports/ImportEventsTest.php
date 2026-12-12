@@ -473,7 +473,7 @@ final class ImportEventsTest extends ImportsTestCase
     {
         $source = $this->eventSource();
         $tail = $this->tail();
-        $category = EventCategories::facts($this->categories()->create("Made Here {$tail}"));
+        $category = EventCategories::getDetails($this->categories()->create("Made Here {$tail}"));
         $start = $this->moment(5);
         $here = $this->app->make(EventFixture::class)->event('Sample Event ev-1', [$category], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The sample hall'), $start, ['registration' => EventRegistration::None]);
         $before = $here->refresh()->getAttributes();
@@ -546,9 +546,9 @@ final class ImportEventsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $event = $this->broughtEvent($source, 'ev-1');
-        $book = $this->app->make(EventRepository::class);
+        $repository = $this->app->make(EventRepository::class);
         $this->assertSame([$course->id, EventState::Published, [$host->id]], [$event->course_id, $event->state(), $this->instructorKeys($event)]);
-        $this->assertTrue($book->isOver($book->meetingsOf([$event])[$event->id]), 'A published class of the past, as any class over is.');
+        $this->assertTrue($repository->isOver($repository->meetingsOf([$event])[$event->id]), 'A published class of the past, as any class over is.');
         $this->assertSame([], $this->eventDifferencesOf($run));
         $this->assertSame($before, array_map($this->rows(...), $tables), 'No hook, no notice queued for the instructor named or for the person waiting on its course, no message and no listing.');
         $this->assertNull($request->refresh()->ended_at, 'A class over when it arrives ends no request.');
@@ -708,8 +708,8 @@ final class ImportEventsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        foreach (['ev-session', 'ev-advanced', 'ev-both'] as $outsideId) {
-            $this->assertNull($this->broughtEvent($source, $outsideId)->course_id, "{$outsideId} is a general event.");
+        foreach (['ev-session', 'ev-advanced', 'ev-both'] as $externalId) {
+            $this->assertNull($this->broughtEvent($source, $externalId)->course_id, "{$externalId} is a general event.");
         }
         $this->assertSame([
             ['events', 'ev-session', "Its title holds the name of Intro to Brazing {$tail}; it was left a general event.", null],
@@ -825,9 +825,9 @@ final class ImportEventsTest extends ImportsTestCase
         $start = $this->moment(5);
         $this->held->hold($source->name(), self::eventRecord('ev-changed', $start), self::eventRecord('ev-canceled', $start));
         $this->importFrom($source);
-        $book = $this->app->make(EventRepository::class);
-        $this->assertInstanceOf(Event::class, $book->change($this->broughtEvent($source, 'ev-changed'), new EventInput(['title'], title: 'Renamed here')));
-        $this->assertInstanceOf(Event::class, $book->cancel($this->broughtEvent($source, 'ev-canceled'), 'Canceled here.'));
+        $repository = $this->app->make(EventRepository::class);
+        $this->assertInstanceOf(Event::class, $repository->change($this->broughtEvent($source, 'ev-changed'), new EventInput(['title'], title: 'Renamed here')));
+        $this->assertInstanceOf(Event::class, $repository->cancel($this->broughtEvent($source, 'ev-canceled'), 'Canceled here.'));
         $before = [$this->broughtEvent($source, 'ev-changed')->getAttributes(), $this->broughtEvent($source, 'ev-canceled')->getAttributes()];
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::eventRecord('ev-changed', $start->addDay(), [ImportFields::TITLE => 'Renamed at the source']), self::eventRecord('ev-canceled', $start->addDay()));
@@ -852,10 +852,10 @@ final class ImportEventsTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start->addDay(), [ImportFields::TITLE => $course->name, ImportFields::instructorField(0) => $reference]));
         // The class's course is read after the run has read the event and before it writes: the admin saves another instructor there.
-        $book = $this->app->make(CourseRepository::class);
+        $repository = $this->app->make(CourseRepository::class);
         $instructors = $this->app->make(EventInstructors::class);
         $saved = false;
-        $this->swap(CourseRepository::class, new readonly class($book, static function () use (&$saved, $instructors, $class, $other): void {
+        $this->swap(CourseRepository::class, new readonly class($repository, static function () use (&$saved, $instructors, $class, $other): void {
             if (! $saved) {
                 $saved = true;
                 Assert::assertTrue($instructors->set($class, [$other]));
@@ -863,17 +863,17 @@ final class ImportEventsTest extends ImportsTestCase
         }, $course->id) implements CourseRepository {
 
             /**
-             * @param  CourseRepository  $book  The courses.
+             * @param  CourseRepository  $repository  The courses.
              * @param  \Closure(): void  $between  What an admin saves when the class's course is read by its key.
              * @param  int  $courseKey  The class's course.
              */
-            public function __construct(private CourseRepository $book, private \Closure $between, private int $courseKey) {}
+            public function __construct(private CourseRepository $repository, private \Closure $between, private int $courseKey) {}
 
             /** The course of a public id, as the courses answer it. */
             #[\Override]
             public function find(string $courseId): ?CourseDetails
             {
-                return $this->book->find($courseId);
+                return $this->repository->find($courseId);
             }
 
             /** The courses of some row keys, the admin's change saved first where the class's course alone is asked. */
@@ -884,14 +884,14 @@ final class ImportEventsTest extends ImportsTestCase
                     ($this->between)();
                 }
 
-                return $this->book->getByKeys($keys);
+                return $this->repository->getByKeys($keys);
             }
 
             /** The names of the courses in use, as the courses answer them. */
             #[\Override]
             public function listNamesInUse(): array
             {
-                return $this->book->listNamesInUse();
+                return $this->repository->listNamesInUse();
             }
         });
 
@@ -1037,15 +1037,15 @@ final class ImportEventsTest extends ImportsTestCase
      * An event as a source holds it in full: for everyone, both prices, a seat limit, a tag of its own,
      * and weekly meetings of two hours from its start.
      *
-     * @param  string  $outsideId  The source's id.
+     * @param  string  $externalId  The source's id.
      * @param  CarbonImmutable  $start  Its first meeting's start.
      * @param  array<string, string|int|null>  $more  Fields that replace or add to these.
      * @param  int  $meetings  How many meetings it has.
      */
-    private static function eventRecord(string $outsideId, CarbonImmutable $start, array $more = [], int $meetings = 1): ImportedRecord
+    private static function eventRecord(string $externalId, CarbonImmutable $start, array $more = [], int $meetings = 1): ImportedRecord
     {
         $fields = [
-            ImportFields::TITLE => "Sample Event {$outsideId}",
+            ImportFields::TITLE => "Sample Event {$externalId}",
             ImportFields::DESCRIPTION => 'A sample description.',
             ImportFields::PLACE => 'The sample hall',
             ImportFields::AUDIENCE => ImportFields::AUDIENCE_EVERYONE,
@@ -1061,7 +1061,7 @@ final class ImportEventsTest extends ImportsTestCase
             $fields[ImportFields::meetingField($index, ImportFields::ENDS_AT)] = $start->addDays(7 * $index)->addHours(2)->format(\DateTimeInterface::ATOM);
         }
 
-        return new ImportedRecord(ImportType::Events, $outsideId, array_filter([...$fields, ...$more], static fn (string|int|null $value): bool => $value !== null));
+        return new ImportedRecord(ImportType::Events, $externalId, array_filter([...$fields, ...$more], static fn (string|int|null $value): bool => $value !== null));
     }
 
     /**
@@ -1155,11 +1155,11 @@ final class ImportEventsTest extends ImportsTestCase
      * The event a source's record was brought as.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $outsideId  The source's id for it.
+     * @param  string  $externalId  The source's id for it.
      */
-    private function broughtEvent(InstalledPlugin $source, string $outsideId): Event
+    private function broughtEvent(InstalledPlugin $source, string $externalId): Event
     {
-        $link = $this->links()->where('plugin_id', $source->recordId)->where('type', 'event')->where('source_reference', $outsideId)->sole();
+        $link = $this->links()->where('plugin_id', $source->recordId)->where('type', 'event')->where('source_reference', $externalId)->sole();
 
         return $this->stored(Event::class)->whereKey($link->event_id)->sole();
     }

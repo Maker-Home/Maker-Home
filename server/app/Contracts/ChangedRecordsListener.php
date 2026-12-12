@@ -8,7 +8,7 @@ use App\Support\Audit\ChangedRecord;
 use App\Support\Audit\ChangedRecordsListeners;
 
 /**
- * Hears, just before a transaction commits, which records it changed (docs/design.md AUD-1): the one seam
+ * Hears, just before a transaction commits, which records it changed (docs/design.md AUD-1): the one listener point
  * of the audit path, registered with {@see ChangedRecordsListeners}. It is told the types and the public
  * ids of the records made, changed or removed, each once, and never a value.
  *

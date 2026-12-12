@@ -88,10 +88,10 @@ final class TeachingCardTourTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptPractice();
-        $this->api->answer('POST', self::PRACTICE_API.'/reset', 200, $this->practiceEvent());
-        $this->api->answer('POST', self::PRACTICE_API.'/checkIns', 422, A::refusal('notRegistered', 'This person is not registered for this class. A seat is free: they can register on their own phone.'));
+        $this->api->respond('POST', self::PRACTICE_API.'/reset', 200, $this->practiceEvent());
+        $this->api->respond('POST', self::PRACTICE_API.'/checkIns', 422, A::refusal('notRegistered', 'This person is not registered for this class. A seat is free: they can register on their own phone.'));
         $made = $this->now->format(C::MOMENT);
-        $this->api->answer('POST', self::PRACTICE_API.'/walkInCodes', 201, ['id' => 'practiceWalkInCode0001', 'etag' => '"r8156662291f5b484d0e1ce55f285ffee"', 'eventId' => C::PRACTICE, 'createdAt' => $made, 'expiresAt' => $this->now->modify('+10 minutes')->format(C::MOMENT), 'status' => 'open', 'secret' => 'practice-walkIn-1']);
+        $this->api->respond('POST', self::PRACTICE_API.'/walkInCodes', 201, ['id' => 'practiceWalkInCode0001', 'etag' => '"r8156662291f5b484d0e1ce55f285ffee"', 'eventId' => C::PRACTICE, 'createdAt' => $made, 'expiresAt' => $this->now->modify('+10 minutes')->format(C::MOMENT), 'status' => 'open', 'secret' => 'practice-walkIn-1']);
 
         $this->get(self::TOUR)->assertStatus(303)->assertRedirect(self::PRACTICE);
         $page = $this->get(self::PRACTICE)->assertOk();
@@ -124,7 +124,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="tourAgain"', $html);
         $this->assertStringNotContainsString('data-mh-practice-done', $html);
 
-        $this->api->answer('POST', self::PRACTICE_API.'/reset', 200, $this->practiceEvent());
+        $this->api->respond('POST', self::PRACTICE_API.'/reset', 200, $this->practiceEvent());
         $this->post(self::PRACTICE.'/reset')->assertRedirect(self::PRACTICE);
         $this->assertSame([[]], array_column($this->api->callsTo('POST', self::PRACTICE_API.'/reset'), 'body'));
     }
@@ -186,7 +186,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->readAppData();
         $this->signInTeaching();
         $this->scriptClass();
-        $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer(['tours' => (object) ['teachingCard' => 1, 'otherTour' => 4], 'practiceDone' => true]));
+        $this->api->respond('GET', $this->appData(), 200, $this->appDataResponse(['tours' => (object) ['teachingCard' => 1, 'otherTour' => 4], 'practiceDone' => true]));
 
         $html = (string) $this->get($this->card())->assertOk()->getContent();
 
@@ -199,7 +199,7 @@ final class TeachingCardTourTest extends PortalTestCase
     {
         $this->readAppData();
         $this->signInTeaching();
-        $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer([]));
+        $this->api->respond('GET', $this->appData(), 200, $this->appDataResponse([]));
         $this->scriptPractice();
 
         $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
@@ -211,8 +211,8 @@ final class TeachingCardTourTest extends PortalTestCase
     {
         $this->readAppData();
         foreach ([
-            'refused' => fn (): mixed => $this->api->answer('GET', $this->appData(), 403, A::refusal('permissionMissing', 'You may not read this.', permission: 'members.appData.mine.view')),
-            'away' => fn (): mixed => $this->api->answer('GET', $this->appData(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.')),
+            'refused' => fn (): mixed => $this->api->respond('GET', $this->appData(), 403, A::refusal('permissionMissing', 'You may not read this.', permission: 'members.appData.mine.view')),
+            'away' => fn (): mixed => $this->api->respond('GET', $this->appData(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.')),
         ] as $case => $script) {
             $this->drawAfresh();
             $this->signInTeaching();
@@ -254,9 +254,9 @@ final class TeachingCardTourTest extends PortalTestCase
     private function signInTeaching(bool $teaching = true): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
-        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => $teaching] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
@@ -339,7 +339,7 @@ final class TeachingCardTourTest extends PortalTestCase
      * @param  array<string, mixed>  $data  The object the frontend keeps.
      * @return array<string, mixed>
      */
-    private function appDataAnswer(array $data): array
+    private function appDataResponse(array $data): array
     {
         $clientId = $this->app->make(FrontendWiring::class)->clientId();
 

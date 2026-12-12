@@ -21,11 +21,11 @@ final readonly class EndRecurringItem
 {
     /**
      * @param  RecurringItems  $holdings  Asks to end it.
-     * @param  RecurringItemResources  $answers  The answer.
+     * @param  RecurringItemResources  $resources  The answer.
      */
     public function __construct(
         private RecurringItems $holdings,
-        private RecurringItemResources $answers,
+        private RecurringItemResources $resources,
     ) {}
 
     /**
@@ -36,6 +36,6 @@ final readonly class EndRecurringItem
      */
     public function __invoke(Request $request, RecurringItemRecord $recurringItemId): RecurringItem
     {
-        return $this->answers->holding($this->holdings->end($recurringItemId), Caller::of($request));
+        return $this->resources->holding($this->holdings->end($recurringItemId), Caller::of($request));
     }
 }

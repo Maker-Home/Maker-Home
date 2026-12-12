@@ -106,8 +106,8 @@ final readonly class NoShowHistory
      */
     public function drawnWith(PersonNoShowList|ShownRefusal $noShows, PendingCall $blocks): array
     {
-        $answer = $blocks->answer();
+        $result = $blocks->answer();
 
-        return ['noShows' => $noShows, 'blocks' => $answer instanceof Refusal ? $this->refusals->forPerson($answer, 'listRegistrationBlocks') : $answer];
+        return ['noShows' => $noShows, 'blocks' => $result instanceof Refusal ? $this->refusals->forPerson($result, 'listRegistrationBlocks') : $result];
     }
 }

@@ -74,9 +74,9 @@ final class GatewayApiTransportTest extends TestCase
     {
         $listener = $this->listen(self::$trusted, 'body', '{"id":"txn_1aB2","type":"CHARGE","status":"AUTHORIZED"}');
 
-        $answer = $this->api($listener)->post('/v1/charges', ['amount' => 2500, 'method' => 'tok_1aB2', 'source_id' => 'charge-1'], RecordedGateway::SECRET_KEY);
+        $response = $this->api($listener)->post('/v1/charges', ['amount' => 2500, 'method' => 'tok_1aB2', 'source_id' => 'charge-1'], RecordedGateway::SECRET_KEY);
 
-        $this->assertSame([200, 'txn_1aB2'], [$answer->status, $answer->record()['id'] ?? null]);
+        $this->assertSame([200, 'txn_1aB2'], [$response->status, $response->record()['id'] ?? null]);
         $requests = $listener->requests();
         $this->assertCount(1, $requests);
         $this->assertSame('POST /v1/charges HTTP/1.1', $requests[0]['line']);
@@ -91,9 +91,9 @@ final class GatewayApiTransportTest extends TestCase
     {
         $listener = $this->listen(self::$trusted, 'redirect');
 
-        $answer = $this->api($listener)->get('/v1/merchant', [], RecordedGateway::SECRET_KEY);
+        $response = $this->api($listener)->get('/v1/merchant', [], RecordedGateway::SECRET_KEY);
 
-        $this->assertSame(302, $answer->status);
+        $this->assertSame(302, $response->status);
         $this->assertCount(1, $listener->requests(), 'The redirect is not followed.');
     }
 
@@ -121,9 +121,9 @@ final class GatewayApiTransportTest extends TestCase
         $listener = $this->listen(self::$untrusted, 'body', '{"id":"merch_1aB2"}');
         $closed = 'https://localhost:'.TlsListener::closedPort();
 
-        foreach (['https://localhost:'.$listener->port, $closed] as $address) {
+        foreach (['https://localhost:'.$listener->port, $closed] as $url) {
             try {
-                (new GatewayApi(new Factory, $this->log, $address, self::$trusted['authority']))->get('/v1/merchant', [], RecordedGateway::SECRET_KEY);
+                (new GatewayApi(new Factory, $this->log, $url, self::$trusted['authority']))->get('/v1/merchant', [], RecordedGateway::SECRET_KEY);
             } catch (PluginTimedOut) {
             }
         }

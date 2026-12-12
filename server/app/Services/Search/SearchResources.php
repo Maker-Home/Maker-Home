@@ -91,7 +91,7 @@ final readonly class SearchResources
         }
         $asked = [];
         foreach ($this->sources->all() as $source) {
-            if (($groups !== null && ! in_array($source->group(), $groups, true)) || ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
+            if (($groups !== null && ! in_array($source->group(), $groups, true)) || ! TokenChoice::isGrantedInAreaOf($caller, ...$source->permissions())) {
                 continue;
             }
             $ask = $source->getQuery($caller, $words, $resultLimit + self::LOOKAHEAD, 0);
@@ -147,7 +147,7 @@ final readonly class SearchResources
         }
         $source = $this->sources->source($group);
         // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
-        if ($source === null || ! TokenChoice::givesAreaOf($caller, ...$source->permissions())) {
+        if ($source === null || ! TokenChoice::isGrantedInAreaOf($caller, ...$source->permissions())) {
             return new SearchResultPage([], null, null, $counted ? 0 : null, $counted ? false : null);
         }
         $read = $this->whole($caller, $source, $words);

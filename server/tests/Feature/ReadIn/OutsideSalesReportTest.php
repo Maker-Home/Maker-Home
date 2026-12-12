@@ -83,7 +83,7 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
 
         $run = $this->callOperation('POST', '/api/v1/reports/outsideSales/runs', $body, $with)->assertStatus(202);
 
-        $this->assertAnswersAsDeclared($run);
+        $this->assertRespondsAsDeclared($run);
         $this->assertSame('done', $run->json('state'));
         $this->assertContains(['column' => 'type', 'value' => 'Sale', 'currency' => null], ApiTestCase::withoutTags((array) $run->json('result.rows.0.cells')));
     }
@@ -110,7 +110,7 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyOutsideSaleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::ReportsReportRunExportPersonalData]);
         $days = $this->app->make(MembershipDays::class);
         $run = $this->callOperation('POST', '/api/v1/reports/outsideSales/runs', ['from' => Carbon::parse($days->today())->subDays(6)->format('Y-m-d'), 'to' => $days->today(), 'parameters' => ['channel' => 'invoice']], $admin)->assertStatus(202);
-        $this->assertAnswersAsDeclared($run);
+        $this->assertRespondsAsDeclared($run);
         $channels = [];
         foreach ((array) $run->json('result.rows') as $row) {
             foreach ((array) (is_array($row) ? $row['cells'] : []) as $cell) {

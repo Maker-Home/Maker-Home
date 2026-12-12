@@ -48,9 +48,9 @@ final class TakeOverDaysTest extends MembershipsTestCase
         $this->assertInstanceOf(Membership::class, $membership);
 
         $this->assertNull($this->billingDays->takeOverDays([$this->reread($membership)])[$membership->id]);
-        $answer = DB::transaction(fn (): BillingDay|Refusal => $this->billingDays->takeOver($this->reread($membership)));
-        $this->assertInstanceOf(Refusal::class, $answer);
-        $this->assertSame(RefusalCode::InvalidArgument, $answer->code);
+        $result = DB::transaction(fn (): BillingDay|Refusal => $this->billingDays->takeOver($this->reread($membership)));
+        $this->assertInstanceOf(Refusal::class, $result);
+        $this->assertSame(RefusalCode::InvalidArgument, $result->code);
     }
 
     public function test_with_no_row_on_the_account_the_day_after_the_paid_through_day_is_read_and_written(): void

@@ -31,7 +31,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     public function test_the_page_sets_each_term_beside_what_the_source_charged_and_links_to_the_report(): void
     {
         $this->signInHolding(['money.billerSwitch.view', 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view', 'money.invoice.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([self::row('first', 'Sample Payer', expected: [5000, 350], charged: [5000, 350, 5000])], 'nextRows'));
+        $this->api->respond('GET', self::LIST, 200, A::list([self::row('first', 'Sample Payer', expected: [5000, 350], charged: [5000, 350, 5000])], 'nextRows'));
 
         $page = $this->get(self::PAGE);
 
@@ -50,21 +50,21 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     public function test_a_caller_who_may_not_run_reports_or_view_invoices_is_drawn_the_report_disabled_and_the_invoice_as_words(): void
     {
         $this->signInHolding(['money.billerSwitch.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([self::row('first', 'Sample Payer', expected: [5000, 0], charged: [5000, 0, 0])]));
+        $this->api->respond('GET', self::LIST, 200, A::list([self::row('first', 'Sample Payer', expected: [5000, 0], charged: [5000, 0, 0])]));
 
         $page = $this->get(self::PAGE);
 
         self::assertControlDisabled($page, 'openReport');
         $page->assertDontSee('data-testid="shadowInvoice"', false)->assertSee('Invoice of ')->assertSee('$0.00 paid');
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MoneyBillerSwitchView], function (): void {
-            $this->api->answer('GET', self::LIST, 200, A::list([self::row('first', 'Sample Payer', expected: [5000, 0], charged: [5000, 0, 0])]));
+            $this->api->respond('GET', self::LIST, 200, A::list([self::row('first', 'Sample Payer', expected: [5000, 0], charged: [5000, 0, 0])]));
         }, ['shadowInvoice']);
     }
 
     public function test_each_difference_has_its_words(): void
     {
         $this->signInHolding(['money.billerSwitch.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([
+        $this->api->respond('GET', self::LIST, 200, A::list([
             self::row('amount', 'Amount Payer', expected: [5000, 0], charged: [4500, 0, 4500], differences: ['amount']),
             self::row('tax', 'Tax Payer', expected: [5000, 0], charged: [5000, 350, 5350], differences: ['tax']),
             self::row('day', 'Day Payer', expected: [5000, 0], charged: [5000, 0, 5000], differences: ['day']),
@@ -86,7 +86,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     public function test_a_row_the_source_has_not_charged_yet_says_so_and_names_no_difference(): void
     {
         $this->signInHolding(['money.billerSwitch.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([self::row('waiting', 'Waiting Payer', expected: [5000, 0], charged: null)]));
+        $this->api->respond('GET', self::LIST, 200, A::list([self::row('waiting', 'Waiting Payer', expected: [5000, 0], charged: null)]));
 
         $this->get(self::PAGE)->assertSeeInOrder(['Waiting Payer', '$50.00', 'Not charged yet', 'None yet'])->assertDontSee('Matches');
     }
@@ -111,7 +111,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     public function test_day_and_difference_are_on_the_bar_from_the_start_not_set(): void
     {
         $this->signInHolding(['money.billerSwitch.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([]));
+        $this->api->respond('GET', self::LIST, 200, A::list([]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -132,7 +132,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable(M::DAY.'T12:00:00Z'));
         $this->signInHolding(['money.billerSwitch.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([self::row('day', 'Day Payer', expected: [5000, 0], charged: [5000, 0, 5000], differences: ['day'])], 'nextRows'));
+        $this->api->respond('GET', self::LIST, 200, A::list([self::row('day', 'Day Payer', expected: [5000, 0], charged: [5000, 0, 5000], differences: ['day'])], 'nextRows'));
 
         $html = (string) $this->get(self::PAGE.'?from=2030-01-01&until=2030-01-31&differences=day')->assertOk()->getContent();
 
@@ -146,7 +146,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     public function test_any_difference_asks_for_every_difference_with_commas_between(): void
     {
         $this->signInHolding(['money.billerSwitch.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([]));
+        $this->api->respond('GET', self::LIST, 200, A::list([]));
 
         $html = (string) $this->get(self::PAGE.'?differences=amount,tax,day,notCharged,notExpected')->assertOk()->getContent();
 
@@ -168,7 +168,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     public function test_a_refusal_is_shown_above_the_rows_under_the_bar(): void
     {
         $this->signInHolding(['money.billerSwitch.view']);
-        $this->api->answer('GET', self::LIST, 400, A::refusal('invalidArgument', 'The last day is on or after the first.'));
+        $this->api->respond('GET', self::LIST, 400, A::refusal('invalidArgument', 'The last day is on or after the first.'));
 
         $page = $this->get(self::PAGE.'?from=2030-02-01&until=2030-01-01');
 
@@ -182,7 +182,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     public function test_the_menu_offers_shadow_billing_only_to_a_caller_who_may_view_the_switch(): void
     {
         $this->signInHolding(['money.invoice.view']);
-        $this->api->answer('GET', self::LIST, 403, A::refusal('permissionMissing', 'You may not view the billing switch. Ask for a role that holds the permission.', permission: 'money.billerSwitch.view'));
+        $this->api->respond('GET', self::LIST, 403, A::refusal('permissionMissing', 'You may not view the billing switch. Ask for a role that holds the permission.', permission: 'money.billerSwitch.view'));
 
         $page = $this->get(self::PAGE);
 

@@ -40,7 +40,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
     public function test_an_invoice_stands_under_the_head_with_record_a_payment_where_save_would_and_the_charge_in_more(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
         $html = (string) $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->getContent();
 
@@ -62,7 +62,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
     public function test_an_invoice_paid_offers_no_act_and_a_refused_charge_stands_as_a_notice(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 409, A::refusal('nothingOwed', 'This invoice is paid in full.'));
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 409, A::refusal('nothingOwed', 'This invoice is paid in full.'));
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0)]));
 
         $this->from('http://localhost/admin/invoices/'.A::id('invoice'))->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('a', 32), ChargeInvoice::SHOWN => '1800 USD']);
@@ -79,12 +79,12 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $page = '/admin/invoices/'.A::id('invoice');
         $kept = '?'.ListAddress::FIELD.'='.rawurlencode('/admin/invoices?state=open');
         $opened = $page.$kept;
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/payments', 201, M::payment('recorded', ['method' => 'check']));
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/adjustments', 201, M::adjustment('adjustment', 'invoice', 'line', 'waive', 500));
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/payments', 201, M::payment('recorded', ['method' => 'check']));
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/adjustments', 201, M::adjustment('adjustment', 'invoice', 'line', 'waive', 500));
 
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 403, A::refusal('permissionMissing', 'You may not list invoices.'));
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 403, A::refusal('permissionMissing', 'You may not list invoices.'));
         $adjust = $page.'/lines/'.A::id('line').'/adjust'.$kept;
         $this->assertStringContainsString('href="http://localhost'.e($adjust).'"', (string) $this->get($opened)->assertOk()->getContent(), 'Adjust opens its dialog carrying where the page was opened from.');
         $this->assertStringContainsString('action="http://localhost'.$page.'/lines/'.A::id('line').'/adjustments'.e($kept).'"', (string) $this->get($adjust)->assertOk()->getContent(), 'The dialog\'s form passes it on.');
@@ -146,8 +146,8 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 503, A::refusal('unavailable', 'Try again in a moment.'));
-        $this->api->answer('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 201, M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]));
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+        $this->api->respond('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 201, M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
 
         $this->post('/admin/creditPayouts/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('a', 32)]);
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '0 USD']);
@@ -161,8 +161,8 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->personId = A::id('payer');
         $this->signInHolding(self::READER);
         $path = '/api/v1/invoices/'.A::id('invoice').'/pay';
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
-        $this->api->answer('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $this->api->respond('POST', $path, 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
 
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('a', 32), ChargeInvoice::SHOWN => '0 USD']);
 
@@ -202,7 +202,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
         $account = '/admin/people/'.A::id('payer').'/account';
         $kept = ListAddress::FIELD.'='.rawurlencode($account);
 
@@ -222,7 +222,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
-        $this->api->answer('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 422, A::refusal('notEnoughCredit', 'Sample Payer has only $5.00 in credit.'));
+        $this->api->respond('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 422, A::refusal('notEnoughCredit', 'Sample Payer has only $5.00 in credit.'));
         $page = '/admin/creditPayouts/'.A::id('order');
 
         $head = InPlace::part((string) $this->get($page)->getContent(), 'payoutHead');
@@ -243,7 +243,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
     public function test_confirm_is_drawn_disabled_without_the_permission(): void
     {
         $this->signInHolding(self::READER);
-        $this->api->answer('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
+        $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
 
         self::assertControlDisabled($this->get('/admin/creditPayouts/'.A::id('order')), 'confirmPayout');
     }
@@ -251,7 +251,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
     public function test_confirming_comes_back_to_the_order_as_it_was_opened(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 201, M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]));
+        $this->api->respond('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 201, M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
         $page = '/admin/creditPayouts/'.A::id('order');
@@ -267,9 +267,9 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $account = '/admin/people/'.A::id('payer').'/account?cursor=here';
-        $this->api->answer('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
-        $this->api->answer('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
+        $this->api->respond('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
+        $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
 
         $to = $this->from('http://localhost'.$account)->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('c', 32)])
             ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order').'?'.ListAddress::FIELD.'='.rawurlencode($account))->headers->get('Location');
@@ -330,8 +330,8 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
      */
     private function scriptAccount(array $orders): void
     {
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 200, A::list($orders));
     }
 

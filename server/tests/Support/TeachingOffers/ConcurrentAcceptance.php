@@ -88,8 +88,8 @@ final class ConcurrentAcceptance
         $acceptance = $startsAt === ''
             ? new TeachingOfferAcceptance([], null, null, null, false)
             : new TeachingOfferAcceptance(['startsAt'], new \DateTimeImmutable($startsAt), null, null, false);
-        $answer = $offers->accept($offer, ActedBy::person($by), $acceptance);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'accepted');
+        $result = $offers->accept($offer, ActedBy::person($by), $acceptance);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'accepted');
     }
 
     /**
@@ -111,8 +111,8 @@ final class ConcurrentAcceptance
         }
         $instructors = $app->make(EventInstructors::class);
         self::waitAtGate($app, $gate);
-        $answer = $instructors->set($event, $people);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'named');
+        $result = $instructors->set($event, $people);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'named');
     }
 
     /**

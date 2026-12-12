@@ -26,11 +26,11 @@ final readonly class ListCertifications
 {
     /**
      * @param  CertificationList  $list  The list as the caller is given it.
-     * @param  CertificationResources  $answers  Each row.
+     * @param  CertificationResources  $resources  Each row.
      */
     public function __construct(
         private CertificationList $list,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
     ) {}
 
     /**
@@ -46,6 +46,6 @@ final readonly class ListCertifications
             return $page;
         }
 
-        return $page->withItems($this->answers->certifications($page->items, Caller::of($request)));
+        return $page->withItems($this->resources->certifications($page->items, Caller::of($request)));
     }
 }

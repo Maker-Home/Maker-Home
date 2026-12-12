@@ -62,15 +62,15 @@ final class RegistrationsGroundTest extends RegistrationsTestCase
         $this->registrations->registered($registered, $member);
         $this->registrations->registered($full, $this->member());
 
-        $facts = $this->app->make(RegistrationDetails::class)->listForPerson($member, [$registered, $open, $full], new Caller(CredentialType::Token, $member->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]));
+        $details = $this->app->make(RegistrationDetails::class)->listForPerson($member, [$registered, $open, $full], new Caller(CredentialType::Token, $member->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]));
 
-        $this->assertSame(RegistrationState::Confirmed, $facts[$registered->id]->registration?->state);
-        $this->assertFalse($facts[$registered->id]->mayRegister);
-        $this->assertTrue($facts[$open->id]->mayRegister);
-        $this->assertNull($facts[$open->id]->registration);
-        $this->assertFalse($facts[$full->id]->mayRegister);
-        $this->assertInstanceOf(Refusal::class, $facts[$full->id]->whyNot);
-        $this->assertSame('This event is full.', $facts[$full->id]->whyNot->message);
+        $this->assertSame(RegistrationState::Confirmed, $details[$registered->id]->registration?->state);
+        $this->assertFalse($details[$registered->id]->mayRegister);
+        $this->assertTrue($details[$open->id]->mayRegister);
+        $this->assertNull($details[$open->id]->registration);
+        $this->assertFalse($details[$full->id]->mayRegister);
+        $this->assertInstanceOf(Refusal::class, $details[$full->id]->whyNot);
+        $this->assertSame('This event is full.', $details[$full->id]->whyNot->message);
     }
 
     public function test_an_events_seat_is_priced_at_the_members_price_and_its_materials_at_its_fee(): void

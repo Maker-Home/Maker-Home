@@ -33,7 +33,7 @@ interface ReauthenticationRepository
      * @param  CurrentAccessToken  $token  The token the call is made with.
      * @param  string  $operationId  The operation the reauthentication is for.
      * @param  array<string, string>  $pathParameters  That operation's path parameters, by name.
-     * @param  ?string  $returnAddress  Where the sign-in pages send the browser back; null for none.
+     * @param  ?string  $returnUrl  Where the sign-in pages send the browser back; null for none.
      * @param  ?string  $state  The client's value, sent back with the browser; null exactly when the address is.
      * @return Reauthentication|Refusal A refusal with code `noReauthenticationAsked` when the operation asks none,
      *                                  `returnAddressRefused` when the token's client did not register the
@@ -42,7 +42,7 @@ interface ReauthenticationRepository
      *
      * @throws \LogicException For a state with no address, or an address with no state.
      */
-    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, ?string $returnAddress = null, ?string $state = null): Reauthentication|Refusal;
+    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, ?string $returnUrl = null, ?string $state = null): Reauthentication|Refusal;
 
     /**
      * A reauthentication asked for and not yet given, still within its time, on a live session that is the one the

@@ -26,14 +26,14 @@ final readonly class WithdrawViolation
     /**
      * @param  Violations  $violations  Withdraws it.
      * @param  ActedByCaller  $actors  Who withdraws it.
-     * @param  ViolationResources  $answers  The answer.
+     * @param  ViolationResources  $resources  The answer.
      * @param  ViolationOwnRecord  $own  Whether the violation is the caller's own, or a key's maker's.
      */
     public function __construct(
         private ViolationOwnRecord $own,
         private Violations $violations,
         private ActedByCaller $actors,
-        private ViolationResources $answers,
+        private ViolationResources $resources,
     ) {}
 
     /**
@@ -55,6 +55,6 @@ final readonly class WithdrawViolation
         }
         $withdrawn = $this->violations->withdraw($violationId, $request->reason(), $by);
 
-        return $withdrawn instanceof Refusal ? $withdrawn : $this->answers->one($withdrawn);
+        return $withdrawn instanceof Refusal ? $withdrawn : $this->resources->one($withdrawn);
     }
 }

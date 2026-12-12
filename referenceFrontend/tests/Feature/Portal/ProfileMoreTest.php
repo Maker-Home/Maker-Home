@@ -47,7 +47,7 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_the_profile_draws_the_photo_into_its_form_and_the_values_on_record_into_their_fields(): void
     {
         $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL, 'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']]]);
-        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->answerFields();
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
@@ -61,8 +61,8 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_under_their_own_photo_the_profile_draws_the_private_photo_with_nothing_to_press(): void
     {
         $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => self::PRIVATE_PHOTO]);
-        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
-        $this->api->answerFile('GET', $this->person().'/privatePhoto', self::PICTURE.'2', 'image/jpeg', 'privatePhoto.jpg');
+        $this->api->respondWithFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', $this->person().'/privatePhoto', self::PICTURE.'2', 'image/jpeg', 'privatePhoto.jpg');
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
 
@@ -101,8 +101,8 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_a_photo_read_the_server_refuses_says_so_even_where_it_is_not_found(): void
     {
         $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL]);
-        $this->api->answer('GET', $this->person().'/photo', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
-        $this->api->answer('GET', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->api->respond('GET', $this->person().'/photo', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
+        $this->api->respond('GET', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
 
         $this->get('/portal/profile')->assertOk()->assertSeeText('Too many requests just now. Try again in a minute.')->assertDontSee('No photo.');
         $this->get('/portal/profile')->assertOk()->assertSeeText('There is no such photo.')->assertDontSee('No photo.');
@@ -111,7 +111,7 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_an_private_photo_read_the_server_refuses_says_so_once(): void
     {
         $this->signInAsMember(['privatePhoto' => self::PRIVATE_PHOTO]);
-        $this->api->answer('GET', $this->person().'/privatePhoto', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->api->respond('GET', $this->person().'/privatePhoto', 404, A::refusal('notFound', 'There is no such photo.'));
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
 
@@ -141,7 +141,7 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_the_edit_form_draws_the_picture_small_with_remove_offered(): void
     {
         $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL, 'useGravatar' => false]);
-        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $group = $this->photoGroup((string) $this->get('/portal/profile')->assertOk()->getContent());
 
@@ -153,7 +153,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_where_the_organization_looks_up_no_gravatars_the_edit_form_draws_no_box(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['gravatarEnabled' => false, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'] + A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/organization', 200, ['gravatarEnabled' => false, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization'] + A::organization('UTC'));
         $this->signInAsMember(['useGravatar' => true]);
 
         $group = $this->photoGroup((string) $this->get('/portal/profile')->assertOk()->getContent());
@@ -179,8 +179,8 @@ final class ProfileMoreTest extends PortalTestCase
     {
         $this->signInAsMember(['useGravatar' => true]);
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
-        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'useGravatar' => false]));
-        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['photoUrl' => ContractAnswers::PHOTO_URL]));
+        $this->api->respond('PATCH', $this->person(), 200, self::personResponse($this->personId, ['etag' => self::SAVED_TAG, 'useGravatar' => false]));
+        $this->api->respond('PUT', $this->person().'/photo', 200, self::personResponse($this->personId, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         unset($sent['useGravatar']);
 
         $this->call('PATCH', '/portal/profile', ['removePhoto' => '1'] + $sent, [],
@@ -200,9 +200,9 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_remove_ticked_alone_removes_the_photo_with_the_forms_tag_and_redraws_the_form(): void
     {
         $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL]);
-        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respondWithFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
-        $this->api->answer('DELETE', $this->person().'/photo', 200, self::personAnswer($this->personId));
+        $this->api->respond('DELETE', $this->person().'/photo', 200, self::personResponse($this->personId));
 
         $this->call('PATCH', '/portal/profile', ['removePhoto' => '1'] + $sent, [], [], InPlace::pressed(ShowProfile::DETAILS, url('/portal/profile')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile'));
@@ -221,9 +221,9 @@ final class ProfileMoreTest extends PortalTestCase
     public function test_remove_ticked_where_the_picture_is_no_photo_they_gave_saves_as_done(): void
     {
         $this->signInAsMember(['photoUrl' => ContractAnswers::PHOTO_URL, 'useGravatar' => true]);
-        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'photoUrl' => ContractAnswers::PHOTO_URL]));
-        $this->api->answer('DELETE', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
-        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->respond('PATCH', $this->person(), 200, self::personResponse($this->personId, ['etag' => self::SAVED_TAG, 'photoUrl' => ContractAnswers::PHOTO_URL]));
+        $this->api->respond('DELETE', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->api->respondWithFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
         $this->call('PATCH', '/portal/profile', ['removePhoto' => '1'] + $sent, [], [], InPlace::pressed(ShowProfile::DETAILS, url('/portal/profile')))
@@ -239,8 +239,8 @@ final class ProfileMoreTest extends PortalTestCase
     {
         $this->signInAsMember();
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
-        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'phone' => '+15555550199']));
-        $this->api->answer('PUT', $this->person().'/photo', 422, A::refusal('fileRefused', 'That file is not a picture we can use.'));
+        $this->api->respond('PATCH', $this->person(), 200, self::personResponse($this->personId, ['etag' => self::SAVED_TAG, 'phone' => '+15555550199']));
+        $this->api->respond('PUT', $this->person().'/photo', 422, A::refusal('fileRefused', 'That file is not a picture we can use.'));
 
         $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199'] + $sent, [], ['photo' => UploadedFile::fake()->createWithContent('me.png', 'not a picture')])
             ->assertRedirect('/portal/profile');
@@ -260,7 +260,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember();
         $this->answerFields();
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
-        $this->api->answer('PATCH', $this->person(), 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
+        $this->api->respond('PATCH', $this->person(), 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
 
         $this->call('PATCH', '/portal/profile', ['phone' => 'nine', 'values' => ['skills' => ['type' => 'text', 'value' => 'Welding']], 'removePhoto' => '1'] + $sent, [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])
             ->assertRedirect('/portal/profile');
@@ -276,12 +276,12 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember();
         $this->answerFields();
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
-        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId));
+        $this->api->respond('PUT', $this->person().'/profileFields', 200, self::personResponse($this->personId));
         $values = $sent['values'];
         $values['skills']['value'] = 'Welding';
         $values['notes'] = ['type' => 'text', 'value' => 'Set by myself'];
 
-        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['values.2.fieldKey' => 'There is no such field.']));
+        $this->api->respond('PUT', $this->person().'/profileFields', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['values.2.fieldKey' => 'There is no such field.']));
 
         $this->patch('/portal/profile', ['values' => $values] + $sent)->assertRedirect('/portal/profile');
         $drawn = $sent['drawn'];
@@ -345,9 +345,9 @@ final class ProfileMoreTest extends PortalTestCase
         $this->answerFields();
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
         $fieldsTag = '"r7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c"';
-        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG]));
-        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId, ['etag' => $fieldsTag]));
-        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['photoUrl' => ContractAnswers::PHOTO_URL]));
+        $this->api->respond('PATCH', $this->person(), 200, self::personResponse($this->personId, ['etag' => self::SAVED_TAG]));
+        $this->api->respond('PUT', $this->person().'/profileFields', 200, self::personResponse($this->personId, ['etag' => $fieldsTag]));
+        $this->api->respond('PUT', $this->person().'/photo', 200, self::personResponse($this->personId, ['photoUrl' => ContractAnswers::PHOTO_URL]));
         $values = $sent['values'];
         $values['skills']['value'] = ' Welding ';
 
@@ -368,8 +368,8 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember();
         $this->answerFields();
         $sent = self::sentAsDrawn((string) $this->get('/portal/profile')->getContent(), 'profileForm');
-        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'phone' => '+15555550199']));
-        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['values.1.value' => 'This is too long.']));
+        $this->api->respond('PATCH', $this->person(), 200, self::personResponse($this->personId, ['etag' => self::SAVED_TAG, 'phone' => '+15555550199']));
+        $this->api->respond('PUT', $this->person().'/profileFields', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['values.1.value' => 'This is too long.']));
         $values = $sent['values'];
         $values['skills']['value'] = 'Typed here';
         $values['shirt']['value'] = 'Far too long';
@@ -398,7 +398,7 @@ final class ProfileMoreTest extends PortalTestCase
     {
         $this->signInAsMember(['profileFields' => [['fieldKey' => 'size', 'name' => 'Size', 'type' => 'choice', 'value' => 'XL'], ['fieldKey' => 'hasCar', 'name' => 'Has a car', 'type' => 'boolean', 'value' => false]]]);
         $field = static fn (string $key, string $name, string $type, ?array $choices = null): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'type' => $type, 'choices' => $choices, 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
-        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('size', 'Size', 'choice', ['S', 'M']), $field('hasCar', 'Has a car', 'boolean'), $field('skills', 'Skills', 'multipleChoice', ['Welding', 'Wood']), $field('height', 'Height', 'number')]));
+        $this->api->respond('GET', '/api/v1/profileFields', 200, A::list([$field('size', 'Size', 'choice', ['S', 'M']), $field('hasCar', 'Has a car', 'boolean'), $field('skills', 'Skills', 'multipleChoice', ['Welding', 'Wood']), $field('height', 'Height', 'number')]));
 
         $group = (string) $this->get('/portal/profile')->assertOk()->getContent();
 
@@ -411,8 +411,8 @@ final class ProfileMoreTest extends PortalTestCase
         $drawn['values'] += ['note' => ['type' => 'text', 'value' => ''], 'joined' => ['type' => 'date', 'value' => '']];
         $this->drawAfresh();
         $this->signInAsMember();
-        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG]));
-        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId));
+        $this->api->respond('PATCH', $this->person(), 200, self::personResponse($this->personId, ['etag' => self::SAVED_TAG]));
+        $this->api->respond('PUT', $this->person().'/profileFields', 200, self::personResponse($this->personId));
         $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'etag' => self::MEMBER_TAG, 'drawn' => $drawn, 'values' => [
             'size' => ['type' => 'choice', 'value' => 'XL'],
             'hasCar' => ['type' => 'boolean', 'value' => 'true'],
@@ -439,7 +439,7 @@ final class ProfileMoreTest extends PortalTestCase
     private function answerFields(): void
     {
         $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'type' => 'text', 'choices' => null, 'visibility' => $visibility, 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
-        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'profile'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
+        $this->api->respond('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'profile'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
     }
 
     /**

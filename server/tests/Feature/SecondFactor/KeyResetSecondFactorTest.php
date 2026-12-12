@@ -30,7 +30,7 @@ final class KeyResetSecondFactorTest extends KeyActsTestCase
         $this->reset($person, $made)->assertStatus(204)->assertHeader('Cache-Control', 'no-store');
 
         $this->assertFalse($this->app->make(SecondFactorService::class)->isSetUp($person));
-        $this->assertSame([$person->public_id], array_map(static fn (array $facts): mixed => $facts['personId'] ?? null, $this->announced(HookName::SecondFactorReset)));
+        $this->assertSame([$person->public_id], array_map(static fn (array $details): mixed => $details['personId'] ?? null, $this->announced(HookName::SecondFactorReset)));
     }
 
     public function test_a_key_never_resets_its_makers_own_second_factor(): void
@@ -100,13 +100,13 @@ final class KeyResetSecondFactorTest extends KeyActsTestCase
      */
     private function announced(HookName $name): array
     {
-        $facts = [];
+        $details = [];
         foreach ($this->hooks->announced as [$hook, $about]) {
             if ($hook === $name) {
-                $facts[] = $about;
+                $details[] = $about;
             }
         }
 
-        return $facts;
+        return $details;
     }
 }

@@ -44,7 +44,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
 
         $closed = $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'done'], $as)->assertStatus(200)
             ->assertJsonPath('status', 'done')->assertHeader('Cache-Control', 'no-store');
-        $this->assertAnswersAsDeclared($closed);
+        $this->assertRespondsAsDeclared($closed);
         $this->assertNotNull($closed->json('closedAt'));
         $this->assertSame($admin->id, $this->record($id)->closed_by_person_id);
         $this->callOperationFromRead('POST', '/api/v1/feedbackReports/'.$id.'/close', ['status' => 'done'], $as)->assertStatus(200)->assertJsonPath('status', 'done');
@@ -144,7 +144,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
     private function items(array $headers): array
     {
         $response = $this->callOperation('GET', '/api/v1/taskLists/feedback/tasks?limit=200', headers: $headers)->assertStatus(200);
-        $this->assertAnswersAsDeclared($response);
+        $this->assertRespondsAsDeclared($response);
         $items = [];
         foreach ((array) $response->json('items') as $item) {
             $item = (array) $item;
@@ -164,7 +164,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->unknownId()->value, [Permission::MembersPersonView, Permission::SystemFeedbackReportView]));
         $person = $this->people->withSignIn();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $settings = $this->app->make(TaskListSettings::class);

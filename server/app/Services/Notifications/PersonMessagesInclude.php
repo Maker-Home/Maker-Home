@@ -32,11 +32,11 @@ final readonly class PersonMessagesInclude implements RecordInclude
 
     /**
      * @param  MessageQuery  $query  The messages.
-     * @param  MessageResources  $answers  Their answers.
+     * @param  MessageResources  $resources  Their answers.
      */
     public function __construct(
         private MessageQuery $query,
-        private MessageResources $answers,
+        private MessageResources $resources,
     ) {}
 
     /**
@@ -57,7 +57,7 @@ final readonly class PersonMessagesInclude implements RecordInclude
             return $messages;
         }
 
-        return $messages->withItems($this->answers->rows($messages->items, $caller));
+        return $messages->withItems($this->resources->rows($messages->items, $caller));
     }
 
     /**
@@ -116,7 +116,7 @@ final readonly class PersonMessagesInclude implements RecordInclude
     #[\Override]
     public function statements(): int
     {
-        return 3 + $this->answers->statements();
+        return 3 + $this->resources->statements();
     }
 
     /**

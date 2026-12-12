@@ -20,11 +20,11 @@ final readonly class RemoveEventCheckIn
 {
     /**
      * @param  CheckIns  $checkIns  Removes it.
-     * @param  RosterAuthorization  $reach  Whether the caller is given the person, and manages events.
+     * @param  RosterAuthorization  $authorization  Whether the caller is given the person, and manages events.
      */
     public function __construct(
         private CheckIns $checkIns,
-        private RosterAuthorization $reach,
+        private RosterAuthorization $authorization,
     ) {}
 
     /**
@@ -38,11 +38,11 @@ final readonly class RemoveEventCheckIn
     public function __invoke(Request $request, EventCheckIn $eventCheckInId): ?Refusal
     {
         $event = $this->checkIns->eventOf($eventCheckInId);
-        $withheld = $this->reach->withheld($request, $event, $this->checkIns->registrationOf($eventCheckInId));
+        $withheld = $this->authorization->withheld($request, $event, $this->checkIns->registrationOf($eventCheckInId));
         if ($withheld !== null) {
             return $withheld;
         }
-        $removed = $this->checkIns->remove($eventCheckInId, $this->reach->manages(Caller::of($request), $event));
+        $removed = $this->checkIns->remove($eventCheckInId, $this->authorization->manages(Caller::of($request), $event));
 
         return $removed instanceof Refusal ? $removed : null;
     }

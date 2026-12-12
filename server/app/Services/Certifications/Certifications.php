@@ -85,39 +85,39 @@ final readonly class Certifications
     /**
      * Define a certification. The caller has its actor set.
      *
-     * @param  CertificationDetails  $facts  What it is.
+     * @param  CertificationDetails  $details  What it is.
      */
-    public function create(CertificationDetails $facts): Certification
+    public function create(CertificationDetails $details): Certification
     {
         $withRemoval = $this->courseChannelRemovalColumn->isThere();
         $withPermissions = $this->permissionsColumns->areThere();
 
-        return $this->connections->connection()->transaction(function () use ($facts, $withRemoval, $withPermissions): Certification {
+        return $this->connections->connection()->transaction(function () use ($details, $withRemoval, $withPermissions): Certification {
             $certification = new Certification([
-                'name' => $facts->name,
-                'description' => $facts->description,
-                'area_id' => $facts->area?->id,
-                'validity_days' => $facts->validityDays,
+                'name' => $details->name,
+                'description' => $details->description,
+                'area_id' => $details->area?->id,
+                'validity_days' => $details->validityDays,
                 'validity_applies_from' => null,
-                'renewal_opens_days' => $facts->renewalOpensDays,
-                'renewable_days_after_expiry' => $facts->renewableDaysAfterExpiry,
-                'renews_by_refresher_course' => in_array(RenewalMethod::RefresherCourse, $facts->renewalMethods, true),
-                'renews_by_course' => in_array(RenewalMethod::Course, $facts->renewalMethods, true),
-                'renews_by_grant' => in_array(RenewalMethod::Grant, $facts->renewalMethods, true),
-                'course_id' => $facts->course?->id,
-                'refresher_course_id' => $facts->refresherCourse?->id,
+                'renewal_opens_days' => $details->renewalOpensDays,
+                'renewable_days_after_expiry' => $details->renewableDaysAfterExpiry,
+                'renews_by_refresher_course' => in_array(RenewalMethod::RefresherCourse, $details->renewalMethods, true),
+                'renews_by_course' => in_array(RenewalMethod::Course, $details->renewalMethods, true),
+                'renews_by_grant' => in_array(RenewalMethod::Grant, $details->renewalMethods, true),
+                'course_id' => $details->course?->id,
+                'refresher_course_id' => $details->refresherCourse?->id,
                 'retired_at' => null,
             ]);
             if ($withRemoval) {
-                $certification->removes_from_course_channel = $facts->removesFromCourseChannel;
+                $certification->removes_from_course_channel = $details->removesFromCourseChannel;
             }
             if ($withPermissions) {
                 // It holds nothing until a system admin gives it permissions.
                 $certification->permissions_within = null;
             }
             $certification->save();
-            if ($facts->requirements !== []) {
-                $this->requirements->set($certification, $facts->requirements);
+            if ($details->requirements !== []) {
+                $this->requirements->set($certification, $details->requirements);
             }
 
             return $certification;
@@ -404,16 +404,16 @@ final readonly class Certifications
      * (CertificationList), and the certifications' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
      * to what the list does.
      *
-     * @param  ?CertificationAuthorization  $reach  Only those a caller's limits reach; null for every certification.
+     * @param  ?CertificationAuthorization  $authorization  Only those a caller's limits reach; null for every certification.
      * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
      * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
      * @param  bool  $retired  Only those deleted; false for only those not deleted.
      * @return Builder<Certification>
      */
-    public function listQuery(?CertificationAuthorization $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, bool $retired = false): Builder
+    public function listQuery(?CertificationAuthorization $authorization, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, bool $retired = false): Builder
     {
-        $query = $this->reached($reach);
+        $query = $this->queryAuthorized($authorization);
         $retired ? $query->whereNotNull('certifications.retired_at') : $query->whereNull('certifications.retired_at');
         foreach ($words as $word) {
             $query->where('certifications.name', 'ilike', '%'.addcslashes($word, '\\%_').'%');
@@ -437,14 +437,14 @@ final readonly class Certifications
      * The certifications a caller's limits reach, deleted ones included: the one query the list reads, and
      * the search's lines read again, so a search finds what the list gives.
      *
-     * @param  ?CertificationAuthorization  $reach  Only those a caller's limits reach; null for every certification.
+     * @param  ?CertificationAuthorization  $authorization  Only those a caller's limits reach; null for every certification.
      * @return Builder<Certification>
      */
-    public function reached(?CertificationAuthorization $reach): Builder
+    public function queryAuthorized(?CertificationAuthorization $authorization): Builder
     {
         $query = Certification::query();
-        if ($reach !== null) {
-            $reach->keep($query->getQuery(), 'certifications');
+        if ($authorization !== null) {
+            $authorization->keep($query->getQuery(), 'certifications');
         }
 
         return $query;

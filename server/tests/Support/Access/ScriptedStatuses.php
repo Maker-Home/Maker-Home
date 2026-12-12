@@ -92,7 +92,7 @@ final class ScriptedStatuses implements MembershipStatuses
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function getFactsByMembership(array $memberships): array
+    public function getDetailsByMembership(array $memberships): array
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }

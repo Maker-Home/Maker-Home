@@ -42,7 +42,7 @@ final readonly class ShowScheduleClass
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in.
-     * @param  PortalResponses  $answers  The page when what it needs cannot be read.
+     * @param  PortalResponses  $responses  The page when what it needs cannot be read.
      * @param  OrganizationTime  $organization  The time zone the end worked out is shown in.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press makes no second class.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
@@ -52,7 +52,7 @@ final readonly class ShowScheduleClass
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
-        private PortalResponses $answers,
+        private PortalResponses $responses,
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
@@ -69,11 +69,11 @@ final readonly class ShowScheduleClass
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+            return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $options = $this->api->readClassScheduling($token->person->id);
         if ($options instanceof Refusal) {
-            return $this->answers->refusedPage($options, 'readClassScheduling', self::TITLE);
+            return $this->responses->refusedPage($options, 'readClassScheduling', self::TITLE);
         }
         $faults = FormFaults::fromSession($this->session);
         $refused = $faults->form === ScheduleClass::FORM;

@@ -87,7 +87,7 @@ final readonly class AuthenticatorPage extends SignInPageController
         return $this->page('signIn.secondFactor.authenticator', [
             'setUp' => WaitingSetUp::idOf($request->session(), $session, $this->now()),
             'secret' => $first ? implode(' ', str_split($waiting->secret, 4)) : null,
-            'qrCode' => $first ? QrCodeSvg::of($waiting->setUpAddress, 'A QR code for your authenticator app to scan')->markup : null,
+            'qrCode' => $first ? QrCodeSvg::of($waiting->setUpUrl, 'A QR code for your authenticator app to scan')->markup : null,
         ]);
     }
 
@@ -111,10 +111,10 @@ final readonly class AuthenticatorPage extends SignInPageController
         if ($outcome->factorFirst) {
             return $this->onTo($this->step->getChangeStep($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
         }
-        if ($outcome->answer instanceof Refusal && $outcome->back) {
-            return $this->backTo($outcome->next, $outcome->answer->fields !== [] ? $outcome->answer->fields : ['code' => $outcome->answer->message], ['name' => $form->name()]);
+        if ($outcome->result instanceof Refusal && $outcome->back) {
+            return $this->backTo($outcome->next, $outcome->result->fields !== [] ? $outcome->result->fields : ['code' => $outcome->result->message], ['name' => $form->name()]);
         }
-        if ($outcome->answer instanceof Refusal) {
+        if ($outcome->result instanceof Refusal) {
             return $this->replacedBy($form, $outcome->next, $outcome->notice);
         }
         if ($outcome->setUp !== null) {
@@ -131,16 +131,16 @@ final readonly class AuthenticatorPage extends SignInPageController
      * saying a newer one replaced it, or to the factors page when none waits.
      *
      * @param  Request  $form  The form's request, with the browser's session.
-     * @param  string  $address  Where the flow sends it.
+     * @param  string  $url  Where the flow sends it.
      * @param  ?string  $notice  The line that says a newer set-up replaced it; null where none waits.
      */
-    private function replacedBy(Request $form, string $address, ?string $notice): RedirectResponse
+    private function replacedBy(Request $form, string $url, ?string $notice): RedirectResponse
     {
         if ($notice !== null) {
             $form->session()->flash('status', $notice);
         }
 
-        return $this->onTo($address);
+        return $this->onTo($url);
     }
 
     /**

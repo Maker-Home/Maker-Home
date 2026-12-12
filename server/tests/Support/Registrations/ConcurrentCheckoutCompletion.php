@@ -75,7 +75,7 @@ final class ConcurrentCheckoutCompletion
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $checkouts->complete($checkout, ['checkout' => FakePaymentPlugin::checkoutId($checkout->charge_reference), 'testOutcome' => 'succeeded']);
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'ordered');
+        $result = $checkouts->complete($checkout, ['checkout' => FakePaymentPlugin::checkoutId($checkout->charge_reference), 'testOutcome' => 'succeeded']);
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'ordered');
     }
 }

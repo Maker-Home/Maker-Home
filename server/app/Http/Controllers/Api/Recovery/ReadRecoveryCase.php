@@ -28,11 +28,11 @@ use App\Support\Api\Caller;
 final readonly class ReadRecoveryCase
 {
     /**
-     * @param  RecoveryCaseResources  $answers  The case as it stands.
+     * @param  RecoveryCaseResources  $resources  The case as it stands.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
-        private RecoveryCaseResources $answers,
+        private RecoveryCaseResources $resources,
         private IncludeReader $includes,
     ) {}
 
@@ -47,6 +47,6 @@ final readonly class ReadRecoveryCase
         $caller = Caller::of($request);
         $included = $request->sentInclude() ? $this->includes->read($caller, $recoveryCaseId, $recoveryCaseId->publicId(), $request->includes()) : null;
 
-        return $this->answers->whole($recoveryCaseId, $caller, $included);
+        return $this->resources->whole($recoveryCaseId, $caller, $included);
     }
 }

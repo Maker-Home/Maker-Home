@@ -79,7 +79,7 @@ final class ConcurrentBillingRun
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = $app->make(BillingSchedule::class)->run($payer, $day);
-        fwrite(STDOUT, $answer instanceof BillingRun ? $answer->invoice->public_id.' '.($answer->charge->public_id ?? '-') : $answer->code->value);
+        $result = $app->make(BillingSchedule::class)->run($payer, $day);
+        fwrite(STDOUT, $result instanceof BillingRun ? $result->invoice->public_id.' '.($result->charge->public_id ?? '-') : $result->code->value);
     }
 }

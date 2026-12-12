@@ -57,7 +57,7 @@ use Illuminate\Support\ServiceProvider;
  * The holdings of extra items (docs/design.md SVC-2 to SVC-6, SVC-8, SVC-12, MSG-2, MIG-28): who holds a
  * item and who pays for it, its unit, its paid spans, and a unit found empty.
  *
- * It fulfils the items part's seam {@see UnitOccupancy} with {@see HeldUnits}, bound with `singleton()`,
+ * It fulfils the items part's contract {@see UnitOccupancy} with {@see HeldUnits}, bound with `singleton()`,
  * so it stands over the default whichever service provider runs first. It registers the holdings as the
  * source of the types of line `itemTerm` and `donation` for the billing schedule, the handler of both that
  * records a paid span, what a payment's receipt says about a line `itemTerm` (how it is stopped),
@@ -71,7 +71,7 @@ use Illuminate\Support\ServiceProvider;
 final class RecurringItemsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the seam of which units are held, and keep one answer to whether the included units are
+     * Fulfil the contract of which units are held, and keep one answer to whether the included units are
      * there yet.
      */
     #[\Override]

@@ -17,16 +17,16 @@ final readonly class LinkSubject
     /**
      * @param  Model  $record  The record: a recovery case, a subscription request, an address, a donation.
      * @param  ?Person  $person  The person a link for it is sent to; null where it goes to an address alone.
-     * @param  ?string  $address  The address a link for it is sent to, where that is no person's on record.
+     * @param  ?string  $url  The address a link for it is sent to, where that is no person's on record.
      *
      * @throws \InvalidArgumentException Unless exactly one of the person and the address is given.
      */
     public function __construct(
         public Model $record,
         public ?Person $person,
-        public ?string $address = null,
+        public ?string $url = null,
     ) {
-        if (($person === null) === ($address === null || $address === '')) {
+        if (($person === null) === ($url === null || $url === '')) {
             throw new \InvalidArgumentException('A link goes to a person or to an address that is no person\'s, and never to both.');
         }
     }

@@ -59,7 +59,7 @@ final class ViolationTypeOperationsTest extends ViolationsTestCase
             'members.violationType.delete' => ['DELETE', $path, null],
         ];
         foreach ($calls as $permission => [$method, $uri, $body]) {
-            $others = array_values(array_filter(self::KEEPER, static fn (Permission $held): bool => $held->value !== $permission));
+            $others = array_values(array_filter(self::KEEPER, static fn (Permission $granted): bool => $granted->value !== $permission));
             $headers = [...$this->signedIn($this->staff($others)), KeepIdempotency::HEADER => 'type-'.$this->ids->next()->value];
             $this->callOperationFromRead($method, $uri, $body, $headers)->assertStatus(403)->assertJsonPath('error.permission', $permission);
         }

@@ -40,7 +40,7 @@ final class PayPalHarness
     public const array KEPT_HEADERS = ['paypal-transmission-sig'];
 
     /** The address a signed notification names its certificate at. */
-    public const string CERTIFICATE_ADDRESS = 'https://api.sandbox.paypal.com/v1/notifications/certs/'.RecordedPayPal::CERTIFICATE_ID;
+    public const string CERTIFICATE_URL = 'https://api.sandbox.paypal.com/v1/notifications/certs/'.RecordedPayPal::CERTIFICATE_ID;
 
     /** @var ?array{key: \OpenSSLAsymmetricKey, certificate: string} The run's signing key and its certificate. */
     private static ?array $signing = null;
@@ -135,7 +135,7 @@ final class PayPalHarness
             'paypal-transmission-id' => $transmission,
             'paypal-transmission-time' => $time,
             'paypal-transmission-sig' => base64_encode((string) $signature),
-            'paypal-cert-url' => self::CERTIFICATE_ADDRESS,
+            'paypal-cert-url' => self::CERTIFICATE_URL,
             'paypal-auth-algo' => 'SHA256withRSA',
             'user-agent' => 'PayPal/AUHD-214.0-58066385',
         ], ...$headers], $arrivedAt);

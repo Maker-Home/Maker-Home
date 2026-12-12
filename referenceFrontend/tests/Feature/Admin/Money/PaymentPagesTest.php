@@ -32,7 +32,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment').'/neighbors', 200, self::neighbors('P-BEFORE', 'P-AFTER'));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment').'/neighbors', 200, self::neighbors('P-BEFORE', 'P-AFTER'));
         $list = '/admin/payments?personId='.A::id('payer');
         $kept = ListAddress::FIELD.'='.rawurlencode($list);
 
@@ -54,7 +54,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     public function test_a_payment_stands_under_the_head_with_its_acts_in_more_no_save_and_two_sections(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
         $html = (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent();
 
@@ -72,12 +72,12 @@ final class PaymentPagesTest extends AdminScreenTestCase
     public function test_the_at_a_glance_column_leads_with_the_amount_and_says_what_became_of_the_money_each_line_a_link_to_its_tab(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
             'method' => 'cash', 'refunded' => M::money(1000), 'refundable' => M::money(4000), 'providerReference' => 'ch_sample', 'openRefundOrders' => [],
             'paidLines' => [M::paidLine('invoice', 'line', 3000), M::paidLine('invoice', 'second', 1000), M::paidLine('other', 'line', 1000)],
             'dispute' => ['id' => A::id('dispute'), 'etag' => '"r9e40d60514dc440c7a533579f2bf105c"', 'state' => 'won'],
         ]));
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('plain'), 200, M::payment('plain'));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('plain'), 200, M::payment('plain'));
 
         $html = (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent();
         $plain = (string) $this->get('/admin/payments/'.A::id('plain'))->assertOk()->getContent();
@@ -102,7 +102,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['awaitingDecision' => true, 'leftAsCredit' => M::money(2000)]));
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 409, A::refusal('refundUnderWay', 'A refund of this payment is under way.'));
+        $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 409, A::refusal('refundUnderWay', 'A refund of this payment is under way.'));
         $page = '/admin/payments/'.A::id('payment');
 
         $head = InPlace::part((string) $this->get($page)->getContent(), 'paymentHead');
@@ -143,7 +143,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending', 'stuck' => true, 'confirmedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order').'/neighbors', 200, self::neighbors('Sample Payer, $10.00', 'Sample Payer, $20.00'));
+        $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order').'/neighbors', 200, self::neighbors('Sample Payer, $10.00', 'Sample Payer, $20.00'));
         $page = '/admin/refundOrders/'.A::id('order');
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/refundOrders/stuck');
 
@@ -166,8 +166,8 @@ final class PaymentPagesTest extends AdminScreenTestCase
     public function test_confirm_the_refund_stands_in_more_with_its_key_and_tag(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
         $head = InPlace::part((string) $this->get('/admin/refundOrders/'.A::id('order'))->getContent(), 'refundHead');
 
@@ -181,8 +181,8 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(['money.refundOrder.view', 'money.payment.view', 'money.charge.view']);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
-        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
-        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending', 'stuck' => true, 'confirmedAt' => A::MOMENT]));
+        $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
+        $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending', 'stuck' => true, 'confirmedAt' => A::MOMENT]));
 
         self::assertControlDisabled($this->get('/admin/refundOrders/'.A::id('order')), 'confirmRefund');
         self::assertControlDisabled($this->get('/admin/refundOrders/'.A::id('order')), 'settleRefund');
@@ -192,7 +192,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'pending', 'stuck' => true, 'settledAt' => null, 'paymentId' => null]));
-        $this->api->answer('GET', '/api/v1/charges/'.A::id('charge').'/neighbors', 200, self::neighbors('Sample Payer, $10.00', 'Sample Payer, $20.00'));
+        $this->api->respond('GET', '/api/v1/charges/'.A::id('charge').'/neighbors', 200, self::neighbors('Sample Payer, $10.00', 'Sample Payer, $20.00'));
         $kept = ListAddress::FIELD.'='.rawurlencode('/admin/charges/stuck');
 
         $listed = InPlace::part((string) $this->get('/admin/charges/'.A::id('charge').'?'.$kept)->assertOk()->getContent(), 'chargeHead');
@@ -212,12 +212,12 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $order = '/admin/refundOrders/'.A::id('order');
         $charge = '/admin/charges/'.A::id('charge');
         $fromList = static fn (string $list): string => '?'.ListAddress::FIELD.'='.rawurlencode($list);
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
-        $this->api->answer('PUT', '/api/v1/payments/'.A::id('payment').'/providerReference', 422, A::refusal('chargeNotMatched', 'That charge is for $45.00.'));
-        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
-        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/settle', 200, M::refundOrder('order', ['state' => 'succeeded']));
-        $this->api->answer('POST', '/api/v1/charges/'.A::id('charge').'/settle', 200, M::charge('charge'));
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refunds', 201, M::refund('refund', 5000));
+        $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
+        $this->api->respond('PUT', '/api/v1/payments/'.A::id('payment').'/providerReference', 422, A::refusal('chargeNotMatched', 'That charge is for $45.00.'));
+        $this->api->respond('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
+        $this->api->respond('POST', '/api/v1/refundOrders/'.A::id('order').'/settle', 200, M::refundOrder('order', ['state' => 'succeeded']));
+        $this->api->respond('POST', '/api/v1/charges/'.A::id('charge').'/settle', 200, M::charge('charge'));
+        $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refunds', 201, M::refund('refund', 5000));
 
         $this->post($payment.'/creditRelease'.$fromList('/admin/payments'), ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
@@ -242,8 +242,8 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::TREASURER, 'money.invoice.pay']);
         $invoice = '/admin/invoices/'.A::id('invoice').'?cursor=here';
-        $this->api->answer('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
-        $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]));
+        $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]), 'creditApplied' => M::money(0)]);
+        $this->api->respond('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]));
 
         $pressed = $this->from('http://localhost'.$invoice)->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '1800 USD']);
         $pressed->assertRedirect('http://localhost/admin/charges/'.A::id('charge').'?'.ListAddress::FIELD.'='.rawurlencode($invoice));
@@ -257,9 +257,9 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $payment = '/admin/payments/'.A::id('payment').'?'.ListAddress::FIELD.'='.rawurlencode('/admin/payments');
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order'));
-        $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
-        $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order'));
+        $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
+        $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
         $pressed = $this->from('http://localhost'.$payment)->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)]);
         $pressed->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListAddress::FIELD.'='.rawurlencode($payment));
@@ -272,7 +272,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     public function test_the_refund_form_drawn_as_a_page_is_never_the_way_back(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order'));
+        $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order'));
 
         $this->from('http://localhost/admin/payments/'.A::id('payment').'/refund')->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)])
             ->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListAddress::FIELD.'='.rawurlencode('/admin/payments/'.A::id('payment')));
@@ -282,7 +282,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $order = '/admin/refundOrders/'.A::id('order');
-        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 409, A::refusal('paymentDisputed', 'This payment is disputed with the payer\'s bank, so it is not refunded here.'));
+        $this->api->respond('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 409, A::refusal('paymentDisputed', 'This payment is disputed with the payer\'s bank, so it is not refunded here.'));
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 

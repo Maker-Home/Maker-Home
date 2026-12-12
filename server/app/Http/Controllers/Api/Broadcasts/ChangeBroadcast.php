@@ -22,12 +22,12 @@ final readonly class ChangeBroadcast
 {
     /**
      * @param  BroadcastRepository  $broadcasts  The broadcasts.
-     * @param  BroadcastResources  $answers  The answer.
+     * @param  BroadcastResources  $resources  The answer.
      * @param  AnnouncementRepository  $announcements  Whether the broadcast sends an announcement.
      */
     public function __construct(
         private BroadcastRepository $broadcasts,
-        private BroadcastResources $answers,
+        private BroadcastResources $resources,
         private AnnouncementRepository $announcements,
     ) {}
 
@@ -48,6 +48,6 @@ final readonly class ChangeBroadcast
         }
         $broadcast = $this->broadcasts->change($broadcastId, $request->change());
 
-        return $broadcast instanceof Refusal ? $broadcast : $this->answers->one($broadcast, Caller::of($request));
+        return $broadcast instanceof Refusal ? $broadcast : $this->resources->one($broadcast, Caller::of($request));
     }
 }

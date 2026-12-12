@@ -31,13 +31,13 @@ final readonly class IdentifyPerson
 {
     /**
      * @param  PersonIdentifications  $identifications  Whose badge the code is.
-     * @param  PersonListVisibility  $sight  Whether the caller may read the list of people.
+     * @param  PersonListVisibility  $visibility  Whether the caller may read the list of people.
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  LoggerInterface  $log  Where a refused scan is logged.
      */
     public function __construct(
         private PersonIdentifications $identifications,
-        private PersonListVisibility $sight,
+        private PersonListVisibility $visibility,
         private PersonViews $views,
         private LoggerInterface $log,
     ) {}
@@ -52,7 +52,7 @@ final readonly class IdentifyPerson
     public function __invoke(IdentifyPersonRequest $request): Person|Refusal
     {
         $caller = Caller::of($request);
-        $may = $this->sight->mayRead($caller, []);
+        $may = $this->visibility->mayRead($caller, []);
         if ($may !== true) {
             return $may;
         }

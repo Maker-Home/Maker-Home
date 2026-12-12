@@ -42,7 +42,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptComing();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
             self::registration('old', 'An old class', 'confirmed'),
             self::registration('dropped', 'A dropped class', 'canceled'),
@@ -71,9 +71,9 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $video = ['id' => A::id('laserVideo'), 'etag' => '"r7a2b3c4d5e6f708192a3b4c5d6e7f809"', 'title' => 'Laser basics video', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => false, 'linkAddress' => 'https://video.example.org/laser'];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => [$video], 'priceFor' => 'member', 'started' => false,
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => [$video], 'priceFor' => 'member', 'started' => false,
             'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
             ['documents' => [$video]] + self::registration('old', 'An old class', 'confirmed'),
         ]));
@@ -90,9 +90,9 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'priceFor' => 'member', 'started' => false,
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'priceFor' => 'member', 'started' => false,
             'yours' => ['registration' => ['mayMessage' => true, 'messageCount' => 2] + C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             ['mayMessageUntil' => '2020-01-15T09:30:00Z'] + self::registration('old', 'An old class', 'confirmed'),
         ]));
 
@@ -107,8 +107,8 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r17c2e80845dc39ce8764276dc5e3d656"', 'priceFor' => 'member', 'started' => false, 'itemIds' => [A::id('blades')], 'yours' => $yours])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r17c2e80845dc39ce8764276dc5e3d656"', 'priceFor' => 'member', 'started' => false, 'itemIds' => [A::id('blades')], 'yours' => $yours])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
             ['itemIds' => [A::id('blades')]] + self::registration('old', 'An old class', 'confirmed'),
             ['itemIds' => []] + self::registration('plain', 'A plain class', 'confirmed'),
@@ -128,9 +128,9 @@ final class RegistrationsTest extends PortalTestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $handout = ['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => false, 'linkAddress' => null];
         $yours = ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => [$handout], 'priceFor' => 'member', 'started' => false,
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => [$handout], 'priceFor' => 'member', 'started' => false,
             'links' => [['title' => 'Laser slides', 'address' => 'https://slides.example.org/laser']], 'yours' => $yours])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
             ['documents' => [$handout], 'links' => [['title' => 'Laser video', 'address' => 'https://video.example.org/laser']]] + self::registration('old', 'An old class', 'confirmed'),
             ['documents' => [$handout]] + self::registration('untold', 'An untold class', 'confirmed'),
@@ -150,9 +150,9 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $documents = [['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => false, 'linkAddress' => null], ['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => true, 'linkAddress' => null]];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'agreementsAsked' => true, 'started' => false,
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'agreementsAsked' => true, 'started' => false,
             'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('release'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
             ['documents' => [$documents[0]]] + self::registration('old', 'An old class', 'confirmed'),
             self::registration('dropped', 'A dropped class', 'canceled'),
@@ -177,9 +177,9 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $documents = [['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => true, 'linkAddress' => null]];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'started' => true,
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'started' => true,
             'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $coming = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
 
@@ -190,8 +190,8 @@ final class RegistrationsTest extends PortalTestCase
     public function test_a_class_under_way_among_the_past_still_shows_what_is_left_to_sign_with_its_link(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::registration('underWay', 'A class under way', 'confirmed'),
             ['toSign' => []] + self::registration('old', 'An old class', 'confirmed'),
             self::registration('dropped', 'A dropped class', 'canceled'),
@@ -207,10 +207,10 @@ final class RegistrationsTest extends PortalTestCase
     public function test_the_page_leaves_out_no_control_for_want_of_a_permission(): void
     {
         $this->assertControlsDisabledNotLeftOut('/portal/registrations', [], function (): void {
-            $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+            $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
             $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
             $this->scriptComing();
-            $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
                 self::registration('coming', 'Coming class', 'confirmed'),
                 self::registration('dropped', 'A dropped class', 'canceled'),
             ]));
@@ -241,7 +241,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->scriptComing();
         $missed = ['attendance' => 'noShow', 'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null]];
         $excused = ['attendance' => 'noShow', 'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => A::MOMENT]];
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             ['etag' => '"r0109446caffa2071075fc9786f22b66f"', ...self::registration('missed', 'A missed class', 'confirmed'), ...$missed],
             ['etag' => '"rdebb1fbb775d35def7ca7a85750469e6"', ...self::registration('excused', 'An excused class', 'confirmed'), ...$excused],
         ]));
@@ -256,7 +256,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptComing();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             ['etag' => '"rc584fa4a88d348491a7bd1be6a112d9a"', ...self::registration('owed', 'A canceled class', 'canceled'), 'refundOwed' => C::money(2500)],
             ['etag' => '"r78b0dc52b2069d1c373f549498f38ef6"', ...self::registration('refunded', 'A refunded class', 'canceled'), 'refundOwed' => null],
         ]));
@@ -272,9 +272,9 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+5 hours');
         $yours = ['registration' => C::yoursRegistration(A::id('coming'), fullRefundUntil: $starts->format('Y-m-d\TH:i:s\Z')), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'member',
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]])]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -285,7 +285,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptComing();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'guestCount' => 2],
             ['etag' => '"rae6b78d1e9ed09de8e1eafb7f0d96f52"', ...self::registration('old', 'An old class', 'confirmed'), 'guestCount' => 1],
         ]));
@@ -299,7 +299,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptComing(mayCancel: false);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -311,7 +311,7 @@ final class RegistrationsTest extends PortalTestCase
     public function test_with_nothing_coming_the_page_says_so_and_leads_to_the_calendar(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $this->get('/portal/registrations')->assertOk()
             ->assertSee('You are not registered for anything upcoming.')
@@ -321,7 +321,7 @@ final class RegistrationsTest extends PortalTestCase
     public function test_a_part_the_server_refuses_says_so_in_its_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
 
         $this->get('/portal/registrations')->assertOk()->assertSee('The member system is busy. Try again in a minute.');
     }
@@ -329,7 +329,7 @@ final class RegistrationsTest extends PortalTestCase
     public function test_the_menu_has_one_entry_for_the_page(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $bar = self::barOf($this->get('/portal/registrations'));
 
@@ -341,7 +341,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations')
             ->assertSessionHas('admin.done', Cancellations::DONE);
@@ -353,12 +353,12 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'canceled')]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'canceled')]));
         $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowRegistrations::CANCELED);
@@ -377,7 +377,7 @@ final class RegistrationsTest extends PortalTestCase
         $third = self::keyOf($first, 'cancel'.A::id('third'));
         $this->assertNotSame($coming, $third, 'Two boxes, two keys.');
 
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('coming').'/cancel', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('coming').'/cancel', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $this->post('/portal/registrations/'.A::id('coming').'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => $coming])->assertStatus(303);
         $this->scriptComing(third: true);
         $again = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -390,9 +390,9 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, A::refusal('paymentUnderWay', 'Your payment is still going through. Cancel once it has.'));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, A::refusal('paymentUnderWay', 'Your payment is still going through. Cancel once it has.'));
         $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="cancelRefused">.*?Your payment is still going through\. Cancel once it has\.#s', InPlace::part($html, 'comingList'));
@@ -408,7 +408,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->scriptComing(third: true);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
         $before = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 412, A::refusal('changedSinceRead', $changed));
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 412, A::refusal('changedSinceRead', $changed));
         $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
         $this->asANewRequest();
 
@@ -427,7 +427,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptComing(restsOn: [self::restingOn()], linked: [self::later('router', 'Router Table', 10)]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'restsOn' => [self::restingOn()], 'linked' => [self::later('router', 'Router Table', 10)]],
         ]));
 
@@ -449,7 +449,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptComing(linked: [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]],
         ]));
 
@@ -476,9 +476,9 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => [self::later('safety', 'Wood Shop Safety', 3, 'thisRestsOn')]]);
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => [self::later('safety', 'Wood Shop Safety', 3, 'thisRestsOn')]]);
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => $money(4500), 'refundOrderId' => A::id('order'), 'heldAsCredit' => null,
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => $money(4500), 'refundOrderId' => A::id('order'), 'heldAsCredit' => null,
             'canceled' => [
                 ['registrationId' => $id, 'eventTitle' => 'Coming class', 'givenBack' => $money(4500), 'refundOrderId' => A::id('order'), 'heldAsCredit' => null],
                 ['registrationId' => A::id('safety'), 'eventTitle' => 'Wood Shop Safety', 'givenBack' => null, 'refundOrderId' => null, 'heldAsCredit' => $money(1000)],
@@ -492,8 +492,8 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => [self::later('router', 'Router Table', 10)]]);
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$id, 200, ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => [self::later('router', 'Router Table', 10)]]);
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
 
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ef', 16), 'cancelLinked' => '1'])->assertStatus(303)
             ->assertSessionHas('admin.done', Cancellations::DONE);
@@ -510,11 +510,11 @@ final class RegistrationsTest extends PortalTestCase
         $refusal = A::refusal('cancelsLinked', 'Later registrations rest on this one.');
         // A refusal names a later registration as a summary, without the tag the registration's read gives it.
         $refusal['error']['linked'] = [['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => self::ymd(10), 'link' => 'restsOnThis']];
-        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, $refusal);
+        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 409, $refusal);
         $this->post('/portal/registrations/'.$id.'/cancellation', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
         $this->assertArrayNotHasKey('cancelLinked', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['body']);
         $this->scriptComing();
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -569,7 +569,7 @@ final class RegistrationsTest extends PortalTestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $linked = []): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), state: $state, mayCancel: $may, restsOn: $rests, linked: $linked), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false], 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]];
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel, $restsOn, $linked)),
             C::event('paidEvent', 'Paid class', $starts->modify('+1 day'), $yours('paid', 'awaitingPayment')),
             ...($third ? [C::event('thirdEvent', 'A third class', $starts->modify('+2 days'), $yours('third', 'confirmed'))] : []),
@@ -671,7 +671,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptComing(linked: $linked);
-        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             ['etag' => '"r81fb5bfb11ae4c6f10dcf367f9fbf880"', ...self::registration('coming', 'Coming class', 'confirmed'), 'linked' => $linked],
         ]));
 

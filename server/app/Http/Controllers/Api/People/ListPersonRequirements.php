@@ -57,7 +57,7 @@ final readonly class ListPersonRequirements
      * @param  CertificationReferences  $references  The certifications the query names, as the caller may grant them.
      * @param  OnboardingReads  $onboarding  Who reads what the onboarding tool grants, and what of it they are shown.
      * @param  CertificationRequirements  $requirements  Each certification's list, and whether the person meets each.
-     * @param  CertificationResources  $answers  Each requirement, as its certification's answer names it.
+     * @param  CertificationResources  $resources  Each requirement, as its certification's answer names it.
      * @param  ClockInterface  $clock  The moment the person's records are read at.
      * @param  RecordPermissions  $records  The refusal of a caller who reached the person and may do neither, made equal to an id of none's.
      * @param  StudentAuthorization  $students  Whether the caller reaches the person as their instructor.
@@ -67,7 +67,7 @@ final readonly class ListPersonRequirements
         private CertificationReferences $references,
         private OnboardingReads $onboarding,
         private CertificationRequirements $requirements,
-        private CertificationResources $answers,
+        private CertificationResources $resources,
         private ClockInterface $clock,
         private RecordPermissions $records,
         private StudentAuthorization $students,
@@ -106,9 +106,9 @@ final readonly class ListPersonRequirements
         // ID check once, and a credential by what it accepts.
         $once = [];
         foreach ($certifications as $index => $certification) {
-            foreach ($read[$certification->id] ?? [] as [$requirement, $answer, $met, $from]) {
+            foreach ($read[$certification->id] ?? [] as [$requirement, $result, $met, $from]) {
                 $identity = $requirement->type->value.':'.($requirement->document_id ?? '').':'.($requirement->accepts->value ?? '');
-                $once[$identity] ??= ['requirement' => $requirement, 'answer' => $answer, 'met' => $met, 'from' => $from, 'certifications' => []];
+                $once[$identity] ??= ['requirement' => $requirement, 'answer' => $result, 'met' => $met, 'from' => $from, 'certifications' => []];
                 $once[$identity]['certifications'][] = $summaries[$index];
             }
         }
@@ -130,18 +130,18 @@ final readonly class ListPersonRequirements
      *
      * @param  ListPersonRequirementsRequest  $request  The call.
      * @param  Person  $person  The person the path named.
-     * @param  PersonRequirementList|Refusal  $answer  The read's answer, or the tool's refusal to open.
+     * @param  PersonRequirementList|Refusal  $result  The read's answer, or the tool's refusal to open.
      */
-    private function asAtRecords(ListPersonRequirementsRequest $request, Person $person, PersonRequirementList|Refusal $answer): PersonRequirementList|Refusal
+    private function asAtRecords(ListPersonRequirementsRequest $request, Person $person, PersonRequirementList|Refusal $result): PersonRequirementList|Refusal
     {
-        if (! $answer instanceof Refusal || $answer->code !== RefusalCode::PermissionMissing || ! $answer->permission instanceof Permission) {
-            return $answer;
+        if (! $result instanceof Refusal || $result->code !== RefusalCode::PermissionMissing || ! $result->permission instanceof Permission) {
+            return $result;
         }
         if ($this->students->listStudentsAmong(Caller::of($request), [$person]) !== []) {
-            return RecordPermissions::notPermitted($request, $answer->permission);
+            return RecordPermissions::notPermitted($request, $result->permission);
         }
 
-        return $this->records->notPermittedAt($request, 'personId', $answer->permission);
+        return $this->records->notPermittedAt($request, 'personId', $result->permission);
     }
 
     /**
@@ -172,8 +172,8 @@ final readonly class ListPersonRequirements
         foreach ($certifications as $certification) {
             $summary = Reference::of($certification);
             $summaries[] = $summary;
-            foreach ($read[$certification->id] ?? [] as [, $answer, $met, $from]) {
-                $items[] = PersonRequirement::of([$summary], $answer, $met, $from);
+            foreach ($read[$certification->id] ?? [] as [, $result, $met, $from]) {
+                $items[] = PersonRequirement::of([$summary], $result, $met, $from);
             }
         }
 
@@ -193,13 +193,13 @@ final readonly class ListPersonRequirements
     {
         $joined = $this->requirements->joined($certifications);
         $met = $this->requirements->metOf($joined, $person, \DateTimeImmutable::createFromInterface($this->clock->now()));
-        $answers = $this->answers->answersOfLists(array_map(static fn (array $list): array => array_map(static fn (JoinedRequirement $each): RequirementRow => $each->requirement, $list), $joined));
+        $resources = $this->resources->getResourcesByList(array_map(static fn (array $list): array => array_map(static fn (JoinedRequirement $each): RequirementRow => $each->requirement, $list), $joined));
         $read = [];
         foreach ($certifications as $certification) {
             $own = new RequirementFrom(RequirementHolderType::Certification, $certification->publicId(), $certification->name);
             foreach ($joined[$certification->id] ?? [] as $each) {
                 $from = $each->area === null ? $own : new RequirementFrom(RequirementHolderType::Area, $each->area->publicId(), $each->area->name);
-                $read[$certification->id][] = [$each->requirement, $answers[$certification->id][$each->requirement->id], $met[$each->requirement->id] ?? false, $from];
+                $read[$certification->id][] = [$each->requirement, $resources[$certification->id][$each->requirement->id], $met[$each->requirement->id] ?? false, $from];
             }
         }
 

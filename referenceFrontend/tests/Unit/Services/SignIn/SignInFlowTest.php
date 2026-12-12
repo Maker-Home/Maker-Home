@@ -24,7 +24,7 @@ use Tests\Support\MemorySignInStore;
 final class SignInFlowTest extends TestCase
 {
     /** The return address built from the first of the frontend's listed addresses. */
-    private const string RETURN_ADDRESS = 'https://members.example.org/signIn/return';
+    private const string RETURN_URL = 'https://members.example.org/signIn/return';
 
     private const string PASSWORDS = '/api/v1/frontendSignIns/passwords';
 
@@ -62,10 +62,10 @@ final class SignInFlowTest extends TestCase
         $this->assertSame(self::NEW_HANDLE, $transport->headers[1]['MH-Browser-Session'], 'The code is asked for under the handle the sign-in gave.');
         $asked = $transport->sent[1]['body'];
         $this->assertIsArray($asked);
-        $this->assertSame(self::RETURN_ADDRESS, $asked['redirectUri']);
+        $this->assertSame(self::RETURN_URL, $asked['redirectUri']);
         $this->assertSame('exchange', $server->calls[0][0]);
         [$code, $verifier, $redirectUri] = $server->calls[0][1];
-        $this->assertSame(['theCode', self::RETURN_ADDRESS], [$code, $redirectUri]);
+        $this->assertSame(['theCode', self::RETURN_URL], [$code, $redirectUri]);
         $this->assertSame((new PendingSignIn($verifier))->challenge(), $asked['codeChallenge'], 'The secret exchanged is the one the challenge was made from.');
         $this->assertSame(1, $this->store->signIns);
         $this->assertSame($grant, $this->store->grant());
@@ -177,11 +177,11 @@ final class SignInFlowTest extends TestCase
 
     public function test_the_return_address_is_the_listed_address_the_browser_used_and_never_a_host_that_is_not_listed(): void
     {
-        $listed = $this->flow(new FakeAuthorizationServer, null, 'https://frontend.example:8443/signIn/password')->returnAddress();
-        $forged = $this->flow(new FakeAuthorizationServer, null, 'https://forged.example/signIn/password')->returnAddress();
+        $listed = $this->flow(new FakeAuthorizationServer, null, 'https://frontend.example:8443/signIn/password')->returnUrl();
+        $forged = $this->flow(new FakeAuthorizationServer, null, 'https://forged.example/signIn/password')->returnUrl();
 
         $this->assertSame('https://frontend.example:8443/signIn/return', $listed);
-        $this->assertSame(self::RETURN_ADDRESS, $forged);
+        $this->assertSame(self::RETURN_URL, $forged);
     }
 
     public function test_a_finish_asks_the_code_and_exchanges_it_for_the_listed_return_address_whatever_the_host(): void
@@ -193,8 +193,8 @@ final class SignInFlowTest extends TestCase
 
         $asked = $transport->sent[0]['body'];
         $this->assertIsArray($asked);
-        $this->assertSame(self::RETURN_ADDRESS, $asked['redirectUri'] ?? null);
-        $this->assertSame(self::RETURN_ADDRESS, $server->calls[0][1][2]);
+        $this->assertSame(self::RETURN_URL, $asked['redirectUri'] ?? null);
+        $this->assertSame(self::RETURN_URL, $server->calls[0][1][2]);
     }
 
     public function test_a_finish_for_a_browser_that_holds_no_handle_asks_the_server_nothing(): void
@@ -349,14 +349,14 @@ final class SignInFlowTest extends TestCase
      *
      * @param  FakeAuthorizationServer  $server  The token address.
      * @param  ?FakeApiTransport  $transport  The API; one that answers nothing when null.
-     * @param  string  $address  The address the request to the frontend was made at.
+     * @param  string  $url  The address the request to the frontend was made at.
      */
-    private function flow(FakeAuthorizationServer $server, ?FakeApiTransport $transport = null, string $address = 'https://members.example.org/signIn/password'): SignInFlow
+    private function flow(FakeAuthorizationServer $server, ?FakeApiTransport $transport = null, string $url = 'https://members.example.org/signIn/password'): SignInFlow
     {
         $transport = ($transport ?? new FakeApiTransport)->keepingHandlesIn($this->handle);
         $wiring = new FrontendWiring('https://api.example', 'mhk_frontendKeyId_theSecret', 'frontendClient', 'clientSecret', 'https://source.example', '', '', 'https://members.example.org, https://frontend.example:8443');
 
-        return new SignInFlow($this->store, $server, new FixedRandomSource, new ApiClient($transport), $this->handle, new RefusalsForPeople($this->log), $wiring, $this->log, Request::create($address, 'POST'));
+        return new SignInFlow($this->store, $server, new FixedRandomSource, new ApiClient($transport), $this->handle, new RefusalsForPeople($this->log), $wiring, $this->log, Request::create($url, 'POST'));
     }
 
     /**

@@ -82,7 +82,7 @@ final class ConcurrentChangeRequestApproval
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $answer = match ($act) {
+        $result = match ($act) {
             'approve' => $requests->approve($request ?? throw new \RuntimeException('No request.'), ActedBy::person($admin), false),
             'decline' => $requests->decline($request ?? throw new \RuntimeException('No request.'), ActedBy::person($admin), 'Another class holds the area then.'),
             'withdraw' => $requests->withdraw($request ?? throw new \RuntimeException('No request.'), $admin),
@@ -90,7 +90,7 @@ final class ConcurrentChangeRequestApproval
             'ask' => $requests->request($event ?? throw new \RuntimeException('No class.'), $admin, new EventChangeRequestAsk(EventChangeRequestType::Cancel, 'The room flooded.')),
             default => throw new \RuntimeException('No such act.'),
         };
-        $done = $answer instanceof EventChangeRequest ? $answer->state->value : 'canceled';
-        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : $done);
+        $done = $result instanceof EventChangeRequest ? $result->state->value : 'canceled';
+        fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : $done);
     }
 }

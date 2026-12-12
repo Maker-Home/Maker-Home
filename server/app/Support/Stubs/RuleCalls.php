@@ -18,7 +18,7 @@ use App\Enums\Integrations\PluginFaultType;
 use App\Enums\Pricing\PriceDenialReason;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginGuard;
-use App\Services\Tasks\Facts\SystemFaults;
+use App\Services\Tasks\Details\SystemFaults;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\PluginManifest;

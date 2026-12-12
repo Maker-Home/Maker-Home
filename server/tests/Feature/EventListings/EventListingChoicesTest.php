@@ -285,23 +285,23 @@ final class EventListingChoicesTest extends EventListingsTestCase
     /**
      * The event an answer names.
      *
-     * @param  TestResponse<Response>  $answer  An answer of an event.
+     * @param  TestResponse<Response>  $response  An answer of an event.
      */
-    private function eventOf(TestResponse $answer): Event
+    private function eventOf(TestResponse $response): Event
     {
-        return $this->stored(Event::class)->where('public_id', (string) $answer->json('id'))->sole();
+        return $this->stored(Event::class)->where('public_id', (string) $response->json('id'))->sole();
     }
 
     /**
      * Whether an answer of an event says it is posted to each place, by the place's id.
      *
-     * @param  TestResponse<Response>  $answer  An answer of an event.
+     * @param  TestResponse<Response>  $response  An answer of an event.
      * @return array<string, bool>
      */
-    private function postedIn(TestResponse $answer): array
+    private function postedIn(TestResponse $response): array
     {
         $posted = [];
-        foreach ((array) $answer->json('listings') as $listing) {
+        foreach ((array) $response->json('listings') as $listing) {
             $posted[$listing['publisher']['id']] = $listing['posted'];
         }
 
@@ -311,13 +311,13 @@ final class EventListingChoicesTest extends EventListingsTestCase
     /**
      * Where each listing in an answer of an event stands, by the place's id.
      *
-     * @param  TestResponse<Response>  $answer  An answer of an event.
+     * @param  TestResponse<Response>  $response  An answer of an event.
      * @return array<string, string>
      */
-    private function statusesIn(TestResponse $answer): array
+    private function statusesIn(TestResponse $response): array
     {
         $statuses = [];
-        foreach ((array) $answer->json('listings') as $listing) {
+        foreach ((array) $response->json('listings') as $listing) {
             $statuses[$listing['publisher']['id']] = $listing['status'];
         }
 

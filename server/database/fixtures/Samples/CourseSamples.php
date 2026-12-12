@@ -107,8 +107,8 @@ final readonly class CourseSamples implements SampleChapter
             }
         }
         $byName = [];
-        foreach ($this->courses->getByKeys(array_values(array_unique($named))) as $facts) {
-            $byName[$facts->name] ??= $facts;
+        foreach ($this->courses->getByKeys(array_values(array_unique($named))) as $details) {
+            $byName[$details->name] ??= $details;
         }
         $made = 0;
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
@@ -195,8 +195,8 @@ final readonly class CourseSamples implements SampleChapter
     {
         $actions = [];
         foreach (SampleSetWords::COURSES as $key => $course) {
-            $facts = $context->courses[$key] ?? null;
-            if ($course[8] !== true || $facts === null || $facts->retired) {
+            $details = $context->courses[$key] ?? null;
+            if ($course[8] !== true || $details === null || $details->retired) {
                 continue;
             }
             $last = null;
@@ -209,8 +209,8 @@ final readonly class CourseSamples implements SampleChapter
             if ($last === null || $last >= $context->now) {
                 continue;
             }
-            $actions[] = new SampleAction($last->modify('+1 day'), $this->key(), function () use ($facts): int {
-                $record = $this->courses->record($facts->id) ?? throw new \LogicException('A sample course is on record.');
+            $actions[] = new SampleAction($last->modify('+1 day'), $this->key(), function () use ($details): int {
+                $record = $this->courses->record($details->id) ?? throw new \LogicException('A sample course is on record.');
                 $this->courses->retire($record);
 
                 return 0;

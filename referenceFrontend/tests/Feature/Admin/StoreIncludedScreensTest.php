@@ -60,8 +60,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting'), S::plan('family', 'Family')]));
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting'), S::plan('family', 'Family')]));
 
         $form = $this->get('/admin/store/'.$toteId);
 
@@ -70,7 +70,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->assertSame(3, substr_count(self::withoutTemplates((string) $form->getContent()), 'data-testid="includedRow"'), 'A row for each row the item has, and no empty one.');
         $form->assertDontSee('[delete]', false);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/plans')[0]['query']);
-        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
 
         $this->patch('/admin/store/'.$toteId, self::toteForm([
             ['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '4'],
@@ -86,10 +86,10 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit', 'system.role.view', 'certifications.certification.view']);
         $toteId = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward'), A::role('host', 'Host')]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser engraver'), S::certification('old', 'Old lathe', A::MOMENT)]));
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward'), A::role('host', 'Host')]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser engraver'), S::certification('old', 'Old lathe', A::MOMENT)]));
 
         $form = (string) $this->get('/admin/store/'.$toteId)->assertOk()->getContent();
 
@@ -99,7 +99,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('Old lathe', $form, 'A retired certification is not offered.');
         $this->assertStringNotContainsString('-type-hint"', $form);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/roles')[0]['query']);
-        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
 
         $this->patch('/admin/store/'.$toteId, self::toteForm([
             ['type' => 'plan', 'planId' => A::id('supporting'), 'roleId' => '', 'certificationId' => '', 'units' => '2'],
@@ -115,9 +115,9 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit', 'certifications.certification.view']);
         $toteId = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser engraver')]));
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
+        $this->api->respond('GET', '/api/v1/certifications', 200, A::list([S::certification('laser', 'Laser engraver')]));
 
         $form = (string) $this->get('/admin/store/'.$toteId)->assertOk()->getContent();
 
@@ -132,15 +132,15 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
-        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
         $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => '', 'units' => '']]));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']['includedUnits'] ?? null);
 
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $this->assertMatchesRegularExpression('#data-testid="includedField"\s+data-mh-enabled-when="numbered:1"\s*>\s*<legend class="form-label">Included with</legend>\s*'
             .'<div class="form-hint mb-2" data-mh-disabled-words hidden data-testid="includedNumberedOnly">Only for an item with numbered units\.</div>#', (string) $this->get('/admin/store/new')->getContent(),
             'On a new item the rows are disabled, with the words that say why, while it has no numbered units.');
-        $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage bin'));
+        $this->api->respond('POST', '/api/v1/items', 201, S::item('tote', 'Storage bin'));
         $new = ['name' => 'Storage bin', 'donation' => '0', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '0',
             'includedUnitsDrawn' => '1', 'includedUnits' => [['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '2']]];
         $this->post('/admin/store', ['numbered' => '1'] + $new);
@@ -156,8 +156,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
-        $this->api->answer('GET', '/api/v1/plans', 503, A::refusal('unavailable', 'Not now.'));
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('GET', '/api/v1/plans', 503, A::refusal('unavailable', 'Not now.'));
 
         $form = self::withoutTemplates((string) $this->get('/admin/store/'.$toteId)->assertOk()->getContent());
 
@@ -170,8 +170,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting'), S::plan('family', 'Family')]));
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting'), S::plan('family', 'Family')]));
 
         $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => A::id('family'), 'units' => '4']]) + ['mhRepeater' => 'add includedUnits'])
             ->assertRedirect('/admin/store/'.$toteId);
@@ -187,7 +187,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $kitId = A::id('kit');
-        $this->api->answer('GET', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Starter kit', ['numbered' => false, 'units' => null, 'freeUnits' => null, 'includedUnits' => []]));
+        $this->api->respond('GET', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Starter kit', ['numbered' => false, 'units' => null, 'freeUnits' => null, 'includedUnits' => []]));
 
         $form = (string) $this->get('/admin/store/'.$kitId)->assertOk()->assertDontSee('includedUnitsDrawn')->getContent();
 
@@ -201,12 +201,12 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
-        $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 422, A::refusal('unknownReference', 'There is no such plan.', ['includedUnits.0.planId' => 'There is no such plan.']));
+        $this->api->respond('PATCH', '/api/v1/items/'.$toteId, 422, A::refusal('unknownReference', 'There is no such plan.', ['includedUnits.0.planId' => 'There is no such plan.']));
 
         $this->from('/admin/store/'.$toteId)->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => A::id('gone'), 'units' => '2']]))
             ->assertRedirect('/admin/store/'.$toteId);
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
-        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $form = $this->get('/admin/store/'.$toteId);
 
         $form->assertSeeInOrder(['Included with<', 'data-testid="includedFault">There is no such plan.', 'data-testid="includedRow"', '+ Add plan, role or certification'], false);
@@ -214,7 +214,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
         $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '0']]))->assertRedirect();
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId), 'A row that cannot be sent sends nothing.');
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote());
         $this->get('/admin/store/'.$toteId)->assertSee('data-testid="includedFault">Enter a whole number of units, 1 or more.', false);
     }
 
@@ -223,8 +223,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.item.create', 'members.item.edit']);
         $toteId = A::id('tote');
         $certificationRow = ['id' => A::id('rowFour'), 'etag' => '"r4059eec918a338a9c6eb75e0d33b051f"', 'type' => 'certification', 'units' => 1, 'certification' => ['id' => A::id('laser'), 'etag' => '"rc31f6d7a5417ec8a4e7008ed3e507227"', 'name' => 'Laser engraver']];
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => [...self::tote()['includedUnits'], $certificationRow]]));
-        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => []]));
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => [...self::tote()['includedUnits'], $certificationRow]]));
+        $this->api->respond('GET', '/api/v1/items/'.$toteId, 200, self::tote(['includedUnits' => []]));
 
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
 
@@ -240,8 +240,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.recurringItem.view']);
         $id = A::id('holding');
         $included = ['includedWith' => S::includedWithPlan('supporting', 'Supporting'), 'yours' => ['mayEnd' => true, 'renewal' => null]];
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', $included));
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'grace', 'graceEndsOn' => S::day('+9 days')] + $included));
+        $this->api->respond('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', $included));
+        $this->api->respond('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'grace', 'graceEndsOn' => S::day('+9 days')] + $included));
 
         $this->get('/admin/store/recurring/'.$id)->assertSeeInOrder(['Amount', 'data-testid="recurringAmount">Included<', 'data-testid="recurringIncluded">Included with Supporting<'], false);
 
@@ -252,15 +252,15 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.view', 'members.person.view', 'members.personPhoto.view']);
         $id = A::id('holding');
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member',
+        $this->api->respond('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member',
             ['includedWith' => S::includedWith('role', 'steward', 'Shop steward'), 'yours' => ['mayEnd' => true, 'renewal' => null]]));
 
         $this->get('/admin/store/recurring/'.$id)->assertSee('data-testid="recurringIncluded">Included with the role Shop steward<', false);
 
         $personId = A::id('member');
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, A::refusal('notFound', 'There is no such photo.'));
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->respond('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([
             S::holding('holding', 'member', 'Sample Member', ['includedWith' => S::includedWith('certification', 'laser', 'Laser engraver')]),
         ]));
 
@@ -273,9 +273,9 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.person.view', 'members.personPhoto.view', 'members.recurringItem.view']);
         $personId = A::id('member');
         $noPhoto = A::refusal('notFound', 'There is no such photo.');
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, $noPhoto);
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$personId.'/privatePhoto', 404, $noPhoto);
+        $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
+        $this->api->respond('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([
             S::holding('holding', 'member', 'Sample Member', ['includedWith' => S::includedWithPlan('supporting', 'Supporting')]),
             S::holding('other', 'member', 'Sample Member', ['state' => 'expired', 'includedWith' => S::includedWithPlan('supporting', 'Supporting'), 'graceEndsOn' => S::day('-1 days')]),
             S::holding('paid', 'member', 'Sample Member'),

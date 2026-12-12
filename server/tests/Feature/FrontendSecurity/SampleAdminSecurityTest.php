@@ -44,11 +44,11 @@ final class SampleAdminSecurityTest extends FrontendSecurityTestCase
 
         try {
             $reauthentication = $this->askReauthentication($browser['session'], 'changeOwnPassword', $admin);
-            [$given, $handle] = $this->giveByPassword($browser['handle'], $reauthentication, SampleAdmin::PASSWORD);
+            [$given, $handle] = $this->grantByPassword($browser['handle'], $reauthentication, SampleAdmin::PASSWORD);
             $refused = $this->callOperation('PUT', $path, ['password' => SampleAdmin::PASSWORD], $this->underHandle($browser, $handle));
             $changed = $this->callOperation('PUT', $path, ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $handle));
 
-            $this->assertTrue($given->isGiven(), 'The sample password proves on a developer\'s machine.');
+            $this->assertTrue($given->isGranted(), 'The sample password proves on a developer\'s machine.');
             $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['password']]]);
             $changed->assertStatus(204);
             $this->assertSame(PasswordCheck::Right, $this->app->make(Passwords::class)->check($admin, self::NEW_PASSWORD));
@@ -65,10 +65,10 @@ final class SampleAdminSecurityTest extends FrontendSecurityTestCase
         $browser = $this->throughFrontend($admin, secondFactor: false);
 
         $reauthentication = $this->askReauthentication($browser['session'], 'changeOwnPassword', $admin);
-        [$given, $handle] = $this->giveByPassword($browser['handle'], $reauthentication, $password);
+        [$given, $handle] = $this->grantByPassword($browser['handle'], $reauthentication, $password);
         $refused = $this->callOperation('PUT', $this->pathOf($admin, 'password'), ['password' => self::NEW_PASSWORD], $this->underHandle($browser, $handle));
 
-        $this->assertFalse($given->isGiven(), 'The sample password is too short to prove anything here.');
+        $this->assertFalse($given->isGranted(), 'The sample password is too short to prove anything here.');
         $refused->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertSame(PasswordCheck::Wrong, $this->app->make(Passwords::class)->check($admin, self::NEW_PASSWORD));
     }

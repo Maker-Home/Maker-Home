@@ -28,10 +28,10 @@ final class JobsPermissions implements AnswersOneKey, Authorizer
     use AnswersEachKey;
 
     /** @var array<string, list<Permission>> A person's or a key's public id to what it holds. */
-    private array $held = [];
+    private array $granted = [];
 
     /** @var array<string, list<string>> A person's public id to the ids of the records they reach. */
-    private array $reached = [];
+    private array $authorized = [];
 
     /** @var list<Permission> The permissions for a person only (PRM-14). */
     private const array PERSON_ONLY = [Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete];
@@ -42,10 +42,10 @@ final class JobsPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $holderId  The person's or the key's id.
      * @param  Permission  ...$permissions  The permissions.
      */
-    public function hold(PublicId $holderId, Permission ...$permissions): void
+    public function grant(PublicId $holderId, Permission ...$permissions): void
     {
         foreach ($permissions as $permission) {
-            $this->held[$holderId->value][] = $permission;
+            $this->granted[$holderId->value][] = $permission;
         }
     }
 
@@ -55,9 +55,9 @@ final class JobsPermissions implements AnswersOneKey, Authorizer
      * @param  PublicId  $personId  The person.
      * @param  string  $recordId  The record's id.
      */
-    public function reach(PublicId $personId, string $recordId): void
+    public function authorize(PublicId $personId, string $recordId): void
     {
-        $this->reached[$personId->value][] = $recordId;
+        $this->authorized[$personId->value][] = $recordId;
     }
 
     /**
@@ -67,14 +67,14 @@ final class JobsPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
+    public function checkOperationKey(Caller $caller, Permission $permission): true|Refusal
     {
         if ($caller->personId === null && in_array($permission, self::PERSON_ONLY, true)) {
             return StandardRefusals::permissionMissing($permission);
         }
         $holder = $caller->personId->value ?? $caller->integrationKeyId->value ?? '';
 
-        return in_array($permission, $this->held[$holder] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+        return in_array($permission, $this->granted[$holder] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -85,9 +85,9 @@ final class JobsPermissions implements AnswersOneKey, Authorizer
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
+    public function checkRecordKey(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
+        return $this->isAuthorized($caller, $permission, $record) ? true : StandardRefusals::recordRefused($permission);
     }
 
     /**
@@ -97,15 +97,15 @@ final class JobsPermissions implements AnswersOneKey, Authorizer
      * @param  Permission  $permission  What is required.
      * @param  object  $record  The record the path named.
      */
-    private function reaches(Caller $caller, Permission $permission, object $record): bool
+    private function isAuthorized(Caller $caller, Permission $permission, object $record): bool
     {
         $id = match (true) {
             $record instanceof ScheduledJob => $record->public_id,
-            $record instanceof QueueItem => $record->facts->id,
+            $record instanceof QueueItem => $record->details->id,
             default => null,
         };
 
-        return $id !== null && in_array($id, $this->reached[$caller->personId->value ?? ''] ?? [], true);
+        return $id !== null && in_array($id, $this->authorized[$caller->personId->value ?? ''] ?? [], true);
     }
 
     /**
@@ -117,7 +117,7 @@ final class JobsPermissions implements AnswersOneKey, Authorizer
     #[\Override]
     public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        return $this->isGrantedEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -126,7 +126,7 @@ final class JobsPermissions implements AnswersOneKey, Authorizer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    private function holdsEverywhere(Caller $caller, Permission $permission): bool
+    private function isGrantedEverywhere(Caller $caller, Permission $permission): bool
     {
         return $this->checkOperation($caller, $permission) === true;
     }

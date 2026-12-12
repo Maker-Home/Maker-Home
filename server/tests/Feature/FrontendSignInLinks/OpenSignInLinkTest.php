@@ -85,7 +85,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
-        $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)], $handle)
+        $this->pass('openedLinks', ['secret' => self::secretOf($issued->url)], $handle)
             ->assertStatus(200)->assertJsonPath('name', $person->display_name)->assertJsonPath('replaces', $signedIn->display_name);
     }
 
@@ -93,21 +93,21 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $used = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
-        $this->press($this->opened(self::secretOf($used->address)))->assertStatus(200);
+        $this->press($this->opened(self::secretOf($used->url)))->assertStatus(200);
         $session = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $reauthentication = $this->app->make(SignInLinks::class)->issue($person, LinkType::SecurityReauthentication, session: $session, securityChange: SecurityChange::Password);
 
         $answers = [
             $this->pass('openedLinks', ['secret' => str_repeat('A', 43)]),
             $this->pass('openedLinks', ['secret' => 'not even the form of one']),
-            $this->pass('openedLinks', ['secret' => self::secretOf($used->address)]),
-            $this->pass('openedLinks', ['secret' => self::secretOf($reauthentication->address)]),
+            $this->pass('openedLinks', ['secret' => self::secretOf($used->url)]),
+            $this->pass('openedLinks', ['secret' => self::secretOf($reauthentication->url)]),
         ];
 
         foreach ($answers as $answer) {
             $answer->assertStatus(422)->assertJsonPath('error.code', 'linkNotWorking')->assertJsonPath('error.message', SignInFlows::LINK_NOT_WORKING);
         }
-        $this->assertNull($this->linkOf(self::secretOf($reauthentication->address))->used_at, 'A reauthentication\'s link stays for the server\'s pages.');
+        $this->assertNull($this->linkOf(self::secretOf($reauthentication->url))->used_at, 'A reauthentication\'s link stays for the server\'s pages.');
     }
 
     public function test_a_set_up_link_is_opened_with_how_long_the_password_must_be_and_whether_the_second_factor_comes_first(): void
@@ -116,7 +116,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $passwords = $this->app->make(Passwords::class);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp, newAddress: $this->addressOf($person));
 
-        $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)])
+        $this->pass('openedLinks', ['secret' => self::secretOf($issued->url)])
             ->assertStatus(200)
             ->assertJsonPath('type', 'setUp')
             ->assertJsonPath('name', $person->display_name)
@@ -124,7 +124,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
             ->assertJsonPath('suggestedPasswordLength', $passwords->suggestedPasswordLength($person))
             ->assertJsonPath('secondFactorFirst', false)
             ->assertJsonPath('address', null);
-        $this->assertNull($this->linkOf(self::secretOf($issued->address))->used_at);
+        $this->assertNull($this->linkOf(self::secretOf($issued->url))->used_at);
     }
 
     public function test_a_link_that_confirms_a_new_sign_in_address_names_its_person_and_the_new_address_and_never_the_current_one(): void
@@ -174,7 +174,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
-        $refused = $this->pass('openedLinks', ['secret' => self::secretOf($issued->address), 'type' => 'signIn']);
+        $refused = $this->pass('openedLinks', ['secret' => self::secretOf($issued->url), 'type' => 'signIn']);
 
         $refused->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['type']]]);
         $this->assertNull($refused->headers->get(FirstPartyCall::HANDLE_HEADER), 'A refused opening keeps no browser.');

@@ -25,8 +25,8 @@ final class CourseReviewsTest extends PortalTestCase
     public function test_an_instructor_reads_the_figures_and_a_class_under_the_minimum_without_its_answers(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::API_COURSE, 200, CourseAnswers::course('laserCourse', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
-        $this->api->answer('GET', self::API_COURSE.'/classReviewSummary', 200, R::summary());
+        $this->api->respond('GET', self::API_COURSE, 200, CourseAnswers::course('laserCourse', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
+        $this->api->respond('GET', self::API_COURSE.'/classReviewSummary', 200, R::summary());
 
         $page = $this->get('/portal/classes/'.A::id('laserCourse'))->assertOk();
 
@@ -45,7 +45,7 @@ final class CourseReviewsTest extends PortalTestCase
     public function test_a_person_who_does_not_teach_the_course_asks_for_no_summary_and_sees_no_card(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', self::API_COURSE, 200, CourseAnswers::course('laserCourse', ['name' => 'Laser basics', 'yours' => self::yours(null)]));
+        $this->api->respond('GET', self::API_COURSE, 200, CourseAnswers::course('laserCourse', ['name' => 'Laser basics', 'yours' => self::yours(null)]));
 
         $this->get('/portal/classes/'.A::id('laserCourse'))->assertOk()->assertDontSee('data-testid="courseReviews"', false);
 
