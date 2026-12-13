@@ -48,7 +48,7 @@ final class EventsAdminServiceProvider extends ServiceProvider
     {
         $this->app->scoped(EventFormReader::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Events', 'admin.events.index', 10, 'readEventNeighbors'))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Events/Classes', 'admin.events.index', 10, 'readEventNeighbors'))->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(EventList::declaration());
