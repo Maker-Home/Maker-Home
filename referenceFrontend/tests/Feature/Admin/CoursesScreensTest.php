@@ -677,41 +677,66 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('k', 20), $call['headers']['Idempotency-Key']);
     }
 
-    public function test_the_course_form_offers_keeping_the_materials_fee_and_sends_it_with_the_time_for_changing(): void
+    public function test_the_course_forms_tick_refund_materials_fee_is_drawn_ticked_and_sends_the_fee_kept_only_unticked(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->assertStringContainsString('Keep the materials fee once options can no longer be changed', (string) $this->get('/admin/courses/new', self::FROM_MODAL)->getContent());
         $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 
+        $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->getContent();
         $this->from('/admin/courses/new')->post('/admin/courses', [
             'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
             'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '12.5']],
             'lengthMinutes' => '', 'seats' => '', 'pricingLevelChangeHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'keepsMaterialsFee' => '1', 'idempotencyKey' => str_repeat('k', 20),
         ])->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
+        $edited = self::edited([]);
+        $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'drawn' => [...$edited['drawn'], 'keepsMaterialsFee' => '1'], 'keepsMaterialsFee' => '0']);
 
+        $tick = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"][name="keepsMaterialsFee"]');
+        $this->assertNotNull($tick, 'The tick stands in the row Switch pricing level.');
+        $this->assertSame(['Refund materials fee', '0', true], [trim((string) $tick->parentElement?->textContent), $tick->getAttribute('value'), $tick->hasAttribute('checked')], 'A new course refunds the fee.');
         $body = $this->api->callsTo('POST', '/api/v1/courses')[0]['body'];
         $this->assertIsArray($body);
-        $this->assertSame([72, true], [$body['pricingLevelChangeHoursBefore'] ?? null, $body['keepsMaterialsFee'] ?? null]);
+        $this->assertSame([72, true], [$body['pricingLevelChangeHoursBefore'] ?? null, $body['keepsMaterialsFee'] ?? null], 'Unticked, the fee is kept.');
+        $this->assertSame([['keepsMaterialsFee' => false]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'Ticked, the fee is refunded.');
     }
 
-    public function test_the_course_form_draws_its_class_terms_in_hours_or_days_and_sends_those_changed_in_whole_hours(): void
+    public function test_the_course_form_draws_its_class_terms_in_hours_or_days_and_the_fee_as_the_share_not_refunded_and_sends_those_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 48, 'registrationClosesHoursBefore' => 5]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 48, 'registrationClosesHoursBefore' => 5, 'refundPercentAfter' => 25]));
         $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $drawn = [...self::edited([])['drawn'], 'registrationClosesHoursBefore' => '5', 'cancelHoursBefore' => '48', 'refundPercentAfter' => ''];
+        $drawn = [...self::edited([])['drawn'], 'registrationClosesHoursBefore' => '5', 'cancelHoursBefore' => '48', 'cancellationFeePercentAfter' => '75'];
 
         $page = $this->get('/admin/courses/'.A::id('members'));
         $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'drawn' => $drawn,
-            'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'refundPercentAfter' => '50']);
+            'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercentAfter' => '30']);
 
-        $page->assertSeeInOrder(['Registration and cancellation', 'Registration closes', 'Cancel for a full refund', 'Refunded after that'], false);
+        $page->assertSeeInOrder(['Registration and cancellation', 'Registration closes', 'Cancel for a full refund', 'Cancellation fee after deadline'], false);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
         $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
+        $this->assertMatchesRegularExpression('#name="cancellationFeePercentAfter"\s+value="75"#', $html, 'A record that refunds 25% draws a fee of 75%.');
         $this->assertStringContainsString('data-testid="glanceCloses"><a href="#coursePrices">Five hours before</a>', $html);
-        $this->assertStringContainsString('data-testid="glanceRefundAfter"><a href="#coursePrices">The organization&#039;s setting</a>', $html);
-        $this->assertSame([['cancelHoursBefore' => 72, 'refundPercentAfter' => 50]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+        $this->assertStringContainsString('data-testid="glanceFeeAfter"><a href="#coursePrices">75%</a>', $html);
+        $this->assertSame([['cancelHoursBefore' => 72, 'refundPercentAfter' => 70]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'A fee of 30% is sent as 70% refunded.');
+    }
+
+    public function test_the_cancellation_fee_row_is_drawn_hidden_while_the_full_refund_deadline_is_at_the_start_and_shown_otherwise(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 0]));
+        $this->api->respond('GET', $this->coursePath('two'), 200, self::course('two', ['cancelHoursBefore' => 24]));
+
+        $row = static fn (string $html): ?Element => HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFeeRow"]');
+        $atStart = $row((string) $this->get('/admin/courses/'.A::id('members'))->getContent());
+        $before = $row((string) $this->get('/admin/courses/'.A::id('two'))->getContent());
+        $empty = $row((string) $this->get('/admin/courses/new', self::FROM_MODAL)->getContent());
+
+        $this->assertNotNull($atStart);
+        $this->assertSame([true, 'cancelHoursBefore[amount]'], [$atStart->hasAttribute('hidden'), $atStart->getAttribute('data-mh-shown-when-not-zero')], 'At the start nothing comes after the deadline, and the script keeps the row with the field.');
+        $this->assertFalse($before?->hasAttribute('hidden'));
+        $this->assertFalse($empty?->hasAttribute('hidden'), 'An empty deadline follows the setting, so the row stands.');
     }
 
     public function test_the_course_form_draws_its_deadlines_as_one_table_of_four_rows_with_the_organizations_settings_grey(): void
@@ -732,12 +757,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         }
         $this->assertSame([
             ['Registration closes', '0', 'hours'],
-            ['Options can still be changed', '—', 'hours'],
+            ['Switch pricing level', '—', 'hours'],
             ['Cancel for a full refund', '1', 'days'],
-            ['Refunded after that, until the start', '0', null],
+            ['Cancellation fee after deadline', '100', null],
         ], $rows, 'The four rows in order, each left empty showing the organization\'s setting grey in its own unit.');
         $this->assertStringContainsString('Each new class of it starts with these as its own. A row left empty follows the organization&#039;s setting, shown grey.', $html);
-        $this->assertNotNull($table->querySelector('input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands under the table.');
+        $this->assertNotNull($table->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands in the row Switch pricing level.');
     }
 
     public function test_the_deadlines_table_is_drawn_disabled_whole_with_the_kits_words_for_a_person_who_may_not_change_the_course(): void
@@ -1143,7 +1168,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Scheduled</span>.*data-testid="glanceFigure">Next class Thu 14 Feb 2030</p>.*data-testid="glanceUnder">Last class Thu 10 Jan 2030 · 1 coming</p>#s', InPlace::part($html, 'courseGlance'));
         $summary = InPlace::part($html, 'courseGlanceSummary');
         preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Coming classes', 'Instructors', 'Seats', 'Price', 'Registration closes', 'Full refund until', 'Refunded after that', 'Documents'], $terms[1], 'Grants and Requires are left out for a caller who may not list the certifications, and Demand where the read gives none.');
+        $this->assertSame(['Coming classes', 'Instructors', 'Seats', 'Price', 'Registration closes', 'Full refund until', 'Cancellation fee after deadline', 'Documents'], $terms[1], 'Grants and Requires are left out for a caller who may not list the certifications, and Demand where the read gives none.');
         $this->assertStringNotContainsString('Laser engraver', $html);
         $this->assertStringContainsString('data-testid="glanceComing"><a href="#courseClasses">1</a>', $summary);
         $this->assertMatchesRegularExpression('#data-testid="glanceInstructors"><a href="\#courseClasses"><span class="badge [^"]*warning[^"]*" title="One instructor or none">1</span></a>#', $summary, 'One instructor is drawn in the warning tone.');

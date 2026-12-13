@@ -2040,6 +2040,19 @@ a.mh-icon-tile--badge:hover {
     margin-bottom: 0;
 }
 
+/* A row's tick stands after its field on the same line, and wraps under it where the cell is short of room, as on a phone. */
+.mh-field-table__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+}
+
+.mh-field-table__line > .mb-3,
+.mh-field-table__line .form-check {
+    margin-bottom: 0;
+}
+
 .mh-field-table .mh-table td .input-group {
     flex-wrap: nowrap;
     max-width: none;

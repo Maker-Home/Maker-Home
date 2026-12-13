@@ -164,11 +164,11 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/new?course='.self::COURSE);
         $this->post('/admin/events', [
             'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here',
-            'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'refundPercentAfter' => '25',
+            'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercentAfter' => '75',
         ])->assertRedirect();
 
-        $page->assertSeeInOrder(['Registration and cancellation', 'Starts as the course&#039;s; this class keeps its own.', 'Before the class starts', 'Registration closes', 'Cancel for a full refund', 'Refunded after that'], false);
-        $page->assertDontSee('Options can still be changed')->assertDontSee('name="keepsMaterialsFee"', false);
+        $page->assertSeeInOrder(['Registration and cancellation', 'Starts as the course&#039;s; this class keeps its own.', 'Before the class starts', 'Registration closes', 'Cancel for a full refund', 'Cancellation fee after deadline'], false);
+        $page->assertDontSee('Switch pricing level')->assertDontSee('name="keepsMaterialsFee"', false);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);

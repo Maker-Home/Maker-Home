@@ -79,7 +79,7 @@
         <x-time-before form="sampleTimeBefore" :faults="$noFaults" field="sampleCancelBefore" label="Five hours" :hours="5" testid="sampleTimeBeforeHours" />
     </x-kit.part>
 
-    <x-kit.part tag="field-table" :usage="['label' => 'its legend', 'line' => 'the words under it', 'headings' => 'the two columns\' headings', 'after' => 'what stands under the table', 'noPermission, disabled' => 'the whole group\'s state', 'shownWhen, current' => 'as <x-fits>', 'x-field-table.row' => 'one row: its label, and one field drawn with hideLabel']" :pages="['Shared']">
+    <x-kit.part tag="field-table" :usage="['label' => 'its legend', 'line' => 'the words under it', 'headings' => 'the two columns\' headings', 'noPermission, disabled' => 'the whole group\'s state', 'shownWhen, current' => 'as <x-fits>', 'x-field-table.row' => 'one row: its label, one field drawn with hideLabel, and a tick of its own beside it']" :pages="['Shared']">
         <x-field-table label="Deadlines" line="A row left empty follows the setting, shown grey." :headings="['Before the start', 'Until']" testid="sampleFieldTable">
             <x-field-table.row label="Registration closes">
                 <x-time-before form="sampleFieldTable" :faults="$noFaults" field="sampleTableCloses" label="Registration closes" :placeholder-hours="0" after="before" hide-label />

@@ -146,18 +146,14 @@ final class TermsWords
     }
 
     /**
-     * The share given back after the full refund ends, as a record's page says it: "Nothing", "Half",
-     * "25%", "Everything".
+     * The cancellation fee after the full refund ends, as a record's page says it: the share not given
+     * back, "100%", "50%", "0%".
      *
-     * @param  int  $percent  The share, 0 to 100.
+     * @param  int  $percent  The share given back, 0 to 100.
      */
-    public static function shareAfter(int $percent): string
+    public static function feeAfter(int $percent): string
     {
-        return match (true) {
-            $percent <= 0 => 'Nothing',
-            $percent >= 100 => 'Everything',
-            default => ucfirst(self::share($percent)),
-        };
+        return (100 - max(0, min(100, $percent))).'%';
     }
 
     /**

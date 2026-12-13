@@ -10,7 +10,8 @@ namespace App\Support\Kit;
  * `name:value other`: the part fits while none of that name is chosen or the one chosen is listed. A check
  * box unticked is chosen with no value, so an empty value listed (`name:`) fits it. Several check boxes
  * sharing the name fit while any one whose value is listed is ticked. A part shown while a field is filled
- * fits while that field holds anything, spaces aside.
+ * fits while that field holds anything, spaces aside. A part shown while a number is not zero fits while
+ * that field is empty or holds a number other than 0.
  *
  * The current value is what the form is drawn with: a string for a radio button, a select or one check
  * box (empty where it is unticked), a list of the values ticked for several check boxes, and null where
@@ -23,6 +24,9 @@ final readonly class Fits
 
     /** The mark of a part shown while a field holds anything. */
     public const string SHOWN_WHEN_FILLED = 'data-mh-shown-when-filled';
+
+    /** The mark of a part shown while a number field is empty or holds a number other than 0. */
+    public const string SHOWN_WHEN_NOT_ZERO = 'data-mh-shown-when-not-zero';
 
     /** The mark of a part enabled while a choice fits it. */
     public const string ENABLED_WHEN = 'data-mh-enabled-when';
@@ -65,6 +69,18 @@ final readonly class Fits
     public static function filled(string|int|null $current): bool
     {
         return trim((string) $current) !== '';
+    }
+
+    /**
+     * Whether a number field is empty or holds a number other than 0, spaces aside.
+     *
+     * @param  string|int|null  $current  What the field is drawn with.
+     */
+    public static function notZero(string|int|null $current): bool
+    {
+        $typed = trim((string) $current);
+
+        return $typed === '' || ! is_numeric($typed) || (float) $typed !== 0.0;
     }
 
     /**

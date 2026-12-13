@@ -27,7 +27,7 @@ final class FitsDrawnTest extends TestCase
     private const array OWNERS = ['components/fits.blade.php', 'components/fits/words.blade.php'];
 
     /** The marks only the owners write. */
-    private const string MARKS = '/data-mh-(?:shown-when(?:-filled)?|enabled-when|disabled-words)\b/';
+    private const string MARKS = '/data-mh-(?:shown-when(?:-filled|-not-zero)?|enabled-when|disabled-words)\b/';
 
     public function test_no_view_writes_a_mark_of_a_fitting_part_itself(): void
     {

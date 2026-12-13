@@ -60,7 +60,7 @@ final class KitRecordSavesTest extends TestCase
         $this->assertStringContainsString("for (const save of head.querySelectorAll('[data-mh-record-save]')) {", $head, 'Every Save is held back and let go together.');
         $this->assertStringNotContainsString("head.querySelector('[data-mh-record-save]')", $head);
         $this->assertStringContainsString("const named = document.getElementById(element.getAttribute('form') || '');", $fits, 'An element in no form is read in the form it names.');
-        $this->assertSame(3, substr_count($fits, 'const form = formOf(element);'), 'A choice, a field filled and a change are each read in that form.');
+        $this->assertSame(4, substr_count($fits, 'const form = formOf(element);'), 'A choice, a field filled, a number not zero and a change are each read in that form.');
         $this->assertStringNotContainsString("element.closest('form');\n        const split", $fits);
         $this->assertStringContainsString('grid-template-areas: "steps actions" "saves saves" "title title";', $css, 'Below the small breakpoint the Saves stand in a row of their own.');
     }

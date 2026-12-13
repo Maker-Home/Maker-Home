@@ -6,7 +6,7 @@
     (.mh-record-aside__figure), or "No time yet"; and under it its place and, for a class, its course's name,
     a link to the course. The Summary: Seats, how many are taken of how many, or how the seats stand; Price,
     the lowest, with "members free" where a member pays nothing; and, where people register here, its terms,
-    Registration closes, Full refund until and Refunded after that, in the public page's words (TermsWords);
+    Registration closes, Full refund until and Cancellation fee after deadline, the fee's percent, in the public page's words (TermsWords);
     each a link to the Registration and prices tab; Waitlist, how many are waiting, where the page read the list; Guests, how many the registrations
     bring, and Attendance, Not taken, Submitted or Closed, each where the read gives the roster's counts;
     Instructors, how many, with how many are not certified where some are not; each a link to the People
@@ -76,7 +76,7 @@
                 @if ($event->terms !== null && $event->registration === \App\ApiClient\EventRegistration::Here)
                     <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($event->terms->registrationClosesHoursBefore) }}</a></dd>
                     <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($event->terms->cancelHoursBefore) }}</a></dd>
-                    <dt>Refunded after that</dt><dd data-testid="glanceRefundAfter"><a href="{{ $prices }}">{{ TermsWords::shareAfter($event->terms->refundPercentAfter) }}</a></dd>
+                    <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="{{ $prices }}">{{ TermsWords::feeAfter($event->terms->refundPercentAfter) }}</a></dd>
                 @endif
                 @if ($event->registeredCount !== null)
                     <dt>Attendance</dt><dd data-testid="glanceAttendance"><a href="{{ $people }}">{{ $event->attendanceSubmittedAt !== null ? 'Submitted' : ($event->teachingClosedAt !== null ? 'Closed' : 'Not taken') }}</a></dd>

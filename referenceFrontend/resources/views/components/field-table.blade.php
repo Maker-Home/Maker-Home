@@ -4,8 +4,8 @@
     holds the row's field in its second, as the deadlines before a start each stand on a row of their own.
     `label` is the legend, `line` the words under it, and `headings` the two columns' headings. The slot
     holds the rows (<x-field-table.row>), each with one field drawn with `hideLabel`, since its row's
-    heading says it; a refusal of a field stands under it in its row. `after` stands under the table, as a
-    tick that belongs to the group. `noPermission` draws the whole group disabled, with the kit's one
+    heading says it, and where the row has one, a tick that belongs to it beside the field; a refusal of a
+    field stands under it in its row. `noPermission` draws the whole group disabled, with the kit's one
     sentence under the line, so nothing in it is sent; `disabled` draws it disabled with no sentence, as
     a record that may no longer change it. `shownWhen` and `current` are <x-fits>'s `when` and `current`,
     where the group stands only while a choice of its form fits it. On a phone the table stacks as the
@@ -31,5 +31,4 @@
     <x-table :headings="$headings" :label="$label" :card="false" class="mb-3">
         {{ $slot }}
     </x-table>
-    {{ $after ?? '' }}
 </x-fits>

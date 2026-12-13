@@ -55,6 +55,10 @@
 // where it expires. An element marked data-mh-shown-when-filled="name" is hidden while every field of that
 // name in its form is empty, spaces aside, and shown once one holds something, as the person types. It is
 // drawn by <x-fits> and kept as one marked data-mh-shown-when is, and may stand around ones so marked.
+// One more shows a field only while a number is not zero, as the cancellation fee after a deadline is asked
+// only where the deadline is not at the start. An element marked data-mh-shown-when-not-zero="name" is
+// hidden while the field of that name in its form holds 0, and shown while it is empty or holds another
+// number, as the person types. It is drawn by <x-fits> and kept as one marked data-mh-shown-when-filled is.
 'use strict';
 
 (() => {
@@ -245,6 +249,24 @@
     };
 
     /**
+     * Show each element marked data-mh-shown-when-not-zero under a root while the field it names in its
+     * form is empty or holds a number other than 0, and hide it while it holds 0.
+     *
+     * @param {ParentNode} root Where to look.
+     */
+    const notZero = (root) => {
+        for (const element of within(root, '[data-mh-shown-when-not-zero]')) {
+            const form = formOf(element);
+            const field = form?.elements.namedItem(element.getAttribute('data-mh-shown-when-not-zero') || '');
+            if (!(field instanceof HTMLInputElement)) {
+                continue;
+            }
+            const typed = field.value.trim();
+            show(element, typed === '' || Number.isNaN(Number(typed)) || Number(typed) !== 0);
+        }
+    };
+
+    /**
      * Show or hide, or enable or disable, every marked element under a root, by the choices of its own form.
      *
      * @param {ParentNode} root Where to look.
@@ -257,6 +279,7 @@
             }
         }
         filled(root);
+        notZero(root);
         for (const element of within(root, '[data-mh-enabled-when]')) {
             const fit = fitsChoice(element, element.getAttribute('data-mh-enabled-when') || '');
             if (fit === null || !('disabled' in element)) {
@@ -435,6 +458,7 @@
         }
         days(document);
         filled(document);
+        notZero(document);
         follow(document, null);
         changes(document);
     });
@@ -462,7 +486,7 @@
         keys(document, null);
     }).observe(document.body, { childList: true, subtree: true });
     // The server drew each marked element as it stands; a field it drew hidden is not required until shown.
-    for (const element of within(document, '[data-mh-shown-when], [data-mh-shown-when-filled]')) {
+    for (const element of within(document, '[data-mh-shown-when], [data-mh-shown-when-filled], [data-mh-shown-when-not-zero]')) {
         if (element instanceof HTMLElement && element.hidden) {
             show(element, false);
         }
