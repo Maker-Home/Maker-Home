@@ -71,7 +71,7 @@
     $seesCertifications = $fieldsPerson->mayCall('listCertifications');
     if ($drawn !== null && $seesCertifications) {
         $drawn[CourseInput::REQUIRED] = implode(' ', $certificationIds($course->requiredCertifications));
-        $drawn += $mayGrant ? [CourseInput::GRANTED => implode(' ', $certificationIds($course->grantedCertifications)), CourseInput::REFRESHED => implode(' ', $certificationIds($course->refreshedCertifications ?? []))] : [];
+        $drawn += $mayGrant ? [CourseInput::GRANTED => implode(' ', $certificationIds($course->grantedCertifications)), CourseInput::REFRESHED => implode(' ', $certificationIds($course->refreshedCertifications))] : [];
     }
     $refused = $faults->form === $form;
     $named = static fn (array $things): array => array_map(static fn (object $thing): array => ['id' => $thing->id, 'name' => $thing->name ?? $thing->title], $things);

@@ -155,8 +155,8 @@ final readonly class EventResources
     /**
      * Events as the calendar answers them: whole, but for an event for members to a caller outside its
      * audience who does not teach it, which is answered short (docs/design.md EVT-2, EVT-11, R402): its id, title, who can come, meetings, canceling,
-     * whether it is over and its last move without its reason, and, read by its id, the words that say who it
-     * is for. The short answer gives nothing of where it is held.
+     * whether it is over and its last move without its reason, a class's course, which anyone reads (EVT-17),
+     * and, read by its id, the words that say who it is for. The short answer gives nothing of where it is held.
      *
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay and whether they are in the audience of the events for members.
@@ -196,6 +196,8 @@ final readonly class EventResources
         $rules = $this->rules->of($short);
         $teaching = $this->teachingYours($short, $meetings, $caller, $asking);
         $closed = $this->teachingClosed($short, $meetings, $caller, $caller === null ? [] : $this->instructors->of($short));
+        // A class's course is read by anyone, so the short answer names it (EVT-2, EVT-17).
+        $courses = $this->courses->getByKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $short), static fn (?int $key): bool => $key !== null))));
 
         return array_map(fn (Event $event): CalendarEvent => $whole[$event->id] ?? new CalendarEvent(
             $event->publicId(),
@@ -204,6 +206,7 @@ final readonly class EventResources
             $this->getMeetingResources($meetings[$event->id] ?? []),
             false,
             cancellation: self::cancellation($event),
+            course: $event->course_id === null || ! isset($courses[$event->course_id]) ? null : new CalendarNamed($courses[$event->course_id]->id, $courses[$event->course_id]->name),
             forWhom: $byId ? $outside->message : null,
             over: $this->repository->isOver($meetings[$event->id] ?? []),
             move: self::move($event, false),

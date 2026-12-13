@@ -8,7 +8,6 @@ use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Events\EventAudience;
 use App\Enums\Events\RecurrenceFrequency;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -216,13 +215,13 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $draft = $this->openClass();
         $this->byHand($draft, ['published_at' => null]);
         [, $course] = $this->classOfCourse();
-        [, $membersCourse] = $this->classOfCourse();
-        $this->byHand($membersCourse, ['audience' => EventAudience::Members]);
+        [, $retiredCourse] = $this->classOfCourse();
+        $this->app->make(Courses::class)->retire($retiredCourse);
         $class = $this->pricing->taxClass(taxed: false);
         $other = $this->pricing->taxClass(taxed: false);
         [, $eventReader] = $this->signedIn([Permission::MoneyTaxClassEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        // A nonmember who keeps the tax table reads a course for everyone, and neither every event nor a
-        // course for members.
+        // A nonmember who keeps the tax table reads a course not retired, and neither every event nor a
+        // retired course.
         [, $treasurer] = $this->signedIn([Permission::MoneyTaxClassEdit]);
         $records = [
             'the event' => [$this->eventPath($event, 'classSeat'), $this->eventPath($event, 'materialsFee'), '/api/v1/events/'.$event->public_id, $eventReader],
@@ -247,12 +246,12 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         // Who may set the line and not read the record drew no version, and may not write what they are not
         // given: they are refused naming the read's permission, and nothing is written.
         $entries = $this->auditEntries();
-        foreach (['a draft event' => $this->eventPath($draft, 'materialsFee'), 'a course for members' => $this->coursePath($membersCourse, 'classSeat')] as $what => $path) {
+        foreach (['a draft event' => $this->eventPath($draft, 'materialsFee'), 'a retired course' => $this->coursePath($retiredCourse, 'classSeat')] as $what => $path) {
             $this->callOperationFromRead('PUT', $path, ['taxClassKey' => $class->key], $treasurer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->assertSame($entries, $this->auditEntries());
         $this->assertSame([null, null], array_values((array) DB::table('pricing_levels')->where('event_id', $draft->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
-        $this->assertSame([null, null], array_values((array) DB::table('pricing_levels')->where('course_id', $membersCourse->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
+        $this->assertSame([null, null], array_values((array) DB::table('pricing_levels')->where('course_id', $retiredCourse->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
         $this->assertSame([$class->key, $other->key], array_values((array) DB::table('pricing_levels')->where('event_id', $event->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
         $this->assertSame([$class->key, $other->key], array_values((array) DB::table('pricing_levels')->where('course_id', $course->id)->first(['seat_tax_class_key', 'materials_fee_tax_class_key'])));
     }

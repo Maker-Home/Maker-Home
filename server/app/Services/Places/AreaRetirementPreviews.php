@@ -137,7 +137,7 @@ final readonly class AreaRetirementPreviews
 
     /**
      * One part of courses: how many, and by name those the caller reads as reading one answers it, a course
-     * for everyone by anyone, which the read of a course decides in its own code ({@see CourseListVisibility::readsCourse()}).
+     * not retired by anyone, which the read of a course decides in its own code ({@see CourseListVisibility::readsCourse()}).
      *
      * @param  Caller  $caller  Who is asking.
      * @param  list<Course>  $courses  The courses that would move.

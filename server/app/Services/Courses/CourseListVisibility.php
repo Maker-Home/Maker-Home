@@ -25,9 +25,10 @@ use App\Support\Refusal;
  * other than the caller's own as the instructor only from one who sees the instructors of every course;
  * any other caller is refused as a missing permission is, and the refusal is counted as a security event
  * once the operation's transaction has ended, so its rollback does not take the count. A caller who holds
- * the permission for every course is shown them all; anyone else the courses of the audiences the
- * permission function answers they are in. A caller nobody signed in, a visitor, is shown the courses for
- * everyone whole and those for members short ({@see visitorsAudiences()}).
+ * the permission for every course is shown them all, and so is a caller nobody signed in, a visitor, who is
+ * shown every course not retired for the public Classes page (POR-8); anyone else the courses of the
+ * audiences the permission function answers they are in ({@see listedAudiences()}). Anyone reads any course
+ * not retired by its id ({@see readsCourse()}).
  */
 final readonly class CourseListVisibility
 {
@@ -88,47 +89,42 @@ final readonly class CourseListVisibility
     }
 
     /**
-     * The audiences whose courses a caller nobody signed in is listed, each whole or short (docs/design.md
-     * POR-8, EVT-2): to such a caller who does not hold the permission for every course, the courses for
-     * everyone whole, and those of every other audience short, as the calendar lists an event for members;
-     * to any other caller, the audiences the permission function answers, each whole, and none short.
+     * The audiences whose courses the list of courses shows the caller (docs/design.md EVT-17, POR-8): null
+     * for every one, to a caller who holds the permission for every course; every audience to a caller
+     * nobody signed in, a visitor, for the public Classes page; to anyone else, what {@see audiencesOf()}
+     * answers.
      *
      * @param  Caller  $caller  The caller.
-     * @param  ?list<EventAudience>  $reached  What {@see audiencesOf()} answered the caller.
-     * @return array{whole: ?list<EventAudience>, short: list<EventAudience>} The audiences listed whole, null for every one, and those listed short.
+     * @return ?list<EventAudience>
      */
-    public function visitorsAudiences(Caller $caller, ?array $reached): array
+    public function listedAudiences(Caller $caller): ?array
     {
-        if ($reached === null || $caller->signedInPersonId() !== null) {
-            return ['whole' => $reached, 'short' => []];
-        }
-        $whole = in_array(EventAudience::Everyone, $reached, true) ? $reached : [...$reached, EventAudience::Everyone];
+        $reached = $this->audiencesOf($caller);
 
-        return ['whole' => $whole, 'short' => array_values(array_filter(EventAudience::cases(), static fn (EventAudience $audience): bool => ! in_array($audience, $whole, true)))];
+        return $reached === null || $caller->signedInPersonId() !== null ? $reached : EventAudience::cases();
     }
 
     /**
-     * Whether a caller reads one course by its id (docs/design.md EVT-17, POR-8): a caller who holds the
-     * permission to read or to manage every course reads any; anyone else, a visitor too, reads a course not
-     * retired that is for everyone, and one for members where the permission function says they can come to
-     * it. A retired course is answered to anyone else as an id that names none.
+     * Whether a caller reads one course by its id (docs/design.md EVT-17, POR-8): anyone, a visitor too, reads
+     * a course not retired, whatever its audience, since nothing on it is secret; a retired course is read by a
+     * caller who holds the permission to read or to manage every course alone, and answered to anyone else
+     * as an id that names none.
      *
      * @param  Caller  $caller  The caller.
      * @param  Course|CourseForAudience  $named  The course the path names: a retired one as its plain record.
-     * @return true|Refusal A refusal with code `notFound` for a retired course; for a course for members, the
-     *                      permission function's: `audienceExcludes` to a person outside its audience, or
-     *                      `permissionMissing` to a caller nobody signed in.
+     * @return true|Refusal A refusal with code `notFound` for a retired course, to a caller who does not read
+     *                      every course.
      */
     public function readsCourse(Caller $caller, Course|CourseForAudience $named): true|Refusal
     {
+        if ($named instanceof CourseForAudience) {
+            return true;
+        }
         if ($this->permissions->checkAllRecords($caller, Permission::EventsCourseView) === true || $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) === true) {
             return true;
         }
-        if (! $named instanceof CourseForAudience) {
-            return StandardRefusals::notFound();
-        }
 
-        return $named->course->audience === EventAudience::Everyone ? true : $this->permissions->checkRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], $named);
+        return StandardRefusals::notFound();
     }
 
     /**

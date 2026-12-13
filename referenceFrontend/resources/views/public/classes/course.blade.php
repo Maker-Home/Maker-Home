@@ -4,7 +4,8 @@
 
     The head (<x-page-header>): "All classes", the way back to the Classes page ($back); the course's name as
     the page's title; and in its line the marks, its first category, or "Class" ($mark), in the teaching
-    colour, and who can come ($who) in the plain colour. Under it the kit's two columns (<x-split>).
+    colour, and who can come ($who), "Members" first for a course for members, as its card marks it, in the
+    teaching colour and the rest in the plain colour. Under it the kit's two columns (<x-split>).
 
     The main column: its picture at sixteen to nine, the column's width, or the kit's plain tile with its icon
     where it has none; the facts ($facts) with <x-facts>; and its description ($text), drawn as a document's
@@ -14,10 +15,12 @@
 
     The side, two cards, each with the head of a registration side (<x-feature::events.register.side>). "Coming classes":
     the line "Pick a day and register" and the price a visitor pays ($price) large, with the member's
-    ($otherPrice) small under it; then each class for everyone still to come ($classes,
-    App\Support\Calendar\CalendarEvent), the soonest first, as a row of its moment (<x-moment>), its seats as
-    the calendar's dot and words where the line says them, and Register, which opens the class's own page;
-    with none, "No dates scheduled", and where they cannot be read, that they cannot be shown now. Then
+    ($otherPrice) small under it, or for a course for members the member's price with "For members" under
+    it; then each class still to come ($classes), the soonest first, as a row of its moment (<x-moment>),
+    its seats as the calendar's dot and words where the line says them, and Register, which opens the
+    class's own page, or for a class of a course for members Sign in, which signs the visitor in and comes
+    back to the class's page; with none, "No dates scheduled", and where they cannot be read, that they
+    cannot be shown now. Then
     "Request a date", which says that a person signed in asks for a date and is told first when one is set,
     with Sign in to ask, a form that opens signing in ($signIn) and comes back to the member's page of the
     course ($signInReturnTo), in the look $askVariant gives.
@@ -32,7 +35,7 @@
             <span class="mh-course-page__marks">
                 <span class="{{ CalendarTone::Teaching->classes() }}">{{ $mark }}</span>
                 @foreach ($who as $words)
-                    <span class="{{ CalendarTone::Plain->classes() }}">{{ $words }}</span>
+                    <span class="{{ ($words === PublicCourseCard::MEMBERS ? CalendarTone::Teaching : CalendarTone::Plain)->classes() }}">{{ $words }}</span>
                 @endforeach
             </span>
         </x-page-header>
@@ -50,12 +53,16 @@
                                     @foreach ($classes as $class)
                                         <li class="mh-course-classes__row" data-testid="publicCourseClass">
                                             <span class="mh-course-classes__when">
-                                                <x-moment :at="$class->starts" />
-                                                @if ($class->seatsWords !== null)
-                                                    <span class="d-flex {{ $class->seats->classes() }}">{{ $class->seatsWords }}</span>
+                                                <x-moment :at="$class['starts']" />
+                                                @if ($class['seatsWords'] !== null)
+                                                    <span class="d-flex {{ $class['seats']->classes() }}">{{ $class['seatsWords'] }}</span>
                                                 @endif
                                             </span>
-                                            <x-button :variant="ButtonVariant::Primary" small :href="$class->href" testid="publicCourseRegister" data-mh-page>Register</x-button>
+                                            @if ($class['signIn'])
+                                                <x-button :variant="ButtonVariant::Primary" small :href="$class['href']" testid="publicCourseClassSignIn" data-mh-page>{{ ShowPublicCourse::SIGN_IN_TO_REGISTER }}</x-button>
+                                            @else
+                                                <x-button :variant="ButtonVariant::Primary" small :href="$class['href']" testid="publicCourseRegister" data-mh-page>Register</x-button>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ul>

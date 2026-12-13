@@ -76,8 +76,8 @@ final class TeachingForMembersTest extends PortalTestCase
             'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'name' => $name, 'description' => "Learn the basics.\n\nBring closed shoes.\n", 'descriptionText' => "Learn the basics.\nBring closed shoes.", 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
-            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'whole' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => true,
+            'classReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
+            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => true,
             'yours' => [...['classRequest' => null, 'mayRequest' => false, 'missing' => null, 'instructor' => null, 'instructorApplication' => null, 'mayApply' => true], ...$yours], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
             ...$fields,
         ];

@@ -322,7 +322,7 @@
    "resource": "course",
    "action": "view",
    "words": "View courses",
-   "meaning": "Read the courses, the reusable definitions of classes, with their defaults and age lines. A person signed in has it for each course they can come to.",
+   "meaning": "List every course, the reusable definitions of classes, with their defaults and age lines, and read a retired one. Anyone reads a course that is not retired. A person signed in has it for each course they can come to, which their list of courses and their search show them.",
    "row": "courses",
    "column": "view"
   },

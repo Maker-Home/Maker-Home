@@ -85,8 +85,8 @@ final class TeachingBoardTest extends PortalTestCase
             'etag' => '"r91d85826378750229087405325c230cd"', 'name' => $name, 'description' => "A sample course.\n", 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
-            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'whole' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false,
+            'descriptionText' => '', 'classReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
+            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false,
             'yours' => ['classRequest' => null, 'mayRequest' => false, 'missing' => null, 'instructor' => ['active' => $active], 'instructorApplication' => null, 'mayApply' => false], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
 

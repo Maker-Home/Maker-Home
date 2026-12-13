@@ -447,7 +447,7 @@ final class SampleSetTest extends SampleSetTestCase
         foreach ($items as $item) {
             $this->assertContains($item['whoCanCome']['audience'], ['everyone', 'members'], $item['title']);
             if ($item['whoCanCome']['audience'] === 'members') {
-                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move'])), $item['title']);
+                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move', 'course'])), $item['title']);
                 $this->assertFalse($item['whole']);
                 $short++;
 

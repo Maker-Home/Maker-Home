@@ -30,7 +30,6 @@ final class CourseAnswers
             'etag' => self::ETAG,
             'id' => A::id($word),
             'name' => 'Safety class one',
-            'whole' => true,
             'description' => "How to use the sample machine safely.\nBring closed shoes.",
             'descriptionText' => 'How to use the sample machine safely. Bring closed shoes.',
             'pricingLevels' => PricingLevelAnswers::one(['amount' => 0, 'currency' => 'USD'], null, null),
@@ -51,6 +50,7 @@ final class CourseAnswers
             'needsMoreInstructors' => false,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
+            'classReviewPictures' => [],
             ...$fields,
         ];
     }

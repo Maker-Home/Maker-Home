@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Classes;
 use App\ApiClient\ApiPool;
 use App\ApiClient\ClassReviewSummary;
 use App\ApiClient\Course;
+use App\ApiClient\EventAudience;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\Relationship;
@@ -38,7 +39,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * is interested, and it says "You're interested" with the days and times and Not interested
  * ({@see WithdrawClassRequest}); a class is coming, and it names its day with Details, to the class's page; the person may ask, and it is the form
  * ({@see RequestCourseClass}); or anything else that stops them, in the server's words, and nothing to
- * press. What the last press did, or its refusal, is drawn at the top of the side. In the modal the page
+ * press. A person the server says is outside who the course is for (`yours.missing` with the code
+ * `audienceExcludes`, which it gives a nonmember on a course for members, and anyone not a member where
+ * only members may ask) sees the page whole, with "I'm interested!" drawn disabled in the server's words
+ * (D312); on a course for members, with a class coming, its day and Register drawn disabled so, in place
+ * of Details. What the last press did, or its refusal, is drawn at the top of the side. In the modal the page
  * draws the answers of its forms in itself; opened as a page of its own, each press redraws the side in
  * place ({@see self::SIDE}).
  *
@@ -112,6 +117,8 @@ final readonly class ShowCourse
         $zone = $this->organization->zone();
         $next = $course->nextClass;
         $yours = $course->yours;
+        // The server says a person outside who the course is for may not ask, in its own words; the page draws the controls disabled with them.
+        $excluded = $yours?->missing?->code === RefusalCode::AudienceExcludes->value;
 
         return new Response($this->views->make('portal.classes.course', [
             'course' => $course,
@@ -135,6 +142,8 @@ final readonly class ShowCourse
                 'etag' => $yours->classRequest->etag,
             ],
             'missing' => $yours?->missing?->words,
+            'excluded' => $excluded,
+            'cannotCome' => $excluded && $course->whoCanCome->audience === EventAudience::Members,
             'action' => $this->urls->route('portal.classes.request', ['courseId' => $course->id]),
             'back' => $this->urls->route('portal.classes'),
             'faults' => FormFaults::fromSession($this->session),

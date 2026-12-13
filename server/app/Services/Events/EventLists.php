@@ -36,9 +36,9 @@ use Illuminate\Database\Query\JoinClause;
  * span, so a series is one line and two pages neither repeat nor skip one. A class is listed under its
  * course's categories and for its course's audience (R570). A canceled event is listed,
  * marked, until it is over. An event for members is listed to a member, and to anyone else only where
- * the list is filtered on nothing but what its short form gives, the span of days and whether it is still
- * to come (API-5, R402): a filter by category, course, type, free or how a person comes, or of the
- * caller's own, leaves it out for them. A draft and a private event are on no calendar. Asked for states,
+ * the list is filtered on nothing but what its short form gives, the span of days, whether it is still to
+ * come and a class's course, which anyone reads (API-5, R402, EVT-17): a filter by category, type, free or
+ * how a person comes, or of the caller's own, leaves it out for them. A draft and a private event are on no calendar. Asked for states,
  * the list keeps the events in them, and lists drafts and private events to a caller who reads every event
  * alone. Without a span, an event is placed by its first meeting, those with none last.
  *
@@ -533,14 +533,14 @@ final readonly class EventLists implements ComingEventCounts
 
     /**
      * Whether a filter of the calendar asks about what the short form of an event for members leaves out:
-     * its category, course, type or area, whether it is free, how a person comes, whether the caller holds a
+     * its category, type or area, whether it is free, how a person comes, whether the caller holds a
      * registration for it, who teaches it, or whether it needs a teacher.
      *
      * @param  CalendarFilter  $filter  The span and the filters.
      */
     private static function filtersUnseen(CalendarFilter $filter): bool
     {
-        return $filter->categoryId !== null || $filter->courseId !== null || $filter->type !== null
+        return $filter->categoryId !== null || $filter->type !== null
             || $filter->registration !== null || $filter->free !== null || $filter->mine || $filter->instructorId !== null
             || $filter->needsTeacher !== null || $filter->areaId !== null;
     }

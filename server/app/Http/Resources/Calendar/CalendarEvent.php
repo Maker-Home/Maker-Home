@@ -48,7 +48,8 @@ use App\Support\PublicId;
  *
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
  * EVT-2, R402, SEC-6, EVT-33): its id, its title, who can come, its meetings, its canceling where it is
- * canceled, whether it is over, when it last moved without why and, read by its id, the words that say
+ * canceled, whether it is over, when it last moved without why, a class's course, which anyone reads
+ * (EVT-17), and, read by its id, the words that say
  * who it is for, with `whole` false, so that a class pass's page can say the class is over or moved; every other field is left
  * out, so nothing of its seats, price, text, terms or registering is given, but to a caller who
  * teaches it: they are told `yours`, what concerns teaching it and, of registering, what is so for them as
@@ -81,7 +82,7 @@ final readonly class CalendarEvent
      * @param  ?string  $description  What it is, written in Markdown as a document's text is (CNT-7): a class's is its course's; left out of the short answer.
      * @param  ?string  $descriptionText  The description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is; left out of the short answer.
      * @param  ?EventType  $type  A class of a course, or a general event; left out of the short answer.
-     * @param  ?CalendarNamed  $course  The course a class teaches; left out for a general event, and of the short answer.
+     * @param  ?CalendarNamed  $course  The course a class teaches, given in the short answer too, since anyone reads a course (EVT-17); left out for a general event.
      * @param  ?list<CalendarNamed>  $categories  Its categories, one or more; left out of the short answer.
      * @param  ?CalendarPlace  $place  Where it is; left out for a draft with no place yet, and of the short answer.
      * @param  ?EventRegistration  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.

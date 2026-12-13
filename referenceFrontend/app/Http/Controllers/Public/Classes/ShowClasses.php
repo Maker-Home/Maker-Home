@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * beside the calendar: every course the organization teaches, grouped by category.
  *
  * It reads, in one round, listCourses with no token, every page by its cursor, as the server answers a
- * visitor: the courses for everyone whole and those for members short; and listEvents, the published
+ * visitor: every course not retired, whole; and listEvents, the published
  * classes for everyone still to come, as the calendar's list reads it, for the seats of each course's next
  * class. A course is a card ({@see PublicCourseCard}) under every category it names, the groups A to Z by
  * name and "Other classes", the courses that name none, last; the page counts each course once. A course
@@ -207,8 +207,7 @@ final readonly class ShowClasses
     }
 
     /**
-     * The cards, one for each course, in the server's order: a course answered whole leads to its own page,
-     * opened over this one, and one for members to signing in, which comes back to the member's page of it.
+     * The cards, one for each course, in the server's order, each leading to the course's own page.
      *
      * @param  list<Course>  $courses  The courses, as listCourses answers them to a visitor.
      * @param  list<EventAnswer>  $classes  The classes for everyone still to come.
@@ -227,10 +226,7 @@ final readonly class ShowClasses
         foreach ($courses as $course) {
             $next = $course->nextClass === null ? null : ($byId[$course->nextClass->id] ?? null);
             $line = $next === null ? null : CalendarLines::line($next, $this->urls->to('/events/'.rawurlencode($next->id)), $zone, $span);
-            $href = $course->whole
-                ? $this->urls->route('public.classes.course', ['courseId' => $course->id])
-                : $this->urls->route('signIn.start', ['returnTo' => $this->urls->route('portal.classes.course', ['courseId' => $course->id], false)]);
-            $cards[] = PublicCourseCard::of($course, $href, $line instanceof CalendarEvent ? $line : null);
+            $cards[] = PublicCourseCard::of($course, $this->urls->route('public.classes.course', ['courseId' => $course->id]), $line instanceof CalendarEvent ? $line : null);
         }
 
         return $cards;

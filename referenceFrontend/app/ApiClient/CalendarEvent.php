@@ -25,7 +25,7 @@ final readonly class CalendarEvent
      * @param  string|null  $description  What it is, written in Markdown as a document's text is (CNT-7): a class's is its course's; left out of the short answer.
      * @param  string|null  $descriptionText  The description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is; left out of the short answer.
      * @param  EventType|string|null  $type  A class of a course, or a general event; left out of the short answer.
-     * @param  CalendarNamed|null  $course  The course a class teaches; left out for a general event, and of the short answer.
+     * @param  CalendarNamed|null  $course  The course a class teaches, given in the short answer too, since anyone reads a course (EVT-17); left out for a general event.
      * @param  list<CalendarNamed>|null  $categories  Its categories, one or more; left out of the short answer.
      * @param  CalendarPlace|null  $place  Where it is; left out for a draft with no place yet, and of the short answer.
      * @param  EventRegistration|string|null  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.

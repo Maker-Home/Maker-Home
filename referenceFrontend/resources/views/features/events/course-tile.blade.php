@@ -6,9 +6,8 @@
     first in the teaching colour for a course for members; its name; the first line of its description, cut
     to two lines by the stylesheet; its next class, "Next:" and the moment (<x-moment>), with the seats as the
     calendar's dot and words where few are left or it is full, or "No dates scheduled · Request one"; and the
-    price a visitor pays with the member's small under it. A course for members answered short says "For
-    members" and "Sign in or join to see dates and prices" in place of those. The tile is a plain link
-    (data-mh-page): a course answered whole leads to its own page, and one for members to signing in.
+    price a visitor pays with the member's small under it, or for a course for members the member's price
+    with "For members" under it. The tile is a plain link (data-mh-page) to the course's own page.
 
     On a phone the tile is one compact row: the picture small at the left and the words beside it, as the
     calendar's List view draws an event with a picture.
@@ -32,31 +31,26 @@
         @if ($card->line !== null)
             <span class="mh-course-tile__line">{{ $card->line }}</span>
         @endif
-        @if (! $card->whole)
-            <span class="mh-course-tile__next" data-testid="courseTileNext">{{ PublicCourseCard::FOR_MEMBERS }}</span>
-            <span class="mh-course-tile__price mh-price__other">{{ PublicCourseCard::SIGN_IN }}</span>
-        @else
-            <span class="mh-course-tile__next" data-testid="courseTileNext">
-                @if ($card->next !== null)
-                    <span>Next: <x-moment :at="$card->next" /></span>
-                    @if ($card->seatsWords !== null)
-                        <span class="{{ $card->seats->classes() }}">{{ $card->seatsWords }}</span>
-                    @endif
-                @else
-                    <span class="text-secondary">{{ PublicCourseCard::NO_DATES }}</span>
-                    <span class="mh-course-tile__ask">{{ PublicCourseCard::ASK }}</span>
+        <span class="mh-course-tile__next" data-testid="courseTileNext">
+            @if ($card->next !== null)
+                <span>Next: <x-moment :at="$card->next" /></span>
+                @if ($card->seatsWords !== null)
+                    <span class="{{ $card->seats->classes() }}">{{ $card->seatsWords }}</span>
+                @endif
+            @else
+                <span class="text-secondary">{{ PublicCourseCard::NO_DATES }}</span>
+                <span class="mh-course-tile__ask">{{ PublicCourseCard::ASK }}</span>
+            @endif
+        </span>
+        @if ($card->price !== null || $card->otherPrice !== null)
+            <span class="mh-course-tile__price">
+                @if ($card->price !== null)
+                    <span class="mh-price">{{ $card->price }}</span>
+                @endif
+                @if ($card->otherPrice !== null)
+                    <span class="mh-price__other">{{ $card->otherPrice }}</span>
                 @endif
             </span>
-            @if ($card->price !== null || $card->otherPrice !== null)
-                <span class="mh-course-tile__price">
-                    @if ($card->price !== null)
-                        <span class="mh-price">{{ $card->price }}</span>
-                    @endif
-                    @if ($card->otherPrice !== null)
-                        <span class="mh-price__other">{{ $card->otherPrice }}</span>
-                    @endif
-                </span>
-            @endif
         @endif
     </span>
 </a>

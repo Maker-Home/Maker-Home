@@ -13,8 +13,11 @@
     you" (portal/classes/times.blade.php), Send and one line under it ($action, $key); "You're
     interested", the days and times, and Not interested behind the kit's "are you sure", which names the
     course so it comes back
-    here ($asked); "A class is scheduled", its day, and Details, to the class's page; or what stops the
-    person, in the server's words ($missing), and nothing to press. What the last press did, or the
+    here ($asked); "A class is scheduled", its day, and Details, to the class's page, or for a person who
+    cannot come to it ($cannotCome) Register drawn disabled with the server's words ($missing); or what
+    stops the person, in the server's words ($missing), and nothing to press, or for a person outside who
+    the course is for ($excluded) "I'm interested!" drawn disabled with those words (<x-permitted-action>,
+    D312). What the last press did, or the
     refusal of its form, is drawn at the top of the side, the done line marked as the notice. In the modal
     the page draws the answers of its forms in itself; as a page of its own each press redraws the side,
     the part ShowCourse::SIDE. Next class and Details open another record, so each is marked a page.
@@ -88,7 +91,14 @@
                         @elseif ($side === ShowCourse::SCHEDULED && $nextClass !== null)
                             <p class="fw-bold mb-1" data-testid="courseScheduled">A class is scheduled</p>
                             <p class="text-secondary">{{ $nextClass['day'] }}</p>
-                            <x-button variant="primary" :href="$nextClass['href']" testid="courseScheduledDetails" data-mh-page>Details</x-button>
+                            @if ($cannotCome)
+                                <x-permitted-action :when="false" label="Register" :words="$missing ?? \App\Support\Kit\NoPermission::WORDS" testid="courseScheduledRegister" />
+                            @else
+                                <x-button variant="primary" :href="$nextClass['href']" testid="courseScheduledDetails" data-mh-page>Details</x-button>
+                            @endif
+                        @elseif ($excluded && $missing !== null)
+                            <x-permitted-action :when="false" label="I'm interested!" :words="$missing" testid="courseAskDisabled" class="w-100" />
+                            <p class="text-secondary small mt-2 mb-0" data-testid="courseMissing">{{ $missing }}</p>
                         @elseif ($missing !== null)
                             <p class="mb-0" data-testid="courseMissing">{{ $missing }}</p>
                         @endif

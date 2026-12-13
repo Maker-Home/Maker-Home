@@ -57,7 +57,7 @@ final readonly class CourseNeedingTeachers
         return new self(
             $course->categories[0]->name ?? CourseCard::CLASS_MARK,
             $course->name,
-            self::start($course->descriptionText ?? ''),
+            self::start($course->descriptionText),
             $waiting,
             ! $waiting && $instructor !== null ? $markActive : null,
         );

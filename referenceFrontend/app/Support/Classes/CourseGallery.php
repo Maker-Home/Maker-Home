@@ -33,7 +33,7 @@ final class CourseGallery
             'picture' => $picture,
             'href' => $href($picture->id),
             'alt' => self::caption($picture, $zone),
-        ], $course->classReviewPictures ?? []);
+        ], $course->classReviewPictures);
     }
 
     /**
@@ -44,7 +44,7 @@ final class CourseGallery
      */
     public static function find(Course $course, string $pictureId): ?CourseClassReviewPicture
     {
-        return array_find($course->classReviewPictures ?? [], static fn (CourseClassReviewPicture $picture): bool => $picture->id === $pictureId);
+        return array_find($course->classReviewPictures, static fn (CourseClassReviewPicture $picture): bool => $picture->id === $pictureId);
     }
 
     /**

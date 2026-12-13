@@ -46,8 +46,8 @@ use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\SetResponseStatus;
 use Illuminate\Support\Facades\Route;
 
-// Anyone reads the courses: a visitor those for everyone whole and those for members short, a person the courses
-// they can come to, and an admin who holds the permission every course (POR-8, EVT-17).
+// Anyone reads the courses: a visitor every course not retired, a person the courses they can come to, and an
+// admin who holds the permission every course (POR-8, EVT-17).
 Route::get('/courses', [ListCourses::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('events.course.view', AlsoAsks::builtIn('events.course.mine.view', Relationship::Audience), 'events.demand.view', AlsoAsks::builtIn('events.demand.mine.view', Relationship::CourseInstructor), 'events.courseInstructor.view'),
     RateLimit::using(RateLimitClass::PublicReading),
@@ -68,14 +68,13 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-// Anyone reads a course for everyone, a visitor too; a course for members is read by the people who can come to it.
+// Anyone reads a course not retired, a visitor too, whatever its audience; a retired course is read by an admin
+// who holds the permission for every course (POR-8, EVT-17).
 Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using('events.course.view', AlsoAsks::builtIn('events.course.mine.view', Relationship::Audience), 'events.course.edit'),
+    CheckPermission::public(), AlsoAsks::using('events.course.view', 'events.course.edit'),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // A course for members is refused to a nonmember as outside its audience, and to a visitor as a missing permission.
-    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::PermissionMissing),
 ]);
 // A course's place in the list of courses, read as the list is: its search, filters and order, the filters on
 // demand and another person as the instructor refused as the list refuses them (ADM-1, R526).

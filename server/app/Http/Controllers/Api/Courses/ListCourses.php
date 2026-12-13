@@ -32,11 +32,9 @@ use App\Support\Refusal;
  * that names nobody lists nothing. The filter on a category it names is taken from anyone, and an id that
  * names no category lists nothing (EVT-29).
  *
- * Anyone may read it, a visitor too (POR-8). A caller nobody signed in is listed the courses for everyone
- * whole, with nothing that concerns a course's instructors, and the courses for members in the short
- * form, its id, name, categories, who can come and picture alone, as the calendar lists an event for
- * members (EVT-2); a filter on what the short form does not give, whether a class is coming or whether it
- * needs more instructors, leaves those out for that caller.
+ * Anyone may read it, a visitor too (POR-8). A caller nobody signed in is listed every course not retired,
+ * whatever its audience, with nothing that concerns a course's instructors, and every filter keeps the
+ * courses for members as it keeps the rest.
  */
 final readonly class ListCourses
 {
@@ -84,15 +82,11 @@ final readonly class ListCourses
 
             return new CourseList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
-        $audiences = $this->visibility->visitorsAudiences($caller, $this->visibility->audiencesOf($caller));
-        // A filter on what the short form does not give leaves the courses answered short out (R402).
-        $short = $request->scheduled() === null && $request->needsMoreInstructors() === null ? $audiences['short'] : [];
-        $listed = $audiences['whole'] === null ? null : [...$audiences['whole'], ...$short];
-        $page = $this->courses->page($request->page(), $listed, $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key);
+        $page = $this->courses->page($request->page(), $this->visibility->listedAudiences($caller), $request->scheduled(), $needsTeacher, $notMeetingDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key);
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new CourseList($this->resources->courses($page->items, $caller, $short), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new CourseList($this->resources->courses($page->items, $caller), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

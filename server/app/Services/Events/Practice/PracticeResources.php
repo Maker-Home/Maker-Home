@@ -577,7 +577,6 @@ final readonly class PracticeResources
         return new Course(
             id: PracticeIds::id(PracticeIds::COURSE),
             name: PracticeRoster::TITLE,
-            whole: true,
             categories: [],
             whoCanCome: self::whoCanCome(),
             description: $this->description($state),

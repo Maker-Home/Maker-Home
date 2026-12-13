@@ -132,6 +132,21 @@ final class CalendarTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $outsider)->assertStatus(200)->assertJsonPath('whole', false)->assertJsonPath('place', null);
     }
 
+    public function test_a_visitors_list_kept_to_a_course_gives_its_class_for_members_short_with_its_course(): void
+    {
+        $category = $this->ground->category();
+        $course = $this->ground->membersCourse($this->money(1000), seats: 4);
+        $class = $this->events->event('Members class', [$category], self::elsewhere(), $this->at(3), ['courseId' => $course->id, 'audience' => EventAudience::Members]);
+        $days = $this->span($category->id);
+        $span = substr($days, 0, (int) strpos($days, '&categoryId='));
+
+        $listed = array_values(array_filter($this->calendarItems($span.'&courseId='.$course->id), static fn (array $item): bool => $item['id'] === $class->public_id));
+        $this->assertCount(1, $listed, 'A course is read by anyone, so a filter by it keeps the class.');
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'course', 'over'], array_keys($listed[0]));
+        $this->assertSame([false, $course->id, $course->name], [$listed[0]['whole'], $listed[0]['course']['id'], $listed[0]['course']['name']]);
+        $this->assertNotContains($class->public_id, $this->listed($span.'&courseId='.$course->id.'&type=class'), 'A filter by type still leaves it out.');
+    }
+
     public function test_an_event_for_members_canceled_is_marked_canceled_in_its_short_form(): void
     {
         $category = $this->ground->category();

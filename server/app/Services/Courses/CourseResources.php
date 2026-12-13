@@ -9,7 +9,6 @@ use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\Events\EventCategoryRepository;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventAudience;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Courses\Course as CourseResource;
 use App\Http\Resources\Courses\CoursePicture;
@@ -62,8 +61,7 @@ use App\Support\Files\PictureUrls;
  * Their pictures are read in two statements more (EVT-38), and the documents each carries that the caller may
  * read in two more and one for each audience among them, every one to whoever manages courses (CNT-7, CNT-2).
  * Which of their lines are set apart in a tax class is read with their rows (PAY-67). To a caller nobody signed in, a
- * visitor, the fields that concern a course's instructors are left out, and a course of an audience they are
- * outside is answered short, as the calendar answers an event for members (POR-8, EVT-2).
+ * visitor, the fields that concern a course's instructors are left out (POR-8).
  */
 final readonly class CourseResources
 {
@@ -127,10 +125,9 @@ final readonly class CourseResources
      *
      * @param  list<Course>  $courses  The courses.
      * @param  Caller  $caller  Who is calling, who is given the certifications they may see and what each course is to their own person.
-     * @param  list<EventAudience>  $shortFor  The audiences whose courses are answered short, to a caller nobody signed in who is outside them (EVT-2); none for any other caller.
      * @return list<CourseResource>
      */
-    public function courses(array $courses, Caller $caller, array $shortFor = []): array
+    public function courses(array $courses, Caller $caller): array
     {
         $certifications = $this->certifications->listsOf($courses, $caller);
         // A reader by the relationship is told what each grants and requires as a class of it names them to anyone.
@@ -181,12 +178,6 @@ final readonly class CourseResources
                 }
             }
             $picture = isset($pictures[$course->id]) ? CoursePicture::of($pictures[$course->id][0], $this->addresses->ofCoursePicture($course->publicId(), $pictures[$course->id][0]->publicId())) : null;
-            if (in_array($course->audience, $shortFor, true)) {
-                // To a caller nobody signed in, a course for members is its name, its categories, who can come and its picture (EVT-2).
-                $resources[] = new CourseResource($course->publicId(), $course->name, false, $named, new WhoCanCome($course->audience, $everyBand), picture: $picture);
-
-                continue;
-            }
             // Its roster type, its roster scope and the fields its instructors set concern its instructors, and a visitor is given none of them.
             $signedIn = ! $visitor;
             // A course read while the migration that adds its roster type is pending is the standard roster's.
@@ -194,7 +185,6 @@ final readonly class CourseResources
             $resources[] = new CourseResource(
                 $course->publicId(),
                 $course->name,
-                true,
                 $named,
                 new WhoCanCome($course->audience, $everyBand),
                 description: $course->description,

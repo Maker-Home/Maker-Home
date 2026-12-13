@@ -66,10 +66,10 @@ final class ClassesTest extends PortalTestCase
                 ['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'],
                 ['fromAge' => 16, 'untilAge' => null, 'line' => 'alone'],
             ]],
-            'grantedCertifications' => [],
+            'descriptionText' => '', 'classReviewPictures' => [], 'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
-            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'whole' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false,
+            'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false,
             'yours' => self::yours(),
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
@@ -351,14 +351,34 @@ final class ClassesTest extends PortalTestCase
     public function test_a_course_page_says_what_stops_the_person_in_the_servers_words_and_offers_nothing(): void
     {
         $this->signInAsMember();
-        $this->scriptCourse(self::course('members', 'Members basics', ['yours' => self::yours(null, false, ['code' => 'audienceExcludes', 'words' => 'Only members may ask for classes.'])]));
+        $this->scriptCourse(self::course('members', 'Members basics', ['yours' => self::yours(null, false, ['code' => 'scopeExcludes', 'words' => 'This sign-in cannot ask for classes.'])]));
 
         $page = $this->get('/portal/classes/'.A::id('members'));
 
         self::assertPortalPage($page);
-        $page->assertSee('data-testid="courseMissing">Only members may ask for classes.</p>', false)
+        $page->assertSee('data-testid="courseMissing">This sign-in cannot ask for classes.</p>', false)
             ->assertDontSee('data-testid="courseAskForm"', false)
+            ->assertDontSee('data-testid="courseAskDisabled"', false)
             ->assertDontSee('data-testid="withdrawClassRequest"', false);
+    }
+
+    public function test_a_nonmember_reads_a_course_for_members_whole_with_the_ask_and_register_drawn_disabled(): void
+    {
+        $this->signInAsMember();
+        $members = ['whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'yours' => self::yours(null, false, ['code' => 'audienceExcludes', 'words' => 'This is for members.'])];
+        $this->scriptCourse(self::course('members', 'Members basics', $members));
+        $this->api->respond('GET', self::COURSES.'/'.A::id('coming'), 200, self::course('coming', 'Members lathe', ['nextClass' => $this->nextClass(), ...$members]));
+
+        $page = $this->get('/portal/classes/'.A::id('members'));
+        $coming = $this->get('/portal/classes/'.A::id('coming'));
+
+        self::assertPortalPage($page);
+        $page->assertSeeText('How to use the sample machine safely.')
+            ->assertSee('disabled title="This is for members." data-testid="courseAskDisabled">I&#039;m interested!', false)
+            ->assertDontSee('data-testid="courseAskForm"', false);
+        $coming->assertSeeText('A class is scheduled')
+            ->assertSee('disabled title="This is for members." data-testid="courseScheduledRegister">Register', false)
+            ->assertDontSee('data-testid="courseScheduledDetails"', false);
     }
 
     public function test_a_course_the_server_does_not_give_the_person_is_not_found(): void

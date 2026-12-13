@@ -40,7 +40,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
         $response->assertStatus(201);
         // A field with nothing to say, such as its next class or its seats, is left out (POR-8).
-        $this->assertSame(['id', 'etag', 'name', 'whole', 'categories', 'whoCanCome', 'description', 'descriptionText', 'pricingLevels', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'yours', 'demand', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'keepsMaterialsFee', 'classReviewsAsked', 'classReviewPictures'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'categories', 'whoCanCome', 'description', 'descriptionText', 'pricingLevels', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'needsMoreInstructors', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'classReviewPictures', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'instructorCertification', 'yours', 'demand', 'keepsMaterialsFee', 'classReviewsAsked'], array_keys((array) $response->json()));
         $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('categories', []);
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
             ->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', self::money(2500))->assertJsonPath('pricingLevels.0.materialsFee', null)
@@ -387,7 +387,7 @@ final class CourseOperationsTest extends CoursesTestCase
         [, $personal] = $this->signedInWithPersonalToken([Permission::EventsCourseView, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete]);
 
         $this->assertNotContains($course->name, $this->listedNames($nonmember), 'A course for members is not listed to a nonmember.');
-        $this->callOperation('GET', $path, headers: $nonmember)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->callOperation('GET', $path, headers: $nonmember)->assertStatus(200)->assertJsonPath('whoCanCome.audience', 'members');
         $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Taken over'], $this->making($viewer))->assertStatus(403)->assertJsonPath('error.permission', 'events.course.create');
         $this->callOperationFromRead('PATCH', $path, ['name' => 'Taken over'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

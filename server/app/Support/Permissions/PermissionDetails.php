@@ -100,7 +100,7 @@ final readonly class PermissionDetails
         'events.classReviewPicture.approve' => 'Approve a picture of a class review, so the course\'s page shows it to everyone.',
         'events.classReviewPicture.delete' => 'Remove any picture of a class review, approved or not.',
         'events.closure.view' => 'Read the closures the board declared, each with its period, its reason, its announcements and who declared and lifted it.',
-        'events.course.view' => 'Read the courses, the reusable definitions of classes, with their defaults and age lines. A person signed in has it for each course they can come to.',
+        'events.course.view' => 'List every course, the reusable definitions of classes, with their defaults and age lines, and read a retired one. Anyone reads a course that is not retired. A person signed in has it for each course they can come to, which their list of courses and their search show them.',
         'events.courseInstructor.edit' => 'Mark a person on a course\'s list of instructors active or not active for it. An instructor marks themselves for a course they teach, while their second factor is live.',
         'events.courseInstructor.view' => 'Read the list of a course\'s instructors, the people who hold the certification it names for its teachers. No relationship gives it: a person who reads a course as one who can come to it does not read who teaches it here.',
         'events.courseText.edit' => 'Change a course\'s description and its picture, and nothing else of it: not its name, its rules, its prices, its seats or its categories. A person on the course\'s list of instructors holds it for that course alone.',

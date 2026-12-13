@@ -15,9 +15,8 @@ use App\Support\Courses\CourseForAudience;
 /**
  * A course as its read gives it to the caller, built again under its row's lock, for the check of a write's
  * `If-Match` (docs/design.md API-26, EVT-1, EVT-17): what {@see ReadCourse} answers, and nothing to a caller
- * the read would refuse ({@see CourseListVisibility::readsCourse()}): one outside the people a course for members
- * is for, and one who does not read every course, for a retired course. Such a caller drew no version, and
- * sets the course's lines apart with no tag.
+ * the read would refuse ({@see CourseListVisibility::readsCourse()}): one who does not read every course, for a
+ * retired course. Such a caller drew no version, and sets the course's lines apart with no tag.
  */
 final readonly class CourseRecordResource implements PathRecordResource
 {

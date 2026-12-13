@@ -32,8 +32,9 @@ use App\Support\Refusal;
  * the event's name, every word found in it, case ignored, and filtered by state, audience, category, type, course, area, who teaches them, whether they are free and how a person
  * comes, and, where asked, only those not yet over by the server's clock. Anyone may read it, and any site
  * may. Events for members are listed whole for a member, and for anyone else in the short form, its id,
- * title, audience and meetings alone; a filter on what the short form does not give leaves them out for
- * that caller (R402, API-5). Each whole answer gives both prices and says which the caller would pay; none
+ * title, audience, meetings and a class's course alone; a filter on what the short form does not give
+ * leaves them out for that caller, and the filter by course keeps them, since anyone reads a course
+ * (R402, API-5, EVT-17). Each whole answer gives both prices and says which the caller would pay; none
  * names a person but those who teach it. Each gives the event's terms: when registration closes, until
  * when a cancel gives back everything, and the share after that. To a signed-in caller each also says what
  * the event is to them, as registering would answer it: registered, with where it stands; free to register;

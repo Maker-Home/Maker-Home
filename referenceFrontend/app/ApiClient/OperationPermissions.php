@@ -339,7 +339,7 @@ final class OperationPermissions
         'retireEventCategory' => ['permission' => PermissionKey::EventsEventCategoryDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listCourses' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsDemandView, PermissionKey::EventsDemandMineView, PermissionKey::EventsCourseInstructorView]],
         'createCourse' => ['permission' => PermissionKey::EventsCourseCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
-        'readCourse' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseEdit]],
+        'readCourse' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::EventsCourseView, PermissionKey::EventsCourseEdit]],
         'changeCourse' => ['permission' => PermissionKey::EventsCourseEdit, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'retireCourse' => ['permission' => PermissionKey::EventsCourseDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listCourseInstructors' => ['permission' => PermissionKey::EventsCourseInstructorView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

@@ -107,7 +107,7 @@ final readonly class ShowGrant
         if ($courseId !== null) {
             $course = $api->readCourse($courseId);
 
-            return $course instanceof Refusal ? $course : array_map(static fn (Reference $certification): array => ['id' => $certification->id, 'name' => $certification->name], $course->grantedCertifications ?? []);
+            return $course instanceof Refusal ? $course : array_map(static fn (Reference $certification): array => ['id' => $certification->id, 'name' => $certification->name], $course->grantedCertifications);
         }
         $required = $api->listCertifications(requiredToEnter: true, limit: self::REQUIRED);
 

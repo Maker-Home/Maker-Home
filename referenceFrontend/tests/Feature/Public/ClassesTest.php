@@ -14,11 +14,12 @@ use Tests\Support\PricingLevelAnswers;
  * The visitor's Classes page and a course's page for a visitor (docs/design.md POR-8, EVT-17, EVT-41): the
  * page reads listCourses and listEvents as a visitor in one round, every page of each; it groups the courses
  * by category A to Z, a course under every category it names and "Other classes" last, each a card with its
- * picture, its next class with the seats where few are left, and both prices, and a course for members by its
- * name alone with the way to sign in; the courses that need instructors and have no class coming stand in
+ * picture, its next class with the seats where few are left, and both prices, a course for members marked
+ * Members with its member's price for members; the courses that need instructors and have no class coming stand in
  * the fold at the end with Interested in teaching, each card a link to the course's own page. A course's
  * page is a page of its own: its head, its coming classes each with Register beside the prices, Request a
- * date with Sign in to ask, its picture, its facts and its description. A person signed in is sent on to their own pages; the
+ * date with Sign in to ask, its picture, its facts and its description, and a course for members draws so too,
+ * offering Sign in on its classes and no visitor's price. A person signed in is sent on to their own pages; the
  * public menu offers Classes after Home.
  */
 final class ClassesTest extends PortalTestCase
@@ -69,7 +70,7 @@ final class ClassesTest extends PortalTestCase
             self::course('engrave', 'Engraving', ['categories' => [$laser, $wood]]),
         ], 'nextPage'));
         $this->api->respond('GET', '/api/v1/courses', 200, A::list([
-            ['id' => A::id('cnc'), 'etag' => CourseAnswers::ETAG, 'name' => 'Router sign-off', 'whole' => false, 'categories' => [$wood], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]],
+            self::course('cnc', 'Router sign-off', ['categories' => [$wood], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'nextClass' => self::next('cncClass', self::at(5))]),
             self::course('solder', 'Soldering'),
             self::course('tig', 'TIG welding', ['categories' => [$laser], 'needsMoreInstructors' => true]),
         ]));
@@ -81,13 +82,13 @@ final class ClassesTest extends PortalTestCase
 
         $page->assertOk();
         $page->assertSeeInOrder(['5 classes', 'Laser', '1 class', 'Engraving', 'Woodshop', '3 classes', 'Wood lathe', 'Turning between centers.', 'Next:', '2 seats left', '$40', 'Members $25',
-            'Engraving', 'No dates scheduled', 'Request one', 'Members', 'Router sign-off', 'For members', 'Sign in or join to see dates and prices',
+            'Engraving', 'No dates scheduled', 'Request one', 'Members', 'Router sign-off', 'Next:', '$25', 'For members',
             'Other classes', 'Soldering', 'Courses looking for an instructor (1)', 'Interested in teaching', 'TIG welding']);
         $html = (string) $page->getContent();
         $this->assertSame(5, substr_count($html, 'data-testid="courseTile"'), 'A course stands under every category it names, and the fold\'s in none.');
         $this->assertStringContainsString('src="/courses/'.A::id('lathe').'/pictures/'.A::id('lathePic').'"', $html);
         $this->assertStringContainsString('href="'.url('/courses/'.A::id('lathe')).'" data-testid="courseTile" data-mh-page>', $html);
-        $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fclasses%2F'.A::id('cnc').'"', $html);
+        $this->assertStringContainsString('href="'.url('/courses/'.A::id('cnc')).'" data-testid="courseTile" data-mh-page>', $html, 'A course for members opens its own page too.');
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fteaching%2Fapplications%2Fnew"', $html);
         $this->assertStringContainsString('<details class="card mh-classes__fold" data-testid="classesFold">', $html, 'The fold opens with script off.');
         $this->assertStringContainsString('href="http://localhost/classes?group='.A::id('laser').'" data-mh-target="publicClasses"', $html);
@@ -133,7 +134,30 @@ final class ClassesTest extends PortalTestCase
         $this->assertStringContainsString('src="/courses/'.A::id('lathe').'/pictures/'.A::id('lathePic').'"', $html);
         $this->assertStringContainsString('href="http://localhost/events/'.A::id('latheClass').'"', $html);
         $this->assertStringContainsString('<input type="hidden" name="returnTo" value="/portal/classes/'.A::id('lathe').'">', $html);
-        $this->assertSame(['state' => 'published', 'audience' => 'everyone', 'type' => 'class', 'courseId' => A::id('lathe'), 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+        $this->assertSame(['state' => 'published', 'courseId' => A::id('lathe'), 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/events')[0]['query'], 'No filter by type, which would leave a class for members out.');
+    }
+
+    public function test_a_course_page_for_members_draws_the_members_mark_the_members_price_and_sign_in_on_its_class(): void
+    {
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('cnc'), 200, self::course('cnc', 'Router sign-off', [
+            'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'description' => 'Cutting sheet goods.', 'nextClass' => self::next('cncClass', self::at(5)),
+        ]));
+        // A visitor is listed a class for members short, with its course.
+        $short = static fn (string $word, int $days): array => [
+            ...array_intersect_key(C::event($word, 'Router sign-off', self::at($days)), array_flip(['id', 'etag', 'title', 'meetings'])),
+            'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'whole' => false, 'over' => false, 'course' => ['id' => A::id('cnc'), 'etag' => '"r6644c9a55dd376ee2f01a9c1bcda90c1"', 'name' => 'Router sign-off'],
+        ];
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([$short('cncClass', 5), $short('cncLater', 12)]));
+
+        $page = $this->get('/courses/'.A::id('cnc'));
+
+        $page->assertOk();
+        $page->assertSeeInOrder(['Router sign-off', 'Members', 'Coming classes', '$25', 'For members', 'Sign in', 'Request a date', 'Member price', '$25', 'Cutting sheet goods.']);
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fevents%2F'.A::id('cncClass').'" data-mh-page data-testid="publicCourseClassSignIn"', $html, 'Sign in comes back to the class\'s page.');
+        $this->assertSame(2, substr_count($html, 'data-testid="publicCourseClassSignIn"'), 'Every coming class of it is listed.');
+        $this->assertStringNotContainsString('data-testid="publicCourseRegister"', $html);
+        $this->assertStringNotContainsString('$40', $html, 'No visitor pays the visitor\'s price of a course for members.');
     }
 
     public function test_a_course_page_draws_its_description_as_a_documents_text_and_typed_markup_as_text(): void
