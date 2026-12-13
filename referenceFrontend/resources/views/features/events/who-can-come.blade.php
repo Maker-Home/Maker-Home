@@ -50,6 +50,8 @@
     @else
         @if ($group !== null)
             <input type="hidden" name="{{ WhoCanComeForm::DRAWN }}" value="{{ WhoCanComeForm::drawnFrom($group) }}">
+        @else
+            <p class="form-hint mt-0 mb-2" data-testid="{{ $testid }}-later">Every age group can attend on its own until it is created. You choose each age group's line on its form after that.</p>
         @endif
         <x-choices :name="$field.'[audience]'" :id="$form.'-whoCanCome-audience'" label="Audience" :choices="WhoCanComeForm::AUDIENCES" :value="$audience" class="mb-3" data-testid="{{ $testid }}-audience" />
         @if ($fault('audience') !== null)
@@ -64,8 +66,5 @@
                 <div class="invalid-feedback d-block mb-3">{{ $lineFault }}</div>
             @endif
         @endforeach
-        @if ($group === null)
-            <p class="form-hint mt-0" data-testid="{{ $testid }}-later">Every age group can attend on its own until it is created. You choose each age group's line on its form after that.</p>
-        @endif
     @endif
 </fieldset>

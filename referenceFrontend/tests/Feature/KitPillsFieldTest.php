@@ -36,7 +36,19 @@ final class KitPillsFieldTest extends TestCase
         $this->assertStringNotContainsString('<form method="get"', $html, 'The combobox holds no form, standing in the record\'s.');
         $this->assertMatchesRegularExpression('#<input type="search"[^>]* name=""#', $html, 'The box has no name, so it sends nothing.');
         $this->assertStringContainsString('name="'.Pills::SHAPES.'[categoryIds]"', $html);
-        $this->assertStringContainsString('<div class="form-hint" id="sample-categoryIds-hint">Up to eight.</div>', $html);
+        $this->assertMatchesRegularExpression('#<legend class="form-label">Categories</legend>\s*<div class="form-hint mb-2" id="sample-categoryIds-hint">Up to eight.</div>#', $html, 'The hint stands under the heading.');
+    }
+
+    public function test_the_lines_hint_stands_before_its_pills_and_its_add_control(): void
+    {
+        $html = (string) $this->blade('<x-pills-field form="sample" field="categoryIds" name="categoryIds" label="Categories" hint="Up to eight." :chosen="$chosen" search="http://localhost/admin/picks/categories" add-label="+ Add a category" />', [
+            'chosen' => [['id' => 'sewing', 'etag' => '"rd9da564a87cee493bd4eec1bf6dd04c8"', 'name' => 'Sewing']],
+        ]);
+
+        $hint = strpos($html, 'id="sample-categoryIds-hint"');
+        $this->assertIsInt($hint);
+        $this->assertLessThan(strpos($html, 'data-mh-pills-list'), $hint, 'The hint precedes the pills.');
+        $this->assertLessThan(strpos($html, 'data-mh-pills-add'), $hint, 'The hint precedes the add control.');
     }
 
     public function test_an_empty_line_reads_none_and_a_line_the_person_may_not_change_draws_its_pills_with_no_remove_mark_and_sends_nothing(): void

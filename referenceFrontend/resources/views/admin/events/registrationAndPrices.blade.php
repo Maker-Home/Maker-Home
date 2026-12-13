@@ -120,7 +120,7 @@
             </p>
             @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '',
                 'rowTaxChoices' => ($levels ?? null) === null && $fromLabel === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
-                'seatLimit' => ['seats' => $values['seats'] ?? '', 'none' => $fromLabel !== null ? 'As in the event it starts from' : 'No limit', 'whole' => 'One number for the whole event',
+                'seatLimit' => ['seats' => $values['seats'] ?? '', 'none' => $fromLabel !== null ? 'As in the event it starts from' : 'No limit',
                     'hint' => 'How many people may attend. An instructor never takes a seat.'.($fromLabel !== null ? ' Left empty, it is as in the event it starts from.' : '')]])
             @if ($soldOut !== [])
                 <p class="mb-3" data-testid="pricingLevelsSoldOut">{{ $soldOutWords }}</p>

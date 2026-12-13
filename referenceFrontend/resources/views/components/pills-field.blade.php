@@ -1,7 +1,7 @@
 {{--
     A set chosen from many, as one line of pills (docs/codingStandards.md, Pages; App\Support\Kit\Pills):
-    the label, the things chosen, each a pill with its remove mark, "None" while there is none, and under
-    them the add control, which opens a search of the set by name under the line. It is one field of its
+    the label, its hint under it, the things chosen, each a pill with its remove mark, "None" while there
+    is none, and under them the add control, which opens a search of the set by name under the line. It is one field of its
     form: a pill added or removed is a change of the form until Save, as any field's.
 
     `form` is the form's name on its page and `field` the field a refusal names (categoryIds, or
@@ -9,7 +9,7 @@
     the line, unless `error` gives the words. `name` is the line's key, and each pill sends `name[]` with
     its id, unless `shapes` gives the fields each type of thing sends instead, by type, each a field name
     and value where App\Support\Kit\Pills::ID stands for the id ('' for every type). `label` is the
-    legend, `hint` the words under it. `chosen` is what the record holds, each `['id', 'name', 'type']`,
+    legend, `hint` the words under it, before the pills. `chosen` is what the record holds, each `['id', 'name', 'type']`,
     the type the words of the thing's type (Area, Tool), shown on its pill, or left out where the set has
     one type. A thing of `chosen` marked `'fixed' => true` is sent as the others are but has no remove mark,
     for a thing the person may keep but not take off (a mailing list the import keeps); it stays so when
@@ -86,6 +86,9 @@
 @endphp
 <fieldset @class(['mb-3', 'mh-chosen']) id="{{ $lineId }}" data-mh-pills="{{ $pills['name'] }}" @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
     <legend class="form-label">{{ $pillsLabel }}</legend>
+    @if ($hintText !== null)
+        <div class="form-hint mb-2" id="{{ $lineId }}-hint">{{ $hintText }}</div>
+    @endif
     <input type="hidden" name="{{ Pills::SHAPES }}[{{ $pills['name'] }}]" value="{{ json_encode($pills['shapes'], JSON_UNESCAPED_SLASHES) }}" @disabled($off)>
     @unless ($unseen)
         <p class="text-secondary mb-1 mh-chosen__none" data-mh-pills-none @if ($shown !== []) hidden @endif>{{ $noneWords }}</p>
@@ -117,9 +120,6 @@
     @endunless
     @if ($fault !== null)
         <div class="invalid-feedback d-block" id="{{ $lineId }}-error">{{ $fault }}</div>
-    @endif
-    @if ($hintText !== null)
-        <div class="form-hint" id="{{ $lineId }}-hint">{{ $hintText }}</div>
     @endif
     {{ $slot }}
 </fieldset>

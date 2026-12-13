@@ -313,7 +313,7 @@ final class EventFormsTest extends EventsScreenTestCase
         }
 
         $this->assertSame(['whole', 'each', 'none'], $drawn, 'An event with seats is one number, one with a number on a level is a number on each, and a new one has no limit.');
-        $this->assertMatchesRegularExpression('#<option value="whole"\s*>One number for the whole event</option>#', $new);
+        $this->assertMatchesRegularExpression('#<option value="whole"\s*>Set limit</option>#', $new);
         $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+hidden\s*>#', $new, 'With one level, a number on each level is not offered.');
         $sent = array_map(static fn (array $call): array => array_intersect_key(is_array($call['body']) ? $call['body'] : [], ['seats' => true, 'pricingLevels' => true]), $this->api->callsTo('POST', '/api/v1/events'));
         $this->assertSame([

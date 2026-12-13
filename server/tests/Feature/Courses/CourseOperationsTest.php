@@ -42,6 +42,7 @@ final class CourseOperationsTest extends CoursesTestCase
         // A field with nothing to say, such as its next class or its seats, is left out (POR-8).
         $this->assertSame(['id', 'etag', 'name', 'categories', 'whoCanCome', 'description', 'descriptionText', 'pricingLevels', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'needsMoreInstructors', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'classReviewPictures', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'instructorCertification', 'yours', 'demand', 'keepsMaterialsFee', 'classReviewsAsked'], array_keys((array) $response->json()));
         $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('categories', []);
+        $response->assertJsonPath('classReviewsAsked', true); // A new course asks its attendees for a review (EVT-47).
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
             ->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', self::money(2500))->assertJsonPath('pricingLevels.0.materialsFee', null)
             ->assertJsonPath('pricingLevels.0.name', null)->assertJsonPath('pricingLevels.0.retired', false)->assertJsonCount(1, 'pricingLevels')

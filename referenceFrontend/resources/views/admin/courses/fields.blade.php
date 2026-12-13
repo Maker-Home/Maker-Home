@@ -114,11 +114,11 @@
 @endif
 @if ($shows('roster'))
 <div class="mb-3" data-testid="courseRosterType">
-    <x-choices :name="CourseInput::ROSTER_TYPE" :id="$form.'-rosterType'" label="Roster" :value="$rosterChosen" :choices="$rosterChoices" :disabled="! $mayManage || $rosterChoices === []" />
+    <x-choices :name="CourseInput::ROSTER_TYPE" :id="$form.'-rosterType'" label="Roster" :value="$rosterChosen" :choices="$rosterChoices" :disabled="! $mayManage || $rosterChoices === []"
+               :hint="$mayManage ? 'The page this course\'s instructors use for each class\'s people. Onboarding opens the onboarding tool with them.' : \App\Support\Kit\NoPermission::WORDS" />
     @if ($rosterFault !== null)
         <div class="invalid-feedback d-block" data-testid="rosterTypeRefused">{{ $rosterFault }}</div>
     @endif
-    <div class="form-hint">{{ $mayManage ? 'The page this course\'s instructors use for each class\'s people. Onboarding opens the onboarding tool with them.' : \App\Support\Kit\NoPermission::WORDS }}</div>
     @if ($rosterTypes instanceof \App\Support\Api\ShownRefusal)
         <x-refusal :refusal="$rosterTypes" />
     @endif
@@ -134,7 +134,7 @@
 @endif
 @if ($shows('prices'))
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
-    'seatLimit' => ['seats' => $drawn['seats'] ?? '', 'none' => 'No limit', 'whole' => 'One number for the whole class', 'hint' => 'The people who attend, never the instructor.']])
+    'seatLimit' => ['seats' => $drawn['seats'] ?? '', 'none' => 'No limit', 'hint' => 'The people who attend, never the instructor.']])
 <x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" width="short" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
 @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $keepsFee])
 @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $course?->registrationClosesHoursBefore, 'cancel' => $course?->cancelHoursBefore, 'refund' => $course?->refundPercentAfter,

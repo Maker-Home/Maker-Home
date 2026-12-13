@@ -76,7 +76,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/documents/new');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Type', 'Text', 'PDF', 'Link', DocumentForm::PDF_ONLY_AGREEMENT, 'Title', 'Web address', 'It starts with http:// or https://, and opens in a new tab.', 'Text', 'Preview', 'Who can read it', 'Show it in the menu']);
+        $form->assertSeeInOrder(['Type', DocumentForm::PDF_ONLY_AGREEMENT, 'Text', 'PDF', 'Link', 'Title', 'Web address', 'It starts with http:// or https://, and opens in a new tab.', 'Text', 'Preview', 'Who can read it', 'Show it in the menu']);
         $html = (string) $form->getContent();
         $this->assertMatchesRegularExpression('/name="bodyType" value="text" checked/', $html);
         $this->assertMatchesRegularExpression('/name="bodyType" value="pdf"\s+disabled/', $html);

@@ -79,7 +79,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/events" title="Back to Events" data-testid="back"', $head);
         $this->assertStringNotContainsString('id="eventLinksSection"', $html, 'A private use of an area is posted nowhere.');
         $this->assertStringContainsString('name="hold" value="1"', $html);
-        $this->assertStringContainsString('name="private" value="1" checked>', $html);
+        $this->assertMatchesRegularExpression('#name="private" value="1" checked[^>]*>#', $html);
     }
 
     public function test_schedule_a_class_draws_its_course_as_words_and_back_leads_to_the_course(): void

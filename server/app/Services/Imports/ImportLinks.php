@@ -399,6 +399,24 @@ final readonly class ImportLinks
     }
 
     /**
+     * The local records every live link of a type leads to, from any source, each once.
+     *
+     * @param  ImportLinkType  $type  The type.
+     * @return list<int> The local records' row keys, in order.
+     */
+    public function linkedOfTypeFromAnySource(ImportLinkType $type): array
+    {
+        $linked = [];
+        foreach ($this->live()->where('type', $type->value)->orderBy('id')->get() as $link) {
+            $linked[$link->localId()] = true;
+        }
+        $keys = array_keys($linked);
+        sort($keys);
+
+        return $keys;
+    }
+
+    /**
      * Every live link of a type from a source, as the local record each names, by the source's id.
      *
      * @param  int  $pluginId  The source's plugin record.

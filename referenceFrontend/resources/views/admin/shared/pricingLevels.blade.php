@@ -20,10 +20,10 @@
 
     $seatLimit, where given, draws above the levels how seats are limited, one way or the other and never
     both (docs/design.md EVT-43): a select Seat limit, No limit ($seatLimit['none'], the words of the first
-    choice), one number for the whole record ($seatLimit['whole']) or a number for each level, and under it
+    choice), Set limit, one number for the whole record, or Set a limit per level, and under it
     Seats, the record's number ($seatLimit['seats'], with $seatLimit['hint'] under it), shown only for the
     second, while the rows' Seats column shows only for the third (<x-fits>). The choice starts as the
-    record stands (PricingLevelForm::seatLimitOf()), or as typed after a refusal. A number for each level
+    record stands (PricingLevelForm::seatLimitOf()), or as typed after a refusal. A limit per level
     is not offered while there is one level, unless the level already has one; the script offers it as a
     second row is added. The select's hint says the rule, and only the one chosen is sent
     (PricingLevelForm::keptSeatLimit()).
@@ -44,8 +44,8 @@
 @if ($seatLimit !== null)
     <x-field :form="$form" :faults="$faults" :field="PricingLevelForm::SEAT_LIMIT" label="Seat limit" type="select" width="long" :hint="PricingLevelForm::SEAT_LIMIT_HINT" testid="seatLimit">
         <option value="{{ PricingLevelForm::NO_LIMIT }}" @selected($seatChosen === PricingLevelForm::NO_LIMIT)>{{ $seatLimit['none'] }}</option>
-        <option value="{{ PricingLevelForm::WHOLE }}" @selected($seatChosen === PricingLevelForm::WHOLE)>{{ $seatLimit['whole'] }}</option>
-        <option value="{{ PricingLevelForm::EACH }}" data-mh-rows-at-least="{{ PricingLevelForm::FIELD }}:2" @selected($seatChosen === PricingLevelForm::EACH) @if (! $eachOffered) hidden @endif>A number for each level</option>
+        <option value="{{ PricingLevelForm::WHOLE }}" @selected($seatChosen === PricingLevelForm::WHOLE)>Set limit</option>
+        <option value="{{ PricingLevelForm::EACH }}" data-mh-rows-at-least="{{ PricingLevelForm::FIELD }}:2" @selected($seatChosen === PricingLevelForm::EACH) @if (! $eachOffered) hidden @endif>Set a limit per level</option>
     </x-field>
     <x-fits :when="PricingLevelForm::SEAT_LIMIT.':'.PricingLevelForm::WHOLE" :current="$seatChosen" data-testid="wholeSeats">
         <x-field :form="$form" :faults="$faults" field="seats" label="Seats" type="number" width="short" :value="$seatLimit['seats']" :hint="$seatLimit['hint']" />

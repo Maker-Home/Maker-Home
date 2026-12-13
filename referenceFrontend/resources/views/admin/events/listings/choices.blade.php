@@ -52,6 +52,7 @@
     @elseif ($listingChoices->places === [])
         <p class="form-hint mt-0" data-testid="noListingPlace">{{ ListingWords::NO_PLACE }}</p>
     @else
+        <p class="form-hint mt-0 mb-2">{{ ListingWords::POSTED_WHEN_PUBLISHED }}</p>
         @if ($rangeShownWhen !== null)
             <x-fits :when="$rangeShownWhen['off']" :current="$rangeCurrent" :title="ListingWords::SET_ON_THE_FIRST" data-testid="listingTicksOff">
                 @foreach ($listingChoices->places as $place)
@@ -87,6 +88,5 @@
                 <input type="hidden" name="{{ $field }}[{{ $place->id }}][drawn]" value="{{ ($place->posted[$types[0]] ?? false) ? '1' : '0' }}">
             @endif
         @endforeach
-        <p class="form-hint mb-0">{{ ListingWords::POSTED_WHEN_PUBLISHED }}</p>
     @endif
 </fieldset>

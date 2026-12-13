@@ -116,7 +116,8 @@ final readonly class Courses implements CourseRepository
     ) {}
 
     /**
-     * Make a course with its lines: a band given none starts from its default line (AGE-3).
+     * Make a course with its lines: a band given none starts from its default line (AGE-3). Its classes ask
+     * their attendees for a review from the start, until its change turns that off (EVT-47).
      *
      * @param  NewCourse  $course  Its facts.
      * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
@@ -162,7 +163,7 @@ final readonly class Courses implements CourseRepository
                 'seats' => $course->seats,
                 'pricing_level_change_hours_before' => $course->pricingLevelChangeHoursBefore,
                 'keeps_materials_fee' => $course->keepsMaterialsFee,
-                'class_reviews_asked' => false,
+                'class_reviews_asked' => true,
                 'cancel_hours_before' => $course->terms->cancelHoursBefore,
                 'refund_percent_after' => $course->terms->refundPercentAfter,
                 'registration_closes_hours_before' => $course->terms->registrationClosesHoursBefore,

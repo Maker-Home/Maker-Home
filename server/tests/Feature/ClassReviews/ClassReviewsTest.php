@@ -29,15 +29,16 @@ use Illuminate\Support\Facades\DB;
  */
 final class ClassReviewsTest extends ClassReviewsTestCase
 {
-    public function test_a_course_asks_for_reviews_by_its_general_change_and_a_visitor_is_not_told_so(): void
+    public function test_a_new_course_asks_for_reviews_until_its_general_change_turns_it_off_and_a_visitor_is_not_told_so(): void
     {
         $class = $this->aClass();
         $course = $this->courseOf($class);
         [, $manager] = $this->signedIn([Permission::EventsCourseEdit, Permission::EventsCourseView]);
+        $this->assertTrue($course->class_reviews_asked);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['classReviewsAsked' => true], $manager)->assertStatus(200)->assertJsonPath('classReviewsAsked', true);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['classReviewsAsked' => false], $manager)->assertStatus(200)->assertJsonPath('classReviewsAsked', false);
 
-        $this->assertTrue($this->stored(Course::class)->whereKey($course->id)->sole()->class_reviews_asked);
+        $this->assertFalse($this->stored(Course::class)->whereKey($course->id)->sole()->class_reviews_asked);
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id)->assertJsonMissingPath('classReviewsAsked');
     }
 

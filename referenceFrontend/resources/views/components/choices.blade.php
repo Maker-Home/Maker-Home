@@ -11,10 +11,10 @@
     `disabledChoices` lists the values drawn disabled, never left out, as a pricing level sold out; `hints` gives
     a line under a choice, by its value, which its radio button is described by.
 
-    `hint` stands under the set. A refusal of the set's field stands under it in the server's words, read
-    as the field's are (`form`, `field` and `faults`, or `error`), and each radio button names the hint
-    and the error by aria-describedby. `required` is marked on the question and set on each radio button;
-    `disabled` draws the set disabled. `testid` names each radio button `<testid>-<value>` for the tests.
+    `hint` stands under the question, before the choices. A refusal of the set's field stands under the
+    set in the server's words, read as the field's are (`form`, `field` and `faults`, or `error`), and
+    each radio button names the hint and the error by aria-describedby. `required` is marked on the
+    question and set on each radio button; `disabled` draws the set disabled. `testid` names each radio button `<testid>-<value>` for the tests.
     `hideLabel` keeps the question for a screen reader alone, as a row's heading says it; stacked rows hide
     it unless `hideLabel` is false, where the rows alone do not say it.
     `shownWhen` and `current` stand the set only while a choice of its form fits, as <x-fits> takes them.
@@ -30,6 +30,9 @@
 @endphp
 <fieldset {{ $attributes->class(['mh-choices', 'mh-choices--stacked' => $stacked]) }}{{ $disabled ? ' disabled' : '' }}{!! \App\Support\Kit\Fits::shownMarks($shownWhen, $current) !!}>
     <legend @class(['visually-hidden' => $hidden, 'form-label' => ! $hidden, 'required' => $required])>{{ $label }}</legend>
+    @if ($hint !== null)
+        <div class="form-hint mb-2" id="{{ $base }}-hint">{{ $hint }}</div>
+    @endif
     <div class="mh-choices__set">
         @foreach ($choices as $choiceValue => $choiceLabel)
             <label class="mh-choices__choice" for="{{ $base }}-{{ $loop->index }}">
@@ -43,9 +46,6 @@
             </label>
         @endforeach
     </div>
-    @if ($hint !== null)
-        <div class="form-hint" id="{{ $base }}-hint">{{ $hint }}</div>
-    @endif
     @if ($fault !== null)
         <div class="invalid-feedback d-block" id="{{ $base }}-error">{{ $fault }}</div>
     @endif

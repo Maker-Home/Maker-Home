@@ -1196,8 +1196,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $chosen = static fn (string $html): string => preg_match('#<select[^>]*name="seatLimit".*?<option value="(\w+)"[^>]*\bselected\b#s', $html, $match) === 1 ? $match[1] : '';
         $this->assertSame(['whole', 'each', 'none'], [$chosen($whole), $chosen($each), $chosen($none)], 'A course with seats is one number, one with a number on a level is a number on each, and one with neither has no limit.');
-        $this->assertMatchesRegularExpression('#<option value="whole" selected>One number for the whole class</option>#', $whole);
-        $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+hidden\s*>A number for each level</option>#', $none, 'With one level, a number on each level is not offered until a second is added.');
+        $this->assertMatchesRegularExpression('#<option value="whole" selected>Set limit</option>#', $whole);
+        $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+hidden\s*>Set a limit per level</option>#', $none, 'With one level, a number on each level is not offered until a second is added.');
         $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+selected\s*>#', $each);
         $this->assertSame(1, substr_count($whole, 'name="seats"'), 'Seats is drawn once, under the choice.');
         $this->assertMatchesRegularExpression('#<div data-testid="wholeSeats" data-mh-shown-when="seatLimit:whole">\s*<div[^>]*>\s*<label[^>]*>Seats</label>\s*<input[^>]*name="seats" value="6"#', $whole);
@@ -1366,8 +1366,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $choice = self::rosterChoice($html);
 
         $this->assertStringContainsString('<legend class="form-label">Roster</legend>', $choice);
-        $this->assertMatchesRegularExpression('#name="rosterType" value="onboarding"\s*>\s*<span>Onboarding</span>#', $choice);
-        $this->assertMatchesRegularExpression('#name="rosterType" value="standard" checked\s*>\s*<span>Standard roster</span>#', $choice);
+        $this->assertMatchesRegularExpression('#name="rosterType" value="onboarding"[^>]*>\s*<span>Onboarding</span>#', $choice);
+        $this->assertMatchesRegularExpression('#name="rosterType" value="standard" checked[^>]*>\s*<span>Standard roster</span>#', $choice);
         $this->assertStringContainsString('The page this course&#039;s instructors use for each class&#039;s people. Onboarding opens the onboarding tool with them.', $choice);
         $this->assertStringNotContainsString('disabled', $choice);
 
@@ -1408,13 +1408,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['rosterType' => 'onboarding']));
-        $this->assertMatchesRegularExpression('#name="rosterType" value="onboarding" checked\s*>\s*<span>Onboarding</span>#', (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent());
+        $this->assertMatchesRegularExpression('#name="rosterType" value="onboarding" checked[^>]*>\s*<span>Onboarding</span>#', (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent());
 
         $this->api->forgetResponses();
         $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['rosterType' => 'woodshop', 'rosterTypeDeclared' => false]));
         $form = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#name="rosterType" value="woodshop" checked\s*>\s*<span>woodshop \(not installed\)</span>#', $form);
-        $this->assertMatchesRegularExpression('#name="rosterType" value="standard"\s*>\s*<span>Standard roster</span>#', $form);
+        $this->assertMatchesRegularExpression('#name="rosterType" value="woodshop" checked[^>]*>\s*<span>woodshop \(not installed\)</span>#', $form);
+        $this->assertMatchesRegularExpression('#name="rosterType" value="standard"[^>]*>\s*<span>Standard roster</span>#', $form);
     }
 
     public function test_a_roster_type_the_server_refuses_is_drawn_beside_the_choice_in_its_words(): void
@@ -1438,8 +1438,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/courses/new')->assertOk()->getContent();
         $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
-        $this->assertMatchesRegularExpression('#name="rosterScope" value="registered" checked\s*>\s*<span>People registered for their classes</span>#', $scope);
-        $this->assertMatchesRegularExpression('#name="rosterScope" value="notCompleted"\s*>\s*<span>Members who have not completed the course</span>#', $scope);
+        $this->assertMatchesRegularExpression('#name="rosterScope" value="registered" checked[^>]*>\s*<span>People registered for their classes</span>#', $scope);
+        $this->assertMatchesRegularExpression('#name="rosterScope" value="notCompleted"[^>]*>\s*<span>Members who have not completed the course</span>#', $scope);
         $fields = self::line($html, 'courseEditableFields');
         $this->assertStringContainsString('<legend class="form-label">Fields instructors can edit</legend>', $fields);
         $this->assertMatchesRegularExpression('#data-mh-pills-none\s*>None</p>#', $fields);

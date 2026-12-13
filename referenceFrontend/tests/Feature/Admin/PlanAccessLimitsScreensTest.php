@@ -64,8 +64,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $page = $this->get(self::EDIT)->assertOk();
 
         $form = (string) self::element((string) $page->getContent(), 'form[data-testid="planForm"]')->outerHTML;
-        $this->assertInOrder($form, ['name="name"', '<legend class="visually-hidden">Areas</legend>', 'Wood shop', 'Old shop (retired)', '+ Add an area',
-            'An area includes everything inside it. With none, the plan grants every area.', 'A retired area that is removed and saved can\'t be added again.',
+        $this->assertInOrder($form, ['name="name"', '<legend class="visually-hidden">Areas</legend>', 'An area includes everything inside it. With none, the plan grants every area.',
+            'Wood shop', 'Old shop (retired)', '+ Add an area', 'A retired area that is removed and saved can\'t be added again.',
             '<legend class="visually-hidden">Hours</legend>', 'Use 24-hour time', 'Remove', '+ Add hours']);
         $this->assertStringContainsString('<input type="hidden" name="areaIds[]" value="'.self::id('wood').'"', $form, 'Each area the plan grants is a pill that sends it.');
         $this->assertStringContainsString('<input type="hidden" name="areaIds[]" value="'.self::id('old').'"', $form, 'A retired area the plan grants is a pill, so a save keeps it.');

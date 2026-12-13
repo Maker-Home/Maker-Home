@@ -154,11 +154,11 @@
 
 @if ($privateOffered && $drawsPart('private'))
     <div class="mb-3">
-        <x-choices name="private" id="{{ $form }}-private" label="A private use of an area" :value="$now('private')" :choices="['0' => 'No', '1' => 'Yes']" />
+        <x-choices name="private" id="{{ $form }}-private" label="A private use of an area" :value="$now('private')" :choices="['0' => 'No', '1' => 'Yes']"
+                   hint="A private event books its area and only admins see it: it is on no calendar and is never published." />
         @if ($fault('private') !== null)
             <div class="invalid-feedback d-block">{{ $fault('private') }}</div>
         @endif
-        <div class="form-hint">A private event books its area and only admins see it: it is on no calendar and is never published.</div>
     </div>
 @endif
 

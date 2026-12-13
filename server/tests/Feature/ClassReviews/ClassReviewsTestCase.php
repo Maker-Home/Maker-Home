@@ -78,7 +78,8 @@ abstract class ClassReviewsTestCase extends AttendanceTestCase
     }
 
     /**
-     * A class of a new course that asks for reviews, or does not, starting some days from now.
+     * A class of a new course that asks for reviews, as a new course does, or of one turned off, starting some
+     * days from now.
      *
      * @param  bool  $asks  Whether its course asks for reviews.
      * @param  int  $days  How many days from now its meeting starts.
@@ -86,9 +87,9 @@ abstract class ClassReviewsTestCase extends AttendanceTestCase
     protected function reviewedClass(bool $asks = true, int $days = 3): Event
     {
         $class = $this->aClass($days);
-        if ($asks) {
+        if (! $asks) {
             $course = $this->courseOf($class);
-            $changed = DB::transaction(fn (): Course|\App\Support\Refusal => $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: true)));
+            $changed = DB::transaction(fn (): Course|\App\Support\Refusal => $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: false)));
             $this->assertInstanceOf(Course::class, $changed);
         }
 

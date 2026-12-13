@@ -33,11 +33,11 @@
     <input type="hidden" name="{{ CourseInput::DRAWN }}[{{ CourseInput::EDITABLE }}]" value="{{ implode(' ', array_map(static fn (\App\ApiClient\EditableField $item): string => EditableFieldWords::token($item), $course->instructorEditableFields)) }}">
 @endif
 <div class="mb-3" data-testid="courseRosterScope">
-    <x-choices :name="CourseInput::ROSTER_SCOPE" :id="$form.'-rosterScope'" label="Roster scope" :value="$scopeChosen" :choices="RosterScopeWords::CHOICES" :disabled="! $mayManage" />
+    <x-choices :name="CourseInput::ROSTER_SCOPE" :id="$form.'-rosterScope'" label="Roster scope" :value="$scopeChosen" :choices="RosterScopeWords::CHOICES" :disabled="! $mayManage"
+               :hint="$mayManage ? 'Whom this course\'s instructors see and search.' : \App\Support\Kit\NoPermission::WORDS" />
     @if ($scopeFault !== null)
         <div class="invalid-feedback d-block" data-testid="rosterScopeRefused">{{ $scopeFault }}</div>
     @endif
-    <div class="form-hint">{{ $mayManage ? 'Whom this course\'s instructors see and search.' : \App\Support\Kit\NoPermission::WORDS }}</div>
 </div>
 <x-pills-field :form="$form" :faults="$faults" :field="CourseInput::EDITABLE" :name="CourseInput::EDITABLE" label="Fields instructors can edit" :chosen="$chosen"
                :search="route('admin.picks.courseFields')" add-label="+ Add a field" :no-permission="$listOff" :add-why-off="$addWhyOff"

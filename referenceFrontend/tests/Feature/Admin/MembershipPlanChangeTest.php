@@ -222,7 +222,7 @@ final class MembershipPlanChangeTest extends AdminTestCase
 
         $page = $this->get(self::REVIEW)->assertOk();
 
-        $page->assertSeeInOrder([$way.'</span>', $under], false)->assertDontSee('value="now" disabled', false)
+        $page->assertSeeInOrder([$under, $way.'</span>'], false)->assertDontSee('value="now" disabled', false)
             ->assertSee('name="refundAmount" value="'.$refund.'"', false)->assertSee('name="refundCurrency" value="USD"', false);
     }
 

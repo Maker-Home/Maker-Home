@@ -185,6 +185,8 @@
         @if ($places !== [])
             <fieldset class="mb-3" data-testid="eventAccessEachPlace">
                 <legend class="form-label">{{ EventAccessWords::EACH_PLACE }}</legend>
+                <div class="form-hint" id="{{ $id('waitsHint') }}">{{ EventAccessWords::WAITS_HINT }}</div>
+                <div class="form-hint mb-2" id="{{ $id('toolUnlockHint') }}">{{ EventAccessWords::TOOL_UNLOCK_HINT }}</div>
                 @foreach ($places as $place)
                     @if ($place['type'] === EventAccessWords::TOOL)
                         @php
@@ -229,8 +231,6 @@
                 @if ($unlockListFault !== null)
                     <div class="invalid-feedback d-block" data-testid="eventAccessUnlockFault">{{ $unlockListFault }}</div>
                 @endif
-                <div class="form-hint" id="{{ $id('waitsHint') }}">{{ EventAccessWords::WAITS_HINT }}</div>
-                <div class="form-hint" id="{{ $id('toolUnlockHint') }}">{{ EventAccessWords::TOOL_UNLOCK_HINT }}</div>
             </fieldset>
         @endif
     </div>
