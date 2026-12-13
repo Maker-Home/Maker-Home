@@ -89,7 +89,7 @@ final class ImportEngineReadingTest extends ImportsTestCase
         $this->assertSame('The source refused a read: The account is over its limit of requests a minute.', $run->failure);
         $this->assertSame([0, 0], [$run->madeCount, $run->unplacedCount]);
         $this->assertSame($people, $this->rows('people'), 'Nothing of the first page is placed.');
-        $this->assertTrue($this->log->has('warning', 'An import run failed: its source refused a read'));
+        $this->assertTrue($this->log->has('error', 'An import run failed: its source refused a read'));
     }
 
     public function test_a_source_that_throws_fails_the_run(): void

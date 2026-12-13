@@ -296,7 +296,7 @@ final readonly class ImportEngine
             $this->log->warning('An import run timed out', ['importRunId' => $run->publicId->value]);
         } catch (SourceRefused $refused) {
             $failure = 'The source refused a read: '.$refused->refusal->message;
-            $this->log->warning('An import run failed: its source refused a read', ['importRunId' => $run->publicId->value, 'code' => $refused->refusal->code->value]);
+            $this->log->error('An import run failed: its source refused a read', ['importRunId' => $run->publicId->value, 'code' => $refused->refusal->code->value]);
         } catch (\Throwable $thrown) {
             $failure = 'It stopped on an unexpected failure ('.$thrown::class.').';
             $this->log->error('An import run failed', ['importRunId' => $run->publicId->value, 'error' => $thrown::class, 'detail' => DatabaseFailure::describe($thrown)]);
