@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Models\EventCategories;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
 use App\Services\EventCategories\EventCategories;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -31,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('event_categories')]
 #[Fillable(['name', 'retired_at'])]
-final class EventCategory extends Model implements AuditedRecord
+final class EventCategory extends Model implements AuditedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -67,5 +69,23 @@ final class EventCategory extends Model implements AuditedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it: its name.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

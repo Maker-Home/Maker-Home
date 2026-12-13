@@ -18,6 +18,7 @@ use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Announcements\AnnouncementResources;
 use App\Services\Announcements\PinStates;
 use App\Services\Announcements\PinSync;
+use App\Services\Audit\AuditRecordNames;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
@@ -58,6 +59,7 @@ final class AnnouncementsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Announcement::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('announcementId', fn (): PathRecordResolver => $this->app->make(AnnouncementPathResolver::class));
         $paths->registerResource('announcementId', fn (): PathRecordResource => new LockedRowResource(

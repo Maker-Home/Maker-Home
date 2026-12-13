@@ -15,6 +15,8 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\RetiredProfileFieldUses;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
+use App\Models\Courses\Course;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Courses\CourseActiveInstructorReferenceHolder;
 use App\Services\Courses\CourseActiveInstructors;
 use App\Services\Courses\CourseActiveInstructorsTable;
@@ -117,6 +119,7 @@ final class CoursesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Course::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (CourseSettings::declarations() as $declaration) {
             $settings->declare($declaration);

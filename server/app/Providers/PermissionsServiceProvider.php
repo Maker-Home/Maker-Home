@@ -38,6 +38,8 @@ use App\Listeners\Permissions\MakeStartingRoles;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
+use App\Models\Permissions\Role;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\PeopleSets\CertificationHolders;
 use App\Services\PeopleSets\CompletedCourse;
 use App\Services\PeopleSets\CourseRegistrants;
@@ -205,6 +207,7 @@ final class PermissionsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Role::class);
         $this->app->make(SearchSources::class)->add(SearchGroup::Roles, fn (): SearchSource => $this->app->make(RoleSearchSource::class));
 
         // A notice to the board names a role by its name, with its id beside it (D127).

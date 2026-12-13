@@ -32,6 +32,7 @@ use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\SignIn\ClientPathResolver;
 use App\Services\SignIn\ClientSearchSource;
@@ -196,6 +197,7 @@ final class SignInServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Client::class);
         $this->app->make(RecordIncludes::class)->add(PersonInclude::SignInSessions, fn (): RecordInclude => $this->app->make(SignInSessionsInclude::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::PersonalTokens, fn (): RecordInclude => $this->app->make(PersonalTokensInclude::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Clients, fn (): SearchSource => $this->app->make(ClientSearchSource::class));

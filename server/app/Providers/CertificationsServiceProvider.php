@@ -26,6 +26,7 @@ use App\Jobs\Certifications\AnnounceCertificationMoments;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Services\Activity\ActivitySources;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Certifications\CarriedPermissionGrants;
 use App\Services\Certifications\CertificationActivitySource;
 use App\Services\Certifications\CertificationHoldings;
@@ -146,6 +147,7 @@ final class CertificationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Certification::class);
         $paths = $this->app->make(PathRecords::class);
         foreach (['certificationId', 'certificationHoldingId'] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(CertificationPathResolver::class, ['parameter' => $parameter]));

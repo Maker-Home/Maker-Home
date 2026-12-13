@@ -12,6 +12,7 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Resources\MailingLists\MailingListView;
 use App\Models\MailingLists\MailingList;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\MailingLists\AddressSubscriptionsResource;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListPathResolver;
@@ -69,6 +70,7 @@ final class MailingListsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(MailingList::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('mailingListId', fn (): PathRecordResolver => $this->app->make(MailingListPathResolver::class));
         $paths->registerResource('mailingListId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'mailingListId', MailingList::class, ReadMailingList::class, fn (MailingList $list): MailingListView => $this->app->make(MailingListResources::class)->view($list)));

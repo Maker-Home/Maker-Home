@@ -20,6 +20,7 @@ use App\Http\Resources\Violations\ViolationType as ViolationTypeResource;
 use App\Models\Violations\Violation;
 use App\Models\Violations\ViolationType;
 use App\Services\Activity\ActivitySources;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\Violations\ViolationsReport;
 use App\Services\Violations\ViolationActivitySource;
@@ -82,6 +83,7 @@ final class ViolationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(ViolationType::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('violationTypeId', fn (): PathRecordResolver => $this->app->make(ViolationTypePathResolver::class));
         $paths->register('violationId', fn (): PathRecordResolver => $this->app->make(ViolationPathResolver::class));

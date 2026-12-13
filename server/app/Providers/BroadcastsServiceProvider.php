@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Broadcasts\ReadBroadcast;
 use App\Http\Resources\Broadcasts\Broadcast as BroadcastResource;
 use App\Jobs\Broadcasts\SendDueBroadcasts;
 use App\Models\Broadcasts\Broadcast;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Broadcasts\BroadcastAudience;
 use App\Services\Broadcasts\BroadcastHandOver;
 use App\Services\Broadcasts\BroadcastPathResolver;
@@ -73,6 +74,7 @@ final class BroadcastsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Broadcast::class);
         // Who each message of a broadcast is from, for the one list of messages (MSG-8).
         $this->app->make(MessageOrigins::class)->addForBroadcasts(fn (): MessageOriginReader => $this->app->make(BroadcastRepository::class));
         $paths = $this->app->make(PathRecords::class);

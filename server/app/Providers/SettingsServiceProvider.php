@@ -10,7 +10,9 @@ use App\Console\Commands\Scheduling\RunScheduledJobCommand;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\SettingsReader;
+use App\Models\Settings\Setting;
 use App\Services\Api\IdempotentResponseSecrets;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\WorkingStore;
 use App\Services\Settings\KeyReplacementAdmins;
@@ -128,6 +130,7 @@ final class SettingsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Setting::class);
         $this->app->make(ReencryptableStores::class)->add('settings', fn (): SettingSecrets => $this->app->make(SettingSecrets::class));
         Event::listen(Looping::class, fn (Looping $looping): null => $this->reported('worker', $looping->connectionName));
         Event::listen(CommandStarting::class, function (CommandStarting $starting): void {

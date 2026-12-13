@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Pricing;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Concerns\Audited;
@@ -15,6 +16,7 @@ use App\Models\People\WritesMoments;
 use App\Services\Pricing\DiscountCodes;
 use App\Support\Audit\AuditReference;
 use App\Support\Memberships\Money;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -51,7 +53,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('discount_codes')]
 #[Fillable(['code', 'words', 'line_type', 'amount_off', 'amount_off_currency', 'share_off_millionths', 'for_person_id', 'uses_allowed', 'uses_per_person', 'starts_on', 'ends_on', 'ended_at', 'affiliation_type_id', 'applies_by_itself'])]
-final class DiscountCode extends Model implements AuditedRecord
+final class DiscountCode extends Model implements AuditedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -137,5 +139,23 @@ final class DiscountCode extends Model implements AuditedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it: its code.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->code;
     }
 }

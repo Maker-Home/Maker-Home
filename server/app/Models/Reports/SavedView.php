@@ -7,6 +7,7 @@ namespace App\Models\Reports;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\Permissions\SharedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\Permission;
 use App\Models\Concerns\Audited;
@@ -15,6 +16,7 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Reports\SavedViews;
 use App\Support\Audit\AuditReference;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -44,7 +46,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('saved_views')]
 #[Fillable(['person_id', 'report_key', 'name', 'group_by', 'parameters', 'sort', 'shared'])]
-final class SavedView extends Model implements AuditedRecord, RecordOfPerson, SharedRecord
+final class SavedView extends Model implements AuditedRecord, RecordOfPerson, Referable, SharedRecord
 {
     use Audited;
     use HasPublicId;
@@ -131,5 +133,23 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson, Sh
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it: its name.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

@@ -20,6 +20,7 @@ use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
 use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
 use App\Models\Reports\SavedView as SavedViewRecord;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Metrics\MetricSources;
 use App\Services\Reports\Access\AccessEntriesByHourReport;
 use App\Services\Reports\Access\AccessRefusalsReport;
@@ -223,6 +224,7 @@ final class ReportsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(SavedViewRecord::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ReportsSettings::declarations() as $declaration) {
             $settings->declare($declaration);

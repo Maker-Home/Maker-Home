@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Announcements;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Referable;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\AuditClass;
@@ -16,6 +17,7 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Announcements\AnnouncementRepository;
 use App\Support\Audit\AuditReference;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -45,7 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Table('announcements')]
 #[Fillable(['title', 'body', 'starts_at', 'ends_at', 'website_visibility', 'posted_by_person_id', 'posted_by_integration_key_id', 'broadcast_id', 'retired_at'])]
-final class Announcement extends Model implements AuditedRecord
+final class Announcement extends Model implements AuditedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -135,5 +137,23 @@ final class Announcement extends Model implements AuditedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it: its title.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->title;
     }
 }

@@ -38,6 +38,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
 use App\Services\Activity\ActivitySources;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Joining\MembershipJoins;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\BillerReasonColumn;
@@ -225,6 +226,7 @@ final class MembershipsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Plan::class);
         $this->app->make(SearchSources::class)->add(SearchGroup::Plans, fn (): SearchSource => $this->app->make(PlanSearchSource::class));
         $this->app->make(MetricSources::class)->add(fn (): MetricSource => $this->app->make(MembershipMetrics::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Membership, fn (): ActivitySource => $this->app->make(MembershipActivitySource::class));

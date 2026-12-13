@@ -367,7 +367,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
         $found = array_values(array_filter($items, static fn (mixed $item): bool => is_array($item) && ($item['record']['id'] ?? null) === $session->public_id && ($item['operationId'] ?? null) === $operationId));
 
         $this->assertCount(1, $found);
-        $this->assertSame($admin->public_id, $found[0]['actor']['personId'] ?? null);
+        $this->assertSame($admin->public_id, $found[0]['actor']['person']['id'] ?? null);
         $this->assertSame(['type' => 'signInSession', 'id' => $session->public_id, 'name' => $name], ApiTestCase::withoutTags($found[0]['record']));
     }
 

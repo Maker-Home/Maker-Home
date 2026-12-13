@@ -17,6 +17,7 @@ use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditFingerprinter;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\AuditTrailColumns;
 use App\Services\Audit\ChangeActivitySource;
@@ -49,7 +50,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The audit part: the one path a record is written by, the guard that makes it the only one, the actor
  * context and the command line's actors, the working store, the trail's reader and verifier, and the
- * types of record whose kept-apart values are a person's, which each part registers its own models with,
+ * types of record whose kept-apart values are a person's and the names the trail gives records, which each
+ * part registers its own models with,
  * the listeners told at each commit which records changed, the change lines of a person's activity, and the kept-apart values as a store `mh oneoff reencrypt-secrets` encrypts again (docs/design.md
  * AUD-1, AUD-6, AUD-7, AUD-9, D154, OPS-31, SEC-64).
  *
@@ -107,6 +109,7 @@ final class AuditServiceProvider extends ServiceProvider
         });
         $this->app->singleton(AuditChainVerifier::class);
         $this->app->singleton(AuditReader::class);
+        $this->app->singleton(AuditRecordNames::class);
         $this->app->singleton(AuditSensitiveValueSecrets::class);
         $this->app->singleton(ChangeActivitySource::class);
         $this->app->singleton(CommandLineActors::class, static fn (Application $app): CommandLineActors => new CommandLineActors(

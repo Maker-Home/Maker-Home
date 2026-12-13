@@ -6,6 +6,7 @@ namespace App\Models\AccessCards;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -15,6 +16,7 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\AccessCards\AccessCards;
 use App\Support\Audit\AuditReference;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -46,7 +48,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Table('access_cards')]
 #[Fillable(['person_id', 'name', 'number_digest', 'encrypted_number', 'unassigned_at', 'assigned_by_person_id', 'assigned_by_integration_key_id', 'import_link_id', 'import_field'])]
 #[Hidden(['number_digest', 'encrypted_number'])]
-final class AccessCard extends Model implements AuditedRecord, RecordOfPerson
+final class AccessCard extends Model implements AuditedRecord, RecordOfPerson, Referable
 {
     use Audited;
     use HasPublicId;
@@ -128,5 +130,23 @@ final class AccessCard extends Model implements AuditedRecord, RecordOfPerson
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it: the name it is listed by.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

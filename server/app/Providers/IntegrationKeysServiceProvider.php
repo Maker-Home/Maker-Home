@@ -20,6 +20,7 @@ use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
 use App\Jobs\IntegrationKeys\SendKeySummaries;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\AuditReader;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\CallerKeyBehindFrontend;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
@@ -106,6 +107,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(IntegrationKey::class);
         // A notice to the board names a key by what its admin called it, with its id beside it, and a key
         // that signs people in by the client it serves as well (D127).
         $this->app->make(RecordNames::class)->add('integrationKeyId', fn (string $id): ?string => $this->app->make(IntegrationKeyService::class)->shownName($id));

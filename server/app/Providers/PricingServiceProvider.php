@@ -12,6 +12,9 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Resources\Pricing\DiscountCodeWithClaims;
 use App\Models\Pricing\DiscountCode;
+use App\Models\Pricing\Tax;
+use App\Models\Pricing\TaxClass;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Pricing\DiscountCodeClaimPathResolver;
 use App\Services\Pricing\DiscountCodePathResolver;
 use App\Services\Pricing\DiscountCodeResources;
@@ -92,6 +95,7 @@ final class PricingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(DiscountCode::class, Tax::class, TaxClass::class);
         $this->app->make(QuotableThings::class)->add(InvoiceLineType::MembershipTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(PlanQuotes::class)->dueItem($ask));
 
         $paths = $this->app->make(PathRecords::class);

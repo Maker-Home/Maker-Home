@@ -10,6 +10,8 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Enums\Items\ItemInclude;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Models\Items\Item;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Items\DonationReceipts;
 use App\Services\Items\ExpiredItemsTaskList;
@@ -159,6 +161,7 @@ final class ItemsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Item::class);
         $this->app->make(RecordIncludes::class)->add(ItemInclude::Units, fn (): RecordInclude => $this->app->make(ItemUnitsInclude::class));
         $things = $this->app->make(QuotableThings::class);
         $things->add(InvoiceLineType::ItemTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(ItemQuotes::class)->dueItem($ask));

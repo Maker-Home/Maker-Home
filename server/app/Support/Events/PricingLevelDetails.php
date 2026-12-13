@@ -17,6 +17,9 @@ use App\Support\PublicId;
  */
 final readonly class PricingLevelDetails implements Referable
 {
+    /** The name a level is given where its event has it alone and gave it none. */
+    public const string DEFAULT_NAME = 'Standard';
+
     /**
      * @param  int  $key  Its row key, which never leaves the server.
      * @param  string  $id  Its public id.
@@ -150,6 +153,6 @@ final readonly class PricingLevelDetails implements Referable
     #[\Override]
     public function referenceName(): string
     {
-        return $this->name ?? 'Standard';
+        return $this->name ?? self::DEFAULT_NAME;
     }
 }

@@ -8,10 +8,13 @@ use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Http\Resources\Reference;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
+use App\Support\Audit\RecordNames;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -55,23 +58,25 @@ final readonly class AuditEntry
      *                                          place; the entry as stored is never changed (R73).
      * @param  array<string, string>  $tokenNames  The name of each personal token the entries were made
      *                                             with or are about, by its id ({@see personalTokenIds()}).
+     * @param  RecordNames  $names  The names of the people, keys and records the entries name, and the people and
+     *                              keys themselves, as they stand when the trail is read ({@see namedIds()}).
      *
      * @throws \LogicException When an id the trail keeps is not a public id, which only a broken row can be:
      *                         a database migration's record alone is named by its name ({@see AuditEntryView::recordName()}).
      */
-    public static function of(AuditEntryView $entry, array $keptFor = [], array $tokenNames = []): self
+    public static function of(AuditEntryView $entry, array $keptFor = [], array $tokenNames = [], RecordNames $names = new RecordNames): self
     {
         $actor = $entry->actor;
-        $person = static fn (?string $id): ?PublicId => self::idOrNull($id === null ? null : ($keptFor[$id] ?? $id));
+        $person = static fn (?string $id): ?Reference => $id === null ? null : self::mention($names, self::personType(), $keptFor[$id] ?? $id);
 
         return new self(
             self::id($entry->id),
             $entry->at,
             $entry->type,
-            new AuditActor($actor->type, $person($actor->personId), self::idOrNull($actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
+            new AuditActor($actor->type, $person($actor->personId), $actor->integrationKeyId === null ? null : self::mention($names, (new IntegrationKey)->getAuditRecordType(), $actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
             new AuditCredential($actor->credentialType, self::scopesOf($actor->scope), self::personalToken($actor, $tokenNames)),
             $actor->operationId,
-            new AuditRecord($entry->recordType, self::idOrNull($entry->recordPublicId()), $entry->recordName() ?? self::tokenNameOf($entry, $tokenNames)),
+            new AuditRecord($entry->recordType, self::idOrNull($entry->recordPublicId()), $entry->recordName() ?? self::tokenNameOf($entry, $tokenNames) ?? $names->name($entry->recordType, $entry->recordId)),
             array_map(static fn (AuditFieldChange $change): AuditChange => new AuditChange(
                 $change->field,
                 $change->auditClass,
@@ -122,6 +127,61 @@ final readonly class AuditEntry
         }
 
         return array_map('strval', array_keys($ids));
+    }
+
+    /**
+     * The ids a page's entries name a person, a key or a record by, each once, by the type of record, for their
+     * names to be read for the page at once: each person who acted or was acted for, as the person kept where
+     * their record was merged into another; each key that acted; and each record with a public id.
+     *
+     * @param  list<AuditEntryView>  $entries  The page's entries.
+     * @param  array<string, string>  $keptFor  For a person's id that names a record merged into another, the id of the person kept.
+     * @return array<string, list<string>>
+     */
+    public static function namedIds(array $entries, array $keptFor): array
+    {
+        $ids = [];
+        foreach ($entries as $entry) {
+            foreach ([$entry->actor->personId, $entry->actor->forPersonId] as $personId) {
+                if ($personId !== null) {
+                    $ids[self::personType()][$keptFor[$personId] ?? $personId] = true;
+                }
+            }
+            if ($entry->actor->integrationKeyId !== null) {
+                $ids[(new IntegrationKey)->getAuditRecordType()][$entry->actor->integrationKeyId] = true;
+            }
+            $recordId = $entry->recordPublicId();
+            if ($recordId !== null) {
+                $ids[$entry->recordType][$recordId] = true;
+            }
+        }
+
+        return array_map(static fn (array $byId): array => array_map('strval', array_keys($byId)), $ids);
+    }
+
+    /**
+     * The reference to a person or a key an entry names: by its record where it is on file, so a person is
+     * mentioned as a person is; otherwise by its id, with the id's text as its name.
+     *
+     * @param  RecordNames  $names  The records read for the page.
+     * @param  string  $recordType  The type, as the trail names it.
+     * @param  string  $id  The public id.
+     *
+     * @throws \LogicException When the id is not a public id.
+     */
+    private static function mention(RecordNames $names, string $recordType, string $id): Reference
+    {
+        $record = $names->record($recordType, $id);
+
+        return $record === null ? Reference::byId(self::id($id), $id) : Reference::of($record);
+    }
+
+    /**
+     * The type of record a person is, as the trail names it.
+     */
+    private static function personType(): string
+    {
+        return (new Person)->getAuditRecordType();
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Events;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -12,7 +13,9 @@ use App\Models\Courses\Course;
 use App\Models\People\WritesMoments;
 use App\Services\Events\PricingLevels;
 use App\Support\Audit\AuditReference;
+use App\Support\Events\PricingLevelDetails;
 use App\Support\Memberships\Money;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -51,7 +54,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('pricing_levels')]
 #[Fillable(['course_id', 'event_id', 'position', 'name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'registration_limit', 'retired_at', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])]
-final class PricingLevel extends Model implements AuditedRecord
+final class PricingLevel extends Model implements AuditedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -142,5 +145,23 @@ final class PricingLevel extends Model implements AuditedRecord
     private static function money(?int $amount, ?string $currency): ?Money
     {
         return $amount === null || $currency === null ? null : new Money($amount, $currency);
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it: its name, or the one a level is given where its owner has it alone and gave it none.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name ?? PricingLevelDetails::DEFAULT_NAME;
     }
 }

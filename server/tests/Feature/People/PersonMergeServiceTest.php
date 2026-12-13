@@ -218,7 +218,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertContains($merged->public_id, $records, 'The merged record\'s own entries are in the kept person\'s history.');
         $byMerged = array_values(array_filter($page->entries, static fn (AuditEntryView $entry): bool => $entry->actor->personId === $merged->public_id));
         $this->assertNotSame([], $byMerged, 'What the merged person did is in it too.');
-        $this->assertSame($kept->public_id, AuditEntry::of($byMerged[0], $people->resolveMergedIds([$merged->public_id]))->actor->personId?->value, 'The answer names the person kept, and the entry is not rewritten.');
+        $this->assertSame($kept->public_id, AuditEntry::of($byMerged[0], $people->resolveMergedIds([$merged->public_id]))->actor->person?->id->value, 'The answer names the person kept, and the entry is not rewritten.');
         $this->assertSame($merged->public_id, $byMerged[0]->actor->personId);
     }
 

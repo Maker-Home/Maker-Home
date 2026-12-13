@@ -20,6 +20,10 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Courses\CourseInclude;
 use App\Jobs\Events\MakeRecurringEvents;
 use App\Jobs\Events\RecordWhatClassesRanAt;
+use App\Models\Events\Event;
+use App\Models\Events\EventLink;
+use App\Models\Events\PricingLevel;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Courses\CoursePictures;
 use App\Services\Events\AgeLineCheck;
 use App\Services\Events\AreaBusyTimes;
@@ -209,6 +213,14 @@ final class EventsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(EventLink::class, PricingLevel::class);
+        // An event is named by its title, which a class reads from its course until it is recorded.
+        $this->app->make(AuditRecordNames::class)->addNamedBy(Event::class, function (array $events): array {
+            /** @var list<Event> $events */
+            $rules = $this->app->make(EventRules::class)->of($events);
+
+            return array_combine(array_map(static fn (Event $event): string => $event->public_id, $events), array_map(static fn (Event $event): string => $rules[$event->id]->title, $events));
+        });
         $this->app->make(RecordIncludes::class)->add(CourseInclude::Events, fn (): RecordInclude => $this->app->make(CourseEventsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (EventsSettings::declarations() as $declaration) {

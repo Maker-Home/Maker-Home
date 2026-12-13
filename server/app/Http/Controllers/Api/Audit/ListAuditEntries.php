@@ -11,6 +11,7 @@ use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Lists\DayRanges;
 use App\Services\SignIn\PersonalTokenService;
 use App\Support\Api\Caller;
@@ -31,6 +32,11 @@ use App\Support\System\PermittedAuditReading;
  * An entry made with a personal token names the token, by its id and the name its person gave it, a
  * token revoked or ended since as well, and `personalTokenId` lists what one token did (API-18).
  *
+ * Beside each id of a person who acted or was acted for, of a key that acted, and of the record, an entry
+ * gives the name, read from the records as they stand when the trail is read, once for the page for each
+ * type of record: a person's display name, a key's name, and a record's name where its type has one, as a
+ * reference names it (API-4). A record that is gone, or whose type has no name, is named by its id alone.
+ *
  * An ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart
  * values only where the field is a person's and the caller may see that field on that person today, by
  * its visibility class ({@see PermittedAuditReading}); a secret field's never. Before and after are
@@ -46,6 +52,7 @@ final readonly class ListAuditEntries
      * @param  Authorizer  $permissions  Which of a person's fields the caller may see.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      * @param  PersonalTokenService  $tokens  The names of the personal tokens entries were made with.
+     * @param  AuditRecordNames  $names  The names of the people, keys and records entries name.
      */
     public function __construct(
         private AuditReader $reader,
@@ -53,6 +60,7 @@ final readonly class ListAuditEntries
         private Authorizer $permissions,
         private DayRanges $ranges,
         private PersonalTokenService $tokens,
+        private AuditRecordNames $names,
     ) {}
 
     /**
@@ -88,8 +96,9 @@ final readonly class ListAuditEntries
         }
         $keptFor = $this->people->resolveMergedIds(array_values(array_unique($named)));
         $tokenNames = $this->tokens->names(AuditEntry::personalTokenIds($read->entries));
+        $names = $this->names->of(AuditEntry::namedIds($read->entries, $keptFor));
 
-        $items = array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor, $tokenNames), $read->entries);
+        $items = array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor, $tokenNames, $names), $read->entries);
 
         return new AuditEntryList($items, $read->nextCursor, $read->previousCursor, $read->totalSize, $read->totalSizeIsMore, $read->recordsNotFollowed);
     }

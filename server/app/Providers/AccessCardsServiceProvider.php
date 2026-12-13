@@ -12,6 +12,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\People\PersonInclude;
+use App\Models\AccessCards\AccessCard;
 use App\Services\Access\CredentialResolvers;
 use App\Services\AccessCards\AccessCardClashes;
 use App\Services\AccessCards\AccessCardDigestKey;
@@ -25,6 +26,7 @@ use App\Services\AccessCards\AssignedByColumn;
 use App\Services\AccessCards\NoChildAwaitsSignIn;
 use App\Services\AccessCards\Reports\AccessCardUseReport;
 use App\Services\AccessCards\Reports\MembersWithoutBadgeReport;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Api\PathRecords;
@@ -75,6 +77,7 @@ final class AccessCardsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(AccessCard::class);
         $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::AccessCard, fn (): CredentialResolver => $this->app->make(AccessCardResolver::class));
         $this->app->make(PathRecords::class)->register('accessCardId', fn (): PathRecordResolver => $this->app->make(AccessCardPathResolver::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::AccessCards, fn (): RecordInclude => $this->app->make(AccessCardsInclude::class));

@@ -16,6 +16,7 @@ use App\Http\Resources\People\AffiliationType as AffiliationTypeResource;
 use App\Jobs\People\AnnounceExpiringAffiliations;
 use App\Models\People\Affiliation;
 use App\Models\People\AffiliationType;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\People\AffiliationNotices;
 use App\Services\People\AffiliationPathResolver;
@@ -48,6 +49,7 @@ final class AffiliationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(AffiliationType::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('affiliationTypeId', fn (): PathRecordResolver => $this->app->make(AffiliationTypePathResolver::class));
         $paths->register('affiliationId', fn (): PathRecordResolver => $this->app->make(AffiliationPathResolver::class));

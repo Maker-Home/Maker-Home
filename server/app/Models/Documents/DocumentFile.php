@@ -7,6 +7,7 @@ namespace App\Models\Documents;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\CertificationStewardedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -14,6 +15,7 @@ use App\Models\Files\StoredFile;
 use App\Models\People\WritesMoments;
 use App\Services\Documents\DocumentFiles;
 use App\Support\Audit\AuditReference;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -35,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('document_files')]
 #[Fillable(['document_id', 'name', 'stored_file_id'])]
-final class DocumentFile extends Model implements AgreementManagedRecord, AuditedRecord, CertificationStewardedRecord
+final class DocumentFile extends Model implements AgreementManagedRecord, AuditedRecord, CertificationStewardedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -139,5 +141,23 @@ final class DocumentFile extends Model implements AgreementManagedRecord, Audite
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it: the name it was put at.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

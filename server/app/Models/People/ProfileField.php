@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Models\People;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\People\ProfileFields;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -38,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('profile_fields')]
 #[Fillable(['key', 'name', 'type', 'choices', 'visibility', 'in_website_directory', 'retired_at'])]
-final class ProfileField extends Model implements AuditedRecord
+final class ProfileField extends Model implements AuditedRecord, Referable
 {
     use Audited;
     use HasPublicId;
@@ -103,5 +105,23 @@ final class ProfileField extends Model implements AuditedRecord
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The record's public id, as a reference names it.
+     */
+    #[\Override]
+    public function referenceId(): PublicId
+    {
+        return $this->publicId();
+    }
+
+    /**
+     * The name a reference gives it: its name.
+     */
+    #[\Override]
+    public function referenceName(): string
+    {
+        return $this->name;
     }
 }

@@ -64,7 +64,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_database_migrations_entry_is_drawn_with_its_name_and_no_link(): void
     {
         $this->signInHolding([self::VIEW]);
-        $renamed = ['record' => ['type' => 'databaseMigration', 'id' => null, 'etag' => '"re8097765d5d025c650b94dba0055f191"', 'name' => '0001_01_01_000000_rename_pages_to_documents'], 'actor' => ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => 'migration'], 'operationId' => null];
+        $renamed = ['record' => ['type' => 'databaseMigration', 'id' => null, 'etag' => '"re8097765d5d025c650b94dba0055f191"', 'name' => '0001_01_01_000000_rename_pages_to_documents'], 'actor' => ['type' => 'system', 'person' => null, 'integrationKey' => null, 'forPerson' => null, 'cause' => 'migration'], 'operationId' => null];
         $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$renamed, 'id' => A::id('renamed'), 'etag' => '"r48858f4a69855632fd5f79e26c75b465"'], self::entry()]));
 
         $response = $this->get('/admin/audit');
@@ -74,16 +74,19 @@ final class AuditScreenTest extends AdminScreenTestCase
         $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'"', false);
     }
 
-    public function test_a_records_name_given_beside_its_id_is_drawn_after_the_ids_link_as_plain_text(): void
+    public function test_a_name_the_api_gives_beside_an_id_is_the_links_text_with_the_id_after_it(): void
     {
         $this->signInHolding([self::VIEW]);
-        $revoked = ['record' => ['type' => 'signInSession', 'id' => A::id('token'), 'etag' => '"rff378bfccf9af4cca5e8e405a184caa9"', 'name' => 'Calendar script'], 'operationId' => 'revokePersonalToken'];
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$revoked, 'id' => A::id('revoked'), 'etag' => '"r713aac221864712ace2cd8a26b21fefa"'], self::entry()]));
+        $named = [...self::entry(), 'id' => A::id('named'), 'etag' => '"r713aac221864712ace2cd8a26b21fefa"'];
+        $named['actor']['person']['name'] = 'Avery Example';
+        $named['record']['name'] = 'Robin Sample';
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$named, self::entry()]));
 
         $response = $this->get('/admin/audit');
 
-        $response->assertOk()->assertSeeInOrder(['href="http://localhost/admin/audit?recordType=signInSession&amp;recordId='.A::id('token').'"', '<code>'.A::id('token').'</code></a>', '<span data-testid="auditRecordName">Calendar script</span>'], false);
-        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="auditRecordName"'), 'A record answered with no name draws none.');
+        $response->assertOk()->assertSeeInOrder(['href="http://localhost/admin/audit?actorPersonId='.A::id('actor').'"', '>Avery Example</a>', '<code class="small">'.A::id('actor').'</code>'], false);
+        $response->assertSeeInOrder(['href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'"', '<span data-testid="auditRecordName">Robin Sample</span></a>', '<code class="small">'.A::id('record').'</code>'], false);
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="auditRecordName"'), 'A record answered with no name is named by its id alone.');
     }
 
     public function test_entry_type_and_when_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void
@@ -298,7 +301,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW]);
         $entry = self::entry();
         $entry['type'] = 'security';
-        $entry['actor'] = ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => A::id('actor'), 'cause' => 'queuedJob:deliverWebhook'];
+        $entry['actor'] = ['type' => 'system', 'person' => null, 'integrationKey' => null, 'forPerson' => ['id' => A::id('actor'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => A::id('actor')], 'cause' => 'queuedJob:deliverWebhook'];
         $entry['credential'] = ['type' => 'link', 'scopes' => ['payLink'], 'personalToken' => null];
         $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record'), 'etag' => '"racdd92289ff88e98303d46577db84f06"', 'name' => null];
         $entry['operationId'] = null;
@@ -378,7 +381,7 @@ final class AuditScreenTest extends AdminScreenTestCase
             'etag' => '"rf801bc7fc96aed3d37fcd81ee0c26b10"',
             'at' => A::MOMENT,
             'type' => 'change',
-            'actor' => ['type' => 'person', 'personId' => A::id('actor'), 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
+            'actor' => ['type' => 'person', 'person' => ['id' => A::id('actor'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => A::id('actor')], 'integrationKey' => null, 'forPerson' => null, 'cause' => null],
             'credential' => ['type' => 'token', 'scopes' => ['everything'], 'personalToken' => null],
             'operationId' => 'changePersonName',
             'record' => ['type' => 'person', 'id' => A::id('record'), 'etag' => '"racdd92289ff88e98303d46577db84f06"', 'name' => null],

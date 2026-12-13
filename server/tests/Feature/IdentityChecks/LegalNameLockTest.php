@@ -259,7 +259,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
             if (array_key_exists('legalName', $fields)) {
                 $this->assertArrayHasKey('legalNameChangeReason', $fields, 'Each change of the legal name names its reason.');
 
-                return [$fields['legalNameChangeReason'], $entry['operationId'], $entry['actor']['personId'] ?? null];
+                return [$fields['legalNameChangeReason'], $entry['operationId'], $entry['actor']['person']['id'] ?? null];
             }
         }
         $this->fail('No entry changed the legal name.');

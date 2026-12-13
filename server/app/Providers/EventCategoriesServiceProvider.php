@@ -11,6 +11,7 @@ use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\EventCategories\ListEventCategories;
 use App\Http\Resources\EventCategories\EventCategoryHeading;
 use App\Models\EventCategories\EventCategory;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\EventCategories\EventCategories;
 use App\Services\EventCategories\EventCategoryPathResolver;
 use App\Support\Api\LockedRowResource;
@@ -44,6 +45,7 @@ final class EventCategoriesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(EventCategory::class);
         $this->app->make(PathRecords::class)->register('eventCategoryId', fn (): PathRecordResolver => $this->app->make(EventCategoryPathResolver::class));
         // A category has no read of one: its tag is its row's in the list of the categories in use, which a
         // retired one has left.

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Audit;
 
+use App\Contracts\Referable;
+use App\Models\People\Person;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -17,7 +20,8 @@ use Tests\Support\Audit\UnreferencedLink;
 use Tests\TestCase;
 
 /**
- * Every record model declares the audit class of every column of its table (docs/design.md AUD-9).
+ * Every record model declares the audit class of every column of its table (docs/design.md AUD-9), and every
+ * one that is referable is registered for the name the trail gives it (AUD-7).
  *
  * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
  * runs before every change is landed.
@@ -37,6 +41,15 @@ final class AuditedModelCensusTest extends TestCase
         $models = [...AuditedModelCensus::applicationModels(), AuditedThing::class, AuditedLink::class, AuditedNote::class];
 
         $this->assertSame([], AuditedModelCensus::findings($models));
+    }
+
+    public function test_every_referable_record_model_is_registered_for_its_name_in_the_trail(): void
+    {
+        $names = $this->app->make(AuditRecordNames::class);
+        $referable = array_values(array_filter(AuditedModelCensus::applicationModels(), static fn (string $model): bool => is_subclass_of($model, Referable::class)));
+
+        $this->assertContains(Person::class, $referable);
+        $this->assertSame([], array_values(array_filter($referable, static fn (string $model): bool => ! $names->has((new $model)->getAuditRecordType()))));
     }
 
     public function test_a_model_with_an_undeclared_column_is_found(): void

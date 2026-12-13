@@ -12,6 +12,7 @@ use App\Enums\Catalogue\HardwareType;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Resources\Hardware\Hardware as HardwareResource;
 use App\Models\Hardware\Hardware;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Files\StoredFiles;
 use App\Services\Hardware\AccessCardReaders;
 use App\Services\Hardware\CheckInTabletResources;
@@ -124,6 +125,7 @@ final class HardwareServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Hardware::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('hardwareId', fn (): PathRecordResolver => $this->app->make(HardwarePathResolver::class));
         $paths->registerResource('hardwareId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'hardwareId', Hardware::class, ReadHardware::class, fn (Hardware $hardware, Caller $caller): HardwareResource => $this->app->make(HardwareResources::class)->one($hardware, $caller)));

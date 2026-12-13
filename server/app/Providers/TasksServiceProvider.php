@@ -12,6 +12,8 @@ use App\Jobs\Tasks\PostNewTasks;
 use App\Jobs\Tasks\PostTaskListSummaries;
 use App\Listeners\Tasks\MakeStartingTaskLists;
 use App\Listeners\Tasks\MarkFailedJobTries;
+use App\Models\Tasks\TaskList;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Tasks\CountedTasks;
 use App\Services\Tasks\Details\GoneQuiet;
@@ -99,6 +101,7 @@ final class TasksServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(TaskList::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (TaskSettingNames::declarations() as $declaration) {
             $settings->declare($declaration);

@@ -21,6 +21,9 @@ use App\Enums\SettingType;
 use App\Http\Resources\Plugins\PluginResources;
 use App\Jobs\Integrations\PurgePluginFaults;
 use App\Jobs\Integrations\RenewPluginConnections;
+use App\Models\Integrations\PluginRecord;
+use App\Models\Integrations\PluginSetting;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\CheckedOwnServiceHttp;
 use App\Services\Integrations\ChoiceMapEntryLists;
@@ -228,6 +231,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(PluginRecord::class, PluginSetting::class);
         $this->app->make(SearchSources::class)->add(SearchGroup::Plugins, fn (): SearchSource => $this->app->make(PluginSearchSource::class));
 
         // A notice to the board names a plugin by its name, with its id beside it (D127).

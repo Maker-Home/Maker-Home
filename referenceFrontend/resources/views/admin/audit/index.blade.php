@@ -19,10 +19,11 @@
 
     Every value of the contract's lists is put in words here, the type of entry by
     App\Support\Admin\AuditWords as the bar's choices are, and with App\Support\Admin\Words for a value
-    this page does not know. The API names a person, a key and a record by its id alone, so those are
-    shown as ids until it gives their names. Where it gives a record's name beside its id, as the name of
-    a personal token revoked, the name follows the id's link as plain text. A database migration has no id and no page: it is named by
-    the name the trail keeps, as plain text with no link.
+    this page does not know. The API gives who acted, the person it was for and the key as a reference, its
+    id and its name, and the record by id with its name where it has one: the name is then the link's text and
+    the id follows it, small, so it can still be read and copied. Where the API gives no name, or a person or
+    key not on file named by its id, the id is the link's text. A database
+    migration has no id and no page: it is named by the name the trail keeps, as plain text with no link.
 --}}
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
@@ -54,7 +55,7 @@
         'signIn' => 'bg-azure-lt',
         default => 'bg-secondary-lt',
     };
-    // Who did it, where a word says it: a person is named by their id alone.
+    // Who did it, where a word says it: a person needs none, since the link to their entries names them.
     $actorWords = static fn (mixed $type): string => match ($named($type)) {
         'person' => '',
         'integrationKey' => 'API key',
@@ -223,18 +224,20 @@
                             <td><span class="badge {{ $typeBadge($named($entry->type)) }}">{{ AuditWords::entryType($entry->type) }}</span></td>
                             <td>
                                 <div>{{ $actor }}
-                                    @if ($entry->actor->personId !== null)
-                                        <a href="{{ route('admin.audit', ['actorPersonId' => $entry->actor->personId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><code>{{ $entry->actor->personId }}</code></a>
-                                    @endif
-                                    @if ($entry->actor->integrationKeyId !== null)
-                                        <a href="{{ route('admin.audit', ['integrationKeyId' => $entry->actor->integrationKeyId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><code>{{ $entry->actor->integrationKeyId }}</code></a>
-                                    @endif
+                                    @foreach ([['actorPersonId', $entry->actor->person], ['integrationKeyId', $entry->actor->integrationKey]] as [$filter, $mention])
+                                        @if ($mention !== null)
+                                            <a href="{{ route('admin.audit', [$filter => $mention->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">@if ($mention->name !== $mention->id){{ $mention->name }}@else<code>{{ $mention->id }}</code>@endif</a>
+                                            @if ($mention->name !== $mention->id)
+                                                <code class="small">{{ $mention->id }}</code>
+                                            @endif
+                                        @endif
+                                    @endforeach
                                     @if ($token !== null)
                                         <span data-testid="auditPersonalToken">with the token <a href="{{ route('admin.audit', ['personalTokenId' => $token->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $token->name }}</a></span>
                                     @endif
                                 </div>
-                                @if ($entry->actor->forPersonId !== null)
-                                    <div class="small">For <code>{{ $entry->actor->forPersonId }}</code></div>
+                                @if ($entry->actor->forPerson !== null)
+                                    <div class="small">For @if ($entry->actor->forPerson->name !== $entry->actor->forPerson->id){{ $entry->actor->forPerson->name }} <code>{{ $entry->actor->forPerson->id }}</code>@else<code>{{ $entry->actor->forPerson->id }}</code>@endif</div>
                                 @endif
                                 @if ($entry->actor->cause !== null)
                                     <div class="small" data-testid="auditCause">{{ $causeWords($entry->actor->cause) }}</div>
@@ -250,9 +253,9 @@
                                 <div @class(['small text-secondary' => $entry->operationId !== null])>
                                     {{ $recordWords($entry->record->type) }}
                                     @if ($entry->record->id !== null)
-                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><code>{{ $entry->record->id }}</code></a>
+                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">@if ($entry->record->name !== null)<span data-testid="auditRecordName">{{ $entry->record->name }}</span>@else<code>{{ $entry->record->id }}</code>@endif</a>
                                         @if ($entry->record->name !== null)
-                                            <span data-testid="auditRecordName">{{ $entry->record->name }}</span>
+                                            <code class="small">{{ $entry->record->id }}</code>
                                         @endif
                                     @elseif ($entry->record->name !== null)
                                         <code data-testid="auditRecordName">{{ $entry->record->name }}</code>

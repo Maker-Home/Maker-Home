@@ -8,6 +8,8 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Models\Areas\Area;
+use App\Models\Tools\Tool;
 use App\Services\Areas\AreaAccessHours;
 use App\Services\Areas\AreaHours;
 use App\Services\Areas\AreaList;
@@ -16,6 +18,7 @@ use App\Services\Areas\Areas;
 use App\Services\Areas\RetireContents;
 use App\Services\Areas\RetireMoves;
 use App\Services\Areas\RetireUseMoves;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Places\AreaRetirementPreviews;
 use App\Services\Places\NamedPlaces;
 use App\Services\Places\PlacePathResolver;
@@ -68,6 +71,7 @@ final class PlacesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Area::class, Tool::class);
         $paths = $this->app->make(PathRecords::class);
         foreach ([PlaceRecordResource::TOOL, PlaceRecordResource::AREA] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(PlacePathResolver::class, ['parameter' => $parameter]));

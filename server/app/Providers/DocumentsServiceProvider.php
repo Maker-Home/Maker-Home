@@ -12,6 +12,9 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Documents\DocumentInclude;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentFile;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Documents\AttachedDocumentResources;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\AttachedDocumentsTables;
@@ -100,6 +103,14 @@ final class DocumentsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(DocumentFile::class);
+        // A document is named by the title of the version it stands at.
+        $this->app->make(AuditRecordNames::class)->addNamedBy(Document::class, function (array $documents): array {
+            /** @var list<Document> $documents */
+            $current = $this->app->make(DocumentVersions::class)->currentOf($documents);
+
+            return array_combine(array_map(static fn (Document $document): string => $document->public_id, $documents), array_map(static fn (Document $document): string => $current[$document->id]->title, $documents));
+        });
         $this->app->make(RecordIncludes::class)->add(DocumentInclude::Versions, fn (): RecordInclude => $this->app->make(DocumentVersionsInclude::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Documents, fn (): SearchSource => $this->app->make(DocumentSearchSource::class));
 

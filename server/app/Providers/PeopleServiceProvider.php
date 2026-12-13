@@ -37,6 +37,7 @@ use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Models\People\PersonNote;
 use App\Models\People\Suspension;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\People\AffiliationNotices;
 use App\Services\People\AffiliationPathResolver;
 use App\Services\People\AffiliationReferenceHolder;
@@ -211,6 +212,7 @@ final class PeopleServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(AuditRecordNames::class)->add(Person::class);
         $this->app->make(RosterTypes::class)->declare(new RosterType('onboarding', 'Onboarding'));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (PeopleSettings::declarations() as $declaration) {
