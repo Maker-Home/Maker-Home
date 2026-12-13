@@ -7,8 +7,8 @@
     colour, and who can come ($who) in the plain colour. Under it the kit's two columns (<x-split>).
 
     The main column: its picture at sixteen to nine, the column's width, or the kit's plain tile with its icon
-    where it has none; the facts ($facts) with <x-facts>; and its description as text ($text), at reading
-    width. Under it the card Pictures from classes, the kit's gallery of the approved pictures of its classes'
+    where it has none; the facts ($facts) with <x-facts>; and its description ($text), drawn as a document's
+    text is (<x-feature::documents.version-body>), at reading width. Under it the card Pictures from classes, the kit's gallery of the approved pictures of its classes'
     reviews ($gallery, App\Support\Classes\CourseGallery), each opening its own page in the modal; left out
     where it has none.
 
@@ -89,11 +89,9 @@
                     @endforeach
                 </x-facts>
             @endif
-            @if ($text !== [])
+            @if (! $text->isEmpty())
                 <div class="mh-course-page__text" data-testid="publicCourseText">
-                    @foreach ($text as $paragraph)
-                        <p>{{ $paragraph }}</p>
-                    @endforeach
+                    <x-feature::documents.version-body :body="$text" />
                 </div>
             @endif
             @if ($gallery !== [])

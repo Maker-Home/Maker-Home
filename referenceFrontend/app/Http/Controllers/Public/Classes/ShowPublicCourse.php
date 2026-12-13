@@ -25,6 +25,7 @@ use App\Support\Calendar\CalendarSpan;
 use App\Support\Classes\CourseGallery;
 use App\Support\Portal\ClassRequestWords;
 use App\Support\Portal\CourseCard;
+use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -118,7 +119,7 @@ final readonly class ShowPublicCourse
             'mark' => $first ?? CourseCard::CLASS_MARK,
             'who' => ClassRequestWords::whoCanCome($course->whoCanCome),
             'picture' => $course->picture,
-            'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
+            'text' => VersionBody::description($course->description),
             'facts' => self::getDetails($course),
             'price' => $prices['price'],
             'otherPrice' => $prices['otherPrice'],

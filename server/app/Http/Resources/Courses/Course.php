@@ -72,8 +72,9 @@ final readonly class Course implements ShownForRecord
      * @param  bool  $whole  Whether the whole course is answered; false for a course for members answered to a caller nobody signed in, which carries no field but its id, name, categories, who can come and picture.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
-     * @param  ?string  $description  Its description: plain text, every line ended by a line feed, shown as
-     *                                text and never as markup. Left out of the short answer.
+     * @param  ?string  $description  Its description, written in Markdown as a document's text is (CNT-7), every
+     *                                line ended by a line feed. Left out of the short answer.
+     * @param  ?string  $descriptionText  Its description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is. Left out of the short answer.
      * @param  ?list<PricingLevel>  $pricingLevels  The pricing levels of every class of it, in order, each with its prices before tax and any discount (EVT-43). A retired level is answered only to a caller who holds the permission to manage every course. Left out of the short answer.
      * @param  ?int  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent
      *                               with no end takes; left out for not set, and of the short answer.
@@ -122,6 +123,7 @@ final readonly class Course implements ShownForRecord
         public array $categories,
         public WhoCanCome $whoCanCome,
         #[MayBeLeftOut] public ?string $description = null,
+        #[MayBeLeftOut] public ?string $descriptionText = null,
         #[MayBeLeftOut] public ?array $pricingLevels = null,
         #[MayBeLeftOut] public ?int $lengthSeconds = null,
         #[MayBeLeftOut] public ?int $seats = null,

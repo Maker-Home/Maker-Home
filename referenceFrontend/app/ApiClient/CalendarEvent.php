@@ -22,7 +22,8 @@ final readonly class CalendarEvent
      * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, where it is held without its address or words, whether it is over, its last move without its reason, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
      * @param  CalendarCancellation|null  $cancellation  Its canceling; left out while it is not canceled.
      * @param  string|null  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
-     * @param  string|null  $description  Plain text, which a client shows as the text it is; left out of the short answer.
+     * @param  string|null  $description  What it is, written in Markdown as a document's text is (CNT-7): a class's is its course's; left out of the short answer.
+     * @param  string|null  $descriptionText  The description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is; left out of the short answer.
      * @param  EventType|string|null  $type  A class of a course, or a general event; left out of the short answer.
      * @param  CalendarNamed|null  $course  The course a class teaches; left out for a general event, and of the short answer.
      * @param  list<CalendarNamed>|null  $categories  Its categories, one or more; left out of the short answer.
@@ -95,6 +96,7 @@ final readonly class CalendarEvent
         public ?CalendarCancellation $cancellation,
         public ?string $forWhom,
         public ?string $description,
+        public ?string $descriptionText,
         public EventType|string|null $type,
         public ?CalendarNamed $course,
         public ?array $categories,
@@ -178,6 +180,7 @@ final readonly class CalendarEvent
             cancellation: ($data['cancellation'] ?? null) === null ? null : CalendarCancellation::fromArray(Decode::asObject($data['cancellation'] ?? null)),
             forWhom: ($data['forWhom'] ?? null) === null ? null : Decode::asString($data['forWhom'] ?? null),
             description: ($data['description'] ?? null) === null ? null : Decode::asString($data['description'] ?? null),
+            descriptionText: ($data['descriptionText'] ?? null) === null ? null : Decode::asString($data['descriptionText'] ?? null),
             type: ($data['type'] ?? null) === null ? null : Decode::caseOrValue(EventType::class, Decode::asString($data['type'] ?? null)),
             course: ($data['course'] ?? null) === null ? null : CalendarNamed::fromArray(Decode::asObject($data['course'] ?? null)),
             categories: ($data['categories'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList($data['categories'] ?? null)),
@@ -260,6 +263,7 @@ final readonly class CalendarEvent
         $fields['cancellation'] = $this->cancellation === null ? null : $this->cancellation->toArray();
         $fields['forWhom'] = $this->forWhom;
         $fields['description'] = $this->description;
+        $fields['descriptionText'] = $this->descriptionText;
         $fields['type'] = $this->type === null ? null : ($this->type instanceof EventType ? $this->type->value : $this->type);
         $fields['course'] = $this->course === null ? null : $this->course->toArray();
         $fields['categories'] = $this->categories === null ? null : array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);

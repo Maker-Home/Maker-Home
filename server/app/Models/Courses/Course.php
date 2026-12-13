@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A course: what is taught, and what every class of it shares (docs/design.md EVT-1, EVT-5, R570). What it
- * is: its name and its description as plain text, with its categories as {@see CourseCategoryLink} rows.
+ * is: its name and its description in Markdown (CNT-7), with its categories as {@see CourseCategoryLink} rows.
  * Its rules, which every class of it follows from the moment they change: who it is for and, as
  * {@see CourseAgeLine} rows, the line for each age band, which together are who can come. And what every class of it holds, read from here at each moment, each null
  * where it gives none: the length of a meeting and the number of seats. What a class of it costs is its
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property string $name
- * @property string $description Plain text, every line ended by a line feed.
+ * @property string $description Markdown, as a document's text is written (CNT-7), every line ended by a line feed.
  * @property ?int $length_seconds The length of a meeting of every class of it, in seconds; null for none.
  * @property ?int $seats The seats of every class of it; null for no limit.
  * @property ?int $pricing_level_change_hours_before Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).

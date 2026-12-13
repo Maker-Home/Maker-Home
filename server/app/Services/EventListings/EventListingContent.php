@@ -89,7 +89,7 @@ final readonly class EventListingContent
         }
         usort($meetings, static fn (EventListingMeeting $one, EventListingMeeting $other): int => $one->startsAt <=> $other->startsAt);
         $title = $answer->title;
-        $text = $answer->whole ? (string) $answer->description : (string) $answer->forWhom;
+        $text = $answer->whole ? (string) $answer->descriptionText : (string) $answer->forWhom;
         $link = $frontend.CalendarFeedFiles::EVENT_PAGE_PATH.$answer->id->value;
         $place = $answer->whole ? self::placeOf($answer) : '';
         $registration = $answer->registration ?? $event->registration;

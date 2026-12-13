@@ -111,6 +111,7 @@
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
         <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+        @include('admin.documents.editorAssets')
     </x-slot:scripts>
     @if ($new)
         <x-record-head title="New course" :steps="$steps" :form="ShowCourse::FORM_ID" save="Create" :save-why-off="$saveWhyOff" :sections="$sections" part="courseHead" :changed="$faults->form === 'course'" />

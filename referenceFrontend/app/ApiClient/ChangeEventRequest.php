@@ -15,7 +15,7 @@ final readonly class ChangeEventRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $title  What a general event is called, one line. A class is never sent it: that is refused with setOnTheCourse.
-     * @param  string|Omitted  $description  What a general event is, as plain text, whole. A class is never sent it.
+     * @param  string|Omitted  $description  What a general event is, whole. Written in Markdown, the subset a document's text is written in (a document version's body says it whole), kept as typed with every line ended by a line feed: a client draws the subset as markup of its own and shows everything else exactly as typed, never as markup. A description has no files, so a file or a picture is shown as typed. descriptionText in an answer is the same as plain text. A class is never sent it.
      * @param  list<string>|Omitted  $categoryIds  The public ids of a general event's categories, one to eight; a retired one it names already may stay. A class is never sent them.
      * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. An event given a course drops its own pricing levels and seats and reads its course's; an event made general starts from its course's name, text, categories, who can come, whether agreements are asked, copies of its pricing levels, length and seats where the call sends none.
      * @param  bool|Omitted  $private  Whether it is a private use of an area. A published event is never made private: that is refused with privateNotPublished.

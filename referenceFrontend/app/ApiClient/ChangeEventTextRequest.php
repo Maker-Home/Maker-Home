@@ -12,7 +12,7 @@ final readonly class ChangeEventTextRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $description  What the event is, as plain text, whole, in place of what it said. A class is never sent it: a class's description is its course's, changed with changeCourseText, and that is refused with setOnTheCourse.
+     * @param  string  $description  What the event is, whole, in place of what it said. Written in Markdown, the subset a document's text is written in (a document version's body says it whole), kept as typed with every line ended by a line feed: a client draws the subset as markup of its own and shows everything else exactly as typed, never as markup. A description has no files, so a file or a picture is shown as typed. descriptionText in an answer is the same as plain text. A class is never sent it: a class's description is its course's, changed with changeCourseText, and that is refused with setOnTheCourse.
      */
     public function __construct(
         public string $description,

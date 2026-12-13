@@ -12,6 +12,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Contract\PartOf;
+use App\Support\Documents\DocumentText;
 use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventAccessInput;
 use App\Support\Events\EventInput;
@@ -27,7 +28,7 @@ use Illuminate\Validation\Validator;
 #[MinimumFields(1)]
 #[Describes('Only the facts sent are changed.')]
 #[Describes('What a general event is called, one line. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
-#[Describes('What a general event is, as plain text, whole. A class is never sent it.', field: 'description')]
+#[Describes('What a general event is, whole. '.DocumentText::DESCRIPTION_MARKDOWN.' A class is never sent it.', field: 'description')]
 #[Describes('The public ids of a general event\'s categories, one to eight; a retired one it names already may stay. A class is never sent them.', field: 'categoryIds')]
 #[Describes('The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. An event given a course drops its own pricing levels and seats and reads its course\'s; an event made general starts from its course\'s name, text, categories, who can come, whether agreements are asked, copies of its pricing levels, length and seats where the call sends none.', field: 'courseId')]
 #[Describes('Whether it is a private use of an area. A published event is never made private: that is refused with privateNotPublished.', field: 'private')]

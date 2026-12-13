@@ -7,13 +7,18 @@
 // pair of radio buttons inside the form, which is not sent with it. The pages that write a document's text
 // load it, with public/assets/documentEditor.css: a document's page, which is its form, New document and a
 // certification's New document (resources/views/admin/documents/show.blade.php, with and without a
-// document), and Publish version of an agreement (publish.blade.php); no other page does.
+// document), and Publish version of an agreement (publish.blade.php). So do the pages that write a course's
+// or a general event's description, which is Markdown with no files (docs/design.md EVT-1, EVT-11): a
+// course's page (admin/courses/show.blade.php), an event's page (admin/events/show.blade.php), and an
+// instructor's Edit the course (portal/teaching/courseText.blade.php), with the pages that open it in the
+// modal, a class's teaching card and the page of classes. No other page does.
 //
 // The text area follows the editor as it changes, not only as the form is sent: at every change of what the
 // editor holds the text area is written by the rule below and raises input, so the record head's script
 // (recordHead.js), which reads the form's fields, sees the change at the first keystroke, and a text typed
 // and typed back is no change. A text area a part redrawn in place brings (mh:parts), as Discard or Preview
-// draws one, is drawn as the editor again; one is never drawn twice.
+// draws one, or a page opened in the modal brings (mh:modal-shown), is drawn as the editor again; one is
+// never drawn twice.
 //
 // The list of the document's files is read from the part the text area names in
 // data-mh-document-files-from, where it names one (the Files card, drawn again as a file is added or
@@ -483,4 +488,5 @@
 
     drawAll();
     document.addEventListener('mh:parts', drawAll);
+    document.addEventListener('mh:modal-shown', drawAll);
 })();

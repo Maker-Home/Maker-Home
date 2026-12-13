@@ -32,6 +32,7 @@ final class CourseAnswers
             'name' => 'Safety class one',
             'whole' => true,
             'description' => "How to use the sample machine safely.\nBring closed shoes.",
+            'descriptionText' => 'How to use the sample machine safely. Bring closed shoes.',
             'pricingLevels' => PricingLevelAnswers::one(['amount' => 0, 'currency' => 'USD'], null, null),
             'lengthSeconds' => 7200,
             'seats' => 6,

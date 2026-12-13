@@ -57,7 +57,7 @@ final readonly class CourseNeedingTeachers
         return new self(
             $course->categories[0]->name ?? CourseCard::CLASS_MARK,
             $course->name,
-            self::start($course->description ?? ''),
+            self::start($course->descriptionText ?? ''),
             $waiting,
             ! $waiting && $instructor !== null ? $markActive : null,
         );
@@ -66,7 +66,7 @@ final readonly class CourseNeedingTeachers
     /**
      * The first line of a description, cut short where it is long.
      *
-     * @param  string  $description  The description, plain text.
+     * @param  string  $description  The description as plain text, the API's `descriptionText`.
      */
     private static function start(string $description): string
     {

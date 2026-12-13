@@ -13,6 +13,11 @@
     one text, and sent whole where they were typed otherwise. A price left empty is not set: it is never
     sent as zero, which is free.
 
+    The description is Markdown, written in the documents' editor (public/assets/documentEditor.js, which
+    the course's page loads, admin.documents.editorAssets): its text area is marked data-mh-document-editor
+    with no files, so the editor offers nothing to insert, and the box grows with the text. With script off
+    the text area shows and is sent.
+
     Under the description stand four lines of pills (<x-pills-field>), each "None" until something is
     added and each adding through a search by name (admin.picks.*): Categories; Prerequisites, the
     certifications a person must hold to register; Grants certifications, what completing a class of it
@@ -90,7 +95,7 @@
     @endforeach
 @endif
 <x-field :form="$form" :faults="$faults" field="name" label="Name" width="long" :value="$course?->name ?? ''" required autocomplete="off" />
-<x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course?->description ?? ''" hint="What every class of it is about, as plain text. Say here what a person needs before they attend." />
+<x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course?->description ?? ''" hint="What every class of it is about. Say here what a person needs before they attend." rows="8" data-mh-document-editor data-mh-document-files="[]" />
 <x-pills-field :form="$form" :faults="$faults" :field="CourseInput::CATEGORIES" :name="CourseInput::CATEGORIES" label="Categories" :chosen="$named($course?->categories ?? [])"
                :search="route('admin.picks.categories')" add-label="+ Add a category" hint="Every class of it is listed under these on the calendar. Up to eight."
                :add-why-off="$listWhyOff('listEventCategories')" testid="courseCategories" />

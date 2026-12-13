@@ -15,7 +15,7 @@ use App\Support\Events\EventInput;
  * The input of changing the text about a general event (docs/design.md EVT-11): its description, checked
  * as a change of the event checks it, and nothing else of the event.
  */
-#[Describes('What the event is, as plain text, whole, in place of what it said. A class is never sent it: a class\'s description is its course\'s, changed with changeCourseText, and that is refused with setOnTheCourse.', field: 'description')]
+#[Describes('What the event is, whole, in place of what it said. '.DocumentText::DESCRIPTION_MARKDOWN.' A class is never sent it: a class\'s description is its course\'s, changed with changeCourseText, and that is refused with setOnTheCourse.', field: 'description')]
 #[Example(['description' => 'Bring closed-toe shoes and wear clothes that can get dusty. Every tool and material is provided.'])]
 final class ChangeEventTextRequest extends ApiRequest
 {

@@ -11,6 +11,7 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Models\Courses\Course;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
+use App\Support\Documents\MarkdownText;
 use App\Support\Search\MarkedText;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchDocument;
@@ -116,7 +117,7 @@ final readonly class CoursesSearchSource implements SearchSource
     #[\Override]
     public function getDocuments(array $ids): array
     {
-        return array_map(static fn (Course $course): SearchDocument => new SearchDocument($course->public_id, ['name' => $course->name, 'description' => $course->description]), $this->courses($ids));
+        return array_map(static fn (Course $course): SearchDocument => new SearchDocument($course->public_id, ['name' => $course->name, 'description' => MarkdownText::plain($course->description)]), $this->courses($ids));
     }
 
     /**

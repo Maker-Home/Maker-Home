@@ -19,6 +19,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Classes\CourseGallery;
 use App\Support\Portal\ClassRequestWords;
 use App\Support\Portal\CourseCard;
+use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -114,7 +115,7 @@ final readonly class ShowCourse
 
         return new Response($this->views->make('portal.classes.course', [
             'course' => $course,
-            'text' => array_values(array_filter(array_map(trim(...), preg_split('/\R/', $course->description ?? '') ?: []), static fn (string $line): bool => $line !== '')),
+            'text' => VersionBody::description($course->description),
             'facts' => self::getDetails($course),
             'reviews' => $summary instanceof ClassReviewSummary ? $summary : null,
             'gallery' => CourseGallery::items($course, fn (string $pictureId): string => $this->urls->route('portal.classes.picture', ['courseId' => $course->id, 'classReviewPictureId' => $pictureId]), $zone),

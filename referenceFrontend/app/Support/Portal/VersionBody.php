@@ -17,7 +17,8 @@ use App\Support\Admin\AgreementWords;
  * nothing in it is read as a mark ({@see AgreementWords::paragraphs()}). A format this frontend does not
  * know is drawn as typed too, so no mark is ever drawn that its writer did not mean. A body whose format
  * the API leaves out is a document's read with no version named, or an announcement, and is drawn with the
- * marks: an announcement keeps its marks. A version of the format `pdf`, given its file ({@see VersionPdf}), is a PDF: it
+ * marks: an announcement keeps its marks. A course's or a general event's description is Markdown with no
+ * files ({@see self::description()}). A version of the format `pdf`, given its file ({@see VersionPdf}), is a PDF: it
  * has no blocks and no paragraphs, is not empty, and is drawn as a link that opens the whole file in the
  * device's own viewer, never inside the page (AGR-1, AGR-2).
  */
@@ -60,6 +61,17 @@ final readonly class VersionBody
         }
 
         return new self(null, AgreementWords::paragraphs($body));
+    }
+
+    /**
+     * A course's or a general event's description, written in Markdown as a document's text is and drawn
+     * as one is (docs/design.md EVT-1, CNT-7). It has no files, so a file or a picture in it is drawn as typed.
+     *
+     * @param  ?string  $description  The description, exactly as the API gave it; null for none.
+     */
+    public static function description(?string $description): self
+    {
+        return self::of($description ?? '', self::MARKDOWN);
     }
 
     /**

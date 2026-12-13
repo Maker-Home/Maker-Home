@@ -74,6 +74,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventResources;
 use App\Services\Registrations\RegistrationChecks;
+use App\Support\Documents\MarkdownText;
 use App\Support\Events\PracticeIds;
 use App\Support\Files\PictureUrls;
 use App\Support\People\MaskedEmail;
@@ -138,6 +139,7 @@ final readonly class PracticeResources
             meetings: [$this->meeting($state)],
             whole: true,
             description: $this->description($state),
+            descriptionText: MarkdownText::plain($this->description($state)),
             type: EventType::ClassOfCourse,
             course: new CalendarNamed(PracticeIds::COURSE, PracticeRoster::TITLE),
             categories: [],
@@ -579,6 +581,7 @@ final readonly class PracticeResources
             categories: [],
             whoCanCome: self::whoCanCome(),
             description: $this->description($state),
+            descriptionText: MarkdownText::plain($this->description($state)),
             pricingLevels: [$this->pricingLevel(null)],
             lengthSeconds: self::LENGTH,
             seats: self::SEATS,

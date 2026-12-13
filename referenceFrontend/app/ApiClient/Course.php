@@ -20,7 +20,8 @@ final readonly class Course
      * @param  bool  $whole  Whether the whole course is answered; false for a course for members answered to a caller nobody signed in, which carries no field but its id, name, categories, who can come and picture.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
-     * @param  string|null  $description  Its description: plain text, every line ended by a line feed, shown as text and never as markup. Left out of the short answer.
+     * @param  string|null  $description  Its description, written in Markdown as a document's text is (CNT-7), every line ended by a line feed. Left out of the short answer.
+     * @param  string|null  $descriptionText  Its description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is. Left out of the short answer.
      * @param  list<PricingLevel>|null  $pricingLevels  The pricing levels of every class of it, in order, each with its prices before tax and any discount (EVT-43). A retired level is answered only to a caller who holds the permission to manage every course. Left out of the short answer.
      * @param  int|null  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent with no end takes; left out for not set, and of the short answer.
      * @param  int|null  $seats  The seats of every class of it, counting the people who attend and never an instructor; left out for no limit, and of the short answer.
@@ -65,6 +66,7 @@ final readonly class Course
         public array $categories,
         public WhoCanCome $whoCanCome,
         public ?string $description,
+        public ?string $descriptionText,
         public ?array $pricingLevels,
         public ?int $lengthSeconds,
         public ?int $seats,
@@ -120,6 +122,7 @@ final readonly class Course
             categories: array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
             description: ($data['description'] ?? null) === null ? null : Decode::asString($data['description'] ?? null),
+            descriptionText: ($data['descriptionText'] ?? null) === null ? null : Decode::asString($data['descriptionText'] ?? null),
             pricingLevels: ($data['pricingLevels'] ?? null) === null ? null : array_map(static fn (mixed $item): PricingLevel => PricingLevel::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevels'] ?? null)),
             lengthSeconds: ($data['lengthSeconds'] ?? null) === null ? null : Decode::asInt($data['lengthSeconds'] ?? null),
             seats: ($data['seats'] ?? null) === null ? null : Decode::asInt($data['seats'] ?? null),
@@ -174,6 +177,7 @@ final readonly class Course
         $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['description'] = $this->description;
+        $fields['descriptionText'] = $this->descriptionText;
         $fields['pricingLevels'] = $this->pricingLevels === null ? null : array_map(static fn (PricingLevel $item): array => $item->toArray(), $this->pricingLevels);
         $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['seats'] = $this->seats;

@@ -40,7 +40,7 @@ final class CourseOperationsTest extends CoursesTestCase
 
         $response->assertStatus(201);
         // A field with nothing to say, such as its next class or its seats, is left out (POR-8).
-        $this->assertSame(['id', 'etag', 'name', 'whole', 'categories', 'whoCanCome', 'description', 'pricingLevels', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'yours', 'demand', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'keepsMaterialsFee', 'classReviewsAsked', 'classReviewPictures'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'whole', 'categories', 'whoCanCome', 'description', 'descriptionText', 'pricingLevels', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'yours', 'demand', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'keepsMaterialsFee', 'classReviewsAsked', 'classReviewPictures'], array_keys((array) $response->json()));
         $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('categories', []);
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
             ->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', self::money(2500))->assertJsonPath('pricingLevels.0.materialsFee', null)
@@ -261,6 +261,17 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->callOperationFromRead('PATCH', $path, ['description' => 'Back again'], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', $path, ['description' => "  \n "], $as)->assertStatus(200)->assertJsonPath('description', '');
         $this->callOperationFromRead('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+    }
+
+    public function test_a_description_is_kept_as_its_markdown_and_answered_beside_it_as_plain_text(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseEdit]);
+        $markdown = "## What you make\n\nA **tote bag**, _lined_, to\ntake home.\n\n- Wear [closed shoes](https://example.org/shoes \"Shoes\").\n1. Bring \\*nothing\\* &amp; come.\n\n> Ask at <https://example.org>.\n\n---\n\n![A bag](file:abc) and <b>bold</b>";
+
+        $response = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Tote bag', 'description' => $markdown], $this->making($as));
+
+        $response->assertStatus(201)->assertJsonPath('description', $markdown)
+            ->assertJsonPath('descriptionText', "What you make\nA tote bag, lined, to take home.\nWear closed shoes.\nBring *nothing* & come.\nAsk at https://example.org.\n![A bag](file:abc) and <b>bold</b>");
     }
 
     public function test_the_lines_sent_replace_the_courses_whole_and_each_change_of_a_line_is_audited(): void

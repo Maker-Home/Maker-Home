@@ -103,7 +103,7 @@ final readonly class PublicCourseCard
             $course->picture,
             array_map(static fn (CalendarNamed $category): array => ['id' => $category->id, 'name' => $category->name], $course->categories),
             $who,
-            self::firstLine($course->description),
+            self::firstLine($course->descriptionText),
             $course->nextClass?->startsAt,
             $shownSeats ? $nextLine->seatsWords : null,
             $shownSeats ? $nextLine->seats : CalendarSeats::Plenty,
@@ -142,7 +142,7 @@ final readonly class PublicCourseCard
     /**
      * The first line of a description that holds words; null for none.
      *
-     * @param  ?string  $description  The description, plain text.
+     * @param  ?string  $description  The description as plain text, the API's `descriptionText`.
      */
     private static function firstLine(?string $description): ?string
     {

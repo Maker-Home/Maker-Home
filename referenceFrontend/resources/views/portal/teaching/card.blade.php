@@ -137,6 +137,9 @@
         @if (($practice['done'] ?? false) === true)
             <script src="/assets/portal/practice.js?v={{ (int) filemtime(public_path('assets/portal/practice.js')) }}" defer></script>
         @endif
+        @if (($editCourse['allowed'] ?? false) === true)
+            @include('admin.documents.editorAssets')
+        @endif
     </x-slot:scripts>
     @if ($practice !== null)
         <x-alert tone="info" class="mh-teach__banner" data-testid="practiceBanner">

@@ -145,10 +145,10 @@ final class EventPanelTest extends TestCase
         $this->assertNull($forMembersOnly->nonmemberPrice);
     }
 
-    public function test_the_description_is_its_lines_with_the_empty_ones_left_out(): void
+    public function test_the_description_is_read_as_markdown_and_an_empty_one_is_nothing(): void
     {
-        $this->assertSame(['First line.', 'Second line.'], self::panel(['description' => "First line.\r\n\n  Second line.  \n"])->text);
-        $this->assertSame([], self::panel(['description' => ''])->text);
+        $this->assertCount(2, self::panel(['description' => "First line.\r\n\n  Second line.  \n"])->text->nodes ?? [], 'Two paragraphs.');
+        $this->assertTrue(self::panel(['description' => ''])->text->isEmpty());
     }
 
     /**

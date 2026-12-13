@@ -32,7 +32,7 @@
     line that names each meeting's day for an event of several, what the event asks in the server's words,
     and what its waiting list is to the caller (how a seat that opens is given out, to a person waiting, or
     until when a seat open is for the waiting list alone, to anyone else). Then a move or a canceling as one
-    sentence, the description as plain text at reading width, the note for this one event where it has one,
+    sentence, the description, drawn as a document's text is (<x-feature::documents.version-body>), at reading width, the note for this one event where it has one,
     and for a class "Documents", each document its course carries that the server gives the caller, linked
     by its title, with "Sign it before the class", or "Sign it" once the server says it has started
     (`started`), beside each the server names as still the caller's to sign (`yours.toSign`), never beside
@@ -127,11 +127,9 @@
         @if ($panel->notice !== null)
             <p class="fw-medium mb-0" data-testid="eventPanelNotice">{{ $panel->notice }}</p>
         @endif
-        @if ($panel->text !== [] || $event->note !== null)
+        @if (! $panel->text->isEmpty() || $event->note !== null)
             <div class="mh-event-page__text" data-testid="eventText">
-                @foreach ($panel->text as $paragraph)
-                    <p>{{ $paragraph }}</p>
-                @endforeach
+                <x-feature::documents.version-body :body="$panel->text" />
                 @if ($event->note !== null)
                     <p class="fw-medium" data-testid="eventNote">{{ $event->note }}</p>
                 @endif

@@ -20,6 +20,7 @@ use App\Models\Events\EventCategoryLink;
 use App\Models\Events\EventMeeting;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
+use App\Support\Documents\MarkdownText;
 use App\Support\Events\CalendarViewer;
 use App\Support\Search\MarkedText;
 use App\Support\Search\SearchCollection;
@@ -280,8 +281,9 @@ final readonly class EventsSearchSource implements SearchSource
         foreach ($events as $event) {
             $set = $rules[$event->id];
             $about = [];
-            if (trim($set->description) !== '') {
-                $about[] = $set->description;
+            $text = MarkdownText::plain($set->description);
+            if ($text !== '') {
+                $about[] = $text;
             }
             if ($event->course_id !== null && isset($courses[$event->course_id])) {
                 $about[] = $courses[$event->course_id]->name;

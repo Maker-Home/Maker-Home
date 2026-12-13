@@ -58,6 +58,9 @@
             <script src="/assets/portal/practice.js?v={{ (int) filemtime(public_path('assets/portal/practice.js')) }}" defer></script>
         @endif
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        @if (is_array($taught ?? null) && $taught !== [])
+            @include('admin.documents.editorAssets')
+        @endif
     </x-slot:scripts>
     <x-page-header :title="ShowClasses::TITLE">
         <x-slot:actions>

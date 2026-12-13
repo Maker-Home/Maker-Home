@@ -1,7 +1,8 @@
 {{--
     Edit the course, on the member's side (App\Http\Controllers\Portal\Teaching\ShowCourseText), a page of
-    its own made for a phone (<x-modal-page>), sent as a file: the course's description, with the words
-    that what to bring and wear and the materials go there, and its picture (admin.courses.pictureFields,
+    its own made for a phone (<x-modal-page>), sent as a file: the course's description, Markdown written in
+    the documents' editor with no files (admin.documents.editorAssets, which the pages that open this one in
+    the modal load too), with the words that what to bring and wear and the materials go there, and its picture (admin.courses.pictureFields,
     drawn small by <x-picture>, with Remove the picture), then Save. It carries what the description
     was drawn with, so a save sends it only where it was typed otherwise, and $eventId, the class whose
     card opened it, so the save lands back there. A refusal is drawn once: at the top in the server's
@@ -18,6 +19,9 @@
     $pictureOnly = EventPictureInput::isOfThePicture($refusal);
 @endphp
 <x-layouts.portal :title="ShowCourseText::TITLE" width="reading">
+    <x-slot:scripts>
+        @include('admin.documents.editorAssets')
+    </x-slot:scripts>
     @if (! $allowed)
         <x-page-header :title="ShowCourseText::TITLE" :back="$back">{{ $course->name }}</x-page-header>
         <x-alert tone="info" data-testid="courseTextNotAllowed">{{ ShowCourseText::ONLY_INSTRUCTORS }}</x-alert>
@@ -33,7 +37,7 @@
                 <input type="hidden" name="{{ ShowCourseText::FROM_EVENT }}" value="{{ $eventId }}">
             @endif
             <input type="hidden" name="{{ ChangeCourseText::DRAWN }}[description]" value="{{ $course->description }}">
-            <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course->description" hint="Plain text. Say here what to bring and what to wear, and the materials." rows="8" />
+            <x-field :form="$form" :faults="$faults" field="description" label="Description" type="textarea" :value="$course->description" hint="Say here what to bring and what to wear, and the materials." rows="8" data-mh-document-editor data-mh-document-files="[]" />
             @include('admin.courses.pictureFields', ['course' => $course, 'form' => $form])
         </x-modal-page>
     @endif

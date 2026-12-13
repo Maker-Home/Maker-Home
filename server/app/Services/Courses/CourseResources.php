@@ -35,6 +35,7 @@ use App\Services\Items\ListedItems;
 use App\Services\Permissions\PersonMentions;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
+use App\Support\Documents\MarkdownText;
 use App\Support\Events\EventAccess;
 use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\RosterTypes;
@@ -197,6 +198,7 @@ final readonly class CourseResources
                 $named,
                 new WhoCanCome($course->audience, $everyBand),
                 description: $course->description,
+                descriptionText: MarkdownText::plain($course->description),
                 pricingLevels: array_map(static fn (PricingLevelDetails $level): PricingLevel => PricingLevel::of($level), array_values(array_filter($levels[$course->id], static fn (PricingLevelDetails $level): bool => $managed || ! $level->retired))),
                 lengthSeconds: $course->length_seconds,
                 seats: $course->seats,

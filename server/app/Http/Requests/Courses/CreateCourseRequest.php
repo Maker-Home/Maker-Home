@@ -21,6 +21,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Contract\PartOf;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
+use App\Support\Documents\DocumentText;
 use App\Support\Events\EventAccessInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RosterTypes;
@@ -34,7 +35,7 @@ use Illuminate\Validation\Validator;
  * only as JSON numbers.
  */
 #[Describes('What the course is called.', field: 'name')]
-#[Describes('What every class of the course shares, as plain text, shown as text and never as markup.', field: 'description')]
+#[Describes('What every class of the course shares. '.DocumentText::DESCRIPTION_MARKDOWN, field: 'description')]
 #[Describes(PricingLevelFields::WORDS.' Left out, every class of it has one level with no price set.', field: PricingLevelFields::FIELD)]
 #[Describes(PricingLevelFields::ID_WORDS, field: PricingLevelFields::FIELD.'.*.id')]
 #[Describes(PricingLevelFields::NAME_WORDS, field: PricingLevelFields::FIELD.'.*.name')]
@@ -124,7 +125,7 @@ final class CreateCourseRequest extends ApiRequest
     {
         return new NewCourse(
             name: (string) $this->validated('name'),
-            description: CourseFields::description((string) $this->validated('description', InputDefault::of(self::class, 'description'))),
+            description: DocumentText::body((string) $this->validated('description', InputDefault::of(self::class, 'description'))),
             pricingLevels: PricingLevelFields::input($this) ?? [PricingLevelInput::blank()],
             lengthSeconds: CourseFields::number($this, 'lengthSeconds'),
             seats: CourseFields::number($this, 'seats'),

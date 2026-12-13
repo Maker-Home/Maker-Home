@@ -631,6 +631,17 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('<form', self::between($html, 'data-testid="courseForm"', '</form>'), 'No form inside its form.');
     }
 
+    public function test_the_courses_description_is_written_in_the_documents_editor_with_no_files(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+
+        $html = (string) $this->get('/admin/courses/new')->getContent();
+
+        $this->assertMatchesRegularExpression('#<textarea class="form-control" id="course-description" name="description" rows="8" data-mh-document-editor="data-mh-document-editor" data-mh-document-files="\[\]"#', $html, 'The description is the editor\'s text area, with no files to insert.');
+        $this->assertStringContainsString('<script src="/assets/documentEditor.js?v=', $html, 'The page loads the editor.');
+        $this->assertStringNotContainsString('as plain text', $html);
+    }
+
     public function test_a_new_courses_page_draws_its_fields_and_create_disabled_for_a_person_who_may_not_make_one(): void
     {
         $this->signInHolding([self::VIEW]);

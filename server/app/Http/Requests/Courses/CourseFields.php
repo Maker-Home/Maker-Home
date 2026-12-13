@@ -18,6 +18,7 @@ use App\Http\Requests\People\ProfileFieldRules;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\CourseEditableFields;
 use App\Support\Courses\EditableFieldItem;
+use App\Support\Documents\PlainDocumentText;
 use App\Support\Events\RosterType;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -41,9 +42,6 @@ final class CourseFields
 
     /** The most characters a description has. */
     public const int DESCRIPTION_MAX = 20000;
-
-    /** A description: plain text, whose only control characters are tabs and line endings. */
-    public const string DESCRIPTION_PATTERN = 'regex:/^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]*$/';
 
     /** The longest length of a meeting, in seconds: a day. */
     public const int MOST_LENGTH_SECONDS = 86_400;
@@ -97,7 +95,7 @@ final class CourseFields
     {
         $rules = [
             'name' => [$creating ? 'required' : 'sometimes', 'string', 'min:1', 'max:'.self::NAME_MAX, self::NAME_PATTERN],
-            'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, self::DESCRIPTION_PATTERN],
+            'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, PlainDocumentText::body()],
         ];
         $rules = [...$rules, ...PricingLevelFields::rules()];
 
@@ -262,15 +260,5 @@ final class CourseFields
         $number = $request->validated($field);
 
         return is_int($number) ? $number : null;
-    }
-
-    /**
-     * A description with every line ended by a line feed.
-     *
-     * @param  string  $description  The description as sent.
-     */
-    public static function description(string $description): string
-    {
-        return str_replace(["\r\n", "\r"], "\n", $description);
     }
 }

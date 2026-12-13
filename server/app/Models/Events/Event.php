@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property ?string $title A general event's; null for a class, whose course's name it answers until it is recorded.
- * @property ?string $description A general event's plain text; null for a class until it is recorded.
+ * @property ?string $description A general event's, in Markdown as a document's text is written (CNT-7); null for a class until it is recorded.
  * @property ?int $course_id The row key of the course it teaches; null for a general event.
  * @property ?EventAudience $audience Who a general event is for; null for a class until it is recorded.
  * @property bool $private Whether it is a private use of an area, which holds the area, only the admins see, and is never published.

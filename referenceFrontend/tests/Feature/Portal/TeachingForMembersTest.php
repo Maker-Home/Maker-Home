@@ -73,7 +73,7 @@ final class TeachingForMembersTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'name' => $name, 'description' => "Learn the basics.\nBring closed shoes.\n", 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
+            'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'name' => $name, 'description' => "Learn the basics.\n\nBring closed shoes.\n", 'descriptionText' => "Learn the basics.\nBring closed shoes.", 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],

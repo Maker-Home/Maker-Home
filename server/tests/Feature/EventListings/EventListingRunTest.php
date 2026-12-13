@@ -147,6 +147,17 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->assertSame(1, $this->callsOf($publisher, 'post'));
     }
 
+    public function test_a_listing_carries_the_description_as_plain_text(): void
+    {
+        $publisher = $this->publisher();
+        $event = $this->event();
+        $this->change($event, new EventInput(sent: ['description'], description: "## Soldering\n\nLearn to **solder** a [kit](https://example.org/kit).\n\n- Take it home."));
+        $this->announce(HookName::EventPublished, $event);
+        $this->work([$event]);
+
+        $this->assertSame("Soldering\nLearn to solder a kit.\nTake it home.", $this->lastListing($publisher)->text);
+    }
+
     public function test_a_change_is_posted_only_where_what_the_listing_says_changed(): void
     {
         $publisher = $this->publisher();

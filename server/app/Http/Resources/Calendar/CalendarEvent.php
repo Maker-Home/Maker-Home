@@ -78,7 +78,8 @@ final readonly class CalendarEvent
      * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, where it is held without its address or words, whether it is over, its last move without its reason, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
      * @param  ?CalendarCancellation  $cancellation  Its canceling; left out while it is not canceled.
      * @param  ?string  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
-     * @param  ?string  $description  Plain text, which a client shows as the text it is; left out of the short answer.
+     * @param  ?string  $description  What it is, written in Markdown as a document's text is (CNT-7): a class's is its course's; left out of the short answer.
+     * @param  ?string  $descriptionText  The description as plain text, for a place that takes no Markdown: each block on a line of its own, the marks removed and a link's text kept; empty where the description is; left out of the short answer.
      * @param  ?EventType  $type  A class of a course, or a general event; left out of the short answer.
      * @param  ?CalendarNamed  $course  The course a class teaches; left out for a general event, and of the short answer.
      * @param  ?list<CalendarNamed>  $categories  Its categories, one or more; left out of the short answer.
@@ -148,6 +149,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?CalendarCancellation $cancellation = null,
         #[MayBeLeftOut] public ?string $forWhom = null,
         #[MayBeLeftOut] public ?string $description = null,
+        #[MayBeLeftOut] public ?string $descriptionText = null,
         #[MayBeLeftOut] public ?EventType $type = null,
         #[MayBeLeftOut] public ?CalendarNamed $course = null,
         #[MayBeLeftOut] public ?array $categories = null,

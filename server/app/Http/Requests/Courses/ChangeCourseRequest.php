@@ -19,6 +19,7 @@ use App\Support\Contract\NotARecord;
 use App\Support\Contract\PartOf;
 use App\Support\Courses\CourseChange;
 use App\Support\Courses\EditableFieldItem;
+use App\Support\Documents\DocumentText;
 use App\Support\Events\EventAccessInput;
 use Illuminate\Validation\Validator;
 
@@ -30,7 +31,7 @@ use Illuminate\Validation\Validator;
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. Its name, description, categories, who can come, whether the agreements of its place are asked, the pricing levels, the length and the seats hold for every class of it from now, those on the calendar included. A person already registered keeps their seat and what they paid, and a purchase already open pays the price it opened with.')]
 #[Describes('What the course is called; a course always has a name.', field: 'name', checkedBeyondRules: true)]
-#[Describes('What every class of the course shares, as plain text, shown as text and never as markup. Empty, or spaces alone, takes the description away.', field: 'description')]
+#[Describes('What every class of the course shares. '.DocumentText::DESCRIPTION_MARKDOWN.' Empty, or spaces alone, takes the description away.', field: 'description')]
 #[Describes(PricingLevelFields::WORDS.' Taken away from a level while a published class of the course, not over, takes registrations here, a member\'s price, or a nonmember\'s on a course for everyone, is refused with eventIncomplete. Left out, they are unchanged.', field: PricingLevelFields::FIELD)]
 #[Describes(PricingLevelFields::ID_WORDS, field: PricingLevelFields::FIELD.'.*.id')]
 #[Describes(PricingLevelFields::NAME_WORDS, field: PricingLevelFields::FIELD.'.*.name')]
@@ -133,7 +134,7 @@ final class ChangeCourseRequest extends ApiRequest
 
         return new CourseChange(
             name: is_string($name) ? $name : null,
-            description: is_string($description) ? (trim($description) === '' ? '' : CourseFields::description($description)) : null,
+            description: is_string($description) ? (trim($description) === '' ? '' : DocumentText::body($description)) : null,
             pricingLevels: PricingLevelFields::input($this),
             lengthSecondsSent: $this->has('lengthSeconds'),
             lengthSeconds: CourseFields::number($this, 'lengthSeconds'),

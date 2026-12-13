@@ -272,6 +272,7 @@
         <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
         <script src="/assets/copy.js?v={{ (int) filemtime(public_path('assets/copy.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+        @include('admin.documents.editorAssets')
     </x-slot:scripts>
     @if ($new && $hold)
         <x-record-head title="Book an area" :steps="$steps" :sections="$sections" part="eventHead" :form="ShowEvent::FORM_ID" save="Book the area" :save-why-off="$saveWhyOff" :changed="$faults->form === $form" />

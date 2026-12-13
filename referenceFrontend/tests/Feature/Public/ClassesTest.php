@@ -64,7 +64,7 @@ final class ClassesTest extends PortalTestCase
         $wood = C::category('wood', 'Woodshop');
         $laser = C::category('laser', 'Laser');
         $this->api->respond('GET', '/api/v1/courses', 200, A::list([
-            self::course('lathe', 'Wood lathe', ['categories' => [$wood], 'picture' => CourseAnswers::picture('lathePic', 'lathe'), 'description' => "Turning between centers.\nBring glasses.",
+            self::course('lathe', 'Wood lathe', ['categories' => [$wood], 'picture' => CourseAnswers::picture('lathePic', 'lathe'), 'description' => "Turning **between** centers.\n\nBring glasses.", 'descriptionText' => "Turning between centers.\nBring glasses.",
                 'nextClass' => self::next('latheClass', self::at(3))]),
             self::course('engrave', 'Engraving', ['categories' => [$laser, $wood]]),
         ], 'nextPage'));
@@ -134,6 +134,25 @@ final class ClassesTest extends PortalTestCase
         $this->assertStringContainsString('href="http://localhost/events/'.A::id('latheClass').'"', $html);
         $this->assertStringContainsString('<input type="hidden" name="returnTo" value="/portal/classes/'.A::id('lathe').'">', $html);
         $this->assertSame(['state' => 'published', 'audience' => 'everyone', 'type' => 'class', 'courseId' => A::id('lathe'), 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+    }
+
+    public function test_a_course_page_draws_its_description_as_a_documents_text_and_typed_markup_as_text(): void
+    {
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('lathe'), 200, self::course('lathe', 'Wood lathe', [
+            'description' => "# Before you come\n\n- Bring **glasses**.\n- Wear <b>boots</b>.\n\n<script>alert(1)</script>",
+        ]));
+        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+
+        $page = $this->get('/courses/'.A::id('lathe'));
+
+        $page->assertOk();
+        $html = (string) $page->getContent();
+        $text = substr($html, (int) strpos($html, 'data-testid="publicCourseText"'));
+        $this->assertMatchesRegularExpression('#<h3 class="mt-3">Before you come</h3>#', $text, 'A heading is drawn as one.');
+        $this->assertMatchesRegularExpression('#<ul>\s*<li>Bring <strong>glasses</strong>.</li>#', $text, 'A list is drawn as one.');
+        $this->assertStringContainsString('Wear &lt;b&gt;boots&lt;/b&gt;.', $text, 'Markup typed shows as the text it is.');
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $text);
+        $this->assertStringNotContainsString('<script>alert', $html);
     }
 
     public function test_with_no_course_the_page_says_there_are_none(): void

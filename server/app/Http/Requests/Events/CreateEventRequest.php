@@ -11,6 +11,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\Contract\PartOf;
+use App\Support\Documents\DocumentText;
 use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
@@ -25,7 +26,7 @@ use Illuminate\Validation\Validator;
  * previous event, else left empty.
  */
 #[Describes('What a general event is called, one line; a general event made with none, and none from a previous event, is refused with invalidArgument. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
-#[Describes('What a general event is, as plain text, every line\'s end kept as a line feed. Left out, it is the previous event\'s, else empty. A class is never sent it.', field: 'description')]
+#[Describes('What a general event is. '.DocumentText::DESCRIPTION_MARKDOWN.' Left out, it is the previous event\'s, else empty. A class is never sent it.', field: 'description')]
 #[Describes('The public ids of a general event\'s categories, one to eight, each in use. Left out, they are the previous event\'s; a general event with none is refused. A class is never sent them: it is listed under its course\'s.', field: 'categoryIds')]
 #[Describes('The course a class teaches; null for a general event. A class\'s name, text, categories, who can come, whether the agreements of its place are asked, pricing levels, length of a meeting and seats are read from the course whenever they are asked, so a change on the course holds for the class at once.', field: 'courseId')]
 #[Describes('A previous event to start from: its course, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come, whether the agreements of its place are asked, copies of its pricing levels, length and seats. Its meetings and its note are not taken.', field: 'fromEventId')]

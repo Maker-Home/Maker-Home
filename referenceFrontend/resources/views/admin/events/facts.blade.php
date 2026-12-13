@@ -2,7 +2,9 @@
     An event's section Details, as the event's page asks it, a new event's among them
     (App\Http\Controllers\Admin\Events\EventInput; docs/design.md EVT-1, R570). First its course or none.
     A general event, which has no course, then states what it is: its title, its text and its categories
-    as boxes that can each be ticked. A class states none of those, since they are its course's: where the
+    as boxes that can each be ticked. Its text is Markdown, written in the documents' editor (the text area
+    marked data-mh-document-editor with no files; the event's page loads admin.documents.editorAssets), and
+    a class's course's text is drawn as a document's text is. A class states none of those, since they are its course's: where the
     course is known as the form is drawn they are drawn read only, with a link to the course where they are
     changed, from $class, the class as the API answered it, or, on Schedule a class, from $classCourse; and
     none is asked. Then whether it is a private use of an area, and a note for this one event. A field left
@@ -115,9 +117,12 @@
             <x-refusal :refusal="$scheduledCourse" />
         @else
             <p class="mb-1"><strong>{{ $facts instanceof Course ? $facts->name : $facts->title }}</strong></p>
-            @foreach (array_filter(explode("\n", (string) $facts->description), static fn (string $line): bool => trim($line) !== '') as $line)
-                <p class="text-secondary mb-1">{{ $line }}</p>
-            @endforeach
+            @php
+                $factsText = \App\Support\Portal\VersionBody::description($facts->description);
+            @endphp
+            @if (! $factsText->isEmpty())
+                <div class="text-secondary mb-1" data-testid="classCourseDescription"><x-feature::documents.version-body :body="$factsText" :level="3" /></div>
+            @endif
             <p class="mb-2">Categories: {{ ($facts->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $facts->categories ?? [])) }}.</p>
         @endif
     </x-fits>
@@ -128,7 +133,7 @@
         @endif
         <x-field :form="$form" :faults="$faults" field="title" label="Title" width="long" :value="$values['title'] ?? ''" hint="A general event's name. A class is called by its course's name." />
 
-        <x-field :form="$form" :faults="$faults" field="description" label="What it is" type="textarea" :value="$values['description'] ?? ''" :hint="'Plain text.'.($fromLabel !== null ? ' Left empty, it is the text of the event it starts from.' : '')" />
+        <x-field :form="$form" :faults="$faults" field="description" label="What it is" type="textarea" :value="$values['description'] ?? ''" :hint="'What a person reads about it before they come.'.($fromLabel !== null ? ' Left empty, it is the text of the event it starts from.' : '')" rows="8" data-mh-document-editor data-mh-document-files="[]" />
 
         <fieldset class="mb-3">
             <legend class="form-label">Categories</legend>

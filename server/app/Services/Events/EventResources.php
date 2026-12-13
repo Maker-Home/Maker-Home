@@ -56,6 +56,7 @@ use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\Items\ListedItems;
 use App\Services\Registrations\EventPurchases;
 use App\Support\Api\Caller;
+use App\Support\Documents\MarkdownText;
 use App\Support\Events\AgeWords;
 use App\Support\Events\AreaDetails;
 use App\Support\Events\CalendarViewer;
@@ -394,6 +395,7 @@ final readonly class EventResources
                 true,
                 cancellation: self::cancellation($event),
                 description: $set->description,
+                descriptionText: MarkdownText::plain($set->description),
                 type: $event->course_id === null ? EventType::GeneralEvent : EventType::ClassOfCourse,
                 course: $course === null ? null : new CalendarNamed($course->id, $course->name),
                 categories: $named,

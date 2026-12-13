@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\Courses\CourseWords;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Events\PricingLevelChoices;
 use App\Support\Portal\ClassRequestWords;
+use App\Support\Portal\VersionBody;
 
 /**
  * What one event's page shows (docs/design.md EVT-2, EVT-12, EVT-28), put in words from what readEvent
@@ -77,7 +78,7 @@ final readonly class EventPanel
      * @param  list<string>  $marks  The categories drawn after it, as plain marks.
      * @param  list<string>  $who  Who can come, each a plain mark after the categories; none where the
      *                             event is open to everyone of every age.
-     * @param  list<string>  $text  The description, one paragraph a line, as plain text.
+     * @param  VersionBody  $text  The description, drawn as a document's text is.
      * @param  list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>  $details  The facts under the picture ({@see self::getDetails()}).
      * @param  ?string  $meetingDays  For an event of several meetings, the line that names each one's day.
      * @param  ?string  $asks  What the event asks, in the server's words; null for nothing.
@@ -98,7 +99,7 @@ final readonly class EventPanel
         public CalendarTone $tone,
         public array $marks,
         public array $who,
-        public array $text,
+        public VersionBody $text,
         public array $details,
         public ?string $meetingDays,
         public ?string $asks,
@@ -138,7 +139,7 @@ final readonly class EventPanel
             tone: $tone,
             marks: $marks,
             who: ClassRequestWords::whoCanCome($event->whoCanCome),
-            text: self::paragraphs($event->description ?? ''),
+            text: VersionBody::description($event->description),
             details: self::getDetails($event, $meetings),
             meetingDays: self::meetingDays($meetings),
             asks: ($event->asks ?? []) === [] ? null : implode(' ', array_map(static fn (CalendarAsk $ask): string => self::sentence($ask->words), $event->asks ?? [])),
@@ -240,7 +241,7 @@ final readonly class EventPanel
             tone: CalendarTone::Plain,
             marks: [],
             who: array_values(array_diff(ClassRequestWords::whoCanCome($event->whoCanCome), [self::FOR_MEMBERS])),
-            text: [],
+            text: VersionBody::description(null),
             details: $when === null ? [] : [$when],
             meetingDays: self::meetingDays($meetings),
             asks: null,
@@ -486,19 +487,6 @@ final readonly class EventPanel
             $event->move !== null => $event->move->reason === null ? 'This event has moved.' : 'Moved: '.$event->move->reason,
             default => null,
         };
-    }
-
-    /**
-     * The description as paragraphs, one a line, empty lines left out.
-     *
-     * @param  string  $description  The plain text.
-     * @return list<string>
-     */
-    private static function paragraphs(string $description): array
-    {
-        $lines = preg_split('/\R/u', $description) ?: [];
-
-        return array_values(array_filter(array_map(trim(...), $lines), static fn (string $line): bool => $line !== ''));
     }
 
     /**

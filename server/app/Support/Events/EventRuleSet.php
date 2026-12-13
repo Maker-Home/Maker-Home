@@ -20,7 +20,7 @@ final readonly class EventRuleSet
 {
     /**
      * @param  string  $title  What it is called: a class's course's name, or the name it ran under.
-     * @param  string  $description  Plain text.
+     * @param  string  $description  Markdown, as a document's text is written (CNT-7).
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come.
      * @param  bool  $agreementsAsked  Whether it asks the agreements required for classes and events and those the place it is held in requires (a class's course's documents are asked either way): true for a class, its own for a general event (EVT-1).
