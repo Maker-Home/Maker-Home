@@ -2033,14 +2033,21 @@ a.mh-icon-tile--badge:hover {
     flex: 0 1 var(--mh-field-long);
 }
 
-/* A group of fields read as the rows of a table (<x-field-table>): each field stands in its row's cell with no space of its own under it, and a
-   cell's amount keeps room for its digits, since a table cell would otherwise shrink the box to its spinner. */
+/* A group of fields read as the rows of a table (<x-field-table>): each field stands in its row's cell with no space of its own under it. A
+   cell's group takes the cell on one line, free of a field's width cap, and its amount keeps room for its digits, since a table cell would
+   otherwise shrink the box to its spinner and wrap the word after the unit. */
 .mh-field-table .mh-table td > .mb-3 {
     margin-bottom: 0;
 }
 
-.mh-field-table .mh-table td .form-control {
-    min-width: 5.5rem;
+.mh-field-table .mh-table td .input-group {
+    flex-wrap: nowrap;
+    max-width: none;
+}
+
+.mh-field-table .mh-table td .input-group > .form-control {
+    flex: 0 1 5.5rem;
+    min-width: 4.5rem;
 }
 
 @media (width < 36rem) {
