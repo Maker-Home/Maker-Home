@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Models\Courses\Course;
@@ -14,13 +15,15 @@ use App\Support\Courses\CourseChange;
 use App\Support\Imports\CourseNameMatch;
 use App\Support\Imports\ImportFields;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The one-off refresh-imported-course-descriptions (docs/design.md MIG-6, MIG-25, EVT-1): a dry run writes
  * nothing and says what would be written; a write gives a course the import made the description its
- * newest event at the source holds now, and leaves a course whose description a person changed as it is.
+ * newest event at the source holds now, and leaves a course whose description a person changed as it is;
+ * and a read the source refuses as over its limit is read again after a wait, and the run goes on.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -75,6 +78,28 @@ final class RefreshImportedCourseDescriptionsTest extends ImportsTestCase
 
         $this->assertSame(0, $again, $second);
         $this->assertStringContainsString("{$lathe} ({$latheCourse->public_id}): unchanged, its description is the source's already.", $second, 'The script\'s own write is not a person\'s change.');
+    }
+
+    #[Group('slow')]
+    public function test_a_read_refused_as_over_the_limit_is_read_again_after_a_wait_and_the_run_goes_on(): void
+    {
+        $source = $this->source(['readsEvents', 'readsOutlines']);
+        $this->markGeneralEventTags($source, []);
+        $title = 'Router Table Basics '.$this->tail();
+        $this->held->hold($source->name(), $this->eventRecord('ev-1', $title, $this->moment(5), 'Flattened words.'));
+        $this->importFrom($source);
+        $course = $this->madeCourse($source, $title);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $this->eventRecord('ev-1', $title, $this->moment(5), "## Router\n\nBring **ear protection**."));
+        $this->held->refuseReads($source->name(), [1], new Refusal(RefusalCode::Unavailable, 'The account is over its limit of requests a minute.', 'Over.'));
+        $waits = count($this->pause->waits);
+
+        [$exit, $output] = $this->runCommand(self::COMMAND, ['--source' => $source->id->value, '--dry-run' => 'no', '--for' => $this->people->person()->public_id]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame([60], array_slice($this->pause->waits, $waits), 'One wait of a minute.');
+        $this->assertStringContainsString('waiting a minute before reading again (try 1 of 5)', $output);
+        $this->assertSame("## Router\n\nBring **ear protection**.", $this->descriptionOf($course), 'The batch was read again and written.');
     }
 
     /**

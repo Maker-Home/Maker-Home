@@ -7,14 +7,11 @@ namespace App\Console\Commands\OneOff;
 use App\Console\OneOffCommand;
 use App\Console\OneOffRun;
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Capabilities\ImportRequest;
-use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Enums\Integrations\ImportType;
 use App\Http\Requests\Courses\CourseFields;
 use App\Models\Courses\Course;
 use App\Services\Courses\Courses;
 use App\Services\Imports\ImportedCourseDescriptions;
-use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Courses\CourseChange;
@@ -44,8 +41,10 @@ use Illuminate\Contracts\Container\Container;
  * is written through the ordinary change of a course, which announces it as any change does.
  *
  * One source at a time: where one import source is in use it is the one read; where several are, the
- * script refuses and lists them unless `--source` names one by its plugin id. A refusal of the source's
- * read stops the run before anything is written.
+ * script refuses and lists them unless `--source` names one by its plugin id. A read the source refuses
+ * as unavailable, as one over its limit of requests is, is read again after a wait, saying so on the
+ * terminal ({@see ImportedCourseDescriptions::read()}); any other refusal, or one past the last try, stops
+ * the run before anything is written.
  *
  * It prints one line a course, by name and id, saying what is or would be done, and ends with the counts.
  *
@@ -116,14 +115,17 @@ final class RefreshImportedCourseDescriptionsCommand extends OneOffCommand
             return self::FAILURE;
         }
 
-        $courses = $this->container->make(ImportedCourseDescriptions::class)->of((int) $plugin->recordId);
+        $descriptions = $this->container->make(ImportedCourseDescriptions::class);
+        $courses = $descriptions->of((int) $plugin->recordId);
         $wanted = [];
         foreach ($courses as $found) {
             if (! $found['changedByPerson']) {
                 array_push($wanted, ...$found['eventIds']);
             }
         }
-        $records = $this->read($source, array_values(array_unique($wanted)));
+        $records = $descriptions->read($source, array_values(array_unique($wanted)), function (int $try): void {
+            $this->warn("The source is at its limit of requests; waiting a minute before reading again (try {$try} of ".ImportedCourseDescriptions::LIMIT_TRIES.').');
+        });
         if ($records instanceof Refusal) {
             $this->error('The source refused a read: '.$records->message.' Nothing was done.');
 
@@ -209,44 +211,6 @@ final class RefreshImportedCourseDescriptionsCommand extends OneOffCommand
     private function listed(array $sources): string
     {
         return implode('', array_map(static fn (InstalledPlugin $plugin): string => "\n  {$plugin->name()}: --source={$plugin->id->value}", $sources));
-    }
-
-    /**
-     * Read some of the source's events in full, by their ids, a few at a time and a page at a time, as the
-     * import reads events in full. A source that gives more than was asked is read only for what was.
-     *
-     * @param  ImportSourceInterface  $source  The source, guarded.
-     * @param  list<string>  $eventIds  The source's ids for the events.
-     * @return array<string, ImportedRecord>|Refusal Each event read, by the source's id; the source's refusal.
-     */
-    private function read(ImportSourceInterface $source, array $eventIds): array|Refusal
-    {
-        $read = [];
-        foreach (array_chunk($eventIds, ImportEngine::FULL_READ_EVENTS) as $chunk) {
-            $asked = array_fill_keys($chunk, true);
-            $cursor = null;
-            $given = [];
-            do {
-                $page = $source->fetch(new ImportRequest(ImportType::Events, $cursor, null, ImportEngine::PAGE, null, false, $chunk));
-                if ($page instanceof Refusal) {
-                    return $page;
-                }
-                foreach ($page->records as $record) {
-                    if ($record->type === ImportType::Events && isset($asked[$record->externalId])) {
-                        $read[$record->externalId] ??= $record;
-                    }
-                }
-                $cursor = $page->nextCursor;
-                if ($cursor !== null && isset($given[$cursor])) {
-                    break;
-                }
-                if ($cursor !== null) {
-                    $given[$cursor] = true;
-                }
-            } while ($cursor !== null);
-        }
-
-        return $read;
     }
 
     /**
