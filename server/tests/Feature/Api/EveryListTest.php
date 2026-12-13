@@ -724,8 +724,8 @@ final class EveryListTest extends ApiTestCase
         $shapes = [];
         foreach ([1 => -1, $size => 1] as $limit => $sign) {
             foreach ($counted[$limit] as [$shape, $asker]) {
-                // A shape is counted for each class that asks it, so one asked by several is named by each.
-                $key = explode(' < ', $asker)[0].' '.$shape;
+                // A shape is counted for each chain of callers that asks it, so one asked by several parts is named by each, and a shared reader two parts each call once for the page is not counted as asked twice.
+                $key = $asker.' '.$shape;
                 $shapes[$key] ??= [0, $asker];
                 $shapes[$key][0] += $sign;
             }

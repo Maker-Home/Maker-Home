@@ -58,7 +58,7 @@ final class AdminScreensFixtureTest extends TasksTestCase
         $lines = (array) $this->callOperation('GET', '/api/v1/personEarnings?status=waiting&eventId='.$made['event']->public_id, null, $headers)->assertOk()->json('items');
 
         $this->assertNotNull($made['event']->attendance_submitted_at);
-        $this->assertEqualsCanonicalizing([$made['first']->public_id, $made['second']->public_id], array_column(array_column($lines, 'instructor'), 'id'));
+        $this->assertEqualsCanonicalizing([$made['first']->public_id, $made['second']->public_id], array_column(array_column($lines, 'person'), 'id'));
         $this->assertSame([2500, 2500], array_column(array_column($lines, 'amount'), 'amount'));
     }
 }
