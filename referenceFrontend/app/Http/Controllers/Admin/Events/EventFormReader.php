@@ -196,7 +196,7 @@ final class EventFormReader implements PooledReader
      * What the event's fields draw from these reads, by the names its views take: each read's answer, or
      * its refusal fit to show.
      *
-     * @return array{classCourse: Course|ShownRefusal|null, classTaxClasses: ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal}, categories: list<EventCategoryHeading>|ShownRefusal, courses: list<Course>|ShownRefusal, accessChoices: ?array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int}, areas: list<Reference>|ShownRefusal, pay: ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}, listingChoices: ListingFieldset, taxChoices: ?array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}, itemRows: list<array{id: string, name: string, shown: bool, chosen: bool, position: string}>|ShownRefusal|null}
+     * @return array{classCourse: Course|ShownRefusal|null, classTaxClasses: ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal}, categories: list<EventCategoryHeading>|ShownRefusal, courses: list<Course>|ShownRefusal, accessChoices: ?array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int}, areas: list<Reference>|ShownRefusal, pay: ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}, listingChoices: ListingFieldset, taxChoices: ?array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}, itemRows: list<array{id: string, name: string, type: null}>|ShownRefusal|null}
      *
      * @throws \LogicException When the page has not said which event it draws.
      */
@@ -220,7 +220,7 @@ final class EventFormReader implements PooledReader
             'listingChoices' => $this->listingChoices->forChangeAnswered($event, $this->listings?->answer()),
             'taxChoices' => $general ? $this->taxClasses->choicesAnswered($this->taxTable?->answer()) : null,
             // A general event's Store items; a class's are its course's, chosen on the course (EVT-45).
-            'itemRows' => $general ? $this->itemChoices->rowsAnswered($event->itemIds ?? [], $request, $this->items?->answer()) : null,
+            'itemRows' => $general ? $this->itemChoices->chosenAnswered($event->itemIds ?? [], $this->items?->answer()) : null,
         ];
     }
 

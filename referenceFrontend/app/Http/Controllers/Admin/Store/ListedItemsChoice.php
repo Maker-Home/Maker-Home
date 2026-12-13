@@ -8,7 +8,6 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\ItemList;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -17,23 +16,23 @@ use Illuminate\Http\Request;
 
 /**
  * The Store items a course or a general event lists, as the group Store items of its Edit draws them
- * (docs/design.md EVT-45, SVC-13; changeCourse, changeEvent): the group ticks every item (listItems, whole
- * to a person who manages items, those the Store does not show among them), those the record lists first,
- * in its order, and the rest by name, each ticked one with its position (1, 2, …), and orders them as the
- * documents a course carries are ordered ({@see CarriedDocuments::ordered()}). The ticked ones go whole as
- * one more field of the record's change, and only where they differ from what the group was drawn with
- * ({@see toSend()}). After a refusal the ticks and positions sent are drawn back. For a person who may not
- * read every item the group is drawn disabled, with no item read, and nothing of it is sent.
+ * (docs/design.md EVT-45, SVC-13; changeCourse, changeEvent): a line of pills (<x-pills-field>), each item
+ * the record lists a pill, in its order, named from the Store's items (listItems, whole to a person who
+ * manages items, those the Store does not show among them, so marked), and the line adds one through a
+ * search of them by name (App\Http\Controllers\Admin\Picks\SearchStoreItems). The pills go whole, in
+ * their order, as one more field of the record's change, and only where they differ from what the group was
+ * drawn with ({@see toSend()}). For a person who may not read every item the line is drawn as one they may
+ * not see, with no item read, and nothing of it is sent.
  */
 final readonly class ListedItemsChoice
 {
-    /** The field of the items ticked, as the operations name it. */
+    /** The field of the items listed, one value for each pill, as the operations name it. */
     public const string FIELD = 'itemIds';
 
-    /** The group of fields of each item's position, by the item's id. */
-    public const string POSITIONS = 'itemPositions';
+    /** What an item the Store does not show is marked with, after its name. */
+    public const string NOT_SHOWN = ' (not shown in the Store)';
 
-    /** The hidden field that says the group was drawn, so that a form sent with nothing ticked is told from one never sent. */
+    /** The hidden field that says the group was drawn, so that a form sent with no pill is told from one never sent. */
     public const string DRAWN = 'itemIdsDrawn';
 
     /** The hidden field that carries the items the group was drawn with, in their order, each id once, by a space. */
@@ -68,19 +67,6 @@ final readonly class ListedItemsChoice
     }
 
     /**
-     * The form's rows, each an item with whether the Store shows it, whether it is ticked and its position,
-     * or the list's refusal; none for a person who may not choose ({@see mayChoose()}).
-     *
-     * @param  list<string>  $listed  The ids of the items the record lists, in its order.
-     * @param  Request  $request  The request, with what the form's last sending left.
-     * @return list<array{id: string, name: string, shown: bool, chosen: bool, position: string}>|ShownRefusal
-     */
-    public function rows(array $listed, Request $request): array|ShownRefusal
-    {
-        return $this->rowsAnswered($listed, $request, $this->mayChoose() ? $this->pool->listItems(limit: self::PAGE)->answer() : null);
-    }
-
-    /**
      * Ask, in the request's pool, for the first page of the items, where the person may choose among them
      * ({@see rows()}). It sends nothing: each later page needs the cursor of the one before, and is read
      * alone as the rows are drawn.
@@ -94,25 +80,47 @@ final readonly class ListedItemsChoice
     }
 
     /**
-     * The form's rows, from the first page of the items as it was answered and the later pages read in
-     * turn ({@see rows()}).
+     * The line's pills: the items the record lists that are among the Store's items, in its order, each named
+     * ({@see nameOf()}); or the list's refusal. None for a person who may not choose ({@see mayChoose()}).
      *
      * @param  list<string>  $listed  The ids of the items the record lists, in its order.
-     * @param  Request  $request  The request, with what the form's last sending left.
-     * @param  ItemList|Refusal|null  $first  The first page as listItems answered it; null where it was not read, for a person who may not choose.
-     * @return list<array{id: string, name: string, shown: bool, chosen: bool, position: string}>|ShownRefusal
+     * @param  ItemList|Refusal|null  $first  The first page as listItems answered it ({@see askFirstPage()}); null where it was not read, for a person who may not choose.
+     * @return list<array{id: string, name: string, type: null}>|ShownRefusal
      */
-    public function rowsAnswered(array $listed, Request $request, ItemList|Refusal|null $first): array|ShownRefusal
+    public function chosenAnswered(array $listed, ItemList|Refusal|null $first): array|ShownRefusal
     {
         if ($first === null || ! $this->mayChoose()) {
             return [];
         }
+        $known = $this->every($first);
+        if ($known instanceof Refusal) {
+            return $this->refusals->forPerson($known, 'listItems');
+        }
+        $chosen = [];
+        foreach (array_unique($listed) as $id) {
+            if (isset($known[$id])) {
+                $chosen[] = ['id' => $id, 'name' => self::nameOf($known[$id]), 'type' => null];
+            }
+        }
+
+        return $chosen;
+    }
+
+    /**
+     * Every item of the Store, by id, read a page at a time, at most {@see MOST_PAGES} pages; or the
+     * list's refusal.
+     *
+     * @param  ItemList|Refusal|null  $first  The first page as listItems answered it; null to read it here.
+     * @return array<string, array{id: string, name: string, shown: bool}>|Refusal
+     */
+    public function every(ItemList|Refusal|null $first = null): array|Refusal
+    {
         $known = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $read = $page === 0 ? $first : $this->pool->listItems(cursor: $cursor, limit: self::PAGE)->answer();
+            $read = $page === 0 && $first !== null ? $first : $this->pool->listItems(cursor: $cursor, limit: self::PAGE)->answer();
             if ($read instanceof Refusal) {
-                return $this->refusals->forPerson($read, 'listItems');
+                return $read;
             }
             foreach ($read->items as $item) {
                 $known[$item->id] = ['id' => $item->id, 'name' => $item->name, 'shown' => $item->shownInStore];
@@ -122,21 +130,19 @@ final readonly class ListedItemsChoice
                 break;
             }
         }
-        $positionsBefore = self::positionsBefore($request);
-        $chosen = self::sentBefore($request, $positionsBefore) ?? $listed;
-        $rows = [];
-        foreach ($chosen as $id) {
-            if (isset($known[$id])) {
-                $rows[$id] = $known[$id] + ['chosen' => true, 'position' => $positionsBefore[$id] ?? (string) (count($rows) + 1)];
-            }
-        }
-        $rest = array_diff_key($known, $rows);
-        uasort($rest, static fn (array $one, array $other): int => strcasecmp($one['name'], $other['name']));
-        foreach ($rest as $id => $item) {
-            $rows[$id] = $item + ['chosen' => false, 'position' => $positionsBefore[$id] ?? ''];
-        }
 
-        return array_values($rows);
+        return $known;
+    }
+
+    /**
+     * The words an item is drawn with on its pill and in the search: its name, marked where the Store does
+     * not show it.
+     *
+     * @param  array{id: string, name: string, shown: bool}  $item  The item, as {@see every()} reads it.
+     */
+    public static function nameOf(array $item): string
+    {
+        return $item['name'].($item['shown'] ? '' : self::NOT_SHOWN);
     }
 
     /**
@@ -150,9 +156,9 @@ final readonly class ListedItemsChoice
     }
 
     /**
-     * The items to send with the record's change: those ticked, in the order of their positions, where the
-     * group was drawn and they are other than it was drawn with; null where the group was not drawn, as for
-     * a person who may not choose, or nothing of it changed.
+     * The items to send with the record's change: the pills, in their order, each once, where the group was
+     * drawn and they are other than it was drawn with; null where the group was not drawn, as for a person who
+     * may not choose, or nothing of it changed.
      *
      * @param  Request  $request  The form.
      * @return ?list<string>
@@ -162,48 +168,8 @@ final readonly class ListedItemsChoice
         if (! $request->request->has(self::DRAWN)) {
             return null;
         }
-        $sent = CarriedDocuments::ordered(FormInput::values($request, self::FIELD), FormInput::named($request, self::POSITIONS));
+        $sent = array_values(array_unique(FormInput::values($request, self::FIELD)));
 
         return implode(' ', $sent) === FormInput::text($request, self::LISTED) ? null : $sent;
-    }
-
-    /**
-     * The items ticked when the form was last sent and refused, in the order they were sent; null where it
-     * was not.
-     *
-     * @param  Request  $request  The request, with what the form's last sending left.
-     * @param  array<string, string>  $positions  The positions sent then, by the item's id.
-     * @return ?list<string>
-     */
-    private static function sentBefore(Request $request, array $positions): ?array
-    {
-        if (! $request->hasSession() || $request->old(self::DRAWN) === null) {
-            return null;
-        }
-        $old = $request->old(self::FIELD);
-
-        return CarriedDocuments::ordered(is_array($old) ? array_values(array_filter($old, is_string(...))) : [], $positions);
-    }
-
-    /**
-     * The positions sent when the form was last sent and refused, by the item's id; empty where it was not.
-     *
-     * @param  Request  $request  The request, with what the form's last sending left.
-     * @return array<string, string>
-     */
-    private static function positionsBefore(Request $request): array
-    {
-        if (! $request->hasSession() || $request->old(self::DRAWN) === null) {
-            return [];
-        }
-        $old = $request->old(self::POSITIONS);
-        $positions = [];
-        foreach (is_array($old) ? $old : [] as $id => $position) {
-            if (is_string($position)) {
-                $positions[(string) $id] = $position;
-            }
-        }
-
-        return $positions;
     }
 }

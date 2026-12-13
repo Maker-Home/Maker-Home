@@ -10,8 +10,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ItemAnswers;
 
 /**
- * The Store items a general event lists, on its Edit (docs/design.md EVT-45): the group ticks those it
- * lists in their order among every item, and the save sends a changed list in the event's one change.
+ * The Store items a general event lists, on its Edit (docs/design.md EVT-45): a line of pills of those it
+ * lists in their order, and the save sends a changed list in the event's one change.
  */
 final class EventListedItemsScreensTest extends EventsScreenTestCase
 {
@@ -24,7 +24,8 @@ final class EventListedItemsScreensTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="listedItemsField".*value="'.A::id('kit').'" checked>.*value="'.A::id('blades').'"\s*>#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="listedItemsField".*name="itemIds\[\]" value="'.A::id('kit').'".*data-mh-pill-name>Starter kit</span>#s', $html);
+        $this->assertStringNotContainsString('data-mh-pill-name>Spare blades', $html, 'An item it does not list is no pill.');
         $this->assertStringContainsString('name="itemIdsListed" value="'.A::id('kit').'"', $html);
 
         $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['type' => 'generalEvent', 'course' => null]));

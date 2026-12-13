@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Picks;
 
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Kit\Pills;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -41,7 +42,7 @@ final readonly class AddPick
     {
         $id = FormInput::query($request, self::ID);
         $name = FormInput::query($request, self::NAME);
-        if ($id === null || preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) !== 1 || $name === null) {
+        if ($id === null || preg_match('/^'.Pills::THING.'$/', $id) !== 1 || $name === null) {
             return $this->outcome->to('/admin');
         }
 

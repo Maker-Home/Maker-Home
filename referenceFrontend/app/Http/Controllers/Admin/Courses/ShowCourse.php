@@ -45,8 +45,9 @@ use Illuminate\Http\Response;
  * changing one, the materials fee kept, the tax classes of its lines ({@see CourseTaxClasses}), its
  * duration and seats; the areas and tools a class's registrations also unlock ({@see EventAccessChoices});
  * its roster type, scope and the fields its instructors can edit; the documents it carries, agreements
- * included, each that must be signed marked so ({@see CarriedDocuments}, CNT-7), and the
- * Store items it lists ({@see ListedItemsChoice}, EVT-45); and how its instructors are paid
+ * included, each that must be signed marked so, a document required for anything left out unless it
+ * carries it ({@see CarriedDocuments}, CNT-7), and the Store items it lists, a line of pills
+ * ({@see ListedItemsChoice}, EVT-45); and how its instructors are paid
  * ({@see InstructorPayGroup}, INS-3) where readCourse gives the arrangement. Its prices are typed in the
  * organization's currency, and the form carries the course's version tag as this view read it
  * ({@see RecordTags}), which the save sends back. Its own fields, documents and picture are drawn disabled
@@ -172,9 +173,9 @@ final readonly class ShowCourse
             'accessChoices' => $this->accessChoices->aroundAnswered($course->access, $course->lengthSeconds, $askedAreas?->answer(), $askedTools?->answer()),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'taxChoices' => $this->taxClasses->choicesAnswered($askedTaxTable?->answer()),
-            'documentRows' => $this->documents->rows($course->documents ?? [], $request, $askedDocuments),
+            'documentRows' => $this->documents->rows($course->documents ?? [], $request, $askedDocuments, requiredLeftOut: true),
             'documentsCarried' => CarriedDocuments::carried($course->documents ?? []),
-            'itemRows' => $this->items->rowsAnswered($course->itemIds ?? [], $request, $askedItems?->answer()),
+            'itemRows' => $this->items->chosenAnswered($course->itemIds ?? [], $askedItems?->answer()),
             'itemsListed' => ListedItemsChoice::listed($course->itemIds),
             'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
             'pay' => $pay,

@@ -50,6 +50,8 @@ final readonly class Pills
         'categories' => '/admin/picks/categories',
         'agreements' => '/admin/picks/agreements',
         'places' => '/admin/picks/places',
+        'fields' => '/admin/picks/courseFields',
+        'items' => '/admin/picks/storeItems',
     ];
 
     /** The search page's field that names the line it was opened for, with script off. */
@@ -58,8 +60,8 @@ final readonly class Pills
     /** A line's key: a field name of letters and digits. */
     private const string LINE = '[A-Za-z][A-Za-z0-9]{0,63}';
 
-    /** An id of a thing: what the API's ids hold. */
-    private const string THING = '[A-Za-z0-9_-]{1,64}';
+    /** An id of a thing: what the API's ids hold, or a field's token (`profileField:skills`). */
+    public const string THING = '[A-Za-z0-9_:-]{1,64}';
 
     /**
      * The shape of a line that names none: one field, `<line>[]`, holding the id.

@@ -1429,18 +1429,18 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
         $this->assertMatchesRegularExpression('#name="rosterScope" value="registered" checked\s*>\s*<span>People registered for their classes</span>#', $scope);
         $this->assertMatchesRegularExpression('#name="rosterScope" value="notCompleted"\s*>\s*<span>Members who have not completed the course</span>#', $scope);
-        $fields = self::between($html, 'data-testid="courseEditableFields"', '</section>');
-        $this->assertStringContainsString('data-testid="noEditableFields"', $fields);
-        foreach (['Private photo', 'Date of birth', 'Emergency contact', 'Skills'] as $name) {
-            $this->assertStringContainsString('<span class="form-check-label">'.$name.'</span>', $fields);
-        }
+        $fields = self::line($html, 'courseEditableFields');
+        $this->assertStringContainsString('<legend class="form-label">Fields instructors can edit</legend>', $fields);
+        $this->assertMatchesRegularExpression('#data-mh-pills-none\s*>None</p>#', $fields);
+        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/courseFields"', $fields);
+        $this->assertStringContainsString('>+ Add a field</button>', $fields);
         $this->assertStringNotContainsString('disabled', $fields);
 
-        $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'rosterScope' => 'notCompleted', 'editableFieldsSent' => '1', 'editableFieldsAdded' => ['privatePhoto', 'profileField:skills'], 'idempotencyKey' => str_repeat('s', 20)]);
+        $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'rosterScope' => 'notCompleted', 'editableFieldsSent' => '1', 'instructorEditableFields' => ['privatePhoto', 'profileField:skills'], 'idempotencyKey' => str_repeat('s', 20)]);
         $this->assertSame([['name' => 'Safety class one', 'rosterScope' => 'notCompleted', 'instructorEditableFields' => [['field' => 'privatePhoto'], ['field' => 'profileField', 'profileFieldKey' => 'skills']]]], array_column($this->api->callsTo('POST', '/api/v1/courses'), 'body'));
     }
 
-    public function test_the_edit_form_draws_the_scope_and_the_list_and_sends_each_only_where_it_changed(): void
+    public function test_the_edit_form_draws_the_scope_and_the_pills_and_sends_each_only_where_it_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'members.privatePhoto.edit', 'members.dateOfBirth.edit', 'members.legalName.edit', 'members.person.edit', 'members.person.edit']);
         $listed = self::twoPrices('two');
@@ -1451,16 +1451,15 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/courses/'.A::id('two'))->assertOk()->getContent();
         $this->assertStringContainsString('name="drawn[rosterScope]" value="registered"', $html);
         $this->assertStringContainsString('name="drawn[instructorEditableFields]" value="privatePhoto dateOfBirth"', $html);
-        $fields = self::between($html, 'data-testid="courseEditableFields"', 'id="courseDocumentsTitle"');
-        $this->assertSame(2, substr_count($fields, 'data-testid="removeEditableField"'));
-        $this->assertStringContainsString('<span>Private photo</span>', $fields);
-        $this->assertStringContainsString('<span class="form-check-label">Emergency contact</span>', $fields);
-        $this->assertStringNotContainsString('<span class="form-check-label">Private photo</span>', $fields, 'A field listed is not offered again.');
+        $fields = self::line($html, 'courseEditableFields');
+        $this->assertMatchesRegularExpression('#name="instructorEditableFields\[\]" value="privatePhoto".*data-mh-pill-name>Private photo</span>.*name="instructorEditableFields\[\]" value="dateOfBirth".*data-mh-pill-name>Date of birth</span>#s', $fields);
+        $this->assertStringContainsString('aria-label="Remove Private photo"', $fields);
+        $this->assertStringContainsString('aria-label="Remove Date of birth"', $fields);
 
         $drawn = [...self::edited([])['drawn'], 'rosterScope' => 'registered', 'instructorEditableFields' => 'privatePhoto dateOfBirth'];
-        $kept = ['editableFieldsSent' => '1', 'editableFieldsKept' => ['privatePhoto', 'dateOfBirth']];
+        $kept = ['editableFieldsSent' => '1', 'instructorEditableFields' => ['privatePhoto', 'dateOfBirth']];
         $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'notCompleted']), ...$kept, 'drawn' => $drawn]);
-        $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'registered']), ...$kept, 'editableFieldsRemoved' => ['privatePhoto'], 'editableFieldsAdded' => ['emergencyContact'], 'drawn' => $drawn]);
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'registered']), ...$kept, 'instructorEditableFields' => ['dateOfBirth', 'emergencyContact'], 'drawn' => $drawn]);
         $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'registered', 'seats' => '10']), ...$kept, 'drawn' => $drawn]);
 
         $this->assertSame([
@@ -1470,7 +1469,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         ], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
     }
 
-    public function test_the_scope_and_the_list_are_drawn_disabled_for_an_admin_who_may_not_manage_courses_and_send_nothing(): void
+    public function test_the_scope_and_the_pills_are_drawn_disabled_for_an_admin_who_may_not_manage_courses_and_send_nothing(): void
     {
         $this->signInHolding([self::VIEW]);
         $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
@@ -1479,21 +1478,29 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
         $this->assertMatchesRegularExpression('#<fieldset class="mh-choices" disabled(="disabled")?>#', $scope);
         $this->assertStringContainsString(NoPermission::WORDS, $scope);
-        $fields = self::between($html, 'data-testid="courseEditableFields"', 'id="courseDocumentsTitle"');
-        $this->assertMatchesRegularExpression('#data-testid="courseEditableFields" disabled#', $fields);
+        $fields = self::line($html, 'courseEditableFields');
+        $this->assertMatchesRegularExpression('#data-testid="courseEditableFieldsAdd"[^>]*disabled|disabled[^>]*data-testid="courseEditableFieldsAdd"#', $fields);
+        $this->assertMatchesRegularExpression('#name="editableFieldsSent" value="1" disabled#', $fields);
         $this->assertStringContainsString(NoPermission::WORDS, $fields);
     }
 
-    public function test_a_field_whose_permission_the_admin_lacks_is_offered_disabled_with_the_kits_sentence(): void
+    public function test_the_fields_search_lists_only_those_the_admin_may_add_and_a_listed_field_they_may_not_set_draws_the_line_disabled(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'members.privatePhoto.edit']);
-        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([self::profileField('skills', 'Skills')]));
 
-        $fields = self::between((string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent(), 'data-testid="addEditableField"', 'id="courseDocumentsTitle"');
+        $found = (string) $this->get('/admin/picks/courseFields')->assertOk()->getContent();
+        $this->assertStringContainsString('data-id="privatePhoto" data-name="Private photo"', $found);
+        foreach (['Date of birth', 'Emergency contact', 'Skills'] as $name) {
+            $this->assertStringNotContainsString('data-name="'.$name.'"', $found, $name.' asks a permission the admin lacks.');
+        }
 
-        $this->assertMatchesRegularExpression('#value="privatePhoto" data-testid="addEditableFieldChoice"\s*>#', $fields);
-        $this->assertMatchesRegularExpression('#value="dateOfBirth" data-testid="addEditableFieldChoice"\s*disabled#', $fields);
-        $this->assertStringContainsString('Date of birth <span class="text-secondary">('.NoPermission::WORDS.')</span>', $fields);
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['instructorEditableFields' => [['field' => 'dateOfBirth']]]));
+        $fields = self::line((string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent(), 'courseEditableFields');
+        $this->assertStringContainsString('data-mh-pill-name>Date of birth</span>', $fields);
+        $this->assertStringNotContainsString('data-mh-pill-remove', $fields);
+        $this->assertMatchesRegularExpression('#name="editableFieldsSent" value="1" disabled#', $fields);
+        $this->assertStringContainsString(NoPermission::WORDS, $fields);
     }
 
     public function test_a_refused_scope_and_a_refused_field_are_drawn_beside_them_in_the_servers_words(): void
@@ -1509,26 +1516,26 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="rosterScopeRefused">The course grants no certification.</div>', $html);
         $this->assertMatchesRegularExpression('#name="rosterScope" value="notCompleted" checked#', $html, 'The scope sent is drawn again.');
 
-        $this->from('/admin/courses/'.A::id('two'))->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'registered']), 'editableFieldsSent' => '1', 'editableFieldsAdded' => ['privatePhoto'], 'drawn' => $drawn]);
-        $html = (string) $this->get('/admin/courses/'.A::id('two'))->assertOk()->getContent();
-        $this->assertStringContainsString('data-testid="editableFieldsRefused">Needs the permission that sets this field for everyone.</div>', $html);
-        $this->assertMatchesRegularExpression('#value="privatePhoto" data-testid="addEditableFieldChoice" checked#', $html, 'The field ticked is drawn ticked again.');
+        $this->from('/admin/courses/'.A::id('two'))->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterScope' => 'registered']), 'editableFieldsSent' => '1', 'instructorEditableFields' => ['privatePhoto'],
+            'mhPillShapes' => ['instructorEditableFields' => '{"":[["instructorEditableFields[]","{id}"]]}'], 'mhPillNames' => ['instructorEditableFields' => ['privatePhoto' => 'Private photo']], 'drawn' => $drawn]);
+        $fields = self::line((string) $this->get('/admin/courses/'.A::id('two'))->assertOk()->getContent(), 'courseEditableFields');
+        $this->assertStringContainsString('id="course-instructorEditableFields-error">Needs the permission that sets this field for everyone.</div>', $fields);
+        $this->assertStringContainsString('data-mh-pill-name>Private photo</span>', $fields, 'The field added is drawn again.');
     }
 
     public function test_the_course_page_chooses_its_roster_scope_and_lists_the_fields_its_instructors_can_edit_or_none(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
-        $this->get('/admin/courses/'.A::id('members'))->assertOk()
-            ->assertSee('name="rosterScope" value="registered" checked', false)
-            ->assertSee('data-testid="noEditableFields">None. Instructors edit no field of their students.</p>', false);
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertSee('name="rosterScope" value="registered" checked', false)->getContent();
+        $this->assertMatchesRegularExpression('#data-mh-pills-none\s*>None</p>#', self::line($html, 'courseEditableFields'));
 
         $this->api->forgetResponses();
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([self::profileField('skills', 'Skills')]));
         $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['rosterScope' => 'notCompleted', 'instructorEditableFields' => [['field' => 'dateOfBirth'], ['field' => 'profileField', 'profileFieldKey' => 'skills']]]));
         $this->get('/admin/courses/'.A::id('members'))->assertOk()
             ->assertSee('name="rosterScope" value="notCompleted" checked', false)
-            ->assertSeeInOrder(['data-testid="editableField"', 'Date of birth', 'data-testid="editableField"', 'Skills'], false);
+            ->assertSeeInOrder(['data-mh-pill-name>Date of birth</span>', 'data-mh-pill-name>Skills</span>'], false);
     }
 
     /**

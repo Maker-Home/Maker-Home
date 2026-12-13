@@ -38,11 +38,9 @@ use Illuminate\Http\Request;
  * sent only where it was chosen otherwise: on a new course, otherwise than the standard roster it starts
  * on; on a change, otherwise than the page drew. A choice drawn disabled sends nothing, and so is never
  * sent. The roster scope is sent as the roster type is: on a new course otherwise than `registered`, on a
- * change otherwise than the page drew. The fields instructors can edit are a list the form draws as the
- * fields listed ({@see EDITABLE_KEPT}), each with a tick that removes it ({@see EDITABLE_REMOVED}), and
- * the fields not listed, each with a tick that adds it ({@see EDITABLE_ADDED}): the list sent is those kept,
- * in their order, then those added, in the order offered, and it is sent whole, on a new course where it
- * names any, on a change where it is otherwise than the page drew. A list drawn disabled sends nothing. What a class's registrations open ({@see EventAccessFields}) is sent whole as `access`: always on a
+ * change otherwise than the page drew. The fields instructors can edit are a line of pills, each field's
+ * token sent under {@see EDITABLE}: the list sent is the pills, in their order, and it is sent whole, on a
+ * new course where it names any, on a change where it is otherwise than the page drew. A list drawn disabled sends nothing. What a class's registrations open ({@see EventAccessFields}) is sent whole as `access`: always on a
  * new course, so one left as it starts opens nothing, 15 minutes either side and outside doors waiting;
  * on a change, only where it differs from what the page drew. On a change, the documents it carries are sent
  * whole, in their order, where the form drew them and they differ from what it drew ({@see CarriedDocuments}),
@@ -91,17 +89,8 @@ final readonly class CourseInput
     /** The field the roster scope is chosen in, by its value. */
     public const string ROSTER_SCOPE = 'rosterScope';
 
-    /** The operations' field of the fields instructors can edit, which a refusal names and the drawn text is kept under. */
+    /** The operations' field of the fields instructors can edit, which a refusal names, the drawn text is kept under and each pill sends its field's token in ({@see EditableFieldWords::token()}). */
     public const string EDITABLE = 'instructorEditableFields';
-
-    /** The field that carries each field listed as the page drew it, in order, by its token ({@see EditableFieldWords::token()}). */
-    public const string EDITABLE_KEPT = 'editableFieldsKept';
-
-    /** The field each field listed is ticked in to remove it, by its token. */
-    public const string EDITABLE_REMOVED = 'editableFieldsRemoved';
-
-    /** The field each field not listed is ticked in to add it, by its token. */
-    public const string EDITABLE_ADDED = 'editableFieldsAdded';
 
     /** The field that says the list was drawn to be chosen, so that one drawn disabled sends nothing. */
     public const string EDITABLE_SENT = 'editableFieldsSent';
@@ -272,8 +261,7 @@ final readonly class CourseInput
     }
 
     /**
-     * The fields instructors can edit, as the form chose them: those listed and not ticked to remove, in
-     * their order, then those ticked to add, in the order offered, each once.
+     * The fields instructors can edit, as the form chose them: the pills, in their order, each once.
      *
      * @return list<array{0: InstructorEditableField, 1: ?string}>|Refusal|null Each field and, for one of
      *                                                                          the organization's, its key; null where the
@@ -285,9 +273,8 @@ final readonly class CourseInput
         if (FormInput::text($this->request, self::EDITABLE_SENT) !== '1') {
             return null;
         }
-        $removed = FormInput::values($this->request, self::EDITABLE_REMOVED);
         $tokens = [];
-        foreach ([...array_diff(FormInput::values($this->request, self::EDITABLE_KEPT), $removed), ...FormInput::values($this->request, self::EDITABLE_ADDED)] as $token) {
+        foreach (FormInput::values($this->request, self::EDITABLE) as $token) {
             $tokens[$token] = true;
         }
         $fields = [];

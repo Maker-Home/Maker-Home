@@ -2,7 +2,8 @@
 
 /*
  * The search pages a line of pills adds from (<x-pills-field>, docs/codingStandards.md, Pages): the
- * certifications, the event categories, the agreements, and the areas and tools together, each listing up
+ * certifications, the event categories, the agreements, the areas and tools together, the fields a course's
+ * instructors can be let edit, and the Store's items, each listing up
  * to 20 by name, which the line's combobox asks by POST with script and which is a page of its own with
  * script off;
  * and the result of one with script off, which leads back to the form with the thing added. The addresses
@@ -15,7 +16,9 @@ use App\Http\Controllers\Admin\Picks\AddPick;
 use App\Http\Controllers\Admin\Picks\SearchAgreements;
 use App\Http\Controllers\Admin\Picks\SearchCategories;
 use App\Http\Controllers\Admin\Picks\SearchCertifications;
+use App\Http\Controllers\Admin\Picks\SearchCourseFields;
 use App\Http\Controllers\Admin\Picks\SearchPlaces;
+use App\Http\Controllers\Admin\Picks\SearchStoreItems;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -24,5 +27,7 @@ Route::prefix('admin/picks')->middleware(RequireSignIn::ALIAS)->name('admin.pick
     Route::match(['GET', 'POST'], '/categories', SearchCategories::class)->name('categories');
     Route::match(['GET', 'POST'], '/agreements', SearchAgreements::class)->name('agreements');
     Route::match(['GET', 'POST'], '/places', SearchPlaces::class)->name('places');
+    Route::match(['GET', 'POST'], '/courseFields', SearchCourseFields::class)->name('courseFields');
+    Route::match(['GET', 'POST'], '/storeItems', SearchStoreItems::class)->name('storeItems');
     Route::get('/add', AddPick::class)->name('add');
 });

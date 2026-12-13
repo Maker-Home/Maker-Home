@@ -71,15 +71,17 @@ final readonly class CarriedDocuments
      * The form's rows, each a document with whether it is ticked and its position, or the list's refusal.
      * The position of a ticked one is its place among the ticked ones (1, 2, …), and an unticked one has
      * none; after a refusal each is the position that was sent. A document left out is drawn only where it is
-     * ticked, as a certification leaves out what an area requires (ACC-30, CERT-15).
+     * ticked, as a certification leaves out what an area requires (ACC-30, CERT-15) and a course one whose
+     * signing is required for anything, which that asks of everyone (CNT-7, AGR-4).
      *
      * @param  list<DocumentSummary>  $carried  The documents the record carries, in its order.
      * @param  Request  $request  The request, with what the form's last sending left.
      * @param  ?PendingCall<DocumentList>  $first  The first page of the documents, asked ({@see askFirstPage()}); null to read it here.
      * @param  list<string>  $leftOut  The ids of the documents not offered unless they are ticked.
+     * @param  bool  $requiredLeftOut  Whether a document whose signing is required for anything is left out too.
      * @return list<array{id: string, title: string, mustBeSigned: bool, chosen: bool, position: string}>|ShownRefusal
      */
-    public function rows(array $carried, Request $request, ?PendingCall $first = null, array $leftOut = []): array|ShownRefusal
+    public function rows(array $carried, Request $request, ?PendingCall $first = null, array $leftOut = [], bool $requiredLeftOut = false): array|ShownRefusal
     {
         $listed = [];
         $cursor = null;
@@ -91,6 +93,9 @@ final readonly class CarriedDocuments
             foreach ($read->items as $document) {
                 if ($document->retiredAt === null) {
                     $listed[$document->id] = ['id' => $document->id, 'title' => $document->title, 'mustBeSigned' => $document->signing !== null];
+                    if ($requiredLeftOut && $document->signing !== null && $document->signing->requiredFor !== []) {
+                        $leftOut[] = $document->id;
+                    }
                 }
             }
             $cursor = $read->nextCursor;
