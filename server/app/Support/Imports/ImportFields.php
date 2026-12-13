@@ -9,6 +9,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Support\AccessCards\AccessCardNumber;
+use App\Support\Documents\DocumentText;
 
 /**
  * The names an import source gives its records' fields under (docs/design.md MIG-2): the import's own
@@ -68,19 +69,20 @@ use App\Support\AccessCards\AccessCardNumber;
  * covers, not given for a bundle with no limit; and whether an admin approves an application (yes or no
  * each).
  *
- * A record of events: its title; its description, plain text; its place, the words of where it is; who it
- * is for, as {@see AUDIENCE_EVERYONE}, {@see AUDIENCE_MEMBERS} or {@see AUDIENCE_ADMINS}; a member's price
- * and a nonmember's, each a whole number of minor units of the organization's currency, 0 for free, or
- * not given; its seat limit, a whole number above zero, or not given; its own first and last moment, each
- * with an offset; each meeting's start and end under {@see meetingField()}, from 0 with no gap; and each tag
- * under {@see tagField()}, from 0 with no gap. Each host, as the source's id for a person, under
- * {@see instructorField()}, and each registration under {@see registrationField()}: its id, the source's
- * id for its person, the guests it brings (a whole number, 0 or more, none where not given), and whether it
- * was canceled (a yes or no, not canceled where not given), each from 0 with no gap, a registration's id
- * marking each. An outline of an event, as the source's list shows it, carries all of these but its description
- * and its meetings, and with them how many are registered and how many were checked in. A record of an
- * event in full carries all of them, with at least one meeting. Which price of the source is which is the
- * source's to say: the import takes the two as given.
+ * A record of events: its title; its description, Markdown of the subset a document's text is written in
+ * ({@see DocumentText::MARKDOWN}), with no file and no picture; its place, the words
+ * of where it is; who it is for, as {@see AUDIENCE_EVERYONE}, {@see AUDIENCE_MEMBERS} or
+ * {@see AUDIENCE_ADMINS}; a member's price and a nonmember's, each a whole number of minor units of the
+ * organization's currency, 0 for free, or not given; its seat limit, a whole number above zero, or not
+ * given; its own first and last moment, each with an offset; each meeting's start and end under
+ * {@see meetingField()}, from 0 with no gap; and each tag under {@see tagField()}, from 0 with no gap. Each
+ * host, as the source's id for a person, under {@see instructorField()}, and each registration under
+ * {@see registrationField()}: its id, the source's id for its person, the guests it brings (a whole number,
+ * 0 or more, none where not given), and whether it was canceled (a yes or no, not canceled where not given),
+ * each from 0 with no gap, a registration's id marking each. An outline of an event, as the source's list
+ * shows it, carries all of these but its description and its meetings, and with them how many are registered
+ * and how many were checked in. A record of an event in full carries all of them, with at least one meeting.
+ * Which price of the source is which is the source's to say: the import takes the two as given.
  */
 final readonly class ImportFields
 {

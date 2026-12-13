@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\WildApricot;
 
+use App\Support\Documents\HtmlToMarkdown;
 use App\Support\Imports\ImportFields;
 
 /**
@@ -34,7 +35,8 @@ use App\Support\Imports\ImportFields;
  * not follow daylight time. An empty `EndDate` gives no last moment.
  *
  * An event in full, read by its id with its registrations, gives the outline's fields and: its
- * description, `Details.DescriptionHtml` as plain text ({@see DescriptionText}); its meetings, each of its
+ * description, `Details.DescriptionHtml` as Markdown of the subset a document's text is written in
+ * ({@see HtmlToMarkdown}), a picture dropped since an event has no files; its meetings, each of its
  * `Sessions`, or the event's own first and last moment where it has none; and its seat limit,
  * `RegistrationsLimit` where it is above zero, otherwise the sum of `MaximumRegistrantsCount` over the
  * enabled registration types that are not the host's, where each of them states one above zero, and
@@ -149,7 +151,7 @@ final readonly class EventFields
         $fields = self::outline($event, $zone);
         $details = is_array($event['Details'] ?? null) ? $event['Details'] : [];
         $html = $details['DescriptionHtml'] ?? null;
-        $fields[ImportFields::DESCRIPTION] = is_string($html) ? DescriptionText::of($html) : '';
+        $fields[ImportFields::DESCRIPTION] = is_string($html) ? HtmlToMarkdown::of($html) : '';
         $sessions = is_array($event['Sessions'] ?? null) && array_is_list($event['Sessions']) ? $event['Sessions'] : [];
         $meetings = [];
         foreach ($sessions as $session) {

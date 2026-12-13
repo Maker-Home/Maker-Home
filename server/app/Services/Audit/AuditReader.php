@@ -188,6 +188,35 @@ final readonly class AuditReader
     }
 
     /**
+     * Of some records of one type, those that a change of one field after they were made reached, from
+     * anywhere but one origin: the history a one-off reads to leave alone what a person has written since
+     * a record was made, such as a course's description since the import made it. A secret field is matched
+     * by its name alone; its value is never read. One query answers for every record asked.
+     *
+     * @param  string  $recordType  The type of the records, as entries name it.
+     * @param  string  $field  The field, as entries name it (`description`).
+     * @param  list<string>  $publicIds  The records' public ids.
+     * @param  ActorOrigin  $except  The origin whose changes are not counted.
+     * @return list<string> The public ids of those a change reached, each once, in ascending order.
+     */
+    public function changedSinceMade(string $recordType, string $field, array $publicIds, ActorOrigin $except): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+            ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
+            ->where('record_type', $recordType)->where('action', AuditAction::Updated->value)
+            ->whereIn('record_public_id', $publicIds)
+            ->where('actor_origin', '<>', $except->value)
+            ->whereRaw("change->>'field' = ?", [$field])
+            ->distinct()->orderBy('record_public_id')
+            ->pluck('record_public_id');
+
+        return array_values(array_map(strval(...), $rows->all()));
+    }
+
+    /**
      * Every change of one ordinary field of the records of one type in a span of time, and for each record
      * the last change before the span: the history a report reads of how long a field held a value, such
      * as how long a tool was out of service. Only an ordinary field keeps its values on the trail, so a

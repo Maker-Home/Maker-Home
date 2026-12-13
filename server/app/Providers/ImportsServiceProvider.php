@@ -25,6 +25,7 @@ use App\Services\Imports\ImportedAccessCards;
 use App\Services\Imports\ImportedAccessPeople;
 use App\Services\Imports\ImportedCertifications;
 use App\Services\Imports\ImportedChatAccounts;
+use App\Services\Imports\ImportedCourseDescriptions;
 use App\Services\Imports\ImportedDetailsCharge;
 use App\Services\Imports\ImportedDocuments;
 use App\Services\Imports\ImportedEventCategories;
@@ -116,6 +117,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->singleton(ImportedAccessPeople::class);
         $this->app->singleton(ImportedCertifications::class);
         $this->app->singleton(ImportedChatAccounts::class);
+        $this->app->singleton(ImportedCourseDescriptions::class);
         $this->app->singleton(ImportedDetailsCharge::class);
         $this->app->singleton(ImportedEventCategories::class);
         $this->app->singleton(ImportedLegacySubscriptions::class);

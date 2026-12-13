@@ -22,10 +22,10 @@ use Tests\Support\MemoryLogger;
 /**
  * The account's events as the import's records of events (docs/design.md MIG-6), the account scripted by
  * {@see RecordedAccount}: every event as an outline from the account's list, held to its count; an event
- * in full by its id, with its meetings, its description as plain text, its seat limit, its prices from its
- * tickets, its host as an instructor and its registrations with their guests; nothing of a ticket's code
- * or of a registration's form, invoice or memo; and an event whose registrations never agree with their
- * count left out of the run, which goes on.
+ * in full by its id, with its meetings, its description as Markdown of a document's subset, its seat limit,
+ * its prices from its tickets, its host as an instructor and its registrations with their guests; nothing
+ * of a ticket's code or of a registration's form, invoice or memo; and an event whose registrations never
+ * agree with their count left out of the run, which goes on.
  */
 final class WildApricotEventsTest extends TestCase
 {
@@ -127,9 +127,9 @@ final class WildApricotEventsTest extends TestCase
     }
 
     /**
-     * An event in full gives its sessions its description as plain text and its seat limit.
+     * An event in full gives its sessions, its description as Markdown of a document's subset, and its seat limit.
      */
-    public function test_an_event_in_full_gives_its_sessions_its_description_as_plain_text_and_its_seat_limit(): void
+    public function test_an_event_in_full_gives_its_sessions_its_description_as_markdown_and_its_seat_limit(): void
     {
         $first = $this->clock->now()->setTimezone($this->zone)->modify('+8 days')->setTime(18, 0);
         $this->account->holdEvent($this->event(31, 8, [
@@ -162,7 +162,7 @@ final class WildApricotEventsTest extends TestCase
             $fields[ImportFields::meetingField(1, ImportFields::STARTS_AT)], $fields[ImportFields::meetingField(1, ImportFields::ENDS_AT)],
         ]);
         $this->assertArrayNotHasKey(ImportFields::meetingField(2, ImportFields::STARTS_AT), $fields);
-        $this->assertSame("Build a lamp\n\nBring wire & a plug.\nWear shoes.\n\nPliers\nSolder\n\nSee the plan (https://example.org/lamp) and this.", $fields[ImportFields::DESCRIPTION]);
+        $this->assertSame("## Build a lamp\n\nBring wire & a **plug**.\\\nWear shoes.\n\n- Pliers\n- Solder\n\nSee [the plan](https://example.org/lamp) and this.", $fields[ImportFields::DESCRIPTION], 'The heading, the bold, the line break, the list and the link stand; the relative link keeps its words, and the picture and the script are dropped.');
         $this->assertSame(10, $fields[ImportFields::SEAT_LIMIT], 'The tickets\' limits, the host\'s and a disabled one left out.');
         $this->assertSame(12, $this->recordOf($events, '32')->fields[ImportFields::SEAT_LIMIT], 'The event\'s own limit.');
         $this->assertArrayNotHasKey(ImportFields::SEAT_LIMIT, $this->recordOf($events, '33')->fields, 'Not every ticket states a limit.');
