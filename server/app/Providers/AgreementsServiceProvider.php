@@ -16,7 +16,6 @@ use App\Enums\Activity\ActivityType;
 use App\Enums\People\PersonInclude;
 use App\Jobs\Agreements\AnnounceExpiringSignatures;
 use App\Jobs\Agreements\AnnounceSignAgain;
-use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Files\StoredFile;
 use App\Services\Activity\ActivitySources;
@@ -45,7 +44,6 @@ use App\Services\Agreements\SignatureRecordResource;
 use App\Services\Agreements\SignatureScans;
 use App\Services\Agreements\SignerOfSignAgainDue;
 use App\Services\Agreements\SignerOfSignatureExpiring;
-use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -128,7 +126,6 @@ final class AgreementsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(AuditRecordNames::class)->add(Agreement::class);
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Agreements, fn (): RecordInclude => $this->app->make(PersonAgreementsInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Agreement, fn (): ActivitySource => $this->app->make(AgreementActivitySource::class));
         $settings = $this->app->make(SettingDeclarations::class);

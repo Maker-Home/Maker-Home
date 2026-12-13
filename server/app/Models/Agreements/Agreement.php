@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Models\Agreements;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Referable;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Documents\Document;
 use App\Models\People\WritesMoments;
-use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -35,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('agreements')]
 #[Fillable(['key', 'name', 'holds_memberships_from', 'signature_lifetime_days'])]
-final class Agreement extends Model implements AuditedRecord, Referable
+final class Agreement extends Model implements AuditedRecord
 {
     use Audited;
     use HasPublicId;
@@ -84,23 +82,5 @@ final class Agreement extends Model implements AuditedRecord, Referable
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
-    }
-
-    /**
-     * The record's public id, as a reference names it.
-     */
-    #[\Override]
-    public function referenceId(): PublicId
-    {
-        return $this->publicId();
-    }
-
-    /**
-     * The name a reference gives it: its name.
-     */
-    #[\Override]
-    public function referenceName(): string
-    {
-        return $this->name;
     }
 }
