@@ -5,8 +5,8 @@
     directly under the times.
 
     For a new event ($rows null) the times are its first meeting's Starts and Ends, with its Areas under
-    them (admin.events.meetingAreas), filled from $firstAreas where given (a duplicate's). For an event that exists, a row for each meeting it has, or one empty
-    row where it has none, with Remove on each and "+ Add meeting" under them (<x-repeater>,
+    them (admin.events.meetingAreas), filled from $firstAreas where given (a duplicate's). For an event that exists, a row for each meeting it has, none where it
+    has none, with Remove on each and "+ Add meeting" under them (<x-repeater>,
     admin.events.meetingRow), each with its Areas under its times; $rows holds each row's values (`id`,
     `startsAt`, `endsAt`, `shownStartsAt`, `shownEndsAt`, `areas`), as drawn or as typed. $areaChoices are
     the areas offered, by id (EVT-25), shown while Location is An area, as $placeTypeNow, the Location the

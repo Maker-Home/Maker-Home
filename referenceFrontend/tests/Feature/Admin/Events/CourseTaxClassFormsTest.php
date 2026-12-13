@@ -339,10 +339,10 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
         $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('/Materials fee.*Tax class of the seat.*As class seats.*Supplies.*Tax class of the materials fee.*As materials fees.*Advised by.*For every class of this course\..*Duration of a meeting/s', $html);
-        $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[taxClasses\]\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
-        $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[taxClasses\]\[materialsFee\]"[^>]*>\s*<option value="" selected>As materials fees/', $html);
+        $this->assertMatchesRegularExpression('/name="pricingLevels\[__place__\]\[taxClasses\]\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
+        $this->assertMatchesRegularExpression('/name="pricingLevels\[__place__\]\[taxClasses\]\[materialsFee\]"[^>]*>\s*<option value="" selected>As materials fees/', $html);
         $this->assertStringNotContainsString('name="drawn[taxClasses]', $html, 'A course not made yet has nothing drawn to compare with.');
-        $this->assertDoesNotMatchRegularExpression('/<select [^>]*name="pricingLevels\[0\]\[taxClasses\]\[classSeat\]"[^>]*disabled/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<select [^>]*name="pricingLevels\[__place__\]\[taxClasses\]\[classSeat\]"[^>]*disabled/', $html);
     }
 
     public function test_the_new_form_draws_the_fields_disabled_with_the_kits_words_for_a_person_who_may_not_set_them(): void
@@ -352,8 +352,8 @@ final class CourseTaxClassFormsTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<select [^>]*name="pricingLevels\[0\]\[taxClasses\]\[classSeat\]"[^>]*disabled/', $html);
-        $this->assertMatchesRegularExpression('/<select [^>]*name="pricingLevels\[0\]\[taxClasses\]\[materialsFee\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/<select [^>]*name="pricingLevels\[__place__\]\[taxClasses\]\[classSeat\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/<select [^>]*name="pricingLevels\[__place__\]\[taxClasses\]\[materialsFee\]"[^>]*disabled/', $html);
         $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*disabled/', $html);
         $this->assertStringContainsString(NoPermission::WORDS, $html);
     }

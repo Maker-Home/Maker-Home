@@ -88,8 +88,9 @@ final readonly class ChangeNotification
         }
         $sentDestinations = FormInput::group($request, 'destinations');
         $wording = self::wordingSent($request->request->all());
-        $destinations = array_key_exists('destinations', $request->request->all()) ? self::destinationsSent($sentDestinations) : null;
         $drawn = FormInput::group($request, 'drawn');
+        // The section of chat channels sends how many it drew, so a list left with no rows is sent empty.
+        $destinations = isset($drawn['placeCount']) || array_key_exists('destinations', $request->request->all()) ? self::destinationsSent($sentDestinations) : null;
         $body = self::changes(
             $notification,
             $wording,

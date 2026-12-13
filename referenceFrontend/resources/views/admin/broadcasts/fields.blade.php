@@ -12,8 +12,8 @@
     the broadcast's own lists are drawn ticked and disabled, with "You can't see mailing lists." where the
     fields are open ($fieldsOpen), and no list is sent, so a save leaves them as they are. Then, for a chat
     channel, the rows of chat service and channel ($transports: the message transports by name, or null where
-    they are typed by id), shown only while Chat channel is ticked (<x-fits>): the broadcast's channels, or
-    one empty row where it has none, with Remove on each and "+ Add channel" under them (<x-repeater>,
+    they are typed by id), shown only while Chat channel is ticked (<x-fits>): the broadcast's channels,
+    none where it has none, with Remove on each and "+ Add channel" under them (<x-repeater>,
     admin.broadcasts.destinationRow); not once its send has started ($started), since Results lists each chat channel
     with its state. After a refusal what was typed is put back and each field the API names is
     marked, a chat channel's on its row.

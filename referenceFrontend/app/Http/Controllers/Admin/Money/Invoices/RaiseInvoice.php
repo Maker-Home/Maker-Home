@@ -95,7 +95,7 @@ final readonly class RaiseInvoice
             $lines[] = new RaiseInvoiceRequestLines($type, $words, new RaiseInvoiceRequestLinesAmount($amount, $currency));
         }
         if ($lines === [] && $faults === []) {
-            $faults['lines.'.(array_key_first($sent) ?? 0).'.words'] = 'Enter at least one line.';
+            $faults[$sent === [] ? 'lines' : 'lines.'.array_key_first($sent).'.words'] = 'Enter at least one line.';
         }
         $dueOn = FormInput::filled($request, 'dueOn');
         $day = MoneyForms::day($request, 'dueOn');

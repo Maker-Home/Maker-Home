@@ -42,7 +42,7 @@ final class HoursInput
      * The rows the form draws (<x-repeater>): after a refused sending of this form, or a press of Add or
      * Remove, the rows as they were sent, an empty one among them; otherwise one for each period as the API
      * answered them. Each row is keyed by its place on the form, which its fields and a refusal of it
-     * name. Where there are none, the list draws one empty row.
+     * name. None where there are none.
      *
      * @param  list<HoursPeriod>  $periods  The periods as the API answered them.
      * @param  ?array<mixed>  $sent  What the last sending of the form put back, its rows by their place on the form; null where it was not this form's.

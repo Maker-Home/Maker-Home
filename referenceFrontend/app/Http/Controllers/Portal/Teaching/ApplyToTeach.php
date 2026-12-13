@@ -140,7 +140,7 @@ final readonly class ApplyToTeach
             }
         }
         if ($starts === [] && $faults === []) {
-            $faults['starts.'.(array_key_first($typed) ?? 0)] = self::DATE_NEEDED;
+            $faults[$typed === [] ? 'starts' : 'starts.'.array_key_first($typed)] = self::DATE_NEEDED;
         }
         if ($faults !== []) {
             return self::notSent('Some fields aren\'t valid. Check them and try again.', 'the first date is missing or a date is not a date and time', $faults);

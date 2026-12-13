@@ -2,7 +2,7 @@
     The rows of the form that sets weekly hours (ACC-16, MEM-3), the group Hours of a plan's form
     (admin.memberships.planHoursFields) and the group Hours of an area's page
     (admin.places.show). $form is the form's name on its page, as its refusal names it; $periods the hours as the
-    API answered them. One row for each period, or one empty row where there is none, with Remove on each
+    API answered them. One row for each period, none where there is none, with Remove on each
     and "+ Add hours" under them (<x-repeater>, admin.shared.hoursRow, which says what a row holds). After a
     refused sending, or a press of Add or Remove with script off, every row is drawn as it was sent
     (App\Support\Admin\HoursInput::rows()), a refusal that names a row's field is drawn beside that row,

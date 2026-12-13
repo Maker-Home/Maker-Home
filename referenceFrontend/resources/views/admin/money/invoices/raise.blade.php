@@ -1,11 +1,11 @@
 {{--
     The form that raises an invoice by hand (App\Http\Controllers\Admin\Money\Invoices\ShowRaiseInvoice,
     PAY-19, D268): $person is who pays it, $currency the organization's, which amounts are typed in. Its
-    lines, one empty line to start, with Remove on each and "+ Add line" under them (<x-repeater>,
-    admin.money.invoices.raiseLine, which says what a line holds); a line left empty is not sent. Then the
-    reason the payer reads, and the day it is due, empty for today. Charging it to the saved card is a
-    second step, on the invoice's page. It is a form's own page (<x-modal-page>), carrying
-    $idempotencyKey. It is a full-width form: on a desktop the lines stand on the left and the reason and
+    lines, none to start, with Remove on each and "+ Add line" under them (<x-repeater>,
+    admin.money.invoices.raiseLine, which says what a line holds), and the refusal of a form sent with no
+    line above them; a line left empty is not sent. Then the reason the payer reads, and the day it is
+    due, empty for today. Charging it to the saved card is a second step, on the invoice's page. It is a
+    form's own page (<x-modal-page>), carrying $idempotencyKey. It is a full-width form: on a desktop the lines stand on the left and the reason and
     the day on the right.
 --}}
 @use('App\Http\Controllers\Admin\Money\Invoices\ShowRaiseInvoice')
@@ -15,6 +15,7 @@
     $form = ShowRaiseInvoice::FORM;
     $title = 'Create an invoice for '.$person->displayName;
     $typed = $faults->form === $form;
+    $linesFault = $faults->fieldFor($form, 'lines');
     $lines = [];
     foreach ($typed && is_array(old('lines')) ? array_keys(old('lines')) : [] as $place) {
         $lines[(int) $place] = [];
@@ -29,6 +30,9 @@
         <fieldset class="mb-3" data-testid="raiseLines">
             <legend class="form-label">Lines</legend>
             <p class="form-hint mt-0">The payer reads each description, such as A replaced saw blade.</p>
+            @if ($linesFault !== null)
+                <div class="invalid-feedback d-block mb-2" id="{{ $form }}-lines-error">{{ $linesFault }}</div>
+            @endif
             <x-repeater name="lines" thing="line" :rows="$lines" :blank="[]" row="admin.money.invoices.raiseLine" :with="['form' => $form, 'faults' => $faults, 'currency' => $currency]" />
         </fieldset>
         <div data-testid="raiseFacts">

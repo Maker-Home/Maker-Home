@@ -257,19 +257,19 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form->assertDontSee('name="currency"', false)->assertDontSee('Prices, in')->assertSee('<legend class="visually-hidden">Prices</legend>', false);
         $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
         $content = (string) $form->getContent();
-        $this->assertSame(1, substr_count(self::withoutTemplates($content), 'data-testid="priceRow"'), 'A new item has one empty row of prices.');
-        $this->assertSame(1, preg_match_all('/<option value="once"\s+data-mh-enabled-when="numbered:0"\s*>One time</', self::withoutTemplates($content)), 'Any item but one with numbered units is offered one time.');
-        $this->assertSame(1, substr_count(self::withoutTemplates($content), '<option value="yearly"'), 'Every item, a donation among them, may be offered monthly and yearly.');
-        $this->assertSame(1, preg_match_all('/<button type="submit" class="[^"]*mh-repeater__remove" name="mhRepeater" value="remove prices 0" formnovalidate data-mh-repeater-remove>Remove<\/button>/', $content), 'Each row has Remove, a button.');
+        $this->assertSame(0, substr_count(self::withoutTemplates($content), 'data-testid="priceRow"'), 'A new item has no row of prices.');
+        $this->assertSame(1, preg_match_all('/<option value="once"\s+data-mh-enabled-when="numbered:0"\s*>One time</', $content), 'Any item but one with numbered units is offered one time.');
+        $this->assertSame(1, substr_count($content, '<option value="yearly"'), 'Every item, a donation among them, may be offered monthly and yearly.');
+        $this->assertSame(1, preg_match_all('/<button type="submit" class="[^"]*mh-repeater__remove" name="mhRepeater" value="remove prices __place__" formnovalidate data-mh-repeater-remove>Remove<\/button>/', $content), 'Each row has Remove, a button.');
         $this->assertSame(1, substr_count($content, 'value="add prices" formnovalidate data-mh-repeater-add>+ Add price</button>'), 'Under the rows, + Add price adds one.');
-        $this->assertStringNotContainsString('name="prices[0][remove]"', $content, 'Remove is no box.');
+        $this->assertStringNotContainsString('name="prices[__place__][remove]"', $content, 'Remove is no box.');
         $this->assertMatchesRegularExpression('/<fieldset class="mb-3"\s+data-testid="numberedField"\s+data-mh-enabled-when="donation:0"\s*>\s*<fieldset class="mh-choices" aria-describedby="item-numberedDonation">/', $content,
             'A donation has no numbered units: the choice is disabled, not hidden.');
         $this->assertStringContainsString('id="item-numberedDonation" data-testid="numberedDonation" data-mh-disabled-words hidden>A donation has no numbered units.<', $content);
         $this->assertMatchesRegularExpression('/<fieldset\s+data-testid="taxClassField"\s+data-mh-enabled-when="donation:0">/', $content, 'A donation has no tax class of its own.');
         $this->assertMatchesRegularExpression('/data-testid="taxClassDonation"\s+data-mh-disabled-words\s+hidden>Set for every donation on the Tax rates page\.</', $content);
-        $this->assertSame(1, preg_match_all('/<fieldset class="mb-3"\s+data-testid="anyAmount"\s+data-mh-enabled-when="donation:1" disabled>/', self::withoutTemplates($content)), 'Any amount is for a donation, at each term, drawn disabled while the item is none.');
-        $this->assertMatchesRegularExpression('/id="item-prices-0-anyAmountWhy" data-mh-disabled-words\s*>\s*Only for a donation\.</', $content);
+        $this->assertSame(1, preg_match_all('/<fieldset class="mb-3"\s+data-testid="anyAmount"\s+data-mh-enabled-when="donation:1" disabled>/', $content), 'Any amount is for a donation, at each term, drawn disabled while the item is none.');
+        $this->assertMatchesRegularExpression('/id="item-prices-__place__-anyAmountWhy" data-mh-disabled-words\s*>\s*Only for a donation\.</', $content);
         $this->assertStringContainsString('aria-describedby="item-offered-hint"', $content);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'A new one reads no item.');
     }

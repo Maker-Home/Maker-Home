@@ -440,7 +440,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/people/'.A::id('payer').'/invoices/new');
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Create an invoice for Sample Payer', 'Lines', 'Type', 'Description', 'Amount before tax, in USD', 'Remove', '+ Add line', 'Reason', 'Due on', 'Create the invoice']);
-        $this->assertSame(1, substr_count((string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $form->getContent()), 'data-testid="raiseLine"'), 'One empty line to start.');
+        $this->assertSame(0, substr_count((string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $form->getContent()), 'data-testid="raiseLine"'), 'No line to start.');
         $form->assertSee('<option value="fee"', false)->assertSee('<option value="materialsFee"', false)
             ->assertDontSee('noShowFee')->assertDontSee('No-show fee')->assertDontSee('blocksRegistrations')->assertDontSee('Block new registrations');
 
@@ -500,8 +500,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'Blade', 'amount' => '']], 'reason' => 'x', 'currency' => 'USD']), $form,
             'Nothing was sent. Correct the fields marked.', 'raiseInvoice-lines-0-amount');
-        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [], 'reason' => 'x', 'currency' => 'USD']), $form,
-            'Nothing was sent. Correct the fields marked.', 'raiseInvoice-lines-0-words');
+        $this->post('/admin/people/'.A::id('payer').'/invoices', ['reason' => 'x', 'currency' => 'USD'])->assertRedirect($form);
+        $this->get($form)->assertSee('Nothing was sent. Correct the fields marked.')->assertSee('id="raiseInvoice-lines-error">Enter at least one line.</div>', false);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices'));
 
         $this->api->respond('POST', '/api/v1/invoices', 403, A::refusal('permissionMissing', 'Your role raises invoices for events only. Ask the treasurer.', permission: 'money.invoice.create'));

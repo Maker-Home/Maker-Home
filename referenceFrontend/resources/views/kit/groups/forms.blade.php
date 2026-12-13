@@ -83,7 +83,7 @@
         <x-button :href="route('kit.combobox')">Combobox parts</x-button>
     </x-kit.part>
 
-    <x-kit.part tag="repeater" :usage="['name' => 'the rows\' field', 'thing' => 'what + Add adds', 'rows' => 'the rows by place', 'blank' => 'an empty row\'s values', 'row' => 'the view of one row', 'with' => 'what that view takes', 'most, mostWords' => 'a limit', 'ordered' => 'Move up and Move down', 'columns' => 'drawn as a table', 'disabled' => 'why + Add is off', 'x-repeater.row' => 'one row with Remove']" :pages="['Events', 'Store', 'Teaching', 'Broadcasts', 'Money']" more>
+    <x-kit.part tag="repeater" :usage="['name' => 'the rows\' field', 'thing' => 'what + Add adds', 'rows' => 'the rows by place; none draws + Add alone', 'blank' => 'an empty row\'s values', 'row' => 'the view of one row', 'with' => 'what that view takes', 'most, mostWords' => 'a limit', 'ordered' => 'Move up and Move down', 'columns' => 'drawn as a table', 'disabled' => 'why + Add is off', 'x-repeater.row' => 'one row with Remove']" :pages="['Events', 'Store', 'Teaching', 'Broadcasts', 'Money']" more>
         <form method="get" action="{{ $here }}" data-mh-page>
             <x-repeater name="sampleChildren" thing="child" :rows="[0 => []]" :blank="[]" row="public.events.childRow" :with="['faults' => $noFaults]" testid="sampleRepeaterRow" />
         </form>

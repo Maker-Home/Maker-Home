@@ -263,8 +263,7 @@ final readonly class ItemInput
      * The rows of included units the form draws (<x-repeater>), each by its place: after a refusal or a
      * press of Add or Remove, the rows as they were sent, an empty one among them; otherwise the item's own
      * rows. A row's name is read from the item's answer, by its type and its record's id; a row of a type
-     * this client does not know is left out, since it cannot be sent. Where there are none, the list draws
-     * one empty row ({@see self::includedBlank()}).
+     * this client does not know is left out, since it cannot be sent. None where there are none.
      *
      * @param  ?Item  $item  The item edited; null for a new one.
      * @param  ?array<array-key, mixed>  $old  The rows as they were sent, as the session kept them; null where nothing was.

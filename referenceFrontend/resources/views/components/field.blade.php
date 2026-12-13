@@ -31,11 +31,12 @@
     draws no Take a picture.
     `most`, above one, makes a picture field one that takes several pictures, up to that many: a group
     headed by `label`, with its hint and a refusal of the whole under the heading, whose rows the kit's
-    list of rows draws (<x-repeater>, "+ Add a picture", Remove beside each), one row to start, each row a
-    picture field (components/field/pictureRow.blade.php) sent as `<name>[<place>][picture]` beside
-    `<name>[<place>][row]`, which keeps the rows' count where the form is drawn again, since a file is never
-    drawn back. A refusal of one picture is named `<field>.<place>.picture`. `required` makes the first row
-    required. The field's `field` is then one name, never a dotted path.
+    list of rows draws (<x-repeater>, "+ Add a picture", Remove beside each), the field giving it one row
+    where none was kept. Each row is a picture field (components/field/pictureRow.blade.php) sent as
+    `<name>[<place>][picture]` beside `<name>[<place>][row]`, which keeps the rows' count where the form is
+    drawn again, since a file is never drawn back. A refusal of one picture is named
+    `<field>.<place>.picture`. `required` makes the first row required. The field's `field` is then one
+    name, never a dotted path.
 
     `value` is what the record holds now. A form drawn again after a refusal of it shows what was typed
     in its place, and a checkbox as it was ticked; a password is never drawn back. `required` is marked
@@ -92,10 +93,12 @@
                 $pictureRows[(int) $place] = [];
             }
         }
+        // The first row is the field itself, so it stands where none was kept.
+        $pictureRows = $pictureRows === [] ? [0 => []] : $pictureRows;
         $pictureWith = [
             'pictureForm' => $form, 'pictureFaults' => $faults, 'pictureField' => $field, 'pictureId' => $inputId, 'picture' => $picture,
             'pictureCamera' => $camera, 'pictureAccept' => $attributes->get('accept') ?? 'image/png,image/jpeg,image/gif,image/webp', 'pictureRequired' => $required,
-            'pictureFirst' => $pictureRows === [] ? '0' : (string) array_key_first($pictureRows), 'pictureTestid' => $testid, 'pictureCameraTestid' => $cameraTestid,
+            'pictureFirst' => (string) array_key_first($pictureRows), 'pictureTestid' => $testid, 'pictureCameraTestid' => $cameraTestid,
             'pictureDescribedBy' => $describedBy, 'pictureOff' => $off,
         ];
     }

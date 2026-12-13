@@ -34,6 +34,9 @@ final readonly class PricingLevelForm
     /** The rows' field, named as the operations name the levels. */
     public const string FIELD = 'pricingLevels';
 
+    /** The hidden field that says the form drew the rows, open to change, so a list left with no rows is sent empty. */
+    public const string DRAWN = 'pricingLevelsDrawn';
+
     /** What the field of until when a person changes their option says under it, on a course's form and a general event's (EVT-44). */
     public const string CHANGE_HOURS_HINT = 'Where there are several options, a person can change theirs until this many hours before the first meeting. Empty: they can\'t change it themselves. An admin or the instructor can change it until attendance is submitted.';
 
@@ -145,14 +148,15 @@ final readonly class PricingLevelForm
 
     /**
      * Whether the rows sent differ from those the form drew; true where it carries none drawn, and false
-     * where no row was sent, as from a form that drew none or drew them disabled.
+     * where the form did not send {@see DRAWN}, as from a form that drew no rows or drew them disabled. A
+     * form that sends {@see DRAWN} with no row sends the list empty.
      *
      * @param  Request  $request  The form.
      * @param  ?string  $drawn  The signature the form carries; null for none.
      */
     public static function changed(Request $request, ?string $drawn): bool
     {
-        if (! is_array($request->input(self::FIELD))) {
+        if (! $request->request->has(self::DRAWN) && ! is_array($request->input(self::FIELD))) {
             return false;
         }
 

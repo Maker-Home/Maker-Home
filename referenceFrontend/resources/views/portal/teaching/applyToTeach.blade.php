@@ -7,11 +7,11 @@
     chosen is drawn disabled, and where none can be, the dropdown is drawn disabled with a sentence that
     says so. $chosen is chosen at the start, and what was chosen comes back after a refusal.
 
-    Dates you can teach, drawn where a course the person may offer to teach is listed: the dates typed, or
-    one empty date, with Remove on each and "+ Add date" under them (<x-repeater>,
-    portal.teaching.offerDate). It is shown only while such a course is chosen (<x-fits>), with a hint
-    that says when it is used, and no date is required by the browser, so Send checks the first date of an
-    offer. What you know about it, required, and Send. A refusal is drawn at the top in the
+    Dates you can teach, drawn where a course the person may offer to teach is listed: the dates typed,
+    none to start, with Remove on each and "+ Add date" under them (<x-repeater>,
+    portal.teaching.offerDate), and the refusal of an offer sent with no date above them. It is shown only
+    while such a course is chosen (<x-fits>), with a hint that says when it is used, and no date is
+    required by the browser, so Send checks that an offer has a date. What you know about it, required, and Send. A refusal is drawn at the top in the
     server's words and at its field, what was typed kept. $idempotencyKey is the key the form sends, so a
     second press sends once.
 --}}
@@ -52,6 +52,9 @@
             <x-fits as="fieldset" class="mb-3" data-testid="offerDates" :when="'pick:'.implode(' ', $offerCourses)" :current="$picked">
                 <legend class="form-label">Dates you can teach</legend>
                 <div class="form-hint mb-2">For a course you teach that needs a teacher.</div>
+                @if ($faults->fieldFor($form, 'starts') !== null)
+                    <div class="invalid-feedback d-block mb-2" id="{{ $form }}-starts-error">{{ $faults->fieldFor($form, 'starts') }}</div>
+                @endif
                 <x-repeater name="starts" thing="date" :rows="$dates" :blank="[]" row="portal.teaching.offerDate" :with="['form' => $form, 'faults' => $faults]" />
             </x-fits>
         @endif

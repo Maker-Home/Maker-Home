@@ -486,7 +486,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->get('/admin/events/'.self::EVENT.'/meetings')->assertNotFound();
         $this->put('/admin/events/'.self::EVENT.'/meetings', ['etag' => self::EVENT_TAG])->assertStatus(405);
         $page->assertDontSee('Times and location')->assertDontSee('data-testid="setMeetings"', false);
-        $page->assertDontSee('data-testid="giveTime"', false)->assertSee('name="meetings[0][startsAt]"', false)->assertDontSee('name="meetings[1][startsAt]"', false);
+        $page->assertDontSee('data-testid="giveTime"', false)->assertDontSee('name="meetings[0][startsAt]"', false)->assertSee('name="meetings[__place__][startsAt]"', false);
     }
 
     /**

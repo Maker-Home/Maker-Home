@@ -1,15 +1,14 @@
 {{--
     A list of like rows a person adds to and removes from, inside a form (docs/codingStandards.md, Pages):
-    an item's prices, a plan's terms. It draws the rows the record has, or one empty row where it has none,
-    and under them one button, "+ Add" with the thing's name (`thing`, "price"), that adds one empty row in
-    place. Each row has Remove, a button. public/assets/repeater.js, which every page loads, does both in
-    place: Add copies the empty row from the <template> under the rows, its place written in where the
-    template says App\Support\Kit\Repeater::PLACE, and Remove takes its row out, leaving one empty row
-    where it took the last. With script off each button sends the form back, with the field
-    App\Support\Kit\Repeater::FIELD naming what was pressed: the form's controller saves nothing and draws
-    the form again with what was typed and one row more, or one row less
-    (App\Services\Admin\FormOutcome::rowsChanged()). The buttons skip the form's own checks, so a field
-    still to be filled does not hold them up.
+    an item's prices, a plan's terms. It draws the rows the record has, none where it has none, and under
+    them one button, "+ Add" with the thing's name (`thing`, "price"), that adds one empty row in place.
+    Each row has Remove, a button. public/assets/repeater.js, which every page loads, does both in place:
+    Add copies the empty row from the <template> under the rows, its place written in where the template
+    says App\Support\Kit\Repeater::PLACE, and Remove takes its row out, the last one too. With script
+    off each button sends the form back, with the field App\Support\Kit\Repeater::FIELD naming what was
+    pressed: the form's controller saves nothing and draws the form again with what was typed and one row
+    more, or one row less (App\Services\Admin\FormOutcome::rowsChanged()). The buttons skip the form's own
+    checks, so a field still to be filled does not hold them up.
 
     `name` is the rows' field (`prices`, each row's fields named `prices[<place>][...]`); `rows` the rows
     to draw, by their place, as the form's view reads them from the record or from what was typed; `blank`
@@ -45,8 +44,8 @@
     // Each row's view is given only what its form passes in `with`: the props are kept under names of the
     // list's own and taken out of the scope the rows are drawn in, so that none reaches one of its fields.
     $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled, 'most' => $most, 'mostWords' => $mostWords, 'ordered' => $ordered, 'mark' => $mark, 'columns' => $columns, 'columnsShownWhen' => $columnsShownWhen];
-    $shown = $rows === [] ? [0 => $blank] : $rows;
-    $next = max(array_map(intval(...), array_keys($shown))) + 1;
+    $shown = $rows;
+    $next = $shown === [] ? 0 : max(array_map(intval(...), array_keys($shown))) + 1;
     $full = $repeater['most'] !== null && count($shown) >= $repeater['most'];
     $mostId = $repeater['name'].'Most';
     $addDescribedBy = $repeater['disabled'] ?? ($full ? $mostId : null);

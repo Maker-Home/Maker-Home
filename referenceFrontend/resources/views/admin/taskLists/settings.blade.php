@@ -8,7 +8,7 @@
     the lists do not is shown by its id and kept. Where the person may not list roles, the roles' boxes
     are drawn disabled with the kit's sentence, and where they may not list plugins, so is each chat
     service, and "+ Add channel": each sends what the task list holds, so a save keeps it. The channels are
-    the task list's rows, or one empty row where it has none, with Remove on each and "+ Add channel" under
+    the task list's rows, none where it has none, with Remove on each and "+ Add channel" under
     them (<x-repeater>, admin.taskLists.destinationRow). The form also carries the values it was drawn with. It is
     a full-width form: on a desktop who handles it stands beside what it sends.
 --}}

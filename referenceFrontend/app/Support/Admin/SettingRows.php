@@ -67,7 +67,7 @@ final readonly class SettingRows
 
     /**
      * The rows the page draws from the setting's value, each numbered by its place; a value that is not a
-     * list of objects draws none, so the form starts with one empty row.
+     * list of objects draws none.
      *
      * @param  string|int|float|bool|list<mixed>|\stdClass|null  $value  The setting's value, as the API gave it.
      * @return array<int, array<string, string>>

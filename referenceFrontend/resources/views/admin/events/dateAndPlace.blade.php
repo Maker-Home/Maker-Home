@@ -2,7 +2,7 @@
     An event's section Date and place, as the event's page draws it (docs/design.md EVT-15, EVT-8), in two
     parts, each drawn where `parts` names it:
     - `times`: while $timesOpen says the event is not over, Date and time (admin.events.dateAndTime), a row
-      for each meeting, or one empty row where it has none, with how it repeats under them, worded from the
+      for each meeting, none where it has none, with how it repeats under them, worded from the
       first row's start, and for an event of a run its rule, disabled, the line of its run and All events in
       this series. Each row has its Areas under its times (admin.events.meetingAreas, EVT-25), offered from
       $areas and every area a meeting names already, shown while Location is An area. The group carries,

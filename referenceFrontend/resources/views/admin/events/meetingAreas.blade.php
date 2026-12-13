@@ -9,7 +9,7 @@
     $form is the form's name and $faults the page's faults; $prefix the dotted path of the rows
     (`meetings.0.areas`, `meetings.__place__.areas` in the template of an empty meeting, `areas` on the
     offer's acceptance); $rows the rows by their place, each `areaId`, `startsAt`, `endsAt`, `shownStartsAt`,
-    `shownEndsAt`, as drawn or as typed, none for one empty row; $areaChoices the areas offered, by id, a
+    `shownEndsAt`, as drawn or as typed, none where it has none; $areaChoices the areas offered, by id, a
     retired one the meeting holds already among them; $mark the text of an empty row's place: the inner mark
     inside a meeting's row, the outer one where the list stands alone.
 --}}

@@ -6,8 +6,8 @@
 // mark and never by the container's children, so a table's head is no row. Every page loads this file, so a
 // list works on a page of its own and in the modal alike. Add copies the empty row in under the last, its
 // place written in for the template's mark in each field's name, id and label, and puts the focus on its
-// first field; Remove takes its row out, puts the focus on the row after it, or on Add, and leaves one
-// empty row where it took the last. With script off both are buttons of the form that send it back, and
+// first field; Remove takes its row out, the last one too, and puts the focus on the row after it, or on
+// Add where none follows. With script off both are buttons of the form that send it back, and
 // the server draws it again with one row more or one row less. A list that takes no more than so many rows
 // (data-mh-repeater-most) has Add disabled while it holds that many, described by the words marked
 // data-mh-repeater-most-words, which show only then; an Add withheld for want of the permission
@@ -127,11 +127,8 @@
         if (!row) {
             return;
         }
-        let next = row.nextElementSibling;
+        const next = row.nextElementSibling;
         row.remove();
-        if (!list.querySelector(':scope > [data-mh-repeater-rows] > [data-mh-repeater-row]')) {
-            next = addRow(list);
-        }
         limit(list);
         list.dispatchEvent(new CustomEvent('mh:rows-changed', { bubbles: true }));
         const field = next ? next.querySelector(FOCUSABLE) : list.querySelector(':scope > [data-mh-repeater-add]');

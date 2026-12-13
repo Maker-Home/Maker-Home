@@ -117,7 +117,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'childRows' => '1', 'children' => [['name' => 'Second Child', 'dateOfBirth' => '']], 'mhRepeater' => 'remove children 0'])->assertStatus(303);
         $side = (string) preg_replace('#<template data-mh-repeater-template[^>]*>.*?</template>#s', '', $this->side());
-        $this->assertSame(1, substr_count($side, 'data-testid="eventChild"'), 'The last row removed leaves one empty row.');
+        $this->assertSame(0, substr_count($side, 'data-testid="eventChild"'), 'The last row removed leaves none.');
         $this->assertStringNotContainsString('Second Child', $side);
     }
 
@@ -320,7 +320,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'));
         $this->assertStringContainsString(StartEventPurchase::NO_CHILD, $side);
         $this->assertStringContainsString('value="Sample Parent"', $side, 'What was typed is put back.');
-        $this->assertStringContainsString('name="children[0][name]"', $side, 'The child\'s row is drawn again.');
+        $this->assertStringContainsString('value="add children" formnovalidate="" data-mh-repeater-add="">+ Add child</button>', $side, 'The empty row is not drawn again; + Add child is.');
         $this->assertStringNotContainsString('name="attends" value="1" checked', $side);
     }
 

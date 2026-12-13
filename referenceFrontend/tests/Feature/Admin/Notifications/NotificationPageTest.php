@@ -153,7 +153,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $drawn = ['longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'], 'shortVersion' => ['body' => 'Your membership lapsed.']];
 
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, ...$drawn, 'shortVersion' => ['body' => 'Your membership has lapsed: renew it to come back.'], 'drawn' => $drawn]);
-        $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'A class was published.'], 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '0']])
+        $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'A class was published.'], 'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '0']])
             ->assertSessionHas('admin.done', 'Nothing changed');
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']]);
 
@@ -182,6 +182,18 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $page->assertSee('value="add destinations" formnovalidate data-mh-repeater-add>+ Add channel</button>', false);
         $page->assertSee('name="drawn[placeCount]" value="1"', false)->assertSee('name="drawn[destinations][0][destination]" value="sampleChannel"', false);
         $this->assertSame(['destinations' => [['pluginId' => 'ChatPluginId0000000001', 'destination' => 'anotherChannel']]], $this->onlyCallTo('PATCH', self::PATH)['body']);
+    }
+
+    public function test_a_form_left_with_no_channel_sends_the_list_empty(): void
+    {
+        $this->holding(...self::ADMIN);
+        $this->api->always('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'destination' => 'sampleChannel']]));
+        $this->api->respond('PATCH', self::PATH, 200, self::posted([]));
+
+        $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'A class was published.'],
+            'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '1', 'destinations' => [['pluginId' => 'ChatPluginId0000000001', 'destination' => 'sampleChannel']]]]);
+
+        $this->assertSame(['destinations' => []], $this->onlyCallTo('PATCH', self::PATH)['body']);
     }
 
     public function test_with_script_off_add_channel_sends_nothing_and_draws_the_rows_as_typed_with_the_tag_they_were_sent_with(): void

@@ -1,6 +1,6 @@
 {{--
     A certification's Requirements, on its page and on a new one's (admin.certifications.show, CERT-15): its
-    rows in order, or one empty row, with Remove on each and "+ Add requirement" under them (<x-repeater>,
+    rows in order, none where it has none, with Remove on each and "+ Add requirement" under them (<x-repeater>,
     admin.certifications.requirementRow), each a type and the one field it takes, the agreement chosen from
     $agreements; after a refusal, or a press of Add or Remove with script off, what was typed ($typed). A fault
     the server names on the whole list is drawn above the rows. public/assets/formFits.js shows each row's field

@@ -23,7 +23,7 @@
     - Details: the name, the description, whether it is a donation, who can buy it, whether it has numbered
       units, the grace in days, whether it is offered in the Store and whether the Store shows it (SVC-13),
       each choice with a line that says what it does (App\Support\Admin\StoreWords).
-    - Prices: one row for each price the item offers, or one empty row for a new one, each a term, an amount
+    - Prices: one row for each price the item offers, none for a new one, each a term, an amount
       and Any amount, with Remove, and "+ Add price" under them (<x-repeater>, admin.store.priceRow); then the
       tax class with who advised it, drawn only while at least one class of the table is taxed ($classes; an
       empty list where the person may not read them, or $classesRefusal where they could not be read), and

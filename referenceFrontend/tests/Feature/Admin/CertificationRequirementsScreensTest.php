@@ -75,15 +75,15 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('Building rules', $choices);
     }
 
-    public function test_a_new_certifications_form_draws_one_empty_row(): void
+    public function test_a_new_certifications_form_draws_no_row_and_the_row_add_copies_asks_an_agreement(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
 
         $html = self::tidy((string) $this->get('/admin/certifications/new')->assertOk()->getContent());
 
-        $this->assertSame(1, substr_count($html, 'data-testid="requirementRow"') - 1);
-        $this->assertMatchesRegularExpression('#name="requirements\[0\]\[documentId\]"[^>]*>\s*<option value="" selected>Choose an agreement</option>#', $html);
+        $this->assertSame(0, substr_count($html, 'data-testid="requirementRow"') - 1, 'With none, the template alone.');
+        $this->assertMatchesRegularExpression('#name="requirements\[__place__\]\[documentId\]"[^>]*>\s*<option value="" selected>Choose an agreement</option>#', $html);
     }
 
     public function test_the_form_sends_each_type_with_the_one_field_it_takes_and_leaves_out_an_empty_row(): void
@@ -100,14 +100,14 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
             3 => ['type' => 'identityCheck', 'documentId' => A::id('yard'), 'accepts' => 'badge'],
             7 => ['type' => 'credential', 'documentId' => A::id('yard'), 'accepts' => 'accessCard'],
         ]])->assertRedirect('/admin/certifications/'.$id);
-        $this->patch('/admin/certifications/'.$id, ['name' => 'Pallet jack', 'etag' => self::TAG, 'fieldsDrawn' => 'drawn', 'requirementsDrawn' => '1', 'requirements' => [0 => ['type' => 'agreement', 'documentId' => '']]])
+        $this->patch('/admin/certifications/'.$id, ['name' => 'Pallet jack', 'etag' => self::TAG, 'fieldsDrawn' => 'drawn', 'requirementsDrawn' => '1'])
             ->assertRedirect('/admin/certifications/'.$id);
         $this->patch('/admin/certifications/'.$id, ['name' => 'Pallet jack', 'etag' => self::TAG, 'fieldsDrawn' => 'drawn'])->assertRedirect('/admin/certifications/'.$id);
 
         $this->assertSame([['type' => 'agreement', 'documentId' => A::id('lift')], ['type' => 'identityCheck'], ['type' => 'credential', 'accepts' => 'accessCard']],
             $this->api->callsTo('POST', '/api/v1/certifications')[0]['body']['requirements'] ?? null);
         $changes = $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id);
-        $this->assertSame([], $changes[0]['body']['requirements'] ?? null, 'A list left with its empty row is sent empty.');
+        $this->assertSame([], $changes[0]['body']['requirements'] ?? null, 'A list left with no rows is sent empty.');
         $this->assertIsArray($changes[1]['body']);
         $this->assertArrayNotHasKey('requirements', $changes[1]['body'], 'A form that drew no rows leaves the list as it is.');
     }
@@ -175,7 +175,7 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="requirements\[1\]\[type\]".*?<option value="identityCheck" selected>ID check</option>#s', $html);
         $this->assertMatchesRegularExpression('#<fieldset disabled\s+class="mh-record__fields" data-testid="certificationOwnFields">#', $html, 'The requirements are drawn disabled for a person who may not manage certifications.');
         $page->assertSee(NoPermission::WORDS);
-        $this->assertSame(1, substr_count(self::tidy((string) $none->getContent()), 'data-testid="requirementRow"') - 1, 'With none, one empty row.');
+        $this->assertSame(0, substr_count(self::tidy((string) $none->getContent()), 'data-testid="requirementRow"') - 1, 'With none, no row.');
     }
 
     /**

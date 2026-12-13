@@ -1016,7 +1016,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ->assertRedirect('http://localhost/admin/courses/new');
 
         $this->assertStringContainsString('data-testid="noCurrency"', $form);
-        $this->assertMatchesRegularExpression('/id="course-pricingLevels-0-memberPrice" name="pricingLevels\[0\]\[memberPrice\]"\s+value=""\s+autocomplete="off"\s+readonly/', $form);
+        $this->assertMatchesRegularExpression('/id="course-pricingLevels-__place__-memberPrice" name="pricingLevels\[__place__\]\[memberPrice\]"\s+value=""\s+autocomplete="off"\s+readonly/', $form);
         $this->assertSame(['name' => 'Renamed'], $this->api->callsTo('PATCH', $this->coursePath('two'))[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/courses'));
         $this->get('/admin/courses/new')->assertSee('so a price cannot be sent now');
@@ -1160,6 +1160,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ['id' => PricingLevelAnswers::ID, 'name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 1500, 'currency' => 'USD']],
             ['name' => 'VIP', 'description' => 'With a kit to take home.', 'limit' => 4, 'memberPrice' => ['amount' => 4000, 'currency' => 'USD']],
         ]], $this->api->callsTo('PATCH', $this->coursePath('two'))[0]['body'], 'A row with an id keeps that level; a row with none is new.');
+
+        $emptied = self::edited(['pricingLevelsDrawn' => '1']);
+        unset($emptied['pricingLevels']);
+        $this->patch('/admin/courses/'.A::id('two'), $emptied);
+        $this->assertSame('Keep one pricing level at least.', session('admin.refusal')['fields']['pricingLevels'] ?? null, 'A list left with no rows is refused.');
+        $this->assertCount(1, $this->api->callsTo('PATCH', $this->coursePath('two')));
     }
 
     public function test_the_seat_limit_starts_as_the_course_stands_and_offers_a_number_on_each_level_only_with_several(): void

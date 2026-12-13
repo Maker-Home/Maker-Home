@@ -364,6 +364,17 @@ final class KitMarkupTest extends TestCase
         $this->assertSame(3, preg_match_all('#<td class="mh-repeater-table__actions"><button[^>]*data-mh-repeater-remove>Remove</button>\s*</td>#', $html), 'Remove is the last cell of each row.');
     }
 
+    public function test_a_repeater_with_no_rows_draws_none_and_add_alone_with_the_template_add_copies(): void
+    {
+        $html = (string) $this->blade('<x-repeater name="children" thing="child" :rows="[]" :blank="[]" row="public.events.childRow" :with="$with" />', ['with' => ['faults' => new FormFaults]]);
+        $template = (int) strpos($html, '<template');
+
+        $this->assertSame(0, preg_match_all('#data-mh-repeater-row(?!s)#', substr($html, 0, $template)), 'With none, no row is drawn.');
+        $this->assertSame(1, preg_match_all('#data-mh-repeater-row(?!s)#', substr($html, $template)), 'The template holds the empty row Add copies.');
+        $this->assertStringContainsString('data-mh-repeater-next="0"', $html, 'The first row added takes the first place.');
+        $this->assertMatchesRegularExpression('#value="add children" formnovalidate data-mh-repeater-add>\+ Add child</button>#', $html, 'Under the rows, + Add alone.');
+    }
+
     /**
      * The views that break each rule, each list in order.
      *

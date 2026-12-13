@@ -93,8 +93,7 @@ final class RequirementRows
 
     /**
      * The rows the form draws, by their place: after a refusal or a press of Add or Remove with script off,
-     * what was typed; otherwise the record's own, in order. None where it has none, and the list draws one
-     * empty row.
+     * what was typed; otherwise the record's own, in order. None where it has none.
      *
      * @param  list<Requirement|AreaRequirement>  $requirements  The record's own requirements, as read: a certification's, or an area's own; empty for a new one.
      * @param  bool  $typed  Whether the form is drawn again with what was typed.

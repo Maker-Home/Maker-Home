@@ -188,7 +188,7 @@ final readonly class StartEventPurchase
      */
     private function firstChild(Request $request, int $rows, string $backTo): RedirectResponse
     {
-        $request->merge([self::ROWS_FIELD => (string) max(1, $rows), ...($rows === 0 ? [self::ATTENDS_FIELD => '1'] : [])]);
+        $request->merge([self::ROWS_FIELD => (string) max(1, $rows), ...($rows === 0 ? [self::ATTENDS_FIELD => '1', 'children' => [0 => ['name' => '']]] : [])]);
 
         return $this->outcome->shownAgain($request, NonmemberSide::START_FORM, $backTo, $request->except(['_token', IdempotencyKeys::FIELD, self::MORE_FIELD]));
     }
