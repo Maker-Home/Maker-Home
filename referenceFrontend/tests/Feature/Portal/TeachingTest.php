@@ -185,7 +185,7 @@ final class TeachingTest extends PortalTestCase
 
         $bar = self::barOf($this->get('/portal'));
         $this->assertStringNotContainsString('<span class="nav-link-title">Teaching</span>', $bar);
-        $this->assertStringContainsString('<span class="nav-link-title">Classes</span>', $bar);
+        $this->assertStringContainsString('<span class="nav-link-title">Events/Classes</span>', $bar);
         $this->get('/portal/teaching')->assertStatus(301)->assertRedirect('http://localhost/portal/classes');
     }
 
@@ -196,7 +196,7 @@ final class TeachingTest extends PortalTestCase
         $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
-        $this->assertMatchesRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"\s*><span class="nav-link-title">Classes</span>#', self::barOf($page));
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"\s*><span class="nav-link-title">Events/Classes</span>#', self::barOf($page));
     }
 
     public function test_a_classs_roster_marks_classes_in_the_menu_and_its_back_link_names_classes(): void
@@ -204,7 +204,7 @@ final class TeachingTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived')]);
         $card = $this->get(self::card())->assertOk();
-        $this->assertMatchesRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"\s*><span class="nav-link-title">Classes</span>#', self::barOf($card));
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"\s*><span class="nav-link-title">Events/Classes</span>#', self::barOf($card));
         $this->assertMatchesRegularExpression('#<a class="mh-page-header__back" href="http://localhost/portal/classes">.*?</svg>\s*Classes</a>#s', (string) $card->getContent());
     }
 

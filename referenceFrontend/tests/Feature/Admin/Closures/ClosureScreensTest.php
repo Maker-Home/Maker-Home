@@ -252,7 +252,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events');
 
-        self::assertMenuOffers($page, 'Events');
+        self::assertMenuOffers($page, 'Events/Classes');
         self::assertMenuDisables($page, 'Closures');
     }
 

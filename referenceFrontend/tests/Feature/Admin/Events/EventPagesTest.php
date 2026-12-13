@@ -37,7 +37,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $page->assertSee('href="http://localhost/admin/events/new?hold=1" data-testid="bookArea"', false);
         $page->assertDontSee('href="http://localhost/admin/events/new" data-mh-modal', false);
         $page->assertSee('href="http://localhost/admin/events?cursor=nextOne"', false);
-        self::assertMenuOffers($page, 'Events');
+        self::assertMenuOffers($page, 'Events/Classes');
     }
 
     public function test_an_empty_list_says_what_to_do(): void
@@ -253,7 +253,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events')->assertForbidden()->assertSee('You do not have permission to do that.');
 
-        self::assertMenuDisables($page, 'Events');
+        self::assertMenuDisables($page, 'Events/Classes');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'), 'The list, which answers anyone the calendar, is not read.');
     }
 
