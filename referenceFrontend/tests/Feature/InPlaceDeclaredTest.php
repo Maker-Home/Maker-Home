@@ -96,7 +96,7 @@ final class InPlaceDeclaredTest extends TestCase
     /** @var array<string, list<string>> The views shared by several routes whose combobox names its source as route() of the route that drew it, with every route that draws each. */
     private const array SOURCES_BY_NAME = [
         'resources/views/search/page.blade.php' => ['admin.search', 'portal.search'],
-        'resources/views/admin/picks/search.blade.php' => ['admin.picks.certifications', 'admin.picks.categories', 'admin.picks.agreements', 'admin.picks.places'],
+        'resources/views/admin/picks/search.blade.php' => ['admin.picks.certifications', 'admin.picks.categories', 'admin.picks.agreements', 'admin.picks.places', 'admin.picks.mailingLists', 'admin.picks.roles', 'admin.picks.areas', 'admin.picks.globalAdmins'],
     ];
 
     /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */

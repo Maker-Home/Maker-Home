@@ -48,7 +48,8 @@ use Illuminate\Http\Response;
  *
  * changeRole asks the person to confirm it is them: its refusal draws the kit's dialog over the role's page,
  * whose address the review is answered at; its Cancel draws the page with what was typed, and its answer sends
- * the kept form once. A press of a person known not to be allowed to change roles is refused before the review
+ * the kept form once. A press of a pill's remove mark or of the add control of Needs, sent with script off,
+ * saves nothing and draws the page again or opens the search ({@see FormOutcome::rowsChanged()}). A press of a person known not to be allowed to change roles is refused before the review
  * is drawn and before anything is sent ({@see FormOutcome::notPermitted()}), and only where the token was read.
  * A refusal, the preview's or the change's, comes back to the page, at its field where it names one, with what
  * was typed. The server decides what a role may hold: a permission no role can be given, the last system admin,
@@ -110,6 +111,11 @@ final readonly class ChangeRole
             $request->replace($request->except([self::BACK, self::REVIEWED]));
 
             return $this->outcome->shownAgain($request, self::FORM, $page);
+        }
+        // A press of a line of pills with script off draws the page again, or opens its search, saving nothing.
+        $pills = $this->outcome->rowsChanged($request, self::FORM, $page);
+        if ($pills !== null) {
+            return $pills;
         }
         if (! self::changed($request)) {
             return $this->outcome->done($request, $page, 'Nothing changed');

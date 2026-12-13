@@ -47,6 +47,11 @@ final readonly class CreateRole
     public function __invoke(Request $request): RedirectResponse
     {
         $backTo = $this->urls->route('admin.roles.new');
+        // A press of a line of pills with script off draws the form again, or opens its search, making nothing.
+        $pills = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($pills !== null) {
+            return $pills;
+        }
         $made = $this->api->createRole(new CreateRoleRequest(
             FormInput::text($request, 'name'),
             RoleForm::permissions($request),

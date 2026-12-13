@@ -9,6 +9,9 @@
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
 <x-layouts.admin :title="\App\Http\Controllers\Admin\TaskLists\ListTaskListSettings::TITLE">
+    <x-slot:scripts>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header :title="\App\Http\Controllers\Admin\TaskLists\ListTaskListSettings::TITLE" />
     <x-card title="Who sees each list, and what it sends to chat" id="taskListsTitle" part="{{ \App\Http\Controllers\Admin\TaskLists\ListTaskListSettings::LIST }}" flush>
         <x-table label="The lists" :headings="['List', 'Waiting', 'Handled by', 'Sends to chat', 'Actions']" actions data-testid="taskListSettingsList">

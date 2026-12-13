@@ -16,6 +16,7 @@ use App\ApiClient\Setting;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\GlobalAdminHolders;
 use App\Services\Admin\RoleLimitChoices;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -66,10 +67,10 @@ use Illuminate\Http\Response;
  */
 final readonly class ListRoleGrants
 {
-    /** How many holders one page of the shell card's read asks for: the largest page a list gives (SEC-48). */
+    /** How many of one person's permissions one page of the shell card's read asks for: the largest page a list gives (SEC-48). */
     private const int PAGE = 200;
 
-    /** The most pages of holders, or of one person's permissions, the shell card reads, so one view's cost is bounded. */
+    /** The most pages of one person's permissions the shell card reads, so one view's cost is bounded. */
     private const int MOST_PAGES = 20;
 
     /** The most people apart from the holders the shell card asks about one by one; the rest are shown as not shown to the viewer. */
@@ -109,6 +110,7 @@ final readonly class ListRoleGrants
      * @param  RoleGrantsList  $list  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
+     * @param  GlobalAdminHolders  $globalAdmins  Who holds the global admin permission, for the shell card.
      */
     public function __construct(
         private ApiPool $pool,
@@ -120,6 +122,7 @@ final readonly class ListRoleGrants
         private RoleGrantsList $list,
         private ListRegistry $lists,
         private ListBars $bars,
+        private GlobalAdminHolders $globalAdmins,
     ) {}
 
     /**
@@ -206,22 +209,9 @@ final readonly class ListRoleGrants
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'readSetting');
         }
-        $holders = [];
-        $cursor = null;
-        for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            try {
-                $read = $this->pool->listPermissionHolders(PermissionKey::SystemGlobalAdmin->value, $cursor, self::PAGE)->answer();
-            } catch (UnexpectedAnswer $failure) {
-                $read = UnreadableResponse::of($failure);
-            }
-            if ($read instanceof Refusal) {
-                return $this->refusals->forPerson($read, 'listPermissionHolders');
-            }
-            $holders = [...$holders, ...$read->items];
-            $cursor = $read->nextCursor;
-            if ($cursor === null) {
-                break;
-            }
+        $holders = $this->globalAdmins->every();
+        if ($holders instanceof Refusal) {
+            return $this->refusals->forPerson($holders, 'listPermissionHolders');
         }
         $noLonger = [];
         foreach (array_slice(ShellAccess::apart($holders, ShellAccess::listedIds($listed->value)), 0, self::MOST_ASKED) as $personId) {

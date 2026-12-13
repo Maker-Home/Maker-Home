@@ -17,6 +17,7 @@
 <x-layouts.admin title="Roles">
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header part="tabHead" title="Roles">
         <x-slot:actions>

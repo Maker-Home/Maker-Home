@@ -22,6 +22,7 @@
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head :title="ShowBroadcastForm::TITLE" :steps="$steps" :form="ShowBroadcastForm::FORM_ID" save="Create" :save-why-off="$saveWhyOff" part="broadcastNewHead" :changed="$faults->form === $form"
                    :sections="['broadcastMessageSection' => 'Message', 'broadcastSendToSection' => 'Send to']" />

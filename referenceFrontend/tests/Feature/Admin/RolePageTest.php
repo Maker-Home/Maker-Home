@@ -72,7 +72,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->assertSame(self::HELD, array_keys(array_filter($boxes, static fn (array $box): bool => $box['checked'])), 'The role\'s permissions are ticked, and nothing else.');
         $this->assertSame([], array_filter($boxes, static fn (array $box): bool => $box['withheld'] !== null), 'Every box is open.');
         $this->assertStringContainsString('data-testid="rolePermissions-events-event-publishAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Board member</span>', $form);
-        $this->assertStringContainsString('value="'.A::id('laser').'" checked', $form, 'What it needs is ticked.');
+        $this->assertStringContainsString('<input type="hidden" name="needsCertifications[]" value="'.A::id('laser').'"', $form, 'What it needs is a pill.');
         $this->assertStringNotContainsString('data-testid="roleHolders"', $form, 'Who holds it stands after the form.');
         $page->assertSee('Sample Holder')->assertSee('href="http://localhost/admin/roles/holdings?roleId='.self::id().'"', false);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/roles/'.self::id()));
@@ -449,7 +449,7 @@ final class RolePageTest extends AdminScreenTestCase
                 continue;
             }
             for ($up = $field->parentNode; $up instanceof \DOMElement; $up = $up->parentNode) {
-                if ($up->nodeName === 'fieldset' && $up->hasAttribute('disabled')) {
+                if (($up->nodeName === 'fieldset' && $up->hasAttribute('disabled')) || $up->nodeName === 'template') {
                     continue 2;
                 }
             }

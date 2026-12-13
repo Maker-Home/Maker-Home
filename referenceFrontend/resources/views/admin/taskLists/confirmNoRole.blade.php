@@ -17,7 +17,7 @@
             <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">
         @endforeach
         <input type="hidden" name="{{ ChangeTaskList::CONFIRMED }}" value="1">
-        <p>No role is ticked. If you save this, nobody will see the tasks in {{ Words::of($taskList) }} until a role is ticked again.</p>
+        <p>No role handles it. If you save this, nobody will see the tasks in {{ Words::of($taskList) }} until a role is added again.</p>
         <p class="mb-0">{{ trim(view('admin.taskLists.posting', ['mode' => $mode])->render()) }}{{ $destinations === [] ? '.' : ', in '.count($destinations).' '.(count($destinations) === 1 ? 'channel' : 'channels').'.' }}</p>
     </x-modal-page>
 </x-layouts.admin>

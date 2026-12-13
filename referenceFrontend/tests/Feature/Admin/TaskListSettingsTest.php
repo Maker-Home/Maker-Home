@@ -138,10 +138,10 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->get('/admin/taskLists/securityEvents')->assertSee('href="http://localhost/admin/taskLists/securityEvents/settings"', false);
         $page = $this->get('/admin/taskLists/securityEvents/settings')->assertOk();
 
-        $page->assertSee('Board')->assertSee('Helpers');
+        $page->assertSee('Board')->assertSee('+ Add a role');
         $content = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#value="'.self::BOARD.'"\s+checked#', $content);
-        $this->assertDoesNotMatchRegularExpression('#value="'.self::HELPERS.'"\s+checked#', $content);
+        $this->assertStringContainsString('<input type="hidden" name="roleIds[]" value="'.self::BOARD.'"', $content, 'Each role that handles it is a pill that sends it.');
+        $this->assertStringNotContainsString('name="roleIds[]" value="'.self::HELPERS.'"', $content);
         $this->assertMatchesRegularExpression('#value="dailySummary"\s+required\s+checked#', $content);
         $page->assertSee('value="adminAlerts"', false);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/roles')[0]['query']['limit']);
@@ -300,14 +300,14 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([], 'none', []));
         $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'destinations' => [['pluginId' => self::PLUGIN, 'destination' => 'general']]])
+        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::HELPERS], 'mhPillShapes' => ['roleIds' => '{"":[["roleIds[]","{id}"]]}'], 'mhPillNames' => ['roleIds' => [self::HELPERS => 'Helpers']], 'mode' => 'eachItem', 'destinations' => [['pluginId' => self::PLUGIN, 'destination' => 'general']]])
             ->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings');
         $page = $this->get('/admin/taskLists/securityEvents/settings');
 
         $page->assertSee('A destination must be at a transport that posts to one.')->assertSee('data-code="unknownReference"', false);
         $page->assertSee('This transport does not post to a destination.')->assertSee('value="general"', false);
         $content = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#value="'.self::HELPERS.'"\s+checked#', $content);
+        $this->assertStringContainsString('<input type="hidden" name="roleIds[]" value="'.self::HELPERS.'"', $content, 'The roles come back as they were sent.');
         $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', $content);
     }
 

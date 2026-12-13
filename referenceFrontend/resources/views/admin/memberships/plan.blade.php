@@ -13,9 +13,8 @@
     plan's own fields (admin.memberships.planFields, drawn with the values the page was drawn with so only
     what was typed otherwise is sent) and, beside them as text, the way to the people on it in the list of
     people (D238, drawn disabled with the kit's sentence for a person who may not list people) and when it
-    was last changed. Areas holds a tick for each area offered (admin.memberships.planAreasFields,
-    $areaChoices), each followed by Open, a link to the area's page, drawn disabled for a person who may
-    not read an area, Hours its weekly hours (admin.memberships.planHoursFields). $open says which groups are
+    was last changed. Areas holds the areas the plan grants as a line of pills (admin.memberships.planAreasFields,
+    $areaChoices), Hours its weekly hours (admin.memberships.planHoursFields). $open says which groups are
     open (App\Http\Controllers\Admin\Memberships\PlanScreen::drawn()): every field is drawn disabled with
     the kit's sentence where the person may not change a plan, and Areas where they may not list the areas;
     where the list of areas was refused or could not be read ($areasRefused), Areas alone is drawn closed
@@ -43,6 +42,7 @@
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
     </x-slot:scripts>
     @if ($new)
         <x-record-head :title="$title" :steps="$steps" :form="ShowPlan::FORM_ID" save="Create" :save-why-off="$saveWhyOff" part="planHead" :sections="$sections" :changed="$faults->form === $form" />

@@ -2,7 +2,8 @@
     An event's section Details, as the event's page asks it, a new event's among them
     (App\Http\Controllers\Admin\Events\EventInput; docs/design.md EVT-1, R570). First its course or none.
     A general event, which has no course, then states what it is: its title, its text and its categories
-    as boxes that can each be ticked. Its text is Markdown, written in the documents' editor (the text area
+    as a line of pills (<x-pills-field>), each added through a search by name (admin.picks.categories),
+    the add control drawn disabled with the kit's sentence for a person who may not list the categories. Its text is Markdown, written in the documents' editor (the text area
     marked data-mh-document-editor with no files; the event's page loads admin.documents.editorAssets), and
     a class's course's text is drawn as a document's text is. A class states none of those, since they are its course's: where the
     course is known as the form is drawn they are drawn read only, with a link to the course where they are
@@ -40,11 +41,10 @@
 @use('App\ApiClient\Course')
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Support\Api\ShownRefusal')
+@inject('factsPerson', 'App\Services\Admin\CurrentPerson')
 @php
     $drawsPart = static fn (string $part): bool => in_array($part, $parts, true);
-    $refused = $faults->form === $form && ($typedKept ?? true);
     $now = \App\Support\Admin\Events\EventDetailsDrawn::now(request(), $faults, $form, $typedKept ?? true, $values);
-    $ticked = $refused ? (is_array(old('categoryIds')) ? array_filter(old('categoryIds'), 'is_string') : []) : explode(' ', $values['categoryIds'] ?? '');
     $courseList = $courses instanceof ShownRefusal ? [] : $courses;
     $categoryList = $categories instanceof ShownRefusal ? [] : $categories;
     $offeredCategories = [];
@@ -54,6 +54,11 @@
     foreach ($keptCategories as $category) {
         $offeredCategories[$category->id] ??= $category->name;
     }
+    $chosenCategories = [];
+    foreach (array_filter(explode(' ', $values['categoryIds'] ?? ''), static fn (string $id): bool => $id !== '') as $categoryId) {
+        $chosenCategories[] = ['id' => $categoryId, 'name' => $offeredCategories[$categoryId] ?? $categoryId];
+    }
+    $categoriesWhyOff = $factsPerson->mayCall('listEventCategories') ? null : \App\Support\Kit\NoPermission::WORDS;
     $offeredCourses = [];
     foreach ($courseList as $course) {
         $offeredCourses[$course->id] = $course->name;
@@ -135,24 +140,14 @@
 
         <x-field :form="$form" :faults="$faults" field="description" label="What it is" type="textarea" :value="$values['description'] ?? ''" :hint="'What a person reads about it before they come.'.($fromLabel !== null ? ' Left empty, it is the text of the event it starts from.' : '')" rows="8" data-mh-document-editor data-mh-document-files="[]" />
 
-        <fieldset class="mb-3">
-            <legend class="form-label">Categories</legend>
-            @forelse ($offeredCategories as $categoryId => $categoryName)
-                <label class="form-check">
-                    <input @class(['form-check-input', 'is-invalid' => $fault('categoryIds') !== null]) type="checkbox" name="categoryIds[]" value="{{ $categoryId }}" @checked(in_array($categoryId, $ticked, true))>
-                    <span class="form-check-label">{{ $categoryName }}</span>
-                </label>
-            @empty
-                <p class="text-secondary mb-1">No category is set up yet. An admin who keeps the categories creates one first.</p>
-            @endforelse
-            @if ($fault('categoryIds') !== null)
-                <div class="invalid-feedback d-block">{{ $fault('categoryIds') }}</div>
-            @endif
-            <div class="form-hint">One or more, up to eight.{{ $fromLabel !== null ? ' None ticked keeps the categories of the event it starts from.' : '' }}</div>
+        <x-pills-field :form="$form" :faults="$faults" field="categoryIds" name="categoryIds" label="Categories" :chosen="$chosenCategories"
+                       :search="route('admin.picks.categories')" add-label="+ Add a category"
+                       :hint="'One or more, up to eight.'.($fromLabel !== null ? ' With none, it keeps the categories of the event it starts from.' : '')"
+                       :add-why-off="$categoriesWhyOff" testid="eventCategories">
             @if ($categories instanceof ShownRefusal)
                 <x-refusal :refusal="$categories" />
             @endif
-        </fieldset>
+        </x-pills-field>
     </x-fits>
 @endif
 @endif

@@ -109,8 +109,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<form id="broadcastForm"[^>]*action="http://localhost'.self::PAGE.'"[^>]*data-mh-target="'.ShowBroadcast::SAVE.'"#', $form);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $form);
         $this->assertMatchesRegularExpression('#value="Spring open house".*name="channels\[email\]" value="1" checked.*name="channels\[text\]" value="1" checked.*Come see the shop.*Doors open at six &lt;sharp&gt;\..*Open house tonight at six\.#s', $form);
-        $this->assertMatchesRegularExpression('#value="'.A::id('members').'" checked#', $form);
-        $this->assertDoesNotMatchRegularExpression('#value="'.A::id('makers').'" checked#', $form);
+        $this->assertStringContainsString('<input type="hidden" name="lists[]" value="'.A::id('members').'"', $form, 'Each list it goes to is a pill that sends it.');
+        $this->assertStringNotContainsString('name="lists[]" value="'.A::id('makers').'"', $form);
         $this->assertStringContainsString('name="destinations[0][destination]" value="C0PLACE01"', $form);
         $this->assertStringNotContainsString('disabled class="mh-record__fields"', $form, 'A draft\'s fields are open.');
         $page->assertDontSee('data-testid="editBroadcast"', false)->assertDontSee('data-testid="preview"', false)->assertDontSee('data-testid="results"', false)->assertDontSee('Cancel send');
@@ -245,10 +245,9 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#form="broadcastNewForm"[^>]*data-testid="save">Create</button>#', $head);
         $this->assertStringNotContainsString('data-testid="discard"', $head);
         $this->assertMatchesRegularExpression('#<form id="broadcastNewForm"[^>]*action="http://localhost/admin/broadcasts" data-mh-page#', $html);
-        $page->assertSeeInOrder(['New broadcast', 'It is kept as a draft.', 'Name', 'Send by', 'Email', 'Text', 'Chat channel', 'Subject', 'Body', 'Text version', 'Texts end with Reply STOP to end texts.', 'Mailing lists', 'Members', '412 recipients', 'Imported announcements', 'Managed by the import', 'Chat channels', 'Chat service', 'Sample chat', 'Channel']);
+        $page->assertSeeInOrder(['New broadcast', 'It is kept as a draft.', 'Name', 'Send by', 'Email', 'Text', 'Chat channel', 'Subject', 'Body', 'Text version', 'Texts end with Reply STOP to end texts.', 'Mailing lists', 'None', '+ Add a mailing list', 'Chat channels', 'Chat service', 'Sample chat', 'Channel']);
         $page->assertDontSee('Old list')->assertDontSee('mh-modal-page', false);
         $page->assertSee('name="channels[chatChannel]" value="1"', false)->assertSee('data-mh-shown-when="channels[chatChannel]:1"', false);
-        $this->assertMatchesRegularExpression('#value="'.A::id('imported').'"[^>]*disabled#', $html);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
         $this->assertSame(['capability' => 'messageTransportInterface', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/plugins')[0]['query']);
     }
@@ -379,9 +378,8 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $form = $this->get(self::PAGE)->assertOk();
         $this->call('PATCH', self::PAGE, ['etag' => self::TAG, 'name' => 'Spring open house', 'channels' => ['email' => '1'], 'longVersion' => ['subject' => 'S', 'body' => 'B']]);
 
-        $form->assertSee('You can\'t see mailing lists.', false);
-        $this->assertMatchesRegularExpression('#<fieldset[^>]*data-testid="broadcastLists"[^>]*disabled#', (string) $form->getContent());
-        $this->assertMatchesRegularExpression('#value="'.A::id('members').'" checked#', (string) $form->getContent(), 'The lists it goes to are shown, disabled.');
+        $form->assertSee('id="broadcastChange-lists-hint">'.NoPermission::WORDS.'</div>', false);
+        $this->assertMatchesRegularExpression('#name="lists\[\]" value="'.A::id('members').'"\s+disabled#', (string) $form->getContent(), 'The lists it goes to are shown, and not sent.');
         $form->assertDontSee('name="listsShown"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/mailingLists'), 'The lists are not asked of a person whose role does not view them.');
         $body = $this->api->callsTo('PATCH', self::API)[0]['body'];

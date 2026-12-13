@@ -3,7 +3,8 @@
     its type ($pillShapes), its words and its type carried beside them (App\Support\Kit\Pills::NAMES,
     ::TYPES), its type's words where it has one, its name, and its remove mark, a button of the form that
     sends App\Support\Kit\Pills::FIELD with script off, named for the thing ("Remove Laser engraver"). With
-    $pillOff the pill sends nothing and has no remove mark. Drawn with App\Support\Kit\Pills::ID for its id
+    $pillOff the pill sends nothing and has no remove mark; with $pillFixed it is sent and has no remove
+    mark. Drawn with App\Support\Kit\Pills::ID for its id
     and no name, it is the line's template, which public/assets/pillsField.js fills in for a thing picked.
 --}}
 @use('App\Support\Kit\Pills')
@@ -17,7 +18,7 @@
         <span class="mh-chosen__type">{{ $pillType }}</span>
     @endif
     <span class="mh-chosen__name" data-mh-pill-name>{{ $pillName }}</span>
-    @unless ($pillOff)
+    @unless ($pillOff || ($pillFixed ?? false))
         <x-button variant="link" small class="mh-chosen__remove" :name="Pills::FIELD" :value="'remove '.$pillLine.' '.$pillId" formnovalidate data-mh-pill-remove :aria-label="'Remove '.$pillName">&times;</x-button>
     @endunless
 </li>

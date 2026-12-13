@@ -52,6 +52,10 @@ final readonly class Pills
         'places' => '/admin/picks/places',
         'fields' => '/admin/picks/courseFields',
         'items' => '/admin/picks/storeItems',
+        'lists' => '/admin/picks/mailingLists',
+        'roles' => '/admin/picks/roles',
+        'areas' => '/admin/picks/areas',
+        'admins' => '/admin/picks/globalAdmins',
     ];
 
     /** The search page's field that names the line it was opened for, with script off. */

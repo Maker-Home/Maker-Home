@@ -84,6 +84,73 @@ final class PickSearchesTest extends AdminScreenTestCase
         $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/areas'), ...$this->api->callsTo('GET', '/api/v1/tools')]);
     }
 
+    public function test_the_mailing_lists_are_matched_by_name_with_their_recipients_and_those_the_import_keeps_left_out(): void
+    {
+        $this->signInHolding([PermissionKey::MessagesBroadcastView->value, PermissionKey::MessagesMailingListView->value]);
+        $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('makers', 'Makers', 40), self::mailingList('members', 'Members', 412), self::mailingList('imported', 'Imported makers', 9, 'source')]));
+
+        $html = (string) $this->get('/admin/picks/mailingLists?search=MAKER')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-id="'.A::id('makers').'" data-name="Makers"\s+data-type="40 recipients"#', $html);
+        $this->assertStringNotContainsString('data-name="Members"', $html);
+        $this->assertStringNotContainsString('Imported makers', $html, 'A list the import keeps is never added from here.');
+    }
+
+    public function test_the_roles_are_matched_by_name(): void
+    {
+        $this->signInHolding([PermissionKey::SystemRoleView->value]);
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer'), A::role('steward', 'Shop steward')]));
+
+        $html = (string) $this->get('/admin/picks/roles?search=stew')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-id="'.A::id('steward').'" data-name="Shop steward"', $html);
+        $this->assertStringNotContainsString('Treasurer', $html);
+    }
+
+    public function test_the_areas_alone_are_matched_by_name(): void
+    {
+        $this->signInHolding([PermissionKey::AccessAreaView->value, PermissionKey::AccessToolView->value]);
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('shop', 'Wood shop'), PlaceScreensTest::area('office', 'Office')]));
+
+        $html = (string) $this->get('/admin/picks/areas?search=shop')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-id="'.A::id('shop').'" data-name="Wood shop"', $html);
+        $this->assertStringNotContainsString('Office', $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/tools'), 'The tools are not among the areas.');
+    }
+
+    public function test_the_system_admins_are_every_holder_of_the_global_admin_permission_matched_by_name(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.setting.view']);
+        $this->api->respond('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['etag' => '"rb40a305994ee80a0eab54576f134527f"', 'person' => A::personSummary('first', 'Dana Example'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]], 'pageTwo'));
+        $this->api->respond('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['etag' => '"r1171bd101080fc784c41b86d550f50f1"', 'person' => A::personSummary('second', 'Sam Example'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]]));
+
+        $html = (string) $this->get('/admin/picks/globalAdmins?search=sam')->assertOk()->getContent();
+
+        $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/permissions/system.globalAdmin/holders'), 'Every page of the holders is read.');
+        $this->assertStringContainsString('data-id="'.A::id('second').'" data-name="Sam Example"', $html);
+        $this->assertStringNotContainsString('Dana Example', $html);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'Nobody but the system admins is searched.');
+    }
+
+    /**
+     * A mailing list as listMailingLists answers it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @param  int  $size  Its recipients.
+     * @param  string  $inCharge  What keeps it: `system`, or `source` for the import.
+     * @return array<string, mixed>
+     */
+    private static function mailingList(string $word, string $name, int $size, string $inCharge = 'system'): array
+    {
+        return [
+            'id' => A::id($word),
+            'etag' => '"r0a283d7eafd57568596add29f6308802"', 'name' => $name, 'description' => 'A list.', 'takesSignUps' => false, 'type' => 'subscribed', 'openToPublic' => false,
+            'inCharge' => $inCharge, 'size' => $size, 'createdAt' => A::MOMENT,
+        ];
+    }
+
     /**
      * A certification as listCertifications answers it.
      *

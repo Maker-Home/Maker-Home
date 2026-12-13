@@ -18,9 +18,9 @@
     carries data-mh-modal-width, which public/assets/modal.js gives the dialog. On a phone every modal
     takes the whole width. The stylesheet holds the measurements.
 
-    A form whose fields hold a list of rows (<x-repeater>), whose Add and Remove are buttons of the form,
-    starts with a copy of Save that the eye and a screen reader skip, so that Enter in a field saves, as
-    the browser presses a form's first button, and never adds or removes a row.
+    A form whose fields hold a list of rows (<x-repeater>) or a line of pills (<x-pills-field>), whose Add
+    and Remove are buttons of the form, starts with a copy of Save that the eye and a screen reader skip, so that Enter in a field saves, as
+    the browser presses a form's first button, and never adds or removes a row or a pill.
 
     `refusal` is the API's refusal of this form (App\Support\Api\ShownRefusal), drawn in the server's own
     words where the script moves the focus to; `method` is the form's method, POST by default, with any
@@ -84,7 +84,7 @@
             @if ($verb !== 'POST')
                 @method($verb)
             @endif
-            @if (str_contains((string) $slot, 'data-mh-repeater'))
+            @if (str_contains((string) $slot, 'data-mh-repeater') || str_contains((string) $slot, 'data-mh-pills'))
                 <button type="submit" class="mh-modal__default" tabindex="-1" aria-hidden="true"{!! \App\Support\Kit\Fits::shownMarks($saveShownWhen, $saveCurrent) !!}>{{ $save }}</button>
             @endif
             <div class="mh-modal__fields">

@@ -11,6 +11,7 @@ use App\ApiClient\MailingListView;
 use App\ApiClient\MailingListViewList;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginList;
+use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 
 /**
@@ -41,9 +42,7 @@ final readonly class BroadcastFormChoices
      */
     public function read(): array
     {
-        $token = $this->access->token();
-        $readsLists = $this->access->mayCall('readMailingList') && $token instanceof CurrentToken && $token->rolePowersLive;
-        $askedLists = $readsLists ? $this->pool->listMailingLists(limit: self::MOST) : null;
+        $askedLists = $this->readsLists() ? $this->pool->listMailingLists(limit: self::MOST) : null;
         $askedTransports = $this->access->mayCall('listPlugins')
             ? $this->pool->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST)
             : null;
@@ -51,8 +50,39 @@ final readonly class BroadcastFormChoices
         $transports = $askedTransports?->answer();
 
         return [
-            'lists' => $lists instanceof MailingListViewList ? array_values(array_filter($lists->items, static fn (MailingListView $list): bool => $list->retiredAt === null)) : null,
+            'lists' => $lists === null ? null : self::inUse($lists),
             'transports' => $transports instanceof PluginList ? $transports->items : null,
         ];
+    }
+
+    /**
+     * The mailing lists alone, as {@see read()} gives them, for the search of a broadcast's line of lists.
+     *
+     * @return ?list<MailingListView> Null where they are not read, or cannot be.
+     */
+    public function lists(): ?array
+    {
+        return $this->readsLists() ? self::inUse($this->pool->listMailingLists(limit: self::MOST)->answer()) : null;
+    }
+
+    /**
+     * Whether the mailing lists are read: for a person whose role views them, its powers live now.
+     */
+    private function readsLists(): bool
+    {
+        $token = $this->access->token();
+
+        return $this->access->mayCall('readMailingList') && $token instanceof CurrentToken && $token->rolePowersLive;
+    }
+
+    /**
+     * The lists in use, of the API's answer; null for a refusal.
+     *
+     * @param  MailingListViewList|Refusal  $lists  The answer of listMailingLists.
+     * @return ?list<MailingListView>
+     */
+    private static function inUse(MailingListViewList|Refusal $lists): ?array
+    {
+        return $lists instanceof MailingListViewList ? array_values(array_filter($lists->items, static fn (MailingListView $list): bool => $list->retiredAt === null)) : null;
     }
 }

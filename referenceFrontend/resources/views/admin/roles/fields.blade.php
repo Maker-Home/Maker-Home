@@ -5,11 +5,14 @@
     permission a chip for each other role that holds it ($chips). All permissions sits above the cards; a
     role with it reads All on every card. A field the API refused is marked on its field, and what was
     ticked comes back: a sent form with nothing ticked comes back with nothing, and the role's own list is
-    shown only on a first view. Under them, Needs: a tick for each certification in use ($needChoices, each
-    name by its id), with a mark that the ticks were drawn (App\Support\Admin\Roles\RoleNeeds); where the
-    certifications could not be read, their refusal in place of the ticks, and the role keeps what it
-    needs. Included with $role (null for a new one), $grid, $chips and $needChoices, and $level, the heading
-    level of the cards' titles: 3 under the role's section, 2 straight under a new role's title.
+    shown only on a first view. Under them, Needs: a line of pills (<x-pills-field>) of the certifications the
+    role needs, named from $needChoices (each name by its id), each added through a search by name
+    (admin.picks.certifications), with a mark that the line was drawn (App\Support\Admin\Roles\RoleNeeds);
+    where the certifications could not be read, the line is drawn closed with their refusal, sends nothing,
+    and the role keeps what it needs; where $fieldsOpen is false, it is drawn with the kit's sentence.
+    Included with $form, the form's name, $role (null for a new one), $grid, $chips and $needChoices, and
+    $level, the heading level of the cards' titles: 3 under the role's section, 2 straight under a new
+    role's title.
 --}}
 @use('App\Support\Admin\Roles\RoleForm')
 @use('App\Support\Admin\Roles\RoleNeeds')
@@ -17,8 +20,11 @@
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $given = old('name') !== null ? old(RoleForm::PERMISSIONS, []) : ($role?->permissions ?? []);
     $given = is_array($given) ? array_values(array_filter($given, is_string(...))) : [];
-    $needed = old('name') !== null ? old(RoleNeeds::FIELD, []) : array_map(static fn (\App\ApiClient\NeededCertification $one): string => $one->certificationId, $role?->needsCertifications ?? []);
-    $needed = is_array($needed) ? $needed : [];
+    $neededNamed = static fn (array $needs): array => array_map(static fn (\App\ApiClient\NeededCertification $one): array => ['id' => $one->certificationId, 'name' => $one->name], $needs);
+    $neededChosen = [];
+    foreach (is_array($needChoices) ? array_map(static fn (\App\ApiClient\NeededCertification $one): string => $one->certificationId, $role?->needsCertifications ?? []) : [] as $certificationId) {
+        $neededChosen[] = ['id' => $certificationId, 'name' => $needChoices[$certificationId] ?? $certificationId];
+    }
     $needsFault = RoleNeeds::fault($refused);
 @endphp
 <x-field field="name" id="roleName" label="Name" width="long" :value="old('name', $role?->name ?? '')" required maxlength="100" hint="At most 100 characters." :error="$refused?->fields['name'] ?? null" />
@@ -27,23 +33,14 @@
     <x-feature::permissions.permissions :grid="$grid" id="rolePermissions" :given="$given" :aside="$chips" :advanced="true" :name="RoleForm::PERMISSIONS" :level="$level ?? 3" testid="rolePermissions" />
     <x-field-error :field="RoleForm::PERMISSIONS" id="rolePermissionsError" />
 </div>
-<fieldset class="mb-3" aria-describedby="needsCertificationsHint needsCertificationsError" data-testid="roleNeeds">
-    <legend class="form-label">Needs</legend>
-    <div class="form-hint mb-2" id="needsCertificationsHint">A holder's role works only while each certification ticked counts for them.</div>
-    @if ($needChoices instanceof \App\Support\Api\ShownRefusal)
+@if ($needChoices instanceof \App\Support\Api\ShownRefusal)
+    <x-pills-field :field="RoleNeeds::FIELD" :name="RoleNeeds::FIELD" label="Needs" :chosen="$neededNamed($role?->needsCertifications ?? [])"
+                   :search="route('admin.picks.certifications')" add-label="+ Add a certification" :error="$needsFault" disabled testid="roleNeeds">
         <x-refusal :refusal="$needChoices" />
-    @else
-        <input type="hidden" name="{{ RoleNeeds::DRAWN }}" value="1">
-        @forelse ($needChoices as $certificationId => $certificationName)
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="{{ RoleNeeds::FIELD }}[]" value="{{ $certificationId }}" @checked(in_array($certificationId, $needed, true))>
-                <span class="form-check-label">{{ $certificationName }}</span>
-            </label>
-        @empty
-            <p class="text-secondary mb-0">There are no certifications.</p>
-        @endforelse
-    @endif
-    @if ($needsFault !== null)
-        <div class="invalid-feedback d-block" id="needsCertificationsError">{{ $needsFault }}</div>
-    @endif
-</fieldset>
+    </x-pills-field>
+@else
+    <input type="hidden" name="{{ RoleNeeds::DRAWN }}" value="1">
+    <x-pills-field :form="$form ?? null" :field="RoleNeeds::FIELD" :name="RoleNeeds::FIELD" label="Needs" :chosen="$neededChosen"
+                   :search="route('admin.picks.certifications')" add-label="+ Add a certification" :error="$needsFault"
+                   hint="A holder's role works only while each certification here counts for them." :no-permission="! ($fieldsOpen ?? true)" testid="roleNeeds" />
+@endif

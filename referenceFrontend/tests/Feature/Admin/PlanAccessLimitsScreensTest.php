@@ -64,12 +64,12 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $page = $this->get(self::EDIT)->assertOk();
 
         $form = (string) self::element((string) $page->getContent(), 'form[data-testid="planForm"]')->outerHTML;
-        $this->assertInOrder($form, ['name="name"', '<legend class="visually-hidden">Areas</legend>', 'An area includes everything inside it. Leave every box empty to grant every area.',
-            'A retired area that is unticked and saved can\'t be granted again.', 'Building', 'Glass shop', 'Wood shop', 'Old shop (retired)',
+        $this->assertInOrder($form, ['name="name"', '<legend class="visually-hidden">Areas</legend>', 'Wood shop', 'Old shop (retired)', '+ Add an area',
+            'An area includes everything inside it. With none, the plan grants every area.', 'A retired area that is removed and saved can\'t be added again.',
             '<legend class="visually-hidden">Hours</legend>', 'Use 24-hour time', 'Remove', '+ Add hours']);
-        $this->assertMatchesRegularExpression('#<div class="d-flex align-items-center gap-2 mh-inside-1">\s*<label class="form-check mb-0">\s*<input class="form-check-input" type="checkbox" name="areaIds\[\]" value="'.self::id('wood').'" checked#', $form, 'An area is stepped in under the area it is inside, ticked where the plan grants it.');
-        $this->assertMatchesRegularExpression('#value="'.self::id('old').'" checked#', $form, 'A retired area the plan grants is ticked, so a save keeps it.');
-        $this->assertMatchesRegularExpression('#value="'.self::id('laser').'"\s+data-testid#', $form, 'An area the plan does not grant is not ticked.');
+        $this->assertStringContainsString('<input type="hidden" name="areaIds[]" value="'.self::id('wood').'"', $form, 'Each area the plan grants is a pill that sends it.');
+        $this->assertStringContainsString('<input type="hidden" name="areaIds[]" value="'.self::id('old').'"', $form, 'A retired area the plan grants is a pill, so a save keeps it.');
+        $this->assertStringNotContainsString('name="areaIds[]" value="'.self::id('laser').'"', $form, 'An area the plan does not grant is added through the search.');
         $this->assertStringNotContainsString('Gone shop', $form, 'A retired area the plan does not grant is not offered.');
         $rows = (string) preg_replace('#<template[^>]*data-mh-repeater-template[^>]*>.*?</template>#s', '', $form);
         $this->assertSame(2, substr_count($rows, 'data-testid="hoursRow"'), 'A row for each period, and no empty one.');
@@ -174,7 +174,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
         $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
 
-        $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('wood')], 'hours' => [
+        $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('wood')], 'mhPillNames' => ['areaIds' => [self::id('wood') => 'Wood shop']], 'hours' => [
             0 => self::period('monday', '', ''),
             1 => self::period('monday', '09:00', '17:00'),
             2 => self::period('friday', '18:00', '07:00'),
@@ -189,7 +189,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertStringContainsString('name="hours[2][closes]" value="07:00"', $html, 'What was typed is kept.');
         $this->assertMatchesRegularExpression('#name="hours\[2\]\[closes\]" value="07:00".*?data-testid="hoursRowFault">Give a time after it opens.</div>#s', $html, 'The refusal is drawn beside the row it came from, the third on the form.');
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::PLAN_TAG).'">', $html, 'The form carries the tag it was sent with.');
-        $this->assertMatchesRegularExpression('#value="'.self::id('wood').'" checked#', $html, 'What was ticked is kept.');
+        $this->assertStringContainsString('<input type="hidden" name="areaIds[]" value="'.self::id('wood').'"', $html, 'What was chosen is kept.');
     }
 
     public function test_areas_refused_keep_what_was_ticked_and_the_hours_typed(): void
@@ -199,13 +199,13 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent());
         $this->api->respond('PATCH', self::PATH, 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.1' => 'This area is not one you can choose.']));
 
-        $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser'), self::id('wood')], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])
+        $this->patch(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser'), self::id('wood')], 'mhPillNames' => ['areaIds' => [self::id('laser') => 'Glass shop', self::id('wood') => 'Wood shop']], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])
             ->assertRedirect(self::EDIT);
 
         $this->assertSame(['PATCH '.self::PATH], $this->changes());
         $html = (string) $this->get(self::EDIT)->assertOk()->assertDontSee('data-testid="othersSaved"', false)->getContent();
-        $this->assertMatchesRegularExpression('#value="'.self::id('laser').'" checked#', $html, 'What was ticked is kept.');
-        $this->assertMatchesRegularExpression('#value="'.self::id('wood').'" checked data-testid="planArea">\s*<span class="form-check-label">Wood shop</span>\s*</label>(?:\s*<a[^>]*>Open</a>)?\s*</div>\s*<div class="invalid-feedback d-block" data-testid="planAreaFault">This area is not one you can choose.</div>#', $html, 'It is drawn beside the tick it names.');
+        $this->assertMatchesRegularExpression('#name="areaIds\[\]" value="'.self::id('laser').'".*name="areaIds\[\]" value="'.self::id('wood').'"#s', $html, 'What was chosen is kept.');
+        $this->assertStringContainsString('id="plan-areaIds-error">This area is not one you can choose.</div>', $html, 'It is drawn under the line it names.');
         $this->assertStringContainsString('name="hours[0][opens]" value="12:00"', $html, 'The hours are kept as typed.');
     }
 
@@ -245,7 +245,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $group = self::element($html, 'fieldset[data-testid="planAreasGroup"]');
         $this->assertTrue($group->hasAttribute('disabled'));
         $this->assertStringContainsString(NoPermission::WORDS, (string) $group->textContent);
-        $this->assertMatchesRegularExpression('#value="'.self::id('wood').'" checked#', (string) $group->outerHTML, 'What the plan grants is drawn, unchanged.');
+        $this->assertMatchesRegularExpression('#name="areaIds\[\]" value="'.self::id('wood').'"\s+disabled#', (string) $group->outerHTML, 'What the plan grants is drawn, unchanged.');
         $this->assertArrayNotHasKey('drawnAreas', $form, 'The browser sends nothing of a disabled group.');
         $this->assertFalse(self::element($html, 'fieldset[data-testid="planHoursGroup"]')->hasAttribute('disabled'));
         $this->assertStringNotContainsString('/admin/areas/'.self::id('wood'), $html, 'The area\'s name carries no link.');
@@ -346,7 +346,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->api->respond('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
 
         $html = (string) $this->get('/admin/plans/new')->assertOk()->getContent();
-        $this->assertInOrder($html, ['data-testid="save">Create</button>', 'name="name"', '<legend class="visually-hidden">Areas</legend>', 'Glass shop', '<legend class="visually-hidden">Hours</legend>', '+ Add hours']);
+        $this->assertInOrder($html, ['data-testid="save">Create</button>', 'name="name"', '<legend class="visually-hidden">Areas</legend>', 'Every area', '+ Add an area', '<legend class="visually-hidden">Hours</legend>', '+ Add hours']);
         $this->assertStringContainsString('data-mh-page', (string) self::element($html, 'form[data-testid="planForm"]')->outerHTML, 'The new plan\'s form is sent as a page.');
         $form = self::fieldsOf($html);
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14', 'idempotencyKey' => str_repeat('ab', 16),
@@ -399,11 +399,11 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
 
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14',
-            'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('monday', '09:00', '17:00')]])->assertRedirect('http://localhost/admin/plans/new');
+            'areaIds' => [self::id('laser')], 'mhPillNames' => ['areaIds' => [self::id('laser') => 'Glass shop']], 'hours' => [0 => self::period('monday', '09:00', '17:00')]])->assertRedirect('http://localhost/admin/plans/new');
         $page = $this->get('/admin/plans/new')->assertOk();
         $html = (string) $page->getContent();
         $page->assertSee('One of the areas is not one you can choose.')->assertDontSee('The plan was created.');
-        $this->assertMatchesRegularExpression('#value="'.self::id('laser').'" checked#', $html, 'What was ticked is kept.');
+        $this->assertStringContainsString('<input type="hidden" name="areaIds[]" value="'.self::id('laser').'"', $html, 'What was chosen is kept.');
         $this->assertStringContainsString('name="hours[0][opens]" value="09:00"', $html, 'The hours are kept as typed.');
         $this->post('/admin/plans', [...self::fieldsOf($html), 'areaIds' => [self::id('wood')]])->assertRedirect(self::PAGE)->assertSessionMissing('admin.done');
 
@@ -506,27 +506,6 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertSame([self::PLAN_TAG], $this->tags(), 'The second press goes with the first tag, so the change made meanwhile refuses it.');
 
         return $again;
-    }
-
-    public function test_each_area_offered_is_followed_by_open_a_link_to_its_page_outside_its_label_for_who_may_read_areas(): void
-    {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView);
-        $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
-
-        $group = (string) self::element((string) $this->get(self::PAGE)->assertOk()->getContent(), 'fieldset[data-testid="planAreasGroup"]')->outerHTML;
-
-        $this->assertMatchesRegularExpression('#</label>\s*<a class="btn btn-link btn-sm" href="http://localhost/admin/areas/'.self::id('wood').'"[^>]*aria-label="Open Wood shop"[^>]*data-testid="planAreaOpen"\s*>Open</a>#', $group, 'Open stands after the label, never inside it, and names the area to a screen reader.');
-    }
-
-    public function test_open_is_drawn_disabled_for_who_may_not_read_areas(): void
-    {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanEdit);
-        $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
-
-        $page = $this->get(self::PAGE)->assertOk();
-
-        $page->assertSee('Wood shop');
-        self::assertControlDisabled($page, 'planAreaOpen');
     }
 
     public function test_where_the_token_cannot_be_read_at_save_the_ticks_typed_are_sent_and_the_server_decides(): void

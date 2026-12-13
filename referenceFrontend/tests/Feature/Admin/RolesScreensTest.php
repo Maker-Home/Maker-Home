@@ -436,12 +436,13 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $this->assertStringContainsString('name="shellAccess[]" value="'.A::id('sam').'" checked', $html);
+        $this->assertStringContainsString('<input type="hidden" name="shellAccess[]" value="'.A::id('sam').'"', $html, 'Each person listed is a pill that sends them.');
         $this->assertStringContainsString('name="shellAccessListed[]" value="'.A::id('sam').'"', $html);
         $this->assertStringContainsString('name="shellAccessListed[]" value="'.A::id('gone').'"', $html);
         $this->assertStringNotContainsString('name="shellAccessListed[]" value="'.A::id('alex').'"', $html);
-        $this->assertMatchesRegularExpression('/name="shellAccess\[\]" value="'.A::id('alex').'"\s*>/', $html);
-        $page->assertSeeInOrder(['Sample Holder', 'Another Holder', 'Listed, but no longer a system admin', A::id('gone')]);
+        $this->assertStringNotContainsString('name="shellAccess[]" value="'.A::id('alex').'"', $html, 'A system admin not listed is added through the search, not drawn.');
+        $page->assertSeeInOrder(['Sample Holder', 'No longer a system admin', A::id('gone')]);
+        $page->assertSee('+ Add a system admin');
         $page->assertSee('Save')->assertSee('action="http://localhost/admin/roles/shellAccess"', false);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/permissions/system.globalAdmin/holders')[0]['query']['limit']);
     }
@@ -464,8 +465,8 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertCount(2, $holderCalls);
         $this->assertSame('pageTwo', $holderCalls[1]['query']['cursor'] ?? null);
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/people/'.A::id('gone').'/permissions'), 'Every page of what the person holds is read.');
-        $this->assertStringContainsString('name="shellAccess[]" value="'.A::id('second').'" checked', (string) $page->getContent());
-        $page->assertSeeInOrder(['First Holder', 'Second Holder', 'Listed, but no longer a system admin', A::id('gone'), 'Listed, but you may not see them', 'Ask someone who can before you untick anyone.', A::id('hidden')]);
+        $this->assertStringContainsString('<input type="hidden" name="shellAccess[]" value="'.A::id('second').'"', (string) $page->getContent());
+        $page->assertSeeInOrder(['Second Holder', 'No longer a system admin', A::id('gone'), 'Not shown to you', 'A person you may not see, id '.A::id('hidden'), 'Ask someone who can before you remove anyone.']);
         $page->assertDontSee('href="http://localhost/admin/people/'.A::id('hidden').'"', false);
     }
 
@@ -480,7 +481,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/holdings');
 
         self::assertAdminPage($page);
-        $page->assertDontSee('Listed, but no longer a system admin')->assertSee('Listed, but you may not see them');
+        $page->assertDontSee('No longer a system admin')->assertSee('Not shown to you');
     }
 
     public function test_the_report_lists_the_keys_that_outlived_their_maker_and_no_webhook(): void
@@ -546,7 +547,7 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/roles/holdings');
 
-        $page->assertSee('data-testid="shellAccess"', false)->assertSee('Sample Holder');
+        $page->assertSee('data-testid="shellAccess"', false);
         $page->assertSee('<fieldset class="card-body" disabled>', false);
         self::assertControlDisabled($page, 'saveShellAccess');
         $this->assertControlsDisabledNotLeftOut('/admin/roles/holdings', [PermissionKey::SystemRoleView, PermissionKey::SystemSettingView], function () use ($script): void {
@@ -635,6 +636,16 @@ final class RolesScreensTest extends AdminScreenTestCase
         InPlace::assertDisabledIn(InPlace::part($html, 'rolesHeld'), 'changeRoleGrant');
     }
 
+    public function test_with_script_off_the_shell_lines_add_saves_nothing_and_opens_the_search_of_the_system_admins(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.edit']);
+
+        $this->put('/admin/roles/shellAccess', ['mhPills' => 'add shellAccess admins', 'shellAccess' => [A::id('sam')], 'shellAccessListed' => [A::id('sam')], 'etag' => self::SHELL_TAG])
+            ->assertRedirect('/admin/picks/globalAdmins?for=shellAccess');
+
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds'));
+    }
+
     public function test_saving_who_has_a_shell_acts_in_place_redrawing_its_card(): void
     {
         $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.delete', 'system.setting.edit']);
@@ -651,7 +662,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get($page, InPlace::read(ListRoleGrants::SHELL))->assertOk()->getContent();
         $card = InPlace::part($html, ListRoleGrants::SHELL);
 
-        $this->assertStringContainsString('name="shellAccess[]" value="'.A::id('sam').'" checked', $card);
+        $this->assertStringContainsString('<input type="hidden" name="shellAccess[]" value="'.A::id('sam').'"', $card);
         $this->assertStringContainsString('data-mh-target="'.ListRoleGrants::SHELL.'"', $card);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Server access saved</div>', $html);
     }

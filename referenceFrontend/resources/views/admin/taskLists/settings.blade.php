@@ -4,10 +4,13 @@
     (<x-modal-page>): the list of task lists and the task list's own page open it in a modal, and it is a page of
     its own with script off. $taskList is readTaskList's answer;
     $roles the roles to choose from, a refusal, or null where the person may not list roles; $transports
-    the message transports a destination can be at, the same. A role or a transport the task list names and
-    the lists do not is shown by its id and kept. Where the person may not list roles, the roles' boxes
-    are drawn disabled with the kit's sentence, and where they may not list plugins, so is each chat
-    service, and "+ Add channel": each sends what the task list holds, so a save keeps it. The channels are
+    the message transports a destination can be at, the same. The roles are a line of pills (<x-pills-field>),
+    each added through a search by name (admin.picks.roles); a role the task list names and the list does
+    not is a pill that says the page cannot name it, and a transport so is shown by its id, each kept. Where
+    the person may not list roles, the line is drawn with no remove marks and its add control disabled with
+    the kit's sentence, and the task list's roles are sent as hidden fields beside it; where they may not
+    list plugins, each chat service and "+ Add channel" are drawn disabled so: each sends what the task
+    list holds, so a save keeps it. The channels are
     the task list's rows, none where it has none, with Remove on each and "+ Add channel" under
     them (<x-repeater>, admin.taskLists.destinationRow). The form also carries the values it was drawn with. It is
     a full-width form: on a desktop who handles it stands beside what it sends.
@@ -21,9 +24,11 @@
     $form = ChangeTaskList::FORM;
     $typed = $faults->form === $form;
     $roleList = is_array($roles) ? $roles : [];
-    $knownRoles = array_map(static fn ($role): string => $role->id, $roleList);
-    $otherRoles = array_values(array_diff($taskList->roleIds, $knownRoles));
-    $ticked = $typed ? array_values(array_filter((array) old('roleIds', []), 'is_string')) : $taskList->roleIds;
+    $roleNames = [];
+    foreach ($roleList as $role) {
+        $roleNames[$role->id] = $role->name;
+    }
+    $chosenRoles = array_map(static fn (string $roleId): array => ['id' => $roleId, 'name' => $roleNames[$roleId] ?? 'A role this page cannot name'], $taskList->roleIds);
     $drawnMode = $taskList->posting->mode instanceof PostingMode ? $taskList->posting->mode->value : $taskList->posting->mode;
     $mode = $typed ? (string) old('mode', '') : $drawnMode;
     $transportList = is_array($transports) ? $transports : [];
@@ -47,6 +52,9 @@
     }
 @endphp
 <x-layouts.admin :title="Words::of($key).': settings'" width="full">
+    <x-slot:scripts>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-modal-page operation="changeTaskList" :title="Words::of($key).': settings'" id="taskListSettings" testid="taskListSettingsForm" save="Save" width="full"
                   :back="route('admin.taskLists.index')"
                   :action="route('admin.taskLists.change', ['taskListKey' => $key])"
@@ -62,38 +70,19 @@
         @endforeach
         <div data-testid="taskListRoles">
             @if ($taskList->roleIds === [])
-                <x-alert tone="warning" data-testid="givenToNoRole">No role handles {{ Words::of($key) }}, so nobody sees its tasks. Tick a role below.</x-alert>
+                <x-alert tone="warning" data-testid="givenToNoRole">No role handles {{ Words::of($key) }}, so nobody sees its tasks. Add a role below.</x-alert>
             @endif
-            <fieldset class="mb-3">
-                <legend class="form-label">Roles that handle it</legend>
+            @if ($roles === null)
+                @foreach ($taskList->roleIds as $roleId)
+                    <input type="hidden" name="roleIds[]" value="{{ $roleId }}">
+                @endforeach
+            @endif
+            <x-pills-field :form="$form" :faults="$faults" field="roleIds" name="roleIds" label="Roles that handle it" :chosen="$chosenRoles"
+                           :search="route('admin.picks.roles')" add-label="+ Add a role" :no-permission="$roles === null" testid="taskListRoleLine">
                 @if ($roles instanceof ShownRefusal)
                     <x-refusal :refusal="$roles" />
-                @elseif ($roles === null)
-                    <p class="form-hint" id="rolesNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
                 @endif
-                @foreach ($roleList as $role)
-                    <label class="form-check">
-                        <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $role->id }}" @checked(in_array($role->id, $ticked, true)) data-testid="taskListRole">
-                        <span class="form-check-label">{{ $role->name }}</span>
-                    </label>
-                @endforeach
-                @foreach ($otherRoles as $roleId)
-                    <label class="form-check">
-                        @if ($roles === null)
-                            <input class="form-check-input" type="checkbox" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true)) disabled aria-describedby="rolesNoPermission" data-testid="taskListRole">
-                            @if (in_array($roleId, $ticked, true))
-                                <input type="hidden" name="roleIds[]" value="{{ $roleId }}">
-                            @endif
-                        @else
-                            <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true)) data-testid="taskListRole">
-                        @endif
-                        <span class="form-check-label">A role this page cannot name</span>
-                    </label>
-                @endforeach
-                @if ($roleList === [] && $otherRoles === [])
-                    <p class="mb-0">There are no roles yet.</p>
-                @endif
-            </fieldset>
+            </x-pills-field>
         </div>
         <div data-testid="taskListPosting">
             <fieldset class="mb-3">

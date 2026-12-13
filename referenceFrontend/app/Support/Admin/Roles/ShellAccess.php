@@ -29,6 +29,12 @@ final readonly class ShellAccess
     /** The form's field of the ids the setting named when the form was drawn, so that only a changed tick is sent. */
     public const string LISTED_FIELD = 'shellAccessListed';
 
+    /** The words on the pill of a person listed who holds the global admin permission no longer. */
+    public const string NO_LONGER = 'No longer a system admin';
+
+    /** The words on the pill of a person listed whom the viewer may not see. */
+    public const string UNSEEN = 'Not shown to you';
+
     /**
      * @param  list<array{id: string, name: string, listed: bool}>  $admins  Each system admin now, and whether the list names them.
      * @param  list<string>  $noLonger  The ids on the list of people the API says hold the global admin permission no longer.
@@ -125,5 +131,30 @@ final readonly class ShellAccess
         }
 
         return $patch;
+    }
+
+    /**
+     * Every person the setting names, as the line of pills draws them: the system admins listed by name, then
+     * each listed who holds the global admin permission no longer, by id and marked so, then each the viewer may
+     * not see, marked so.
+     *
+     * @return list<array{id: string, name: string, type?: string}>
+     */
+    public function chosen(): array
+    {
+        $chosen = [];
+        foreach ($this->admins as $admin) {
+            if ($admin['listed']) {
+                $chosen[] = ['id' => $admin['id'], 'name' => $admin['name']];
+            }
+        }
+        foreach ($this->noLonger as $personId) {
+            $chosen[] = ['id' => $personId, 'name' => $personId, 'type' => self::NO_LONGER];
+        }
+        foreach ($this->unseen as $personId) {
+            $chosen[] = ['id' => $personId, 'name' => 'A person you may not see, id '.$personId, 'type' => self::UNSEEN];
+        }
+
+        return $chosen;
     }
 }

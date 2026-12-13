@@ -48,8 +48,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $needs = $this->get('/admin/roles/'.$roleId);
 
         self::assertAdminPage($needs);
-        $needs->assertSee('value="'.A::id('laser').'" checked', false)->assertSee('value="'.A::id('wood').'" checked', false);
-        $this->assertMatchesRegularExpression('#<fieldset disabled class="mh-record__fields" data-testid="roleFields">.*data-testid="roleNeeds"#s', (string) $needs->getContent(), 'The ticks stand in the form drawn disabled.');
+        $needs->assertSee('data-mh-pill="'.A::id('laser').'"', false)->assertSee('data-mh-pill="'.A::id('wood').'"', false)->assertSeeInOrder(['Laser engraver', 'Wood shop']);
+        $this->assertMatchesRegularExpression('#<fieldset disabled class="mh-record__fields" data-testid="roleFields">.*data-testid="roleNeeds"#s', (string) $needs->getContent(), 'The line stands in the form drawn disabled.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications'), 'A person who may not change the role is offered no certification.');
     }
 
@@ -66,8 +66,8 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/roles/new')->assertOk();
 
-        $form->assertSeeInOrder(['data-testid="rolePermissions"', 'Needs', 'Laser engraver', 'Wood shop', 'Create the role'], false);
-        $form->assertSee('name="needsDrawn" value="1"', false)->assertSee('name="needsCertifications[]" value="'.A::id('wood').'"', false)->assertDontSee('Old saw');
+        $form->assertSeeInOrder(['data-testid="rolePermissions"', 'Needs', '+ Add a certification', 'Create the role'], false);
+        $form->assertSee('name="needsDrawn" value="1"', false)->assertSee('name="needsCertifications[]" value="{id}"', false)->assertDontSee('Old saw');
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']['limit']);
 
         $input = ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('wood')]];
@@ -77,6 +77,18 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $body = $this->api->callsTo('POST', '/api/v1/roles')[1]['body'];
         $this->assertIsArray($body);
         $this->assertSame([A::id('wood')], $body['needsCertifications'] ?? null);
+    }
+
+    public function test_with_script_off_a_pills_remove_mark_draws_the_new_role_again_without_it_and_makes_nothing(): void
+    {
+        $this->signInHolding(['system.role.view', self::ADMIN]);
+
+        $this->post('/admin/roles', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('wood')], 'mhPills' => 'remove needsCertifications '.A::id('wood'),
+            'mhPillShapes' => ['needsCertifications' => '{"":[["needsCertifications[]","{id}"]]}'], 'mhPillNames' => ['needsCertifications' => [A::id('wood') => 'Wood shop']]])
+            ->assertRedirect('http://localhost/admin/roles/new')
+            ->assertSessionHas('_old_input', static fn (array $typed): bool => ! in_array(A::id('wood'), (array) ($typed['needsCertifications'] ?? []), true));
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/roles'));
     }
 
     public function test_a_refusal_of_what_the_role_needs_is_drawn_beside_the_ticks_in_the_servers_words(): void
@@ -89,7 +101,7 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
         $response = $this->from('/admin/roles/new')->post('/admin/roles', ['name' => 'Shop steward', 'permissions' => [], 'needsDrawn' => '1', 'needsCertifications' => [A::id('gone')]]);
 
         $response->assertRedirect('/admin/roles/new');
-        $this->get('/admin/roles/new')->assertSee('id="needsCertificationsError">There is no such certification.</div>', false);
+        $this->get('/admin/roles/new')->assertSee('id="role-needsCertifications-error">There is no such certification.</div>', false);
     }
 
     public function test_the_step_before_saving_says_who_would_stop_and_nothing_where_none_would_and_saving_sends_what_it_needs(): void

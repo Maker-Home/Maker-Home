@@ -31,7 +31,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertDontSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('data-testid="recordHead"', false);
-        $page->assertSeeInOrder(['>Area one</option>', '>Wood shop</option>'], false)->assertSee('Sample category')->assertSee('A class of Sample course')->assertSee('None: a general event');
+        $page->assertSeeInOrder(['>Area one</option>', '>Wood shop</option>'], false)->assertSee('+ Add a category')->assertSee('A class of Sample course')->assertSee('None: a general event');
         $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
         $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.'], false)->assertDontSee('On another site');
         $page->assertDontSee('How a person comes')->assertDontSee('Registers here')->assertDontSee('Just comes')->assertDontSee('Signs up elsewhere');
@@ -51,7 +51,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/new')->assertOk();
 
-        $page->assertSee('You may not see the areas.')->assertDontSee('>Area one</option>', false)->assertSee('Sample category');
+        $page->assertSee('You may not see the areas.')->assertDontSee('>Area one</option>', false)->assertSee('+ Add a category');
     }
 
     public function test_both_forms_that_place_an_event_ask_the_events_list_of_areas_and_never_the_areas_list(): void
@@ -280,6 +280,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->patch('/admin/events/'.self::EVENT, $form)->assertSessionHas('admin.done', 'Nothing changed');
         $this->patch('/admin/events/'.self::EVENT, [...$form, 'whoCanCome' => [...$group, 'audience' => 'members']]);
 
+        $this->assertMatchesRegularExpression('#data-testid="eventCategories".*<li class="mh-chosen__pill" data-mh-pill="'.self::CATEGORY.'" data-testid="pill">\s*<input type="hidden" name="categoryIds\[\]" value="'.self::CATEGORY.'"#s', $html, 'Its categories are a line of pills that sends them as the form always sent them.');
         $this->assertStringContainsString('name="whoCanCome[ageLines][0][line]" value="withGuardian" checked', $html);
         $this->assertStringContainsString('name="whoCanCome[audience]" value="everyone" checked', $html);
         $this->assertSame([['whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone']]]]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));

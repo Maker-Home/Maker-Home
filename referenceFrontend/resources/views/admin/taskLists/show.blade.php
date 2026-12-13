@@ -49,6 +49,7 @@
 <x-layouts.admin :title="TaskListWords::title($taskList, 2)">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="TaskListWords::title($taskList, 2)" :back="route('admin.home')" back-label="Needs Attention">
         <x-slot:actions>

@@ -53,6 +53,19 @@ final class KitPillsFieldTest extends TestCase
         $this->assertMatchesRegularExpression('#data-mh-pills-add[^>]* disabled#', $locked, 'The add control is drawn disabled, never left out.');
     }
 
+    public function test_a_fixed_pill_is_sent_with_no_remove_mark_and_a_line_may_name_its_empty_words(): void
+    {
+        $html = (string) $this->blade('<x-pills-field field="lists" name="lists" label="Lists" :chosen="$chosen" search="http://localhost/admin/picks/mailingLists" add-label="+ Add a mailing list" />', [
+            'chosen' => [['id' => 'kept', 'name' => 'Imported', 'fixed' => true], ['id' => 'own', 'name' => 'Makers']],
+        ]);
+        $this->assertMatchesRegularExpression('#data-mh-pill="kept" data-testid="pill">\s*<input type="hidden" name="lists\[\]" value="kept"\s*>#', $html, 'A fixed pill is sent.');
+        $this->assertStringNotContainsString('aria-label="Remove Imported"', $html, 'A fixed pill has no remove mark.');
+        $this->assertStringContainsString('aria-label="Remove Makers"', $html);
+
+        $empty = (string) $this->blade('<x-pills-field field="areaIds" name="areaIds" label="Areas" none="Every area" search="http://localhost/admin/picks/areas" add-label="+ Add an area" />');
+        $this->assertMatchesRegularExpression('#data-mh-pills-none\s*>Every area</p>#', $empty);
+    }
+
     public function test_a_line_of_several_types_says_each_pills_type_and_sends_it_by_the_shape_of_its_type(): void
     {
         $html = (string) $this->blade('<x-pills-field field="access.places" name="accessPlaces" label="Places" :chosen="$chosen" :shapes="$shapes" search="http://localhost/admin/picks/places" add-label="+ Add" />', [

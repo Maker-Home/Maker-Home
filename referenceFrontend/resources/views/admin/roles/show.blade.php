@@ -37,6 +37,7 @@
     <x-slot:scripts>
         <script src="/assets/permissions.js?v={{ (int) filemtime(public_path('assets/permissions.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head :title="$role->name" :steps="$steps" part="roleHead" :form="ShowRole::FORM_ID" :save-why-off="$saveWhyOff"
                    :sections="['roleDetailsSection' => 'Details', 'roleHoldersSection' => 'Holders']"

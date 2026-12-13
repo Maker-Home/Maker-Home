@@ -11,7 +11,10 @@
     and value where App\Support\Kit\Pills::ID stands for the id ('' for every type). `label` is the
     legend, `hint` the words under it. `chosen` is what the record holds, each `['id', 'name', 'type']`,
     the type the words of the thing's type (Area, Tool), shown on its pill, or left out where the set has
-    one type. A form drawn again after a refusal or a press draws the pills as they were sent.
+    one type. A thing of `chosen` marked `'fixed' => true` is sent as the others are but has no remove mark,
+    for a thing the person may keep but not take off (a mailing list the import keeps); it stays so when
+    the form is drawn again. A form drawn again after a refusal or a press draws the pills as they were
+    sent. `none` is the words while there is none, where None would mislead ("Every area").
 
     `search` is the address of the set's search page (App\Http\Controllers\Admin\Picks), which lists up to
     20 things by name, and `addLabel` the add control's words ("+ Add a category"). With script,
@@ -35,25 +38,31 @@
         <x-pills-field form="course" field="categoryIds" name="categoryIds" label="Categories" :chosen="$chosen" :search="route('admin.picks.categories')" add-label="+ Add a category" />
 --}}
 @use('App\Support\Kit\Pills')
-@props(['form' => null, 'faults' => null, 'field', 'name', 'label', 'hint' => null, 'chosen' => [], 'search', 'addLabel', 'shapes' => null, 'disabled' => false, 'noPermission' => false, 'unseen' => false, 'addWhyOff' => null, 'error' => null, 'testid' => null])
+@props(['form' => null, 'faults' => null, 'field', 'name', 'label', 'hint' => null, 'chosen' => [], 'none' => 'None', 'search', 'addLabel', 'shapes' => null, 'disabled' => false, 'noPermission' => false, 'unseen' => false, 'addWhyOff' => null, 'error' => null, 'testid' => null])
 @php
     $pills = ['name' => $name, 'shapes' => $shapes ?? Pills::plainShape($name)];
     $faults ??= \App\Support\Admin\FormFaults::fromSession(app(\Illuminate\Contracts\Session\Session::class));
     $noPermission = $noPermission || $unseen;
     $off = $disabled || $noPermission;
     $redrawn = ! $off && $form !== null && $faults->form === $form && is_string(old(Pills::SHAPES.'.'.$name));
+    $fixedIds = [];
+    foreach ($chosen as $one) {
+        if (($one['fixed'] ?? false) === true) {
+            $fixedIds[(string) $one['id']] = true;
+        }
+    }
     $shown = [];
     if ($redrawn) {
         $sentNames = old(Pills::NAMES.'.'.$name);
         $sentTypes = old(Pills::TYPES.'.'.$name);
         foreach (is_array($sentNames) ? $sentNames : [] as $sentId => $sentWords) {
             if (is_string($sentWords)) {
-                $shown[] = ['id' => (string) $sentId, 'name' => $sentWords, 'type' => is_array($sentTypes) && is_string($sentTypes[$sentId] ?? null) ? $sentTypes[$sentId] : null];
+                $shown[] = ['id' => (string) $sentId, 'name' => $sentWords, 'type' => is_array($sentTypes) && is_string($sentTypes[$sentId] ?? null) ? $sentTypes[$sentId] : null, 'fixed' => isset($fixedIds[(string) $sentId])];
             }
         }
     } else {
         foreach ($chosen as $one) {
-            $shown[] = ['id' => (string) $one['id'], 'name' => (string) $one['name'], 'type' => $one['type'] ?? null];
+            $shown[] = ['id' => (string) $one['id'], 'name' => (string) $one['name'], 'type' => $one['type'] ?? null, 'fixed' => isset($fixedIds[(string) $one['id']])];
         }
     }
     $fault = is_string($error) && $error !== '' ? $error : null;
@@ -72,23 +81,24 @@
     $describedBy = trim(($hintText !== null ? $lineId.'-hint ' : '').($fault !== null ? $lineId.'-error' : ''));
     $pillsLabel = $label;
     $addLabelText = $addLabel;
-    unset($name, $shapes, $chosen, $label, $addLabel);
+    $noneWords = $none;
+    unset($name, $shapes, $chosen, $label, $addLabel, $none);
 @endphp
 <fieldset @class(['mb-3', 'mh-chosen']) id="{{ $lineId }}" data-mh-pills="{{ $pills['name'] }}" @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif @if ($testid !== null) data-testid="{{ $testid }}" @endif>
     <legend class="form-label">{{ $pillsLabel }}</legend>
     <input type="hidden" name="{{ Pills::SHAPES }}[{{ $pills['name'] }}]" value="{{ json_encode($pills['shapes'], JSON_UNESCAPED_SLASHES) }}" @disabled($off)>
     @unless ($unseen)
-        <p class="text-secondary mb-1 mh-chosen__none" data-mh-pills-none @if ($shown !== []) hidden @endif>None</p>
+        <p class="text-secondary mb-1 mh-chosen__none" data-mh-pills-none @if ($shown !== []) hidden @endif>{{ $noneWords }}</p>
         <ul class="mh-chosen__list" data-mh-pills-list @if ($shown === []) hidden @endif>
             @foreach ($shown as $pill)
-                @include('components.pills-field.pill', ['pillLine' => $pills['name'], 'pillShapes' => $pills['shapes'], 'pillId' => $pill['id'], 'pillName' => $pill['name'], 'pillType' => $pill['type'], 'pillOff' => $off])
+                @include('components.pills-field.pill', ['pillLine' => $pills['name'], 'pillShapes' => $pills['shapes'], 'pillId' => $pill['id'], 'pillName' => $pill['name'], 'pillType' => $pill['type'], 'pillOff' => $off, 'pillFixed' => $pill['fixed']])
             @endforeach
         </ul>
     @endunless
     @unless ($off)
         @foreach (array_keys($pills['shapes']) as $templateType)
             <template data-mh-pill-template="{{ $templateType }}">
-                @include('components.pills-field.pill', ['pillLine' => $pills['name'], 'pillShapes' => $pills['shapes'], 'pillId' => Pills::ID, 'pillName' => '', 'pillType' => $templateType === '' ? null : $templateType, 'pillOff' => false])
+                @include('components.pills-field.pill', ['pillLine' => $pills['name'], 'pillShapes' => $pills['shapes'], 'pillId' => Pills::ID, 'pillName' => '', 'pillType' => $templateType === '' ? null : $templateType, 'pillOff' => false, 'pillFixed' => false])
             </template>
         @endforeach
     @endunless

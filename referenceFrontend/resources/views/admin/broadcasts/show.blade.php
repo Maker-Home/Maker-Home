@@ -72,6 +72,7 @@
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head :title="$broadcast->name" :steps="$steps" part="broadcastHead" :tone="$tone" :form="$editable ? ShowBroadcast::FORM_ID : null" :save-why-off="$saveWhyOff" :sections="$sections"
                    :discard="route('admin.broadcasts.show', ['broadcastId' => $broadcast->id, ...$kept])" :redraw="ShowBroadcast::SAVE" :changed="$faults->form === $form">

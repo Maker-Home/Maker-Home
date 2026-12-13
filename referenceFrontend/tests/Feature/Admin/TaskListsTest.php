@@ -587,8 +587,8 @@ final class TaskListsTest extends AdminTestCase
         $this->post('/admin/taskLists/guardianMissing/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'destinations' => [['pluginId' => 'ChatChatChatChatChat01', 'destination' => 'adminChannel'], ['pluginId' => '', 'destination' => '']], 'drawn' => $drawn])
             ->assertRedirect('http://localhost/admin/taskLists/guardianMissing/settings')->assertSessionHas('admin.done', 'Settings saved');
 
-        $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+checked#', (string) $page->getContent());
-        $page->assertSee('Board member')->assertSee('Sample chat')->assertSee('name="drawn[mode]" value="none"', false);
+        $this->assertStringContainsString('<input type="hidden" name="roleIds[]" value="RoleRoleRoleRoleRole01"', (string) $page->getContent());
+        $page->assertSee('Membership')->assertSee('Sample chat')->assertSee('name="drawn[mode]" value="none"', false);
         $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/plugins')[0]['query']);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
         $this->assertSame(['posting' => ['mode' => 'dailySummary', 'destinations' => [['pluginId' => 'ChatChatChatChatChat01', 'destination' => 'adminChannel']]]], $this->api->callsTo('PATCH', $path)[0]['body'], 'The roles, not changed, are not sent.');
@@ -606,7 +606,8 @@ final class TaskListsTest extends AdminTestCase
         $page = $this->get('/admin/taskLists/guardianMissing/settings')->assertOk();
 
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#type="checkbox" value="RoleRoleRoleRoleRole01"\s+checked\s+disabled#', $html, 'The role is drawn ticked and disabled.');
+        $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+disabled#', $html, 'The role is drawn as a pill that cannot be removed.');
+        $page->assertSee('<input type="hidden" name="roleIds[]" value="RoleRoleRoleRoleRole01">', false);
         $this->assertMatchesRegularExpression('#id="destination-0-pluginId" name="destinations\[0\]\[pluginId\]"[^>]*disabled aria-describedby="destination-0-pluginId-hint"#', $html, 'The chat service is drawn disabled.');
         $this->assertStringContainsString('value="add destinations" formnovalidate data-mh-repeater-add disabled aria-describedby="transportsNoPermission">+ Add channel</button>', $html, 'Add is drawn disabled.');
         $page->assertSee('<p class="form-hint" id="transportsNoPermission">'.NoPermission::WORDS.'</p>', false);
@@ -636,8 +637,8 @@ final class TaskListsTest extends AdminTestCase
         $this->assertSame(['roleIds' => ['NoRoleNoRoleNoRoleNo01', 'RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'destinations' => []]], $this->api->callsTo('PATCH', $path)[0]['body']);
         $page->assertSee('One of the roles is not on record.')->assertSee('data-code="unknownReference"', false);
         $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', (string) $page->getContent());
-        $page->assertSee('<p class="form-hint" id="rolesNoPermission">'.NoPermission::WORDS.'</p>', false);
-        $this->assertMatchesRegularExpression('#<input class="form-check-input" type="checkbox" value="RoleRoleRoleRoleRole01"\s+checked\s+disabled#', (string) $page->getContent(), 'A role the person may not see is drawn disabled.');
+        $page->assertSee('id="taskListSettings-roleIds-hint">'.NoPermission::WORDS.'</div>', false);
+        $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+disabled#', (string) $page->getContent(), 'A role the person may not see is drawn as a pill that cannot be removed.');
         $page->assertSee('<input type="hidden" name="roleIds[]" value="RoleRoleRoleRoleRole01">', false);
         $page->assertSee('data-mh-modal-refusal', false);
         $this->post('/admin/taskLists/unreachable/settings', ['etag' => self::TAG, 'mode' => 'often'])->assertSessionHas('admin.refusal.fields', ['posting.mode' => 'Choose what the list sends to chat.']);

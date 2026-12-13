@@ -1,8 +1,10 @@
 {{--
     The report of every holding of a role (App\Http\Controllers\Admin\Roles\ListRoleGrants), with when
     each ends and was last used, so powers nobody uses can be taken back; and, where $shell is given, who
-    has a shell on the server: a ShellAccess, or the refusal of a read it is made from. The ticks and
-    their Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
+    has a shell on the server: a ShellAccess, or the refusal of a read it is made from, as a line of pills
+    (<x-pills-field>), each person added through a search of the system admins by name (admin.picks.globalAdmins); a person
+    listed who holds the role no more, or whom the person may not see, is a pill marked so, removed as any
+    other. The line and its Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
     are given, the keys that have outlived their maker ($outlivingKeys), a page of the API's list or the
     refusal of its read; where $certificationHoldings is given, every holding of a
     certification that carries permissions, with until when it counts and its last use, ten at a time.
@@ -22,6 +24,7 @@
 <x-layouts.admin title="Who has which role">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+        <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header part="tabHead" title="Who has which role">
         When each role ends and when it was last used, so a role nobody uses can be taken back.
@@ -116,34 +119,14 @@
                             @endforeach
                             <fieldset class="card-body" {{ $mayChangeShell ? '' : 'disabled' }}>
                                 @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Roles\ListRoleGrants::SHELL_FORM])
-                                <p class="text-secondary">Tick each system admin who has command-line access to the server. This list is only a record: ticking a name gives nobody access.</p>
-                                @forelse ($shell->admins as $admin)
-                                    <label class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $admin['id'] }}" @checked($admin['listed'])>
-                                        <span class="form-check-label">{{ $admin['name'] }}</span>
-                                    </label>
-                                @empty
-                                    <p>Nobody is a system admin.</p>
-                                @endforelse
+                                <p class="text-secondary">Add each system admin who has command-line access to the server. This list is only a record: adding a name gives nobody access.</p>
+                                <x-pills-field :form="\App\Http\Controllers\Admin\Roles\ListRoleGrants::SHELL_FORM" :field="\App\Support\Admin\Roles\ShellAccess::FIELD" :name="\App\Support\Admin\Roles\ShellAccess::FIELD" label="People" :chosen="$shell->chosen()"
+                                               :search="route('admin.picks.globalAdmins')" add-label="+ Add a system admin" :no-permission="! $mayChangeShell" testid="shellAccessPeople" />
                                 @if ($shell->noLonger !== [])
-                                    <h3 class="h4 mt-3">Listed, but no longer a system admin</h3>
-                                    <p class="text-secondary">Untick each one once their access to the server is removed.</p>
-                                    @foreach ($shell->noLonger as $personId)
-                                        <label class="form-check" data-testid="shellAccessNoLonger">
-                                            <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $personId }}" checked>
-                                            <span class="form-check-label"><a href="{{ route('admin.people.show', ['personId' => $personId]) }}"><code>{{ $personId }}</code></a></span>
-                                        </label>
-                                    @endforeach
+                                    <p class="text-secondary mb-0" data-testid="shellAccessNoLonger">A person marked No longer a system admin is listed but holds the role no more: remove each once their access to the server is removed.</p>
                                 @endif
                                 @if ($shell->unseen !== [])
-                                    <h3 class="h4 mt-3">Listed, but you may not see them</h3>
-                                    <p class="text-secondary">You may not see whether these people are still system admins. Ask someone who can before you untick anyone.</p>
-                                    @foreach ($shell->unseen as $personId)
-                                        <label class="form-check" data-testid="shellAccessUnseen">
-                                            <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $personId }}" checked>
-                                            <span class="form-check-label">A person you may not see, id {{ $personId }}</span>
-                                        </label>
-                                    @endforeach
+                                    <p class="text-secondary mb-0" data-testid="shellAccessUnseen">You may not see whether a person marked Not shown to you is still a system admin. Ask someone who can before you remove anyone.</p>
                                 @endif
                             </fieldset>
                             <div class="card-footer">

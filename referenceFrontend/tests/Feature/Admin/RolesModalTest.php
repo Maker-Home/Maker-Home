@@ -71,7 +71,8 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-modal-title="New role"', $body);
         $this->assertStringContainsString('action="http://localhost/admin/roles" data-testid="newRoleForm">', $body);
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/roles" data-mh-modal-close>Cancel</a>', $body);
-        $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
+        $this->assertSame(1, substr_count($body, '>Create the role</button>') - 1, 'One Save, beside its copy for Enter.');
+        $this->assertMatchesRegularExpression('#<form[^>]*>.*?<button type="submit" class="mh-modal__default" tabindex="-1" aria-hidden="true">Create the role</button>#s', $body, 'Enter in a field saves, and never adds a pill.');
         $this->assertStringContainsString('>Create the role</button>', $body);
         self::assertEveryBoxIsAPermissionByItsWords($body, self::givableKeys());
         $this->assertSame([], array_filter(self::permissionBoxes($body), static fn (array $box): bool => $box['checked']), 'A new role starts with nothing ticked.');
