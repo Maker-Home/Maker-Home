@@ -13,8 +13,12 @@
  * code block, its More menu (spoilers, tags, subscript, superscript, keys) and its Help link are hidden,
  * since a document does not hold them and the Help link leads nowhere. Undo and Redo, which the editor
  * shows only on a small or touch screen, are shown on every screen. The toolbar stays in view under the
- * page's fixed header while a long text is scrolled, and wraps onto more lines on a phone rather than
- * making the page scroll sideways.
+ * page's fixed header, and under the record head where the page has one (--mh-record-head, which
+ * public/assets/recordHead.js keeps), while a long text is scrolled, and wraps onto more lines on a phone
+ * rather than making the page scroll sideways. The box grows with the text and never scrolls on its own, so the page
+ * is what scrolls: the editor's own stylesheet caps the box at six steps with a handle to resize it, and
+ * the kit's reads the editor's overflow-auto class as a scrolling box, inside which the toolbar would
+ * stick a header's height below the box's top, over the first lines of the text.
  *
  * Colors: the controls' icons and words are the page's text color on its surface; a pressed button and
  * the chosen entry of a menu are the primary color on its soft tint (--mh-tint), which app.css holds to
@@ -59,7 +63,10 @@
     position: relative;
     width: 100%;
     min-height: 24rem;
+    max-height: none;
     padding: 0;
+    overflow: visible !important;
+    resize: none;
     background: var(--tblr-bg-forms);
     border: var(--tblr-border-width) solid var(--tblr-border-color);
     border-radius: var(--tblr-border-radius);
@@ -73,7 +80,7 @@
 
 .mh-editor .js-plugin-container {
     position: sticky;
-    top: var(--mh-header, 0);
+    top: calc(var(--mh-header, 0px) + var(--mh-record-head, 0px));
     z-index: 2;
     padding: 0.375rem 0;
     background: var(--tblr-bg-forms);
