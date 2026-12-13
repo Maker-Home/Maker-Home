@@ -18,7 +18,6 @@ use App\Support\Certifications\CertificationDetails;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\RegistrationFixture;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\Events\SetUpForEvents;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -172,10 +171,6 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $details = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
         $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
-        DB::transaction(static function () use ($course): void {
-            $course->agreements_asked = false;
-            $course->save();
-        });
         $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
         $class = $events->twoPriceClass($ground->area(), $ground->category(), $details, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
 

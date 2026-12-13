@@ -28,7 +28,6 @@ final readonly class CourseChange
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  The lines that replace the course's
      *                                                               whole; null where none were sent.
      * @param  ?EventAudience  $audience  Who every class of it is for, sent with the lines as who can come; null where it was not sent.
-     * @param  ?bool  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires (the course's own documents are asked either way); null where it was not sent.
      * @param  ?list<string>  $categoryIds  The public ids of the categories that replace its own; null where none were sent.
      * @param  ?string  $rosterType  The key of the roster type its classes' instructors use from now; null where it was not sent.
      * @param  ?RosterScope  $rosterScope  Whom its instructors see from now; null where it was not sent.
@@ -49,7 +48,6 @@ final readonly class CourseChange
         public ?int $seats,
         public ?array $ageLines,
         public ?EventAudience $audience = null,
-        public ?bool $agreementsAsked = null,
         public ?array $categoryIds = null,
         public ?string $rosterType = null,
         public ?RosterScope $rosterScope = null,

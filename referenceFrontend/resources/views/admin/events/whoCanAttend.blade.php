@@ -3,7 +3,8 @@
     (docs/design.md EVT-1). A class's who can come is its course's: from $courseFacts, the class as the API
     answered it or the course scheduled as readCourse answered it, drawn read only with a link to the course
     ($courseFactsId) where it is changed. A general event, $courseFacts null, asks who can come
-    (<x-feature::events.who-can-come>, as $group holds it, or null for a new event) and whether agreements are required.
+    (<x-feature::events.who-can-come>, as $group holds it, or null for a new event) and, as one tick, Override
+    Agreements, ask for none, ticked where it asks none (`agreementsAsked` false) and unticked on a new event.
 
     It draws its fields alone: where it stands, and whether it is shown for the course chosen, is the
     caller's. admin/events/facts.blade.php draws it inside the course's facts or the general event's.
@@ -16,12 +17,11 @@
 @else
     <x-feature::events.who-can-come :form="$form" :faults="$faults" :group="$group" testid="eventWhoCanCome" />
 
-    <div class="mb-3">
-        <x-choices name="agreementsAsked" id="{{ $form }}-agreementsAsked" label="Agreements required" :value="$now('agreementsAsked')" :choices="['1' => 'Yes', '0' => 'No']" />
-        @if ($fault('agreementsAsked') !== null)
-            <div class="invalid-feedback d-block" data-testid="agreementsAskedRefused">{{ $fault('agreementsAsked') }}</div>
-        @endif
-        <div class="form-hint">The event asks the agreements of the place it is held in, and none online. The doors there ask them either way. An event that asks them takes no guests.</div>
+    <div class="mb-3" data-testid="agreementsOverride">
+        {{-- Ticked sends `0` after the hidden `1`: the API's agreementsAsked keeps its sense, and the tick says the override. --}}
+        <input type="hidden" name="agreementsAsked" value="1">
+        <x-field field="agreementsAsked" name="agreementsAsked" id="{{ $form }}-agreementsAsked" label="Override Agreements, ask for none" type="checkbox" value="0" :checked="$now('agreementsAsked') === '0'"
+                 :error="$fault('agreementsAsked')" hint="The doors there still ask what they ask. An event that asks agreements takes no guests." testid="agreementsAskedOverride" />
         @if ($fromLabel !== null)
             <div class="form-hint">{{ $fromLabel }}</div>
         @endif

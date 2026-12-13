@@ -13,6 +13,7 @@ use App\Contracts\People\PersonAges;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventState;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
@@ -97,8 +98,8 @@ final class ImportCoursesTest extends ImportsTestCase
 
         $course = $this->madeCourse($source, $title);
         $level = $course->pricingLevels[0];
-        $this->assertSame([$title, 'Learn the laser cutter.', 1, 1500, 2500, null, 12, EventAudience::Members, null, true], [
-            $course->name, $course->description, count($course->pricingLevels), $level->memberPrice?->amount, $level->nonmemberPrice?->amount, $level->materialsFee, $course->seats, $course->whoCanCome->audience, $course->lengthSeconds, $course->agreementsAsked,
+        $this->assertSame([$title, 'Learn the laser cutter.', 1, 1500, 2500, null, 12, EventAudience::Members, null], [
+            $course->name, $course->description, count($course->pricingLevels), $level->memberPrice?->amount, $level->nonmemberPrice?->amount, $level->materialsFee, $course->seats, $course->whoCanCome->audience, $course->lengthSeconds,
         ]);
         $this->assertSame(["Laser {$tail}", "Sign-off {$tail}"], $this->stored(EventCategory::class)->whereIn('id', $course->categoryKeys)->orderBy('name')->pluck('name')->all());
         $this->assertSame(2, $run->madeCount, 'The course and its class.');
@@ -318,9 +319,11 @@ final class ImportCoursesTest extends ImportsTestCase
         $this->callers->accept($token, $this->app->make(CallerFixture::class)->caller($admin));
         $as = ['Authorization' => 'Bearer '.$token];
         // The class has no place, so it would ask what the areas at the top list, which other tests leave;
-        // this test is of what completing it grants, so its course asks no place's agreements.
-        $course = $this->stored(Course::class)->whereKey($class->course_id)->sole();
-        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['agreementsAsked' => false], $as)->assertStatus(200);
+        // this test is of what completing it grants, so it is held online, which asks no place's agreements.
+        DB::transaction(function () use ($class): void {
+            $stored = $this->stored(Event::class)->whereKey($class->id)->sole();
+            $stored->forceFill(['place_type' => EventPlaceType::Online->value, 'online_link' => 'https://meet.example.org/orientation', 'place_words' => null])->save();
+        });
         $this->travelTo($meeting->starts_at);
 
         foreach ([$holder, $newcomer] as $person) {

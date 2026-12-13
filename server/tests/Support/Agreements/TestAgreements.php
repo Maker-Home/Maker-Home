@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Support\Agreements;
 
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Files\StoredFiles;
 use Database\Fixtures\AgreementFixture;
 use Illuminate\Container\Container;
+use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The agreements a test makes and reads (docs/design.md CNT-7, AGR-1): a document that must be signed, made,
@@ -34,12 +36,12 @@ final readonly class TestAgreements
      *
      * @param  string  $title  Its title.
      * @param  string  $text  Its first version's text.
-     * @param  bool  $holdsMemberships  Whether it holds memberships, from tomorrow.
+     * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for; membership holds memberships from tomorrow.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for never running out.
      */
-    public function create(string $title, string $text, bool $holdsMemberships = false, ?int $signatureLifetimeDays = null): Document
+    public function create(string $title, string $text, array $requiredFor = [], ?int $signatureLifetimeDays = null): Document
     {
-        return $this->leavingNoFiles(fn (): Document => $this->made()->make($title, $text, $holdsMemberships, $signatureLifetimeDays));
+        return $this->leavingNoFiles(fn (): Document => $this->made()->make($title, $text, $requiredFor, $signatureLifetimeDays));
     }
 
     /**
@@ -58,12 +60,40 @@ final readonly class TestAgreements
      * Set an agreement's terms.
      *
      * @param  Document  $agreement  The agreement.
-     * @param  bool  $holdsMemberships  Whether it holds memberships.
+     * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for, whole.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for never running out.
      */
-    public function change(Document $agreement, bool $holdsMemberships, ?int $signatureLifetimeDays): Document
+    public function change(Document $agreement, array $requiredFor, ?int $signatureLifetimeDays): Document
     {
-        return $this->leavingNoFiles(fn (): Document => $this->made()->terms($agreement, $holdsMemberships, $signatureLifetimeDays));
+        return $this->leavingNoFiles(fn (): Document => $this->made()->terms($agreement, $requiredFor, $signatureLifetimeDays));
+    }
+
+    /**
+     * Do some work while some agreements are required for everything given (AGR-4), and then required for what
+     * they were before: an agreement required for classes and events, or for entering the building and using
+     * tools, is asked by every class, event, door and tool of the run's database, so none is left so.
+     *
+     * @template TResult
+     *
+     * @param  list<array{0: Document, 1: list<AgreementRequiredFor>}>  $ticks  Each agreement with what it is required for.
+     * @param  \Closure(): TResult  $work  The work.
+     * @return TResult
+     */
+    public function whileRequired(array $ticks, \Closure $work): mixed
+    {
+        $before = [];
+        try {
+            foreach ($ticks as [$agreement, $uses]) {
+                $before[] = [$agreement, $agreement->requiredFor()];
+                $this->changeIn($agreement, $uses);
+            }
+
+            return $work();
+        } finally {
+            foreach ($before as [$agreement, $uses]) {
+                $this->changeIn($agreement, $uses);
+            }
+        }
     }
 
     /**
@@ -127,6 +157,17 @@ final readonly class TestAgreements
                 $this->container->forgetInstance(StoredFiles::class);
             }
         }
+    }
+
+    /**
+     * Set what an agreement is required for, keeping how long a signature counts, in a transaction.
+     *
+     * @param  Document  $agreement  The agreement.
+     * @param  list<AgreementRequiredFor>  $uses  What it is required for.
+     */
+    private function changeIn(Document $agreement, array $uses): void
+    {
+        $this->container->make(ConnectionResolverInterface::class)->connection()->transaction(fn (): Document => $this->change($agreement, $uses, $agreement->signing_lifetime_days));
     }
 
     /**

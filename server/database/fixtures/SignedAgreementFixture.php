@@ -59,7 +59,7 @@ final readonly class SignedAgreementFixture
      */
     public function agreement(?int $signatureLifetimeDays = null, string $title = 'Liability release'): Document
     {
-        return $this->database->transaction(fn (): Document => $this->made->make($title, "A sample release.\nYou take part at your own risk.", false, $signatureLifetimeDays));
+        return $this->database->transaction(fn (): Document => $this->made->make($title, "A sample release.\nYou take part at your own risk.", [], $signatureLifetimeDays));
     }
 
     /**

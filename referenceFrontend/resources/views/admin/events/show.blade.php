@@ -514,14 +514,14 @@
                                         @include('admin.events.whoCanAttend', ['form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'courseFacts' => $courseFacts, 'courseFactsId' => $courseFactsId, 'group' => null, 'fromLabel' => $fromLabel])
                                     </x-fits>
                                 @elseif ($isClass)
-                                    <p class="form-hint mb-0" data-testid="classCourseWho">Who can attend a class, and whether agreements are required, are its course's.</p>
+                                    <p class="form-hint mb-0" data-testid="classCourseWho">Who can attend a class is its course's.</p>
                                 @else
                                     <x-fits data-testid="generalWho" :when="$choice['ownPricesWhen']" :current="$courseNow">
                                         @include('admin.events.whoCanAttend', ['form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'courseFacts' => null, 'courseFactsId' => null, 'group' => $new ? null : $event->whoCanCome, 'fromLabel' => $fromLabel])
                                     </x-fits>
                                 @endif
                                 @if ($choice['courseLineWhen'] !== null)
-                                    <x-fits as="p" class="form-hint mb-0" :when="$choice['courseLineWhen']" :current="$courseNow">Who can attend a class, and whether agreements are required, are its course's.</x-fits>
+                                    <x-fits as="p" class="form-hint mb-0" :when="$choice['courseLineWhen']" :current="$courseNow">Who can attend a class is its course's.</x-fits>
                                 @endif
                             </fieldset>
                         </x-card>

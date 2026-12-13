@@ -90,7 +90,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
      */
     private static function agreement(array $fields = []): array
     {
-        return self::text(['audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => substr(A::MOMENT, 0, 10), 'signatureLifetimeDays' => 365, 'holding' => true], ...$fields]);
+        return self::text(['audience' => null, 'inMenu' => false, 'signing' => ['requiredFor' => ['membership'], 'holdsMembershipsFrom' => substr(A::MOMENT, 0, 10), 'signatureLifetimeDays' => 365, 'holding' => true], ...$fields]);
     }
 
     /** The document's page. */
@@ -108,7 +108,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     private static function sent(array $fields = []): array
     {
         return ['title' => 'Sample shop rules', 'body' => self::BODY, 'bodyType' => 'text', 'audience' => 'goodStanding', 'inMenu' => '1',
-            'signing' => '0', 'holdsMemberships' => '0', 'signaturesExpire' => 'no', 'signatureLifetimeDays' => '', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32), ...$fields];
+            'signing' => '0', 'requiredForMembership' => '0', 'requiredForEvents' => '0', 'requiredForAccess' => '0', 'signaturesExpire' => 'no', 'signatureLifetimeDays' => '', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32), ...$fields];
     }
 
     /**
@@ -119,7 +119,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
      */
     private static function sentAgreement(array $fields = []): array
     {
-        return ['inMenu' => '0', 'signing' => '1', 'holdsMemberships' => '1', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '365', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32), ...$fields];
+        return ['inMenu' => '0', 'signing' => '1', 'requiredForMembership' => '1', 'requiredForEvents' => '0', 'requiredForAccess' => '0', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '365', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32), ...$fields];
     }
 
     /**
@@ -204,12 +204,12 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
-        $this->patch(self::page(), self::sentAgreement(['signing' => '0', 'holdsMemberships' => '0', 'signaturesExpire' => 'no']))->assertRedirect(self::page());
+        $this->patch(self::page(), self::sentAgreement(['signing' => '0', 'requiredForMembership' => '0', 'requiredForEvents' => '0', 'requiredForAccess' => '0', 'signaturesExpire' => 'no']))->assertRedirect(self::page());
 
         self::assertGroups($html, ['signingGroup' => true]);
         $this->assertSame(NoPermission::WORDS, trim(self::drawn($html, 'signingNoPermission')->textContent ?? ''));
         $this->assertTrue(self::dom($html)->getElementById('documentSigned')?->hasAttribute('checked'), 'It must be signed, as it stands.');
-        $this->assertTrue(self::dom($html)->getElementById('documentSigningHolds')?->hasAttribute('checked'), 'It holds a membership, as it stands.');
+        $this->assertTrue(self::dom($html)->getElementById('documentSigning-requiredForMembership')?->hasAttribute('checked'), 'It holds a membership, as it stands.');
         $this->assertStringContainsString('value="365"', $html, 'The days a signature counts, as they stand.');
         $this->assertStringContainsString('data-testid="signingHolds"', $html, 'And from which day, as the card said.');
         $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('page').'/signing'), 'A tick posted off is not read.');
@@ -224,11 +224,11 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
-        $this->patch(self::page(), array_diff_key(self::sent(['signing' => '1', 'holdsMemberships' => '1']), ['title' => true, 'body' => true, 'audience' => true, 'inMenu' => true]))->assertRedirect(self::page());
+        $this->patch(self::page(), array_diff_key(self::sent(['signing' => '1', 'requiredForMembership' => '1', 'requiredForEvents' => '0', 'requiredForAccess' => '0']), ['title' => true, 'body' => true, 'audience' => true, 'inMenu' => true]))->assertRedirect(self::page());
 
         self::assertGroups($html, ['signingGroup' => false, 'signingTick' => false, 'textGroup' => true, 'audienceGroup' => true, 'menuGroup' => true]);
         $this->assertFalse(self::drawn($html, 'save')->hasAttribute('disabled'), 'Save can be pressed.');
-        $this->assertSame([['holdsMemberships' => true, 'signatureLifetimeDays' => null]], $this->bodies('PUT', '/signing'));
+        $this->assertSame([['requiredFor' => ['membership'], 'signatureLifetimeDays' => null]], $this->bodies('PUT', '/signing'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'The title drawn disabled is not read.');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'Who can read it and the menu drawn disabled are not read.');
         $this->assertSame('Document saved', session('admin.done'));
@@ -249,7 +249,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertSame(NoPermission::WORDS, trim(self::drawn($html, 'signingTickNoPermission')->textContent ?? ''));
         $this->assertSame(NoPermission::WORDS, $off, 'A tick posted off by a person who may not clear it calls nothing, and is answered as its disabled control.');
         $this->assertSame([], $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('page').'/signing'));
-        $this->assertSame([['holdsMemberships' => true, 'signatureLifetimeDays' => 30]], $this->bodies('PUT', '/signing'), 'The terms, open to them, are sent.');
+        $this->assertSame([['requiredFor' => ['membership'], 'signatureLifetimeDays' => 30]], $this->bodies('PUT', '/signing'), 'The terms, open to them, are sent.');
     }
 
     public function test_a_person_who_manages_documents_and_not_agreements_has_the_fields_open_signing_disabled_and_a_save_sends_no_signing_call(): void

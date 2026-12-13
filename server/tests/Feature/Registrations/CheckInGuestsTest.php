@@ -7,18 +7,15 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Events\RosterCounts;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
-use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Courses\Courses;
 use App\Services\Events\EventRepository;
 use App\Services\Events\EventResources;
 use App\Services\Registrations\CheckInGuestsPresentColumn;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\Registrations;
-use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\PricingLevelInput;
@@ -174,20 +171,19 @@ final class CheckInGuestsTest extends AttendanceTestCase
     }
 
     /**
-     * A free class for everyone that asks no agreement and takes guests, published, three days from now, its
-     * meetings a week apart.
+     * A free general event for everyone that asks no agreement and takes guests, published, three days from now,
+     * its meetings a week apart: a class always asks agreements, and so takes none (R569).
      *
      * @param  int  $guestLimit  How many guests one registration may bring.
      * @param  int  $meetings  How many meetings it has.
      */
     private function guestClass(int $guestLimit, int $meetings = 1): Event
     {
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 20, [], EventAudience::Everyone, false, [$this->category->id]));
-        $this->assertInstanceOf(Course::class, $course);
         $start = CarbonImmutable::instance($this->at(3));
         $book = $this->app->make(EventRepository::class);
         $made = $book->create(
-            new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit),
+            new EventInput(['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'], title: 'Sample open evening', categoryIds: [$this->category->id], audience: EventAudience::Everyone, seats: 20,
+                pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], agreementsAsked: false, ageLines: [], guestLimit: $guestLimit),
             null,
             EventFixture::inAreas(),
             EventFixture::area($this->ground->area())->meetings(array_map(static fn (int $week): MeetingInput => new MeetingInput(null, $start->modify('+'.$week.' weeks'), $start->modify('+'.$week.' weeks +2 hours')), range(0, $meetings - 1))),

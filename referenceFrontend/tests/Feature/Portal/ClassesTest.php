@@ -66,7 +66,6 @@ final class ClassesTest extends PortalTestCase
                 ['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'],
                 ['fromAge' => 16, 'untilAge' => null, 'line' => 'alone'],
             ]],
-            'agreementsAsked' => true,
             'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],

@@ -33,14 +33,15 @@ use Illuminate\Database\Eloquent\Builder;
  * The joining funnel, over a period (docs/design.md REP-4, MEM-5, MEM-22, MIG-24, REP-1, REP-9): of the
  * people first granted the tour's certification on a day of the period, how many had reached each step of
  * joining by the moment the run is for, whatever the order they reached it in. The steps are the tour; the
- * paperwork, a signature of every agreement the areas at the top list, each any version, as the lists stand
- * when the report is run ({@see ReportAgreements::listedAtTheTop()}); the payment,
+ * paperwork, a signature of every agreement a door at the top asks, those required for entering the building
+ * and using tools and those the areas at the top list, each any version, as they stand when the report is run
+ * ({@see ReportAgreements::askedAtTheTop()}); the payment,
  * a paid period begun of a membership that covers them, as holder or in a household, read from the
  * membership's facts ({@see MembershipStatuses::getDetailsByMembership()}); the orientation's certification granted; and
  * a first visit, an entry as Entries by day and hour counts one ({@see AccessEntriesByHourReport}). The
  * design names no record of which certification is the tour and which the orientation, so a run names
  * them, as the one-off grant of the starting certifications does; with no orientation named, its row's
- * cells are empty, and so are the paperwork's where the areas at the top list no agreement. It is compared with the period before.
+ * cells are empty, and so are the paperwork's where a door at the top asks no agreement. It is compared with the period before.
  *
  * A row names nobody and yet tells of everyone's memberships, so it is given only to a caller who lists
  * every membership ({@see WholeReport}). The row of a first visit is read from the access record, so it asks
@@ -293,7 +294,7 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
         if (! $tour instanceof Certification || ($orientationId !== null && ! $orientation instanceof Certification)) {
             return [];
         }
-        $listed = $this->agreements->listedAtTheTop();
+        $listed = $this->agreements->askedAtTheTop();
         $at = $query->atText();
         $start = $this->days->startOf($query->from)->format('Y-m-d H:i:s.uP');
         $counts = ['tour' => 0, 'paperwork' => 0, 'payment' => 0, 'orientation' => 0, 'visit' => 0];

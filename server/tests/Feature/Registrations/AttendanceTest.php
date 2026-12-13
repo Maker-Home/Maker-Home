@@ -310,7 +310,7 @@ final class AttendanceTest extends AttendanceTestCase
      */
     private function newAgreement(): void
     {
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', [], null));
         $this->assertInstanceOf(Document::class, $made);
         $this->placeAgreement = $made;
         $this->ground->relist($made);

@@ -86,7 +86,7 @@
     </div>
 @else
     <x-field :form="$form" :faults="$faults" field="courseId" label="Course" type="select"
-             :hint="'A class is what its course is: its name, text, categories, who can attend, whether agreements are required, its prices, its duration and its seats are the course\'s, and change on the course.'.($form !== 'event' ? ' The course changes only until the event is published.' : '')">
+             :hint="'A class is what its course is: its name, text, categories, who can attend, its prices, its duration and its seats are the course\'s, and change on the course.'.($form !== 'event' ? ' The course changes only until the event is published.' : '')">
         @if ($courseLeftLabel !== null)
             <option value="" @selected($now('courseId') === '')>{{ $courseLeftLabel }}</option>
         @endif
@@ -101,7 +101,7 @@
 @endif
 
 @if ($courseLineWhen !== null)
-    <x-fits as="p" class="form-hint mb-3" data-testid="courseFactsLine" :when="$courseLineWhen" :current="$courseNow">Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course's.</x-fits>
+    <x-fits as="p" class="form-hint mb-3" data-testid="courseFactsLine" :when="$courseLineWhen" :current="$courseNow">Its name, description, categories, who can attend, prices, duration and seats are the course's.</x-fits>
 @endif
 @endif
 @if ($drawsPart('facts'))
@@ -118,7 +118,7 @@
             @foreach (array_filter(explode("\n", (string) $facts->description), static fn (string $line): bool => trim($line) !== '') as $line)
                 <p class="text-secondary mb-1">{{ $line }}</p>
             @endforeach
-            <p class="mb-2">Categories: {{ ($facts->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $facts->categories ?? [])) }}. Agreements required: {{ $facts->agreementsAsked ? 'yes' : 'no' }}.</p>
+            <p class="mb-2">Categories: {{ ($facts->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $facts->categories ?? [])) }}.</p>
         @endif
     </x-fits>
 @else

@@ -7,6 +7,7 @@ namespace Database\Fixtures;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Models\Documents\Document;
@@ -97,7 +98,7 @@ final readonly class JoiningScreensFixture
         $made = $this->agreementMadeYesterday();
         foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->documents->every($page, null, true)) as $other) {
             if ($other->id !== $made->id && $other->retired_at === null && $other->signing_holds_memberships_from !== null) {
-                $this->agreements->terms($other, false, $other->signing_lifetime_days);
+                $this->agreements->terms($other, array_values(array_filter($other->requiredFor(), static fn (AgreementRequiredFor $use): bool => $use !== AgreementRequiredFor::Membership)), $other->signing_lifetime_days);
             }
         }
         $this->plugin();
@@ -138,7 +139,7 @@ final readonly class JoiningScreensFixture
     {
         $this->sampleClock->moveTo($this->days->now()->modify('-1 day'));
         try {
-            return $this->database->transaction(fn (): Document => $this->agreements->make('Membership agreement', "A sample membership agreement.\nYou keep the rules of the space.", true, null));
+            return $this->database->transaction(fn (): Document => $this->agreements->make('Membership agreement', "A sample membership agreement.\nYou keep the rules of the space.", [AgreementRequiredFor::Membership], null));
         } finally {
             $this->sampleClock->release();
         }

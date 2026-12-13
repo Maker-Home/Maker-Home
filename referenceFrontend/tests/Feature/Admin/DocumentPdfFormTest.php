@@ -52,7 +52,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     private static function agreement(array $fields = []): array
     {
         return ['id' => A::id('kilnForm'), 'etag' => self::TAG, 'title' => 'Kiln release form', 'body' => "I load the kiln with care.\n", 'bodyFormat' => 'marks', 'pdf' => null,
-            'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'version' => 2, 'changedAt' => A::MOMENT,
+            'audience' => null, 'inMenu' => false, 'signing' => ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'version' => 2, 'changedAt' => A::MOMENT,
             'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 

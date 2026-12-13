@@ -21,6 +21,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
+use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
@@ -1323,8 +1324,12 @@ final readonly class EventRepository
             $sent = $input->getCourseDetailsSent();
             if ($sent !== []) {
                 $words = 'This is set on the course, and every class of it follows it. Change it on the course.';
+                $fields = array_fill_keys($sent, $words);
+                if (isset($fields[AgreementsAskedFields::FIELD])) {
+                    $fields[AgreementsAskedFields::FIELD] = AgreementsAskedFields::CLASS_WORDS;
+                }
 
-                return new Refusal(RefusalCode::SetOnTheCourse, 'What a class is and who can attend are set on its course. Change them on the course.', 'A class is sent none of its course\'s details: '.implode(', ', $sent).'.', array_fill_keys($sent, $words));
+                return new Refusal(RefusalCode::SetOnTheCourse, 'What a class is and who can attend are set on its course. Change them on the course.', 'A class is sent none of its course\'s details: '.implode(', ', $sent).'.', $fields);
             }
         }
         $general = $courseKey === null;
@@ -1382,7 +1387,7 @@ final readonly class EventRepository
             $categoryKeys,
             $courseKey,
             $whoCanCome,
-            $input->has('agreementsAsked') && $input->agreementsAsked !== null ? $input->agreementsAsked : ($from === null ? ($base->agreementsAsked ?? true) : $from->agreementsAsked),
+            $input->has('agreementsAsked') && $input->agreementsAsked !== null ? $input->agreementsAsked : ($from === null ? ($base->agreementsAsked ?? true) : true),
             $input->has('private') && $input->private !== null ? $input->private : $base->private,
             $input->has('note') ? ($input->note === null || trim($input->note) === '' ? null : $input->note) : $base->note,
             $input->has('registration') && $input->registration !== null ? $input->registration : $base->registration,
@@ -1419,7 +1424,7 @@ final readonly class EventRepository
             $inTheWay = GuestRule::inTheWay(
                 $settled->registration,
                 $prices,
-                $course === null ? ($settled->agreementsAsked ?? true) : $course->agreementsAsked,
+                $course === null ? ($settled->agreementsAsked ?? true) : true,
                 ($course === null ? $whoCanCome : $course->whoCanCome)->ageLines,
                 $course !== null && $this->certifications->requiredOf([$course->key]) !== [],
             );

@@ -555,7 +555,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"raa20a4fd88512d404a622f9eba6368d4"', 'name' => $name, 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
-            'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'agreementsAsked' => false,
+            'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'whole' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, ...($retiredAt === null ? [] : ['retiredAt' => $retiredAt]), 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];

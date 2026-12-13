@@ -126,7 +126,7 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
     {
         $this->turnOn();
         $start = CarbonImmutable::now();
-        $agreement = $this->agreement(holdsMemberships: false, lifetimeDays: self::LIFETIME);
+        $agreement = $this->agreement([], lifetimeDays: self::LIFETIME);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.bin2hex(random_bytes(4)), []));
         $holder = $this->people->person();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));

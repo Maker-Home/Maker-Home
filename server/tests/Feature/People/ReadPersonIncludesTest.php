@@ -335,7 +335,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     {
         $book = $this->app->make(TestAgreements::class);
         for ($made = 0; $made < $count; $made++) {
-            $agreement = $this->asSomeone(fn (): Document => DB::transaction(fn (): Document => $book->create('A sample agreement', 'The text.', false, null)));
+            $agreement = $this->asSomeone(fn (): Document => DB::transaction(fn (): Document => $book->create('A sample agreement', 'The text.', [], null)));
             $this->assertInstanceOf(Document::class, $agreement);
         }
     }

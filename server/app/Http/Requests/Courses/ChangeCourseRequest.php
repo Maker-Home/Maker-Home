@@ -6,7 +6,6 @@ namespace App\Http\Requests\Courses;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
-use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Events\EventTermsFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
@@ -50,7 +49,6 @@ use Illuminate\Validation\Validator;
 #[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes; null takes it away. A meeting already scheduled keeps its end.', field: 'lengthSeconds')]
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor; null for no limit. Lowered below what a class has taken, that class is full and nobody loses a seat.', field: 'seats')]
 #[Describes('The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
-#[Describes(AgreementsAskedFields::COURSE_WORDS, field: 'agreementsAsked')]
 #[Describes(ListedItemFields::WORDS.' Every class of it answers them as its own. Left out, it is unchanged.', field: ListedItemFields::FIELD)]
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD)]
@@ -143,7 +141,6 @@ final class ChangeCourseRequest extends ApiRequest
             seats: CourseFields::number($this, 'seats'),
             ageLines: WhoCanComeFields::ageLines($this),
             audience: WhoCanComeFields::audience($this),
-            agreementsAsked: AgreementsAskedFields::of($this->validated()),
             categoryIds: CourseFields::categoryIds($this),
             rosterType: is_string($this->validated('rosterType')) ? (string) $this->validated('rosterType') : null,
             rosterScope: CourseFields::rosterScope($this),

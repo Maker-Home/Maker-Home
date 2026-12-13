@@ -80,7 +80,6 @@ final readonly class Course implements ShownForRecord
      * @param  ?int  $seats  The seats of every class of it, counting the people who attend and never an
      *                       instructor; left out for no limit, and of the short answer.
      * @param  ?EventAccess  $access  What a class's registrations open: a usual arrangement, which a class takes when it is made; given only to a caller who holds the permission to read or to manage every course.
-     * @param  ?bool  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way. Left out of the short answer.
      * @param  ?string  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared. Given to a caller signed in, and to one who reads every course.
      * @param  ?bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster. Given with rosterType.
      * @param  ?RosterScope  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`. Given with rosterType.
@@ -127,7 +126,6 @@ final readonly class Course implements ShownForRecord
         #[MayBeLeftOut] public ?int $lengthSeconds = null,
         #[MayBeLeftOut] public ?int $seats = null,
         #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseEdit)] public ?EventAccess $access = null,
-        #[MayBeLeftOut] public ?bool $agreementsAsked = null,
         #[MayBeLeftOut] public ?string $rosterType = null,
         #[MayBeLeftOut] public ?bool $rosterTypeDeclared = null,
         #[MayBeLeftOut] public ?RosterScope $rosterScope = null,

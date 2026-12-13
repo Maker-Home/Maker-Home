@@ -131,14 +131,11 @@ final class AskedAgreementsTest extends RegistrationsTestCase
 
     public function test_a_completer_who_left_the_set_by_a_removing_certification_is_not_asked_unless_they_teach_the_course(): void
     {
+        // Its place asks nothing to be signed, so each check-in is made at once.
+        $this->ground->relist();
         $courseDetails = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
         $course = $this->app->make(Courses::class)->record($courseDetails->id);
         $this->assertInstanceOf(Course::class, $course);
-        // The class asks nothing to be signed, so each check-in is made at once.
-        DB::transaction(static function () use ($course): void {
-            $course->agreements_asked = false;
-            $course->save();
-        });
         $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $courseDetails, $this->at(2));
         $admin = $this->people->withSignIn();
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
@@ -37,7 +38,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * any document's; an agreement for a set of people is signed only for the people in it, on every path a
  * signature takes, a guardian's for a child included; a new version of
  * an agreement takes the next number, leaves the earlier as it was and its signers current, and is
- * announced; an agreement that holds memberships or that an area lists is not retired, and one retired asks
+ * announced; an agreement required for anything or that an area lists is not retired, and one retired asks
  * nobody while what was signed stays on the record; and once anyone has signed it, a voided signature among
  * them, or while an area lists it, signing is not cleared from it.
  */
@@ -45,7 +46,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
 {
     public function test_an_agreement_for_a_set_is_signed_only_for_the_people_in_it_on_every_path_a_guardians_for_a_child_included(): void
     {
-        $agreement = $this->agreement(holdsMemberships: false);
+        $agreement = $this->agreement([]);
         $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
         $holder = $this->fixture->inGoodStanding()->person_id;
         $member = $this->stored(Person::class)->whereKey($holder)->sole();
@@ -80,7 +81,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $asked = [];
         $notAsked = [];
         for ($made = 0; $made < 12; $made++) {
-            $agreement = $this->agreement(holdsMemberships: false);
+            $agreement = $this->agreement([]);
             if ($made % 4 === 0) {
                 $this->audience($agreement, $forRole);
                 $notAsked[] = $agreement->public_id;
@@ -88,7 +89,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
                 $asked[] = $agreement->public_id;
             }
         }
-        $signedThenNarrowed = $this->agreement(holdsMemberships: false);
+        $signedThenNarrowed = $this->agreement([]);
         $this->sign($signedThenNarrowed, $person);
         $this->audience($signedThenNarrowed, $forRole);
         [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView]);
@@ -128,7 +129,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
     public function test_an_agreement_that_holds_memberships_says_it_holds_none_while_it_is_for_a_set(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentView]);
-        $agreement = $this->agreement(holdsMemberships: true);
+        $agreement = $this->agreement([AgreementRequiredFor::Membership]);
         $path = "/api/v1/documents/{$agreement->public_id}";
         $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonPath('signing.holding', true);
 
@@ -210,20 +211,31 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->assertSame(1, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("details->>'versionNumber' = '2'")->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->count());
     }
 
-    public function test_an_agreement_that_holds_memberships_or_an_area_lists_is_not_retired_and_one_retired_asks_nobody(): void
+    public function test_an_agreement_required_for_anything_or_that_an_area_lists_is_not_retired_and_one_retired_asks_nobody(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
-        $holding = $this->agreement(holdsMemberships: true);
+        $holding = $this->agreement([AgreementRequiredFor::Membership]);
+        $forEvents = $this->agreement([AgreementRequiredFor::Events]);
+        $forAccess = $this->agreement([AgreementRequiredFor::Access]);
         [$listed, $area] = $this->listedOnAnArea();
-        $plain = $this->agreement(holdsMemberships: false);
+        $plain = $this->agreement([]);
         $signer = $this->people->person();
         $this->sign($plain, $signer);
 
         $refused = $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}", headers: $this->withTagOf("/api/v1/documents/{$holding->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
-        $this->assertSame('You can\'t delete it while it holds memberships. Stop holding memberships first.', $refused->json('error.message'));
+        $this->assertSame('You can\'t delete it while it\'s required for anything. Untick the boxes under Required for first.', $refused->json('error.message'));
+        try {
+            foreach ([$forEvents, $forAccess] as $required) {
+                $this->callOperation('DELETE', "/api/v1/documents/{$required->public_id}", headers: $this->withTagOf("/api/v1/documents/{$required->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
+            }
+        } finally {
+            // Every class and door of the run would ask them otherwise.
+            $this->repository->change($forEvents, [], null);
+            $this->repository->change($forAccess, [], null);
+        }
         $refused = $this->callOperation('DELETE', "/api/v1/documents/{$listed->public_id}", headers: $this->withTagOf("/api/v1/documents/{$listed->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
         $this->assertSame("You can't delete it while {$area} requires it. Take it off that area's requirements first.", $refused->json('error.message'));
-        $this->assertSame(0, $this->stored(Document::class)->whereKey([$holding->id, $listed->id])->whereNotNull('retired_at')->count());
+        $this->assertSame(0, $this->stored(Document::class)->whereKey([$holding->id, $forEvents->id, $forAccess->id, $listed->id])->whereNotNull('retired_at')->count());
 
         $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200);
 
@@ -239,9 +251,9 @@ final class AgreementOperationsTest extends AgreementsTestCase
     public function test_signing_is_cleared_whether_or_not_anyone_has_signed_and_the_signatures_are_kept(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
-        $unsigned = $this->agreement(holdsMemberships: false);
-        $signed = $this->agreement(holdsMemberships: false);
-        $voided = $this->agreement(holdsMemberships: false);
+        $unsigned = $this->agreement([]);
+        $signed = $this->agreement([]);
+        $voided = $this->agreement([]);
         $this->sign($signed, $this->people->person());
         $void = $this->sign($voided, $this->people->person());
         DB::transaction(static fn (): bool => (new AgreementSignatureVoid(['agreement_signature_id' => $void->id, 'reason' => AgreementSignatureVoidReason::MergedRecord]))->save());
@@ -254,18 +266,19 @@ final class AgreementOperationsTest extends AgreementsTestCase
         }
     }
 
-    public function test_signing_is_not_cleared_from_an_agreement_an_area_lists_and_is_from_one_that_holds_memberships_and_from_one_that_does_neither(): void
+    public function test_signing_is_not_cleared_from_an_agreement_an_area_lists_and_is_from_one_required_for_anything_and_from_one_that_is_neither(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
-        $holding = $this->agreement(holdsMemberships: true);
+        $holding = $this->agreement([AgreementRequiredFor::Membership, AgreementRequiredFor::Events, AgreementRequiredFor::Access]);
         [$listed, $area] = $this->listedOnAnArea();
-        $plain = $this->agreement(holdsMemberships: false);
+        $plain = $this->agreement([]);
 
         $refused = $this->callOperation('DELETE', "/api/v1/documents/{$listed->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$listed->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
         $this->assertSame("You can't turn off signing while {$area} requires it. Take it off that area's requirements first.", $refused->json('error.message'));
         $this->assertSame(1, $this->stored(Document::class)->whereKey($listed->id)->where('signing', true)->count());
         $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$holding->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
-        $this->assertNull($this->stored(Document::class)->whereKey($holding->id)->value('signing_holds_memberships_from'), 'Clearing signing ends the hold with it.');
+        $cleared = $this->stored(Document::class)->whereKey($holding->id)->sole();
+        $this->assertSame([null, false, false], [$cleared->signing_holds_memberships_from, $cleared->signing_required_for_events, $cleared->signing_required_for_access], 'Clearing signing ends what it is required for with it.');
         $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
     }
 
@@ -288,7 +301,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
      */
     private function listedOnAnArea(): array
     {
-        $agreement = $this->agreement(holdsMemberships: false);
+        $agreement = $this->agreement([]);
         $areas = $this->app->make(AreaFixture::class);
         $area = $areas->area('Shop', $areas->area('Building'));
         $this->app->make(SignedAgreementFixture::class)->requireOn((new Area)->newQuery()->whereKey($area->key)->firstOrFail(), $agreement);

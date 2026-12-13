@@ -178,7 +178,7 @@ final class PlacingTriesTest extends PurchasesTestCase
     private function agreement(): array
     {
         $book = $this->app->make(TestAgreements::class);
-        $made = DB::transaction(fn (): Document => $book->create('Liability release', 'The first text.', false, null));
+        $made = DB::transaction(fn (): Document => $book->create('Liability release', 'The first text.', [], null));
         $this->assertInstanceOf(Document::class, $made);
 
         return [$made, $book->currentVersions([$made])[$made->id]];

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Requirements\RequirementHolderType;
+use App\Enums\Requirements\RequirementType;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
+use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Requirements\Requirement;
+use App\Services\Agreements\AgreementDocuments;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Documents\DocumentVersions;
 use App\Services\Requirements\Requirements;
@@ -32,12 +36,14 @@ final readonly class CertificationRequirements
      * @param  Requirements  $lists  Writes the list, and reads the agreements a list names.
      * @param  AreaRequirements  $areas  What an area and each area above it list.
      * @param  DocumentVersions  $versions  The version each agreement stands at, for a refusal's words.
+     * @param  AgreementDocuments  $agreements  The agreements required for entering the building and using tools.
      */
     public function __construct(
         private RequirementsMet $met,
         private Requirements $lists,
         private AreaRequirements $areas,
         private DocumentVersions $versions,
+        private AgreementDocuments $agreements,
     ) {}
 
     /**
@@ -72,15 +78,18 @@ final readonly class CertificationRequirements
     }
 
     /**
-     * The joined list each certification is granted on (CERT-15, ACC-30): first what each area that marks it as
-     * required lists, with what every area above that one lists, the marking areas by their row keys and each
-     * chain as {@see AreaRequirements::ofChains()} answers it, nearest first; then the certification's own list
-     * in its order. Each requirement is in it once, an agreement by its document and the ID check once, where it
+     * The joined list each certification is granted on (CERT-15, ACC-30, AGR-4): first, for each area that marks it
+     * as required, by their row keys, the agreements required for entering the building and using tools, in the
+     * order they were made, each named as that area's, as a door there asks them, and then what that area and every
+     * area above it list, each chain as {@see AreaRequirements::ofChains()} answers it, nearest first; then the
+     * certification's own list in its order. An agreement required for entering is no row of any list: it stands
+     * in the joined list as a row of its own that is never written, keyed by its document's row key negated, so
+     * it never meets a written row's key ({@see everywhere()}). Each requirement is in it once, an agreement by its document and the ID check once, where it
      * is first found, so an agreement an area and the certification both list is the area's. An area retired
      * marks nothing, and one that attaches the certification without the mark gives nothing. This is the one
      * answer of what a grant asks: the grant and the read of a person's requirements both take it. A fixed
      * number of statements however many certifications: their own lists, the marks, the marking areas, the
-     * areas above them, and the areas' lists.
+     * areas above them, the agreements required for entering, and the areas' lists.
      *
      * @param  list<Certification>  $certifications  The certifications.
      * @return array<int, list<JoinedRequirement>> By the certification's row key; one that requires nothing is left out.
@@ -113,11 +122,19 @@ final readonly class CertificationRequirements
             $chains[] = AreaChain::of($area, $above);
         }
         $listed = $chains === [] ? [] : $this->areas->ofChains($chains);
+        $everywhere = $chains === [] ? [] : self::everywhere($this->agreements->requiredFor(AgreementRequiredFor::Access));
         $joined = [];
         foreach ($keys as $certificationKey) {
             $seen = [];
             $list = [];
             foreach ($markedBy[$certificationKey] ?? [] as $areaKey) {
+                foreach ($everywhere as $row) {
+                    $identity = Requirements::identity($row->type->value, $row->document_id);
+                    if (! isset($seen[$identity])) {
+                        $seen[$identity] = true;
+                        $list[] = new JoinedRequirement($row, $areas[$areaKey]);
+                    }
+                }
                 foreach ($listed[$chainOf[$areaKey]] ?? [] as $areaRequirement) {
                     $identity = Requirements::identity($areaRequirement->requirement->type->value, $areaRequirement->requirement->document_id);
                     if (! isset($seen[$identity])) {
@@ -224,6 +241,25 @@ final readonly class CertificationRequirements
         }
 
         return $described;
+    }
+
+    /**
+     * The agreements required for entering the building and using tools as rows of a joined list (AGR-4): each an
+     * agreement requirement that names its document, never written, keyed by the document's row key negated.
+     *
+     * @param  list<Document>  $agreements  The agreements, in order.
+     * @return list<Requirement>
+     */
+    private static function everywhere(array $agreements): array
+    {
+        $rows = [];
+        foreach ($agreements as $agreement) {
+            $row = new Requirement(['type' => RequirementType::Agreement, 'document_id' => $agreement->id]);
+            $row->id = -$agreement->id;
+            $rows[] = $row;
+        }
+
+        return $rows;
     }
 
     /**

@@ -39,13 +39,13 @@ use Illuminate\Http\Response;
  * back to the list and stepping through it ({@see Stepping}), the course's name, Delete
  * (`retireCourse`, behind a box that asks first, not drawn for a retired course), Save, and the links to
  * its six sections. The fields are those the Edit form held: its name and description, its categories,
- * its prerequisites, what it grants and the agreements it carries, each a line of pills drawn from the
+ * its prerequisites and what it grants, each a line of pills drawn from the
  * course's own read, which adds through a search by name, and its picture ({@see CoursePictureInput});
- * who can come and whether its classes ask the place's agreements; its pricing levels, the time for
+ * who can come; its pricing levels, the time for
  * changing one, the materials fee kept, the tax classes of its lines ({@see CourseTaxClasses}), its
  * duration and seats; the areas and tools a class's registrations also unlock ({@see EventAccessChoices});
- * its roster type, scope and the fields its instructors can edit; its other documents
- * ({@see CarriedDocuments::withoutAgreements()}, CNT-7) and the
+ * its roster type, scope and the fields its instructors can edit; the documents it carries, agreements
+ * included, each that must be signed marked so ({@see CarriedDocuments}, CNT-7), and the
  * Store items it lists ({@see ListedItemsChoice}, EVT-45); and how its instructors are paid
  * ({@see InstructorPayGroup}, INS-3) where readCourse gives the arrangement. Its prices are typed in the
  * organization's currency, and the form carries the course's version tag as this view read it
@@ -172,8 +172,8 @@ final readonly class ShowCourse
             'accessChoices' => $this->accessChoices->aroundAnswered($course->access, $course->lengthSeconds, $askedAreas?->answer(), $askedTools?->answer()),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'taxChoices' => $this->taxClasses->choicesAnswered($askedTaxTable?->answer()),
-            'documentRows' => CarriedDocuments::withoutAgreements($this->documents->rows($course->documents ?? [], $request, $askedDocuments), $course->documents ?? []),
-            'documentsCarried' => CarriedDocuments::carriedApart($course->documents ?? []),
+            'documentRows' => $this->documents->rows($course->documents ?? [], $request, $askedDocuments),
+            'documentsCarried' => CarriedDocuments::carried($course->documents ?? []),
             'itemRows' => $this->items->rowsAnswered($course->itemIds ?? [], $request, $askedItems?->answer()),
             'itemsListed' => ListedItemsChoice::listed($course->itemIds),
             'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,

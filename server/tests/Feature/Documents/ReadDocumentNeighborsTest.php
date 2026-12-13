@@ -423,7 +423,7 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
      */
     private function agreement(string $title): Document
     {
-        $signed = $this->app->make(DocumentRepository::class)->setSigning($this->made($title), false, null, null);
+        $signed = $this->app->make(DocumentRepository::class)->setSigning($this->made($title), [], null, null);
         $this->assertInstanceOf(Document::class, $signed);
 
         return $signed;

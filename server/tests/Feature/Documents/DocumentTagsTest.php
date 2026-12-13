@@ -25,7 +25,7 @@ final class DocumentTagsTest extends SignedDocumentsTestCase
             'changeDocument' => fn (string $path, array $headers): TestResponse => $this->callOperation('PATCH', $path, ['inMenu' => false], $headers),
             'publishDocumentVersion' => fn (string $path, array $headers): TestResponse => $this->publish($path, ['title' => 'Rules', 'body' => "Stale words.\n"], $headers),
             'retireDocument' => fn (string $path, array $headers): TestResponse => $this->callOperation('DELETE', $path, headers: $headers),
-            'setDocumentSigning' => fn (string $path, array $headers): TestResponse => $this->callOperation('PUT', $path.'/signing', ['holdsMemberships' => false, 'signatureLifetimeDays' => 30], $headers),
+            'setDocumentSigning' => fn (string $path, array $headers): TestResponse => $this->callOperation('PUT', $path.'/signing', ['requiredFor' => [], 'signatureLifetimeDays' => 30], $headers),
             'clearDocumentSigning' => fn (string $path, array $headers): TestResponse => $this->callOperation('DELETE', $path.'/signing', headers: $headers),
         ];
 

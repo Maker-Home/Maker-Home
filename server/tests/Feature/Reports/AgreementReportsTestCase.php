@@ -36,7 +36,7 @@ abstract class AgreementReportsTestCase extends ReportsTestCase
      */
     protected function agreement(?int $lifetimeDays = null): Document
     {
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Sample agreement '.bin2hex(random_bytes(3)), 'The first text.', false, $lifetimeDays));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Sample agreement '.bin2hex(random_bytes(3)), 'The first text.', [], $lifetimeDays));
         $this->assertInstanceOf(Document::class, $made);
 
         return $made;
@@ -44,8 +44,8 @@ abstract class AgreementReportsTestCase extends ReportsTestCase
 
     /**
      * Do some work while the areas at the top list some agreements of the test's own alone, in order, or none
-     * where none is given: every other area at the top is retired and one of the test's own lists them, inside
-     * a transaction that is rolled back after it.
+     * where none is given, and no agreement is required for anything: every other area at the top is retired
+     * and one of the test's own lists them, inside a transaction that is rolled back after it.
      *
      * @template TResult
      *
@@ -59,6 +59,8 @@ abstract class AgreementReportsTestCase extends ReportsTestCase
         try {
             // One statement for every area at the top, outside the audit path, and rolled back with the rest.
             $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('areas')->whereNull('parent_id')->whereNull('retired_at')->update(['retired_at' => now()]));
+            // Nothing other tests left is required for anything either, as the report reads that too (AGR-4).
+            $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('documents')->update(['signing_holds_memberships_from' => null, 'signing_required_for_events' => false, 'signing_required_for_access' => false]));
             if ($agreements !== []) {
                 $top = $this->app->make(AreaFixture::class)->area('Top');
                 $this->app->make(SignedAgreementFixture::class)->requireOn((new Area)->newQuery()->whereKey($top->key)->firstOrFail(), ...$agreements);

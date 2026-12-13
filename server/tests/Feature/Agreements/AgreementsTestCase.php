@@ -6,6 +6,7 @@ namespace Tests\Feature\Agreements;
 
 use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\HookAnnouncer;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Http\Requests\Agreements\RecordPaperSignatureRequest;
 use App\Http\Requests\Agreements\SetSignatureScanRequest;
@@ -83,12 +84,12 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     /**
      * An agreement made through the documents, a document that must be signed.
      *
-     * @param  bool  $holdsMemberships  Whether it holds memberships from today.
+     * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for; membership holds memberships from tomorrow.
      * @param  ?int  $lifetimeDays  How long a signature counts; null for ever.
      */
-    protected function agreement(bool $holdsMemberships = true, ?int $lifetimeDays = null): Document
+    protected function agreement(array $requiredFor = [AgreementRequiredFor::Membership], ?int $lifetimeDays = null): Document
     {
-        return $this->repository->create('A sample agreement', 'The first text.', $holdsMemberships, $lifetimeDays);
+        return $this->repository->create('A sample agreement', 'The first text.', $requiredFor, $lifetimeDays);
     }
 
     /**

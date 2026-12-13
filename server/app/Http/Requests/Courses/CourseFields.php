@@ -8,7 +8,6 @@ use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Courses\RosterScope;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
-use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Events\EventTermsFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
@@ -108,7 +107,6 @@ final class CourseFields
             'seats' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_SEATS],
             'categoryIds' => ['sometimes', 'list', 'max:'.self::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
-            ...AgreementsAskedFields::rules(),
             ...PricingLevelChangeFields::rules(),
             ...EventTermsFields::rules(),
             ...KeepsMaterialsFeeFields::rules(),

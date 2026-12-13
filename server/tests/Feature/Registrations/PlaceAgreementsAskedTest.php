@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Access\AccessAgreements;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\Requirements\RequirementType;
@@ -17,12 +19,16 @@ use App\Models\Events\EventMeetingArea;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
+use App\Services\Agreements\PlaceAgreementsReader;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Documents\DocumentRepository;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AgreementNotCurrent;
+use App\Support\Areas\AreaChain;
 use App\Support\Documents\DocumentChange;
 use App\Support\Events\AreaDetails;
 use App\Support\Events\EventPlaceInput;
@@ -41,12 +47,11 @@ use Tests\Support\Registrations\CourseAgreementsAsked;
 
 /**
  * What a class or an event asks to be signed, read from the place it is held in (docs/design.md ACC-30, AGR-4,
- * AGR-5, AGR-8, EVT-1), with the clock stopped. Where its on/off is on (a class's course's, a general event's
- * own), it asks the agreements its area lists, then those of each area above, nearest first, then its course's
+ * AGR-5, AGR-8, EVT-1), with the clock stopped. A class, and a general event whose on/off is on, asks the agreements its area lists, then those of each area above, nearest first, then its course's
  * documents, each once: in the event's `yours.toSign`, a person's list of registrations, a check-in and the
  * roster. Held elsewhere or with no place, it asks what the areas at the top list; online, its course's documents
  * alone; in a place that lists none, its course's alone, and registering is taken. The ID check is never asked.
- * With the on/off off, the course's documents are still asked and a door of the place still asks its list. A
+ * A general event with the on/off off asks nothing, and a door of the place still asks its list. A
  * class moved asks its new place's list at once; a retired area's retired agreement is asked by nobody. A person
  * under 18 is asked both parts of each. A person who waits is checked in by a second check-in, by name or by a
  * scan, once what is asked no longer holds them. A signature request with no document asks the first left.
@@ -131,12 +136,11 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $this->assertNotNull($at['checkIn']->json('checkedInAt'), 'Checked in at once.');
     }
 
-    public function test_with_the_on_off_off_its_place_asks_nothing_its_course_s_still_and_a_door_there_still_asks(): void
+    public function test_a_general_event_with_its_on_off_off_asks_nothing_and_a_door_there_still_asks(): void
     {
-        ['event' => $event, 'shop' => $shop, 'rules' => $rules] = $this->shopClass(asked: false);
+        ['shop' => $shop] = $this->shopClass();
         $person = $this->member(null);
 
-        $this->assertSame([$this->named($rules)], $this->yoursToSign($event, $person), 'A class: its course\'s documents alone.');
         $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: false);
         $this->assertSame([], $this->yoursToSign($general, $person), 'A general event with its own off asks nothing.');
         $result = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $this->at(10), true, null, AccessCredentialType::Badge, 1, $shop));
@@ -266,7 +270,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
 
         $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
         $this->assertSame([$this->named($shopRules), $this->named($rules)], ApiTestCase::withoutTags($read->json('agreements')), 'The area\'s, then the course\'s.');
-        $this->assertTrue($read->json('agreementsAsked'), 'Its course\'s on/off.');
+        $this->assertTrue($read->json('agreementsAsked'), 'A class always asks them.');
         $this->assertSame(['It asks you to sign '.$this->named($shopRules)['title'].' and '.$this->named($rules)['title'].'. Each is signed once and kept on your profile.'], $this->agreementAsks($read), 'Named in its asks.');
 
         $read = $this->callOperation('GET', '/api/v1/events/'.$online->public_id, headers: $as)->assertStatus(200);
@@ -303,7 +307,6 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         try {
             $event = $this->twoPriceClass(0, 0, 0);
             $this->ground->relist();
-            $this->byHand($this->courseOf($event), ['agreements_asked' => true]);
 
             $this->assertSame([], $this->yoursToSign($event, $this->people->withSignIn()), 'Its area and those above list nothing, and the other tree\'s top is not read.');
         } finally {
@@ -329,6 +332,57 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $this->assertSame([], $this->app->make(AreaRequirements::class)->agreementsAt($this->areaOf($event)->chain()), 'What the door reads is filtered the same.');
     }
 
+    public function test_a_class_asks_what_is_required_for_events_then_its_place_s_then_its_course_s_and_online_its_course_s_alone(): void
+    {
+        ['event' => $event, 'shopRules' => $shopRules, 'rules' => $rules] = $this->shopClass();
+        $online = $this->events->onlineClass($this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(10));
+        $onlineRules = $this->askCourseAgreement($online, $this->courseOf($online));
+        $forEvents = $this->agreement('Rules for classes');
+        $forDoors = $this->agreement('Rules for doors');
+        $person = $this->people->withSignIn();
+
+        $this->app->make(TestAgreements::class)->whileRequired([[$forEvents, [AgreementRequiredFor::Events]], [$forDoors, [AgreementRequiredFor::Access]], [$shopRules, [AgreementRequiredFor::Events]]], function () use ($event, $online, $onlineRules, $forEvents, $shopRules, $rules, $person): void {
+            $this->assertNotNull($rules);
+            $this->assertSame([$this->named($shopRules), $this->named($forEvents), $this->named($this->placeAgreement), $this->named($rules)], $this->yoursToSign($event, $person), 'Required for events first, in the order made, then the place\'s, then the course\'s, each once; nothing required for doors.');
+            $this->assertSame([$this->named($onlineRules)], $this->yoursToSign($online, $person), 'Online: the course\'s alone.');
+            $at = $this->arrive($event, $person);
+            $this->assertSame([$shopRules->public_id, $forEvents->public_id, $this->placeAgreement->public_id, $rules->public_id], $this->idsOf($at['checkIn']), 'The check-in waits on the same, in the same order.');
+        });
+    }
+
+    public function test_a_general_event_asks_what_is_required_for_events_with_its_on_off_on_and_nothing_with_it_off(): void
+    {
+        $asking = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: true);
+        $notAsking = $this->eventWithAgeLines([], $this->at(5), agreementsAsked: false);
+        $forEvents = $this->agreement('Rules for events');
+        $person = $this->people->withSignIn();
+
+        $this->app->make(TestAgreements::class)->whileRequired([[$forEvents, [AgreementRequiredFor::Events]]], function () use ($asking, $notAsking, $forEvents, $person): void {
+            $this->assertSame([$this->named($forEvents), $this->named($this->placeAgreement)], $this->yoursToSign($asking, $person));
+            $read = $this->callOperation('GET', '/api/v1/events/'.$notAsking->public_id, headers: $this->signedIn(person: $person)[1])->assertStatus(200);
+            $this->assertSame([[], [], null], [$read->json('agreements'), $read->json('yours.toSign') ?? [], $read->json('course')], 'Off: nothing required for events, nothing of its place, and no course to ask anything.');
+        });
+    }
+
+    public function test_a_door_asks_what_is_required_for_entering_then_its_area_s_and_never_what_is_required_for_events_alone(): void
+    {
+        ['shop' => $shop, 'shopRules' => $shopRules] = $this->shopClass(carried: false);
+        $forEvents = $this->agreement('Rules for events');
+        $forDoors = $this->agreement('Rules for doors');
+        $person = $this->member(null);
+
+        $this->app->make(TestAgreements::class)->whileRequired([[$forEvents, [AgreementRequiredFor::Events, AgreementRequiredFor::Membership]], [$forDoors, [AgreementRequiredFor::Access]]], function () use ($shop, $shopRules, $forDoors, $person): void {
+            $now = $this->app->make(MembershipDays::class)->now();
+            $missing = array_map(static fn (AgreementNotCurrent $one): string => $one->id->value, $this->app->make(AccessAgreements::class)->listNotCurrent($person, $shop->chain(), $now));
+            $this->assertSame([$forDoors->public_id, $shopRules->public_id], $missing, 'The member signed what the building lists.');
+            $this->assertSame($forDoors->public_id, $this->app->make(PlaceAgreementsReader::class)->agreementsAt(new AreaChain([]))[0]->public_id, 'A place in no area asks it first too.');
+            $result = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $this->at(10), true, null, AccessCredentialType::Badge, 1, $shop));
+            $this->assertFalse($result->allowed);
+            $this->assertContains(AccessReason::AgreementMissing, $result->reasons);
+            $this->assertSame($forDoors->public_id, $result->missingAgreements[0]->id->value, 'The door names it first.');
+        });
+    }
+
     /**
      * The words of an event's asks of the agreements it asks to be signed.
      *
@@ -349,23 +403,16 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
 
     /**
      * A free class for everyone, ten days from now, in a shop of the test's building: the building lists the
-     * agreement, the shop its own rules and the agreement again, and the course carries one agreement or none and
-     * asks what its place requires or not.
+     * agreement, the shop its own rules and the agreement again, and the course carries one agreement or none.
      *
-     * @param  bool  $asked  Whether the course asks what its place requires.
      * @param  bool  $carried  Whether the course carries an agreement.
      * @return array{event: Event, shop: Area, shopRules: Document, rules: ?Document}
      */
-    private function shopClass(bool $asked = true, bool $carried = true): array
+    private function shopClass(bool $carried = true): array
     {
         $event = $this->twoPriceClass(0, 0, 0);
         $course = $this->courseOf($event);
-        $rules = null;
-        if ($carried) {
-            $rules = $this->askCourseAgreement($event, $course, $asked);
-        } else {
-            $this->byHand($course, ['agreements_asked' => $asked]);
-        }
+        $rules = $carried ? $this->askCourseAgreement($event, $course) : null;
         $shop = $this->areaOf($event);
         $shopRules = $this->agreement('Shop rules');
         $this->app->make(SignedAgreementFixture::class)->requireOn($shop, $shopRules, $this->placeAgreement);
@@ -483,7 +530,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
      */
     private function agreement(string $title): Document
     {
-        return $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this before the class.', false, null);
+        return $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this before the class.', [], null);
     }
 
     /**

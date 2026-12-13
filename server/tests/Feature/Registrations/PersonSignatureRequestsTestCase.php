@@ -35,7 +35,7 @@ abstract class PersonSignatureRequestsTestCase extends SignatureRequestsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Membership agreement', 'The agreement text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Membership agreement', 'The agreement text.', [], null));
         $this->assertInstanceOf(Document::class, $made);
         $this->agreement = $made;
     }

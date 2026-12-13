@@ -582,7 +582,6 @@ final readonly class PracticeResources
             pricingLevels: [$this->pricingLevel(null)],
             lengthSeconds: self::LENGTH,
             seats: self::SEATS,
-            agreementsAsked: true,
             rosterType: 'standard',
             rosterTypeDeclared: true,
             rosterScope: RosterScope::Registered,

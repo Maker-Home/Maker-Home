@@ -33,15 +33,15 @@ final class DocumentChangedMeanwhileTest extends SignedDocumentsTestCase
         $read = $this->withTagOf(self::pathOf($document), $agreements);
         $this->publish(self::pathOf($document), ['title' => 'Rules', 'body' => "Written meanwhile.\n"], $documents)->assertStatus(201)->assertJsonPath('version', 2);
 
-        $refused = $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $read)->assertStatus(412);
+        $refused = $this->setSigning($document, ['requiredFor' => [], 'signatureLifetimeDays' => null], $read)->assertStatus(412);
         $refused->assertJsonPath('error.code', 'changedSinceRead')->assertJsonPath('error.message', 'Someone changed this since you opened it. Open it again and make your change there.');
         $this->assertFalse($this->stored(Document::class)->whereKey($document->id)->sole()->signing, 'Nothing is signed.');
-        $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $agreements)->assertStatus(200)->assertJsonPath('version', 2);
+        $this->setSigning($document, ['requiredFor' => [], 'signatureLifetimeDays' => null], $agreements)->assertStatus(200)->assertJsonPath('version', 2);
 
         // The terms of a document signed already are changed over the version read too.
         $terms = $this->withTagOf(self::pathOf($document), $agreements);
-        $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => 30], $terms)->assertStatus(200)->assertJsonPath('signing.signatureLifetimeDays', 30);
-        $this->setSigning($document, ['holdsMemberships' => false, 'signatureLifetimeDays' => 60], $terms)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+        $this->setSigning($document, ['requiredFor' => [], 'signatureLifetimeDays' => 30], $terms)->assertStatus(200)->assertJsonPath('signing.signatureLifetimeDays', 30);
+        $this->setSigning($document, ['requiredFor' => [], 'signatureLifetimeDays' => 60], $terms)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertSame(30, $this->stored(Document::class)->whereKey($document->id)->sole()->signing_lifetime_days);
     }
 

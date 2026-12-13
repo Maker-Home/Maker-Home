@@ -228,7 +228,6 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
             'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'categories' => [],
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'agreementsAsked' => true,
             'rosterType' => 'standard',
             'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'whole' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],

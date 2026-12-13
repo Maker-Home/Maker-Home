@@ -40,8 +40,8 @@ final class CourseOperationsTest extends CoursesTestCase
 
         $response->assertStatus(201);
         // A field with nothing to say, such as its next class or its seats, is left out (POR-8).
-        $this->assertSame(['id', 'etag', 'name', 'whole', 'categories', 'whoCanCome', 'description', 'pricingLevels', 'lengthSeconds', 'seats', 'access', 'agreementsAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'yours', 'demand', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'keepsMaterialsFee', 'classReviewsAsked', 'classReviewPictures'], array_keys((array) $response->json()));
-        $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('agreementsAsked', true)->assertJsonPath('categories', []);
+        $this->assertSame(['id', 'etag', 'name', 'whole', 'categories', 'whoCanCome', 'description', 'pricingLevels', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'yours', 'demand', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'keepsMaterialsFee', 'classReviewsAsked', 'classReviewPictures'], array_keys((array) $response->json()));
+        $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('categories', []);
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
             ->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', self::money(2500))->assertJsonPath('pricingLevels.0.materialsFee', null)
             ->assertJsonPath('pricingLevels.0.name', null)->assertJsonPath('pricingLevels.0.retired', false)->assertJsonCount(1, 'pricingLevels')
@@ -58,7 +58,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'pricingLevel')->where('operation_id', 'createCourse')->where('actor_person_id', $admin->public_id)->count(), 'Its one level is made with it, through the one audit path.');
     }
 
-    public function test_a_course_states_its_categories_who_can_come_and_the_agreement_and_a_change_replaces_them_whole(): void
+    public function test_a_course_states_its_categories_and_who_can_come_and_a_change_replaces_them_whole(): void
     {
         [, $as] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $categories = $this->app->make(EventCategoryFixture::class);
@@ -66,14 +66,14 @@ final class CourseOperationsTest extends CoursesTestCase
         $two = $categories->category('Second');
         $retired = $categories->retiredCategory('Gone');
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Ruled', 'categoryIds' => [$one->id, $two->id], 'agreementsAsked' => false, 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]], $this->making($as))->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Ruled', 'categoryIds' => [$one->id, $two->id], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]], $this->making($as))->assertStatus(201);
         $made->assertJsonPath('categories', [['id' => $one->id, 'name' => $one->name], ['id' => $two->id, 'name' => $two->name]])
-            ->assertJsonPath('agreementsAsked', false)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('whoCanCome.ageLines.0.line', 'alone');
+            ->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('whoCanCome.ageLines.0.line', 'alone');
         $path = '/api/v1/courses/'.$made->json('id');
 
         $this->callOperationFromRead('PATCH', $path, ['categoryIds' => [$two->id], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 16, 'line' => 'withGuardian']]]], $as)->assertStatus(200)
             ->assertJsonPath('categories', [['id' => $two->id, 'name' => $two->name]])->assertJsonPath('whoCanCome.audience', 'everyone')
-            ->assertJsonPath('whoCanCome.ageLines.1.line', 'withGuardian')->assertJsonPath('agreementsAsked', false);
+            ->assertJsonPath('whoCanCome.ageLines.1.line', 'withGuardian');
         $this->callOperationFromRead('PATCH', $path, ['categoryIds' => [$retired->id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['categoryIds']]]);
         $this->callOperationFromRead('PATCH', $path, ['whoCanCome' => ['ageLines' => []]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['whoCanCome.audience']]]);
         $this->callOperationFromRead('PATCH', $path, ['whoCanCome' => ['audience' => 'private', 'ageLines' => []]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['whoCanCome.audience']]]);

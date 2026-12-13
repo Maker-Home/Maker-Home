@@ -81,7 +81,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         $shop = $this->stored(Area::class)->whereKey($this->firstAreaKey($event))->sole();
         $this->assertInstanceOf(Area::class, $shop);
-        $rules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', false, null);
+        $rules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', [], null);
         $this->app->make(SignedAgreementFixture::class)->requireOn($shop, $rules, $this->placeAgreement);
         $person = $this->people->person();
         $registration = $this->registrations->registered($event, $person)->registrations[0];
@@ -248,9 +248,8 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     {
         $event = $this->twoPriceClass(0, 0, 0);
         $course = $this->courseOf($event);
-        $this->ledger = $this->app->make(TestAgreements::class)->create('Bench ledger rules '.bin2hex(random_bytes(3)), 'Read this before the class.', false, null);
+        $this->ledger = $this->app->make(TestAgreements::class)->create('Bench ledger rules '.bin2hex(random_bytes(3)), 'Read this before the class.', [], null);
         DB::transaction(function () use ($course): void {
-            $course->forceFill(['agreements_asked' => true])->save();
             $this->assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$this->ledger]));
         });
 

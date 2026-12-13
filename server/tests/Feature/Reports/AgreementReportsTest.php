@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\Access\AccessCredentialType;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
@@ -157,6 +158,24 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $this->assertSame([$holder->public_id], array_column($this->rowsOf($this->runReport('agreementStatus', ['parameters' => $named], $viewer), $people), 'personId'), 'The status: a row only for whom it is asked of.');
         $this->assertSame([$holder->public_id], array_column($this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => $named], $viewer), $people), 'personId'), 'Running out: the same.');
         $this->assertSame(self::idsOf([$holder, $outside]), self::sorted(array_column($this->rowsOf($this->runReport('agreementSignatures', ['from' => $this->day(-31), 'to' => $this->day(), 'parameters' => $named], $viewer), $people), 'personId')), 'A signature is a record, whoever it was for.');
+    }
+
+    public function test_with_no_agreement_named_each_agreement_required_for_anything_is_read_before_those_the_areas_at_the_top_list(): void
+    {
+        $listed = $this->agreement();
+        $forDoors = $this->agreement();
+        $forMembership = $this->agreement();
+        $person = $this->people->person();
+        $viewer = $this->viewer();
+        $agreements = $this->app->make(TestAgreements::class);
+
+        $rows = $this->listedAtTheTop(function () use ($agreements, $forDoors, $forMembership, $person, $viewer): array {
+            $agreements->change($forDoors, [AgreementRequiredFor::Access], null);
+            $agreements->change($forMembership, [AgreementRequiredFor::Membership], null);
+
+            return $this->rowsOf($this->runReport('agreementStatus', [], $viewer), [$person]);
+        }, $listed, $forDoors);
+        $this->assertSame([$this->titleOf($forMembership), $this->titleOf($forDoors), $this->titleOf($listed)], array_column($rows, 'agreement'), 'Membership\'s and events\' first, then what a door at the top asks, each once.');
     }
 
     public function test_with_no_agreement_named_who_is_current_is_told_for_each_agreement_the_areas_at_the_top_list_and_none_where_none_is_listed(): void

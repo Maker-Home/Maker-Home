@@ -53,7 +53,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     private static function document(array $fields = []): array
     {
         return ['id' => A::id('releasexxxxxxxxxxxxxxx'), 'etag' => '"r0816ef06efab0c34788a2cb5c38ef3b8"', 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n- not a list\n", 'bodyFormat' => 'plain', 'pdf' => null,
-            'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => true], 'version' => 3, 'changedAt' => A::MOMENT,
+            'audience' => null, 'inMenu' => false, 'signing' => ['requiredFor' => ['membership'], 'holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => true], 'version' => 3, 'changedAt' => A::MOMENT,
             'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
@@ -93,7 +93,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_the_menu_has_documents_and_no_agreements_for_a_person_who_manages_agreements_alone(): void
     {
         $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
-        $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
 
         $page = $this->get('/admin/documents');
 
@@ -116,9 +116,9 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([
             self::heading('rulesxxxxxxxxxxxxxxxxx', 'Sample shop rules', null),
-            self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]),
+            self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]),
         ]));
-        $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('releasexxxxxxxxxxxxxxx', 'Sample liability waiver', ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false])]));
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('rulesxxxxxxxxxxxxxxxxx', 'Sample shop rules', null)]));
 
         $page = $this->get('/admin/documents');
@@ -159,7 +159,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
 
         $form = InPlace::part($html, ShowDocument::FORM_PART);
         $this->assertMatchesRegularExpression('#<input[^>]*id="documentSigned"[^>]*checked#', $form, 'It must be signed is on.');
-        $this->assertMatchesRegularExpression('#<input[^>]*id="documentSigningHolds"[^>]*checked#', $form, 'It holds a membership.');
+        $this->assertMatchesRegularExpression('#<input[^>]*id="documentSigning-requiredForMembership"[^>]*checked#', $form, 'It holds a membership.');
         $this->assertStringContainsString('Holds a membership until it is signed, from 1 Feb 2030.', $form, 'And from which day, under its tick.');
         $this->assertMatchesRegularExpression('#name="signatureLifetimeDays"[^>]*value="365"#', $form, 'A signature counts for its days.');
         $this->assertStringContainsString('data-testid="publishVersion">Publish version 4</a>', $form);
@@ -169,14 +169,46 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<a [^>]*data-testid="addFile"#', InPlace::part($html, 'documentFiles'), 'Add file is open on an agreement.');
     }
 
+    public function test_the_group_required_for_draws_its_three_ticks_in_order_with_their_words_and_a_save_sends_it_whole_where_a_tick_changed(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => ['requiredFor' => ['membership', 'access'], 'holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => true]]));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/signing', 200, self::document());
+
+        $form = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowDocument::FORM_PART);
+        $group = substr($form, (int) strpos($form, 'data-testid="requiredFor"'));
+        $group = substr($group, 0, (int) strpos($group, '</fieldset>'));
+
+        $this->assertStringContainsString('<legend class="form-label">Required for</legend>', $group);
+        $words = ['What asks everyone to sign it. A document for a set is asked only of the people in the set.',
+            'Membership', 'Joining asks it before paying. A membership that begins tomorrow or later stays pending until it is signed.', 'Holds a membership until it is signed, from 1 Feb 2030.',
+            'Classes and events', 'Every class and event in the building asks it at registration and check-in. An online event asks none.',
+            'Entering the building and using tools', 'Every door and tool asks it. A shop that needs more lists its own on its area.'];
+        $at = 0;
+        foreach ($words as $line) {
+            $found = strpos($group, $line, $at);
+            $this->assertIsInt($found, $line);
+            $at = $found;
+        }
+        $this->assertMatchesRegularExpression('#<input[^>]*id="documentSigning-requiredForMembership"[^>]*checked#', $group);
+        $this->assertDoesNotMatchRegularExpression('#<input[^>]*id="documentSigning-requiredForEvents"[^>]*checked#', $group);
+        $this->assertMatchesRegularExpression('#<input[^>]*id="documentSigning-requiredForAccess"[^>]*checked#', $group);
+
+        $sent = ['inMenu' => '0', 'signing' => '1', 'requiredForMembership' => '1', 'requiredForEvents' => '0', 'requiredForAccess' => '1', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '365', 'etag' => self::TAG];
+        $this->patch(self::page(), $sent)->assertRedirect(self::page());
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/signing'), 'Nothing changed, nothing sent.');
+        $this->patch(self::page(), [...$sent, 'requiredForEvents' => '1'])->assertRedirect(self::page());
+        $this->assertSame([['requiredFor' => ['membership', 'events', 'access'], 'signatureLifetimeDays' => 365]], array_column($this->api->callsTo('PUT', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx').'/signing'), 'body'), 'Sent whole.');
+    }
+
     public function test_one_holding_no_membership_whose_signatures_never_run_out_draws_both_so(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['signing' => ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
 
         $form = InPlace::part((string) $this->get(self::page())->getContent(), ShowDocument::FORM_PART);
 
-        $this->assertDoesNotMatchRegularExpression('#<input[^>]*id="documentSigningHolds"[^>]*checked#', $form);
+        $this->assertDoesNotMatchRegularExpression('#<input[^>]*id="documentSigning-requiredForMembership"[^>]*checked#', $form);
         $this->assertStringNotContainsString('data-testid="signingHolds"', $form);
         $this->assertMatchesRegularExpression('#name="signaturesExpire"[^>]*value="no"[^>]*checked#', $form, 'Signatures never expire.');
     }
@@ -184,11 +216,11 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_one_that_holds_memberships_and_is_for_a_set_says_it_holds_nobody_while_it_is(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['audience' => ['set' => 'goodStanding', 'record' => null], 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['audience' => ['set' => 'goodStanding', 'record' => null], 'signing' => ['requiredFor' => ['membership'], 'holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => false]]));
 
         $form = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowDocument::FORM_PART);
 
-        $this->assertMatchesRegularExpression('#<input[^>]*id="documentSigningHolds"[^>]*checked#', $form, 'The tick stays as it is.');
+        $this->assertMatchesRegularExpression('#<input[^>]*id="documentSigning-requiredForMembership"[^>]*checked#', $form, 'The tick stays as it is.');
         $this->assertStringContainsString('Not holding anyone while the document is for members in good standing.', $form);
         $this->assertStringNotContainsString('data-testid="signingHolds"', $form);
     }
@@ -239,7 +271,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document());
 
-        $this->patch(self::page(), ['inMenu' => '0', 'signing' => '1', 'holdsMemberships' => '1', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '', 'etag' => self::TAG])->assertRedirect(self::page());
+        $this->patch(self::page(), ['inMenu' => '0', 'signing' => '1', 'requiredForMembership' => '1', 'requiredForEvents' => '0', 'requiredForAccess' => '0', 'signaturesExpire' => 'yes', 'signatureLifetimeDays' => '', 'etag' => self::TAG])->assertRedirect(self::page());
         $html = (string) $this->get(self::page())->getContent();
 
         $this->assertStringContainsString('Say how many days a signature counts, or choose that signatures do not expire.', $html);

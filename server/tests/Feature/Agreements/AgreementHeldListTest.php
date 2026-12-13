@@ -29,7 +29,7 @@ final class AgreementHeldListTest extends AgreementsTestCase
         $this->holdFrom($this->fixture->day(0));
         $agreement = $this->agreement();
         foreach ($this->stored(Document::class)->whereNotNull('signing_holds_memberships_from')->whereNull('retired_at')->whereKeyNot($agreement->id)->get() as $other) {
-            $this->repository->change($other, false, $other->signing_lifetime_days);
+            $this->repository->change($other, [], $other->signing_lifetime_days);
         }
         $this->travelTo(CarbonImmutable::now()->addDay());
         $word = 'Held'.bin2hex(random_bytes(4));

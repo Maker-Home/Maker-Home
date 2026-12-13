@@ -48,7 +48,7 @@ abstract class JoinTestCase extends CheckoutTestCase
         $day = $from === null ? null : \DateTimeImmutable::createFromInterface($this->app->make(ClockInterface::class)->now())->modify($from)->format('Y-m-d');
 
         return ['id' => A::id('liabilityWaiver'), 'etag' => '"ra6043a896fc333c7d68849e4d5ebec9a"', 'title' => 'Liability waiver', 'version' => 1, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'audience' => null, 'inMenu' => false,
-            'signing' => ['holdsMembershipsFrom' => $day, 'signatureLifetimeDays' => null, 'holding' => true], 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]];
+            'signing' => ['requiredFor' => ['membership'], 'holdsMembershipsFrom' => $day, 'signatureLifetimeDays' => null, 'holding' => true], 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]];
     }
 
     /**

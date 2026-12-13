@@ -11,7 +11,7 @@
     back so that the documents go only where they changed; where the form goes on carrying the tag it was
     sent with (App\Support\Admin\RecordTags::keptFromSending()), the one it was sent with. $form names the form whose refusal names a
     document by its place among those sent. $signedInOrder says the record is a course, whose check-in asks
-    those of its documents that must be signed to be signed in this order. $opens, where given true (a
+    those of its documents that must be signed to be signed in this order, after what the building asks. $opens, where given true (a
     certification's page), draws after each document's tick, outside its label, Open, a link to the document's
     page. With script on,
     public/assets/orderRows.js hides the positions and draws Move up and Move down on each ticked row.
@@ -21,7 +21,7 @@
 @php($chosenAt = 0)
 <fieldset class="mb-3" data-testid="carriedDocumentsField" data-mh-order>
     <legend class="form-label">Documents</legend>
-    <p class="form-hint mt-0">Documents people get with it, such as {{ $signedInOrder ? 'handouts' : 'a tool\'s procedure' }}. They are shown in this order, up to {{ CarriedDocuments::MOST }}{{ $signedInOrder ? ' with its agreements' : '' }}.@if ($signedInOrder) Its agreements are under Agreements required, on Details.@endif</p>
+    <p class="form-hint mt-0" data-testid="carriedDocumentsHint">Documents people get with it, such as {{ $signedInOrder ? 'a handout or an agreement of its own' : 'a tool\'s procedure' }}. They are shown in this order, up to {{ CarriedDocuments::MOST }}.@if ($signedInOrder) One that must be signed is signed before the class, after what the building asks of everyone.@endif</p>
     @if ($rows instanceof ShownRefusal)
         <x-refusal :refusal="$rows" />
     @else
@@ -35,7 +35,7 @@
                 <div class="mh-order-row" data-testid="documentChoice" data-mh-order-row data-mh-order-title="{{ $row['title'] }}">
                     <label class="form-check mh-order-row__choice">
                         <input @class(['form-check-input', 'is-invalid' => $fault !== null]) type="checkbox" name="{{ CarriedDocuments::FIELD }}[]" data-mh-order-tick value="{{ $row['id'] }}" @checked($row['chosen'])>
-                        <span class="form-check-label">{{ $row['title'] }}@if ($row['mustBeSigned']) <x-status tone="warning" class="ms-1">Must be signed</x-status>@endif</span>
+                        <span class="form-check-label">{{ $row['title'] }}@if ($row['mustBeSigned']) <x-status tone="warning" class="ms-1" data-testid="mustBeSigned">Must be signed</x-status>@endif</span>
                         @if ($fault !== null)
                             <span class="invalid-feedback d-block">{{ $fault }}</span>
                         @endif

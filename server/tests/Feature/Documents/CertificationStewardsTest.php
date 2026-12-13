@@ -283,7 +283,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
             'changeAudience' => $this->callOperation('PATCH', $path, ['audience' => ['set' => 'goodStanding']], $this->withTagOf($path, $headers)),
             'changeInMenu' => $this->callOperation('PATCH', $path, ['inMenu' => true], $this->withTagOf($path, $headers)),
             'retire' => $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $headers)),
-            'setSigning' => $this->setSigning($record, ['holdsMemberships' => false, 'signatureLifetimeDays' => 365], $headers),
+            'setSigning' => $this->setSigning($record, ['requiredFor' => [], 'signatureLifetimeDays' => 365], $headers),
             default => throw new \LogicException("No write {$write}."),
         };
     }

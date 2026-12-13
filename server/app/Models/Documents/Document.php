@@ -7,6 +7,7 @@ namespace App\Models\Documents;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\CertificationStewardedRecord;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\AuditClass;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Concerns\Audited;
@@ -40,7 +41,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $in_menu Whether it is listed on the portal's Documents list.
  * @property bool $signing Whether it must be signed: an agreement.
  * @property ?string $signing_holds_memberships_from `Y-m-d`, the first day it holds a membership at pending
- *                                                   until it is signed; null for none, and for a document that need not be signed.
+ *                                                   until it is signed, which is what it being required for membership
+ *                                                   keeps; null for none, and for a document that need not be signed.
+ * @property bool $signing_required_for_events Whether every class and general event asks it (AGR-4); false for a document that need not be signed.
+ * @property bool $signing_required_for_access Whether every door and tool asks it (AGR-4); false for a document that need not be signed.
  * @property ?int $signing_lifetime_days Whole days a signature counts; null for one that never expires, and for a
  *                                       document that need not be signed.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is shown.
@@ -48,7 +52,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('documents')]
-#[Fillable(['audience_set', 'audience_record', 'in_menu', 'signing', 'signing_holds_memberships_from', 'signing_lifetime_days', 'retired_at'])]
+#[Fillable(['audience_set', 'audience_record', 'in_menu', 'signing', 'signing_holds_memberships_from', 'signing_required_for_events', 'signing_required_for_access', 'signing_lifetime_days', 'retired_at'])]
 final class Document extends Model implements AgreementManagedRecord, AuditedRecord, CertificationStewardedRecord
 {
     use Audited;
@@ -76,6 +80,8 @@ final class Document extends Model implements AgreementManagedRecord, AuditedRec
             'in_menu' => AuditClass::Ordinary,
             'signing' => AuditClass::Ordinary,
             'signing_holds_memberships_from' => AuditClass::Ordinary,
+            'signing_required_for_events' => AuditClass::Ordinary,
+            'signing_required_for_access' => AuditClass::Ordinary,
             'signing_lifetime_days' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -101,6 +107,26 @@ final class Document extends Model implements AgreementManagedRecord, AuditedRec
     public function mustBeSigned(): bool
     {
         return $this->getAttribute('signing') === true;
+    }
+
+    /**
+     * What it is required for, in the order of {@see AgreementRequiredFor}; none for a document that need not be
+     * signed (AGR-4).
+     *
+     * @return list<AgreementRequiredFor>
+     */
+    public function requiredFor(): array
+    {
+        if (! $this->mustBeSigned()) {
+            return [];
+        }
+        $ticks = [
+            AgreementRequiredFor::Membership->value => $this->signing_holds_memberships_from !== null,
+            AgreementRequiredFor::Events->value => $this->getAttribute('signing_required_for_events') === true,
+            AgreementRequiredFor::Access->value => $this->getAttribute('signing_required_for_access') === true,
+        ];
+
+        return array_values(array_filter(AgreementRequiredFor::cases(), static fn (AgreementRequiredFor $use): bool => $ticks[$use->value]));
     }
 
     /**
@@ -163,6 +189,8 @@ final class Document extends Model implements AgreementManagedRecord, AuditedRec
         return [
             'in_menu' => 'boolean',
             'signing' => 'boolean',
+            'signing_required_for_events' => 'boolean',
+            'signing_required_for_access' => 'boolean',
             'signing_lifetime_days' => 'integer',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

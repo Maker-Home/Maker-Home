@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Events\EventPlaceType;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
@@ -15,22 +16,23 @@ use App\Services\Documents\AttachedDocuments;
 use App\Support\Areas\AreaChain;
 
 /**
- * What an event asks to be signed, decided here alone (docs/design.md ACC-30, AGR-4, AGR-5, CNT-7), each
- * document once, in this order: where the event's on/off is on (a general event's own, a class's course's), the
- * agreements its place requires, read by the function the door reads ({@see AreaRequirements::agreementsOfEach()}):
- * an event held in areas asks the chain of every area its meetings name, retired or not; one held elsewhere, or with no place yet, what
- * the areas at the top list; one held online, none. Then, whatever the on/off says, each document a class's
- * course carries that must be signed and is not retired, in the course's order. Only agreements are asked,
+ * What an event asks to be signed, decided here alone (docs/design.md ACC-30, AGR-4, AGR-5, CNT-7, EVT-1), each
+ * document once, in this order: for a class, and a general event whose `agreementsAsked` is on, first the
+ * agreements required for classes and events, in the order they were made, then the agreements its place
+ * requires, read by the function the door reads ({@see AreaRequirements::agreementsOfEach()}): an event held in
+ * areas asks the chain of every area its meetings name, retired or not; one held elsewhere, or with no place
+ * yet, what the areas at the top list. An event held online asks none of either. Then, for a class, each
+ * document its course carries that must be signed and is not retired, in the course's order. Only agreements are asked,
  * never the ID check. Nothing is stored or cached: each read asks the lists as they stand (P6), in a fixed
  * number of statements however many events and documents.
  */
 final readonly class EventAgreements
 {
     /**
-     * @param  EventRules  $rules  Whether each event's on/off is on.
+     * @param  EventRules  $rules  Whether each event asks the agreements of its place: a class always, a general event by its own.
      * @param  AreaRequirements  $requirements  What each place's areas list.
      * @param  AttachedDocuments  $attached  Each course's documents.
-     * @param  AgreementDocuments  $documents  The current version of each document asked.
+     * @param  AgreementDocuments  $documents  The agreements required for classes and events, and the current version of each document asked.
      * @param  EventRepository  $repository  The areas each event's meetings name.
      */
     public function __construct(
@@ -65,10 +67,14 @@ final readonly class EventAgreements
             }
         }
         $required = $chains === [] ? [] : $this->requirements->agreementsOfEach($chains);
+        $everywhere = $chains === [] ? [] : $this->documents->requiredFor(AgreementRequiredFor::Events);
         $documentsOf = [];
         $all = [];
         foreach ($events as $event) {
             $documents = [];
+            foreach (isset($chainIndex[$event->id]) ? $everywhere : [] as $agreement) {
+                $documents[$agreement->id] ??= $agreement;
+            }
             foreach ($chainIndex[$event->id] ?? [] as $index) {
                 foreach ($required[$index] as $agreement) {
                     $documents[$agreement->id] ??= $agreement;
@@ -98,7 +104,7 @@ final readonly class EventAgreements
      * areas at the top list, for an event held elsewhere, with no place yet, or in areas with none named yet.
      * An event held online has none, and is left out.
      *
-     * @param  list<Event>  $events  The events whose on/off is on.
+     * @param  list<Event>  $events  The events that ask the agreements of their place.
      * @return array<int, list<AreaChain>> By the events' row keys.
      */
     private function chainsOf(array $events): array

@@ -21,6 +21,7 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AskedAgreements;
 use App\Services\Agreements\PersonUnder18OfSignAgainDue;
+use App\Services\Agreements\PlaceAgreementsReader;
 use App\Services\Agreements\SignerOfSignAgainDue;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Audit\WorkingStore;
@@ -44,13 +45,14 @@ use Psr\Log\LoggerInterface;
  * Asks each member brought by the import for what they lack, with reminders (docs/design.md MIG-24,
  * MEM-18, AGR-8, NTF-1, NTF-4, P6). Who is asked is worked out at each run, as things stand then: a
  * person whose record came from the import, by a live link ({@see ImportedAccessPeople}), not merged,
- * whose membership stands in good standing or in grace. They are asked for what the areas at the top list
- * (ACC-30), read once a run ({@see AreaRequirements}): for each agreement listed that must be signed and is
- * not retired while they are not current in it, all in one notice that names each with its link, and for
+ * whose membership stands in good standing or in grace. They are asked for what a door at the top asks
+ * (AGR-4, ACC-30), read once a run ({@see PlaceAgreementsReader::agreementsAt()}, {@see AreaRequirements}): for
+ * each agreement required for entering the building and using tools or listed by the areas at the top that must
+ * be signed and is not retired while they are not current in it, all in one notice that names each with its link, and for
  * their ID check, where the list has it, while none is on record ({@see IdentityChecks::latestOf()}). One who
- * signs, whose ID is checked, or whose membership ends is asked nothing more from that run on. Where the
- * areas at the top list no agreement, nobody is asked for one; where they list no ID check, nobody is asked
- * for it; an install with no area asks nothing.
+ * signs, whose ID is checked, or whose membership ends is asked nothing more from that run on. Where no
+ * agreement is required for entering the building and using tools and the areas at the top list none, nobody
+ * is asked for one; where they list no ID check, nobody is asked for it.
  *
  * The first notice of each goes at the first run once the person is asked; each next one once the
  * setting `importedMembersReminderDays` has passed since the last, in the organization's days; and no
@@ -87,7 +89,8 @@ final readonly class ImportedMembersAsked
      * @param  ImportedMemberNoticesTable  $table  Whether the notices sent are kept yet.
      * @param  ImportLinkColumns  $links  Which links still lead to their people.
      * @param  MembershipStatuses  $statuses  Where each person stands now.
-     * @param  AreaRequirements  $areas  What the areas at the top list.
+     * @param  AreaRequirements  $areas  Whether the areas at the top list the ID check.
+     * @param  PlaceAgreementsReader  $places  The agreements a door at the top asks.
      * @param  AgreementDocuments  $repository  The current version of each agreement listed.
      * @param  AgreementSignatures  $signatures  Who still signs each agreement listed for each person.
      * @param  IdentityChecks  $identityChecks  Whose ID check is on record.
@@ -105,6 +108,7 @@ final readonly class ImportedMembersAsked
         private ImportLinkColumns $links,
         private MembershipStatuses $statuses,
         private AreaRequirements $areas,
+        private PlaceAgreementsReader $places,
         private AgreementDocuments $repository,
         private AgreementSignatures $signatures,
         private IdentityChecks $identityChecks,
@@ -129,7 +133,7 @@ final readonly class ImportedMembersAsked
         }
         $now = $this->days->now();
         $atTheTop = new AreaChain([]);
-        $agreements = $this->areas->agreementsAt($atTheTop);
+        $agreements = $this->places->agreementsAt($atTheTop);
         $identityAsked = false;
         foreach ($this->areas->ofChains([$atTheTop])[0] as $listed) {
             $identityAsked = $identityAsked || $listed->requirement->type === RequirementType::IdentityCheck;

@@ -35,7 +35,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
         $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.'], false)->assertDontSee('On another site');
         $page->assertDontSee('How a person comes')->assertDontSee('Registers here')->assertDontSee('Just comes')->assertDontSee('Signs up elsewhere');
-        $page->assertSee('name="agreementsAsked" value="1" checked', false)->assertSee('name="place[type]" value="" checked', false)->assertSee('name="private" value="0" checked', false);
+        $page->assertSee('<input type="hidden" name="agreementsAsked" value="1">', false)->assertSee('name="place[type]" value="" checked', false)->assertSee('name="private" value="0" checked', false);
         $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can attend</legend>', false)->assertSee('name="note"', false);
         $page->assertSee('value="none" selected', false)->assertDontSee('name="audience"', false);
         $page->assertSee('<script src="/assets/formFits.js?v=', false);
@@ -90,23 +90,29 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('Starting from Safety class one')->assertSee('name="fromEventId" value="'.self::EVENT.'"', false);
         $page->assertSee('As in the event it starts from');
         $page->assertSee('data-testid="classCourseFacts"', false)->assertSee('name="type" value="class"', false)->assertDontSee('name="title"', false);
-        $page->assertDontSee('value="here" checked', false)->assertDontSee('value="here" checked', false)->assertDontSee('name="agreementsAsked" value="1" checked', false);
+        $page->assertDontSee('value="here" checked', false)->assertDontSee('value="here" checked', false)->assertDontSee('data-testid="agreementsOverride"', false);
     }
 
-    public function test_a_refusal_of_whether_agreements_are_required_is_drawn_beside_the_choice_with_its_hint(): void
+    public function test_override_agreements_is_one_tick_unticked_on_a_new_event_that_sends_false_ticked_and_a_refusal_stands_at_it(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
+        $fresh = (string) $this->get('/admin/events/new')->assertOk()->getContent();
+        $tick = substr($fresh, (int) strpos($fresh, 'data-testid="agreementsOverride"'));
+        $tick = substr($tick, 0, (int) strpos($tick, '</label>') + 8);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="agreementsAsked" value="1">\s*.*<input[^>]*type="checkbox"[^>]*name="agreementsAsked"[^>]*value="0"#s', $tick, 'A hidden yes, then the tick that sends no.');
+        $this->assertDoesNotMatchRegularExpression('#<input[^>]*type="checkbox"[^>]*name="agreementsAsked"[^>]*checked#', $tick, 'Unticked on a new event.');
+        $this->assertStringContainsString('Override Agreements, ask for none', $tick);
         $words = 'An event that asks agreements takes no guests.';
         $this->api->respond('POST', '/api/v1/events', 422, self::refused('guestsNotAllowed', $words, ['agreementsAsked' => $words]));
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'registration' => 'here', 'agreementsAsked' => '1', 'guestLimit' => '2'])
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'registration' => 'here', 'agreementsAsked' => '0', 'guestLimit' => '2'])
             ->assertRedirect('http://localhost/admin/events/new');
         $page = $this->get('/admin/events/new')->assertOk();
 
-        $this->assertSame(true, $this->api->callsTo('POST', '/api/v1/events')[0]['body']['agreementsAsked'] ?? null);
-        $page->assertSeeInOrder(['Agreements required', 'name="agreementsAsked" value="1" checked', 'data-testid="agreementsAskedRefused">'.$words.'</div>',
-            'The event asks the agreements of the place it is held in, and none online. The doors there ask them either way. An event that asks them takes no guests.'], false);
+        $this->assertFalse($this->api->callsTo('POST', '/api/v1/events')[0]['body']['agreementsAsked'] ?? null, 'Ticked, it asks none.');
+        $this->assertMatchesRegularExpression('#<input[^>]*type="checkbox"[^>]*name="agreementsAsked"[^>]*value="0"[^>]*checked#', (string) $page->getContent(), 'What was sent is drawn back.');
+        $page->assertSeeInOrder(['Override Agreements, ask for none', 'The doors there still ask what they ask. An event that asks agreements takes no guests.', $words], false);
     }
 
     public function test_a_new_event_is_sent_with_its_times_read_where_the_organization_is_and_its_prices_in_minor_units(): void

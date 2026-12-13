@@ -52,7 +52,7 @@ use Illuminate\Http\Request;
  * where one is named (decision 24 of the events plan). The frontend fills nothing itself. What does not
  * fit is not sent: no price and no seat limit where people just come, no
  * nonmember's price for an event for members, and for a class none of its course's facts, its title,
- * text, categories, who can come, whether agreements are required, pricing levels and seats, which the server refuses for a
+ * text, categories, who can come, pricing levels and seats, which the server refuses for a
  * class (EVT-1, R570), whatever the form held when script was off.
  *
  * A time is typed as a day and a time of day where the organization is, and read into a moment in UTC

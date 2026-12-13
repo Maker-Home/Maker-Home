@@ -259,7 +259,7 @@ final class SignAgreementTest extends AgreementsTestCase
     public function test_a_signature_is_refused_once_signing_was_cleared_or_the_document_retired_after_it_was_read(): void
     {
         foreach (['clear', 'retire'] as $how) {
-            $agreement = $this->agreement(holdsMemberships: false);
+            $agreement = $this->agreement([]);
             $person = $this->people->person();
             $version = $this->currentOf($agreement);
             $documents = $this->app->make(DocumentRepository::class);

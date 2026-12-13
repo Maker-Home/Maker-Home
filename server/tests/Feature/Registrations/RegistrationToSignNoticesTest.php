@@ -184,7 +184,6 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
         $this->quill = $this->agreement('Quill rack handling');
         $this->loft = $this->agreement('Orchard loft rules');
         DB::transaction(function () use ($course): void {
-            $course->forceFill(['agreements_asked' => true])->save();
             $this->assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$this->quill, $this->loft]));
         });
 
@@ -198,7 +197,7 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
      */
     private function agreement(string $title): Document
     {
-        return $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this before the class.', false, null);
+        return $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this before the class.', [], null);
     }
 
     /**

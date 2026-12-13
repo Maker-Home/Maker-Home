@@ -74,14 +74,15 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->put($this->coursePage().'/documents', ['documentIds' => [A::id('handout')]])->assertStatus(405);
     }
 
-    public function test_the_courses_edit_draws_its_agreements_as_pills_and_its_other_documents_ticked_in_order_and_the_rest_by_title_leaving_out_deleted_ones(): void
+    public function test_the_courses_edit_draws_every_document_it_carries_in_one_group_in_order_marking_what_must_be_signed_and_the_rest_by_title_leaving_out_deleted_ones(): void
     {
         $this->signInHolding(self::COURSES);
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
         $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['documents' => [self::summary('rules', 'Zebra rules', true), self::summary('handout', 'Handout', false)]]));
+        $signing = ['signing' => ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]];
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([
             self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout'), self::heading('gone', 'Gone sheet', ['retiredAt' => A::MOMENT]),
-            self::heading('beta', 'Beta notes', ['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]), self::heading('rules', 'Zebra rules'),
+            self::heading('beta', 'Beta notes', $signing), self::heading('rules', 'Zebra rules', $signing),
         ]));
 
         $form = $this->get($this->coursePage());
@@ -91,18 +92,14 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $group = substr($html, (int) strpos($html, 'data-testid="carriedDocumentsField"'));
         $group = substr($group, 0, (int) strpos($group, '</fieldset>'));
         $this->assertStringContainsString('<legend class="form-label">Documents</legend>', $group);
-        $this->assertStringContainsString('such as handouts. They are shown in this order, up to 20 with its agreements. Its agreements are under Agreements required, on Details.', $group);
+        $this->assertStringContainsString('Documents people get with it, such as a handout or an agreement of its own. They are shown in this order, up to 20. One that must be signed is signed before the class, after what the building asks of everyone.', $group);
         $this->assertStringNotContainsString('Gone sheet', $group);
-        $this->assertStringNotContainsString('Zebra rules', $group, 'An agreement stands on its own line.');
-        $this->assertStringNotContainsString('Beta notes', $group);
-        $this->assertSame(1, substr_count($group, 'checked'));
-        $this->assertMatchesRegularExpression('#value="'.A::id('handout').'" checked>.*value="'.A::id('alpha').'"\s*>#s', $group);
-        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('handout').'\]" value="1".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $group);
-        $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('handout').' '.A::id('rules').'"', $group, 'What it carries, the agreements after the others, as the form sends them unchanged.');
-        $agreements = substr($html, (int) strpos($html, 'data-testid="courseAgreements"'));
-        $agreements = substr($agreements, 0, (int) strpos($agreements, '</fieldset>'));
-        $this->assertMatchesRegularExpression('#<input type="hidden" name="documentIds\[\]" value="'.A::id('rules').'"\s*>.*data-mh-pill-name>Zebra rules</span>#s', $agreements, 'The agreement it carries is a pill of Agreements required, sent with its documents.');
-        $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'data-testid="courseAgreements"'), 'Its pill is sent before the other documents, which are numbered.');
+        $this->assertSame(2, substr_count($group, 'checked'));
+        $this->assertMatchesRegularExpression('#value="'.A::id('rules').'" checked>\s*<span class="form-check-label">Zebra rules <span[^>]*data-testid="mustBeSigned"[^>]*>Must be signed</span>.*value="'.A::id('handout').'" checked>.*value="'.A::id('alpha').'"\s*>.*value="'.A::id('beta').'"\s*>\s*<span class="form-check-label">Beta notes <span[^>]*>Must be signed#s', $group, 'The agreement it carries first, in its order, marked; what it does not carry by title.');
+        $this->assertSame(2, substr_count($group, 'data-testid="mustBeSigned"'));
+        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $group);
+        $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').' '.A::id('handout').'"', $group, 'What it carries, in its order.');
+        $this->assertStringNotContainsString('data-testid="courseAgreements"', $html, 'No line of its own for its agreements.');
         $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'id="courseDocumentsTitle"'), 'Documents stand in the card Documents and store items.');
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
         $this->assertStringContainsString('action="'.url($this->coursePage()).'"', $html);
@@ -418,7 +415,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_an_agreements_manager_alone_may_delete_an_agreement_and_change_its_menu_where_a_steward_may_not(): void
     {
         $this->signInHolding(['messages.documentSigning.delete', 'messages.documentSigning.edit']);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'files' => [], 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'files' => [], 'signing' => ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
 
         $html = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
 

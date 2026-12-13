@@ -93,7 +93,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->app->make(RegistrationFixture::class)->registered($made['event'], $member['person']);
         $after = $this->callOperation('GET', $path, headers: $asMember)->assertStatus(200);
 
-        $this->assertFalse($before->json('agreementsAsked'));
+        $this->assertTrue($before->json('agreementsAsked'), 'A class always asks them.');
         $this->assertSame([$made['agreement']->public_id, $made['handout']->public_id], array_column((array) $before->json('documents'), 'id'));
         $this->assertSame(['Fixturekiln safety rules', 'Fixturekiln handout'], array_column((array) $before->json('documents'), 'title'));
         $this->assertSame([['documentId' => $made['agreement']->public_id, 'versionNumber' => 1, 'title' => 'Fixturekiln safety rules']], ApiTestCase::withoutTags($after->json('yours.toSign')));

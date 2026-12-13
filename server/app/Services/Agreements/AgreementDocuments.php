@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Agreements;
 
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -69,6 +70,33 @@ final readonly class AgreementDocuments
     public function find(string $documentId): ?Document
     {
         return Document::query()->where('public_id', $documentId)->where('signing', true)->whereNull('retired_at')->first();
+    }
+
+    /**
+     * The agreements that ask to be signed, each a document that must be signed and is not retired, that are
+     * required for any of some uses (AGR-4), in the order they were made, in one statement. Required for
+     * membership is read from the day it holds memberships from, set or not, whoever it is for: which cover it
+     * holds is {@see AgreementHolds}' alone, and whom it is asked of is {@see AskedAgreements}'.
+     *
+     * @param  AgreementRequiredFor  ...$uses  The uses; none reads nothing.
+     * @return list<Document>
+     */
+    public function requiredFor(AgreementRequiredFor ...$uses): array
+    {
+        if ($uses === []) {
+            return [];
+        }
+        $query = Document::query()->where('signing', true)->whereNull('retired_at')->where(static function (Builder $any) use ($uses): void {
+            foreach ($uses as $use) {
+                match ($use) {
+                    AgreementRequiredFor::Membership => $any->orWhereNotNull('signing_holds_memberships_from'),
+                    AgreementRequiredFor::Events => $any->orWhere('signing_required_for_events', true),
+                    AgreementRequiredFor::Access => $any->orWhere('signing_required_for_access', true),
+                };
+            }
+        });
+
+        return array_values($query->orderBy('id')->get()->all());
     }
 
     /**
@@ -237,17 +265,17 @@ final readonly class AgreementDocuments
     }
 
     /**
-     * Why an agreement may not be retired now, or null where it may: it holds memberships, or a certification
-     * not deleted or an area not retired requires it (MEM-6, AGR-4, CERT-15, ACC-30). Retired, it would ask
-     * nobody, so a membership, a certification or a place, and the events held there, would stop asking it
-     * unseen.
+     * Why an agreement may not be retired now, or null where it may: it is required for membership, for classes
+     * and events or for entering the building and using tools, or a certification not deleted or an area not
+     * retired requires it (MEM-6, AGR-4, CERT-15, ACC-30, CNT-7). Retired, it would ask nobody, so a membership,
+     * the events, the doors and tools, a certification or a place would stop asking it unseen.
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      */
     public function refusalToRetire(Document $agreement): ?Refusal
     {
-        if ($agreement->signing_holds_memberships_from !== null) {
-            return new Refusal(RefusalCode::DocumentInUse, 'You can\'t delete it while it holds memberships. Stop holding memberships first.', 'The agreement holds memberships at pending until it is signed.');
+        if ($agreement->requiredFor() !== []) {
+            return new Refusal(RefusalCode::DocumentInUse, 'You can\'t delete it while it\'s required for anything. Untick the boxes under Required for first.', 'The agreement is required for membership, for classes and events or for entering the building and using tools.');
         }
 
         return $this->refusalWhileRequired($agreement, 'You can\'t delete it while %s requires it. Take it off that certification\'s requirements first.', 'You can\'t delete it while %s requires it. Take it off that area\'s requirements first.');
@@ -256,8 +284,9 @@ final readonly class AgreementDocuments
     /**
      * Why signing may not be cleared from an agreement now, or null where it may: a certification not deleted
      * or an area not retired requires it (AGR-4, CERT-15, ACC-30), since nobody could meet the requirement, and
-     * the doors and the events held in that area would refuse everyone. An agreement that holds memberships may
-     * be cleared: clearing its signing ends the hold with it, so no membership is left waiting on it.
+     * the doors and the events held in that area would refuse everyone. An agreement required for membership, for
+     * classes and events or for entering the building and using tools may be cleared: clearing its signing ends
+     * what it is required for with it, so nothing is left asking it (CNT-7).
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      */

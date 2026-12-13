@@ -18,7 +18,6 @@ use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventRepository;
 use App\Services\Registrations\EventPurchaseNotices;
-use App\Support\Courses\CourseChange;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
@@ -76,43 +75,19 @@ final class GuestsTest extends EventPurchasesTestCase
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 0);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['note' => 'Bring a friend another time.'], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(422)
-            ->assertJsonPath('error.code', 'guestsNotAllowed')->assertJsonPath('error.fields.agreementsAsked', 'Guests come only to an event that does not ask the agreements of its place.');
+            ->assertJsonPath('error.code', 'guestsNotAllowed')->assertJsonPath('error.fields.agreementsAsked', 'Guests come only to an event that asks no agreements.');
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['agreementsAsked' => false], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 3);
     }
 
-    public function test_a_class_whose_course_later_asks_the_agreement_reads_no_guests_and_its_guests_registered_stay(): void
+    public function test_a_class_always_asks_agreements_and_takes_no_guests(): void
     {
         $course = $this->freeCourse();
-        $details = $this->app->make(Courses::class)->find($course->public_id);
-        $this->assertNotNull($details);
-        $class = $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::inAreas(), [$this->meeting()]);
-        $this->assertInstanceOf(Event::class, $class);
-        $published = $this->app->make(EventFixture::class)->publish($class);
-        $this->assertInstanceOf(Event::class, $published);
-        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertJsonPath('guestLimit', 2);
-        $member = $this->member();
-        [, $as] = $this->signedIn(person: $member);
-        $this->register($member, $class, ['guestCount' => 2], $as)->assertStatus(201);
+        $made = $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::inAreas(), [$this->meeting()]);
 
-        $changed = $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, null, true, null));
-
-        $this->assertNotInstanceOf(Refusal::class, $changed, 'A course\'s later change is not refused.');
-        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertJsonPath('guestLimit', 0);
-        $this->assertSame(2, $this->stored(Registration::class)->where('event_id', $class->id)->sole()->guest_count, 'The guests registered stay.');
-        $other = $this->member();
-        [, $asOther] = $this->signedIn(person: $other);
-        $this->register($other, $class, ['guestCount' => 1], $asOther)->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
-        $book = $this->app->make(EventRepository::class);
-        $noted = $book->change($published, new EventInput(['note'], note: 'Bring closed shoes.'));
-        $this->assertInstanceOf(Event::class, $noted, 'A change of the class that does not send the guest limit is taken.');
-        $asked = $book->change($noted, new EventInput(['guestLimit'], guestLimit: 2));
-        $this->assertInstanceOf(Refusal::class, $asked, 'One that asks for guests while the course asks what its place requires is not.');
-        $this->assertSame('guestsNotAllowed', $asked->code->value);
-        $this->assertArrayHasKey('agreementsAsked', $asked->fields);
-
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, null, false, null)));
-        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertJsonPath('guestLimit', 2);
+        $this->assertInstanceOf(Refusal::class, $made);
+        $this->assertSame('guestsNotAllowed', $made->code->value);
+        $this->assertArrayHasKey('agreementsAsked', $made->fields);
     }
 
     public function test_a_member_with_two_guests_takes_three_seats_on_one_registration_with_no_invoice_and_a_cancel_frees_three(): void
@@ -246,11 +221,11 @@ final class GuestsTest extends EventPurchasesTestCase
     }
 
     /**
-     * A free course for everyone that asks no agreement.
+     * A free course for everyone.
      */
     private function freeCourse(): Course
     {
-        $made = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
+        $made = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, [$this->category->id]));
         $this->assertInstanceOf(Course::class, $made);
 
         return $made;

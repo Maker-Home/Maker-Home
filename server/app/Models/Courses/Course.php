@@ -29,8 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * A course: what is taught, and what every class of it shares (docs/design.md EVT-1, EVT-5, R570). What it
  * is: its name and its description as plain text, with its categories as {@see CourseCategoryLink} rows.
  * Its rules, which every class of it follows from the moment they change: who it is for and, as
- * {@see CourseAgeLine} rows, the line for each age band, which together are who can come, and whether the
- * agreements of its place are asked. And what every class of it holds, read from here at each moment, each null
+ * {@see CourseAgeLine} rows, the line for each age band, which together are who can come. And what every class of it holds, read from here at each moment, each null
  * where it gives none: the length of a meeting and the number of seats. What a class of it costs is its
  * {@see PricingLevel} rows, which every class of it reads (EVT-43). A class takes, when it
  * is made, what its registrations open (EVT-34), which is always given: the window around each meeting, whether an outside
@@ -53,7 +52,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $keeps_materials_fee Whether a person's cancel after the time for changing the pricing level keeps the materials fee (EVT-7).
  * @property bool $class_reviews_asked Whether its classes ask their attendees for a review once attendance is handed in (EVT-47).
  * @property EventAudience $audience Who every class of it is for.
- * @property bool $agreements_asked Whether every class of it asks the agreements the place it is held in requires (the course's own documents are asked either way).
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
  * @property int $access_starts_before_seconds How long before each meeting starts a class's registrations open its places, as a usual arrangement (EVT-34).
  * @property int $access_ends_after_seconds How long after each meeting ends they stop, as a usual arrangement.
@@ -65,7 +63,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'agreements_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'keeps_materials_fee', 'class_reviews_asked', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_hours_before'])]
+#[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'keeps_materials_fee', 'class_reviews_asked', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_hours_before'])]
 final class Course extends Model implements AuditedRecord, InstructedCourseRecord, Referable
 {
     use Audited;
@@ -87,7 +85,6 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'length_seconds' => AuditClass::Ordinary,
             'seats' => AuditClass::Ordinary,
             'audience' => AuditClass::Ordinary,
-            'agreements_asked' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'access_starts_before_seconds' => AuditClass::Ordinary,
             'access_ends_after_seconds' => AuditClass::Ordinary,
@@ -173,7 +170,6 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'class_reviews_asked' => 'boolean',
             'audience' => EventAudience::class,
             'roster_scope' => RosterScope::class,
-            'agreements_asked' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'access_starts_before_seconds' => 'integer',
             'access_ends_after_seconds' => 'integer',

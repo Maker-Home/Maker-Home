@@ -270,7 +270,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
      */
     private function courseOf(int $member, ?int $nonmember, ?int $fee, EventAudience $audience = EventAudience::Everyone): CourseDetails
     {
-        $course = $this->app->make(CourseFixture::class)->course(new NewCourse('Course '.$this->unknownId()->value, 'Its text.', [new PricingLevelInput(null, null, null, $this->money($member), $nonmember === null ? null : $this->money($nonmember), $fee === null ? null : $this->money($fee), null)], 7200, 10, [['fromAge' => 0, 'line' => AgeLine::Alone]], $audience, false));
+        $course = $this->app->make(CourseFixture::class)->course(new NewCourse('Course '.$this->unknownId()->value, 'Its text.', [new PricingLevelInput(null, null, null, $this->money($member), $nonmember === null ? null : $this->money($nonmember), $fee === null ? null : $this->money($fee), null)], 7200, 10, [['fromAge' => 0, 'line' => AgeLine::Alone]], $audience));
 
         return $this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is not on record.');
     }

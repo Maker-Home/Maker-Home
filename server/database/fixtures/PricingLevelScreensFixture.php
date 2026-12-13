@@ -111,10 +111,10 @@ final readonly class PricingLevelScreensFixture
      */
     public function classWithItem(string $word): array
     {
-        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', [new PricingLevelInput(null, null, null, $this->events->money(2000), $this->events->money(3500), null, null)], 7200, 8, [], agreementsAsked: false));
+        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', [new PricingLevelInput(null, null, null, $this->events->money(2000), $this->events->money(3500), null, null)], 7200, 8, []));
         $details = $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The course is not on record.');
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+'.self::DAYS_AHEAD.' days');
-        $event = $this->events->event("{$word} class", [$this->categories->category("{$word} classes")], EventFixture::area($this->areas->area("{$word} area")), $start, ['courseId' => $details->id, 'agreementsAsked' => false]);
+        $event = $this->events->event("{$word} class", [$this->categories->category("{$word} classes")], EventFixture::area($this->areas->area("{$word} area")), $start, ['courseId' => $details->id]);
         $item = $this->items->create(new NewItem("{$word} kit", [new ItemPriceInput(ItemPriceTerm::Once, 1500)], false, ItemTakenBy::MembersInGoodStanding, 0, true, 30, shownInStore: false));
         if ($item instanceof Refusal) {
             throw new \LogicException("The item was refused: {$item->code->value}, {$item->devMessage}");

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
+use App\ApiClient\AgreementRequiredFor;
 use App\ApiClient\RefusalCode;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -16,8 +17,8 @@ use Illuminate\Http\Request;
  * whole number, cannot be sent at all, so it is answered here as the API answers a malformed field, on
  * that field; the API judges the number itself.
  *
- * A document's page asks it in its Signing card, beside whether the document must be signed and whether it
- * holds a membership until it is ({@see self::SIGNED}, {@see self::HOLDS}).
+ * A document's page asks it in its Signing card, beside whether the document must be signed and what it is
+ * required for ({@see self::SIGNED}, {@see self::REQUIRED_FOR}).
  *
  * The question the form that publishes a version asks as well (AGR-3): whether everyone must sign again,
  * one tick, and where it is ticked, the day by which they must. Its answer is the API's `signAgainBy`. A
@@ -28,8 +29,15 @@ final readonly class AgreementInput
     /** The tick that says a document must be signed, `1` where it is ticked, after a hidden `0`. */
     public const string SIGNED = 'signing';
 
-    /** The tick that holds a membership until the document is signed, `1` where it is ticked, after a hidden `0`. */
-    public const string HOLDS = 'holdsMemberships';
+    /**
+     * The ticks of the group Required for, each `1` where it is ticked, after a hidden `0`, by the value of the
+     * API's `requiredFor` each stands for, in the order the group draws them (AGR-4).
+     */
+    public const array REQUIRED_FOR = [
+        'membership' => 'requiredForMembership',
+        'events' => 'requiredForEvents',
+        'access' => 'requiredForAccess',
+    ];
 
     /** The field of the question, `no` or `yes`. */
     public const string EXPIRES = 'signaturesExpire';
@@ -58,6 +66,28 @@ final readonly class AgreementInput
         $days = FormInput::wholeNumber($request, self::DAYS, 'Give the days a signature counts as a whole number.');
 
         return $days ?? new ShownRefusal(RefusalCode::InvalidArgument->value, 'Say how many days a signature counts, or choose that signatures do not expire.', [self::DAYS => 'Give a whole number of days.']);
+    }
+
+    /**
+     * What the document is required for, as the group Required for answers it: each value whose tick is ticked,
+     * in the group's order; null where the group was not sent, as where it was drawn disabled.
+     *
+     * @param  Request  $request  The form.
+     * @return ?list<AgreementRequiredFor>
+     */
+    public static function requiredFor(Request $request): ?array
+    {
+        if (! $request->exists(self::REQUIRED_FOR['membership'])) {
+            return null;
+        }
+        $ticked = [];
+        foreach (self::REQUIRED_FOR as $value => $field) {
+            if (FormInput::text($request, $field) === '1') {
+                $ticked[] = AgreementRequiredFor::from($value);
+            }
+        }
+
+        return $ticked;
     }
 
     /**

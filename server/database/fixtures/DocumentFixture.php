@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
 use App\Models\Files\StoredFile;
@@ -64,14 +65,14 @@ final readonly class DocumentFixture
      * A document that must be signed, an agreement: a document for everyone, then signing turned on with the
      * terms given, as the operation turns it on.
      *
-     * @param  bool  $holdsMemberships  Whether it holds memberships until it is signed.
+     * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for; membership holds memberships from tomorrow.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for never running out.
      *
      * @throws \LogicException When signing is refused.
      */
-    public function agreement(bool $holdsMemberships = false, ?int $signatureLifetimeDays = null): Document
+    public function agreement(array $requiredFor = [], ?int $signatureLifetimeDays = null): Document
     {
-        $signed = $this->repository->setSigning($this->document(), $holdsMemberships, $signatureLifetimeDays, null);
+        $signed = $this->repository->setSigning($this->document(), $requiredFor, $signatureLifetimeDays, null);
         if ($signed instanceof Refusal) {
             throw new \LogicException("Signing the sample page was refused: {$signed->devMessage}");
         }

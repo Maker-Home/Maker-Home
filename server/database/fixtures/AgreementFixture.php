@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
@@ -37,17 +38,17 @@ final readonly class AgreementFixture
      *
      * @param  string  $title  Its title.
      * @param  string  $text  Its first version's text.
-     * @param  bool  $holdsMemberships  Whether it holds memberships until it is signed, from tomorrow.
+     * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for; membership holds memberships from tomorrow.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for never running out.
      * @param  ?Person  $by  Who makes it; null for the system.
      *
      * @throws \LogicException When the documents refuse it.
      */
-    public function make(string $title, string $text, bool $holdsMemberships = false, ?int $signatureLifetimeDays = null, ?Person $by = null): Document
+    public function make(string $title, string $text, array $requiredFor = [], ?int $signatureLifetimeDays = null, ?Person $by = null): Document
     {
         $document = self::accepted($this->documents->create(new DocumentWriting($title, $text), null, false, ActedBy::personOrSystem($by)));
 
-        return self::accepted($this->documents->setSigning($document, $holdsMemberships, $signatureLifetimeDays, null));
+        return self::accepted($this->documents->setSigning($document, $requiredFor, $signatureLifetimeDays, null));
     }
 
     /**
@@ -68,17 +69,17 @@ final readonly class AgreementFixture
     }
 
     /**
-     * Set the terms of an agreement: whether it holds memberships, and how long a signature counts.
+     * Set the terms of an agreement: what it is required for, and how long a signature counts.
      *
      * @param  Document  $agreement  The agreement.
-     * @param  bool  $holdsMemberships  Whether it holds memberships until it is signed.
+     * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for, whole.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for never running out.
      *
      * @throws \LogicException When the documents refuse it.
      */
-    public function terms(Document $agreement, bool $holdsMemberships, ?int $signatureLifetimeDays): Document
+    public function terms(Document $agreement, array $requiredFor, ?int $signatureLifetimeDays): Document
     {
-        return self::accepted($this->documents->setSigning($agreement, $holdsMemberships, $signatureLifetimeDays, null));
+        return self::accepted($this->documents->setSigning($agreement, $requiredFor, $signatureLifetimeDays, null));
     }
 
     /**

@@ -201,7 +201,6 @@ final readonly class CourseResources
                 lengthSeconds: $course->length_seconds,
                 seats: $course->seats,
                 access: $access[$index],
-                agreementsAsked: $course->agreements_asked,
                 rosterType: $signedIn ? $rosterType : null,
                 rosterTypeDeclared: $signedIn ? $this->rosterTypes->isDeclared($rosterType) : null,
                 rosterScope: $signedIn ? $course->rosterScope() : null,

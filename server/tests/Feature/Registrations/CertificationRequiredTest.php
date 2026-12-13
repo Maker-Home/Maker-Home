@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventAudience;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
@@ -16,18 +15,12 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\WaitlistLinks;
 use App\Services\Registrations\WaitlistNotices;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationDetails;
-use App\Support\Courses\NewCourse;
 use App\Support\Events\CourseDetails;
-use App\Support\Events\EventInput;
-use App\Support\Events\PricingLevelInput;
-use App\Support\Refusal;
-use Database\Fixtures\EventFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -41,7 +34,7 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
  * due for renewal: a member registering, a nonmember's purchase, a seat bought for a child on record, a
  * waitlist's offer taken, and a held seat when it is paid for or completed. Joining the waitlist asks it
  * too. One expired or revoked does not count, and nor does another person's. An admin's registration is
- * not refused. A class whose course requires any takes no guests, since nobody judges a guest's holdings.
+ * not refused.
  */
 final class CertificationRequiredTest extends WaitlistTestCase
 {
@@ -160,52 +153,6 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)
             ->assertJsonPath('requiredCertifications.*.name', [$dust->name, $safety->name]);
-    }
-
-    public function test_a_class_whose_course_requires_a_certification_takes_no_guests(): void
-    {
-        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
-        $this->assertInstanceOf(Course::class, $course);
-        $class = $this->guestClass($course, 2);
-        $this->assertInstanceOf(Event::class, $class);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventFixture::class)->publish($class));
-        $first = $this->member();
-        $this->register($first, $class, $this->signedIn(person: $first)[1], ['guestCount' => 1])->assertStatus(201);
-
-        $this->app->make(CourseCertifications::class)->setRequired($course, [$safety]);
-
-        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 0);
-        $member = $this->member();
-        [, $as] = $this->signedIn(person: $member);
-        $this->hold($member, $safety);
-        $this->register($member, $class, $as, ['guestCount' => 1])->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
-        $this->buy($class, ['guestCount' => 1], $as)->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
-        $this->register($member, $class, $as)->assertStatus(201);
-        $refused = $this->guestClass($course, 2);
-        $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame('guestsNotAllowed', $refused->code->value);
-        $this->assertSame('Guests come only to a class whose course requires no certification.', $refused->fields['courseId'] ?? null);
-    }
-
-    public function test_a_purchase_with_guests_opened_before_the_course_required_a_certification_seats_no_guests(): void
-    {
-        $safety = $this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety');
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
-        $this->assertInstanceOf(Course::class, $course);
-        $class = $this->guestClass($course, 2);
-        $this->assertInstanceOf(Event::class, $class);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventFixture::class)->publish($class));
-        $member = $this->member();
-        [, $as] = $this->signedIn(person: $member);
-        $this->hold($member, $safety);
-        $held = $this->buy($class, ['guestCount' => 1], $as)->assertStatus(201);
-
-        $this->app->make(CourseCertifications::class)->setRequired($course, [$safety]);
-
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/complete', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
-            ->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $class->id)->count(), 'Nobody is seated.');
     }
 
     public function test_a_child_registered_with_their_guardian_is_judged_by_their_own_holdings(): void
@@ -366,19 +313,6 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $course = $this->stored(Course::class)->whereKey($event->course_id)->sole();
         $this->assertInstanceOf(Course::class, $course);
         $this->app->make(CourseCertifications::class)->setRequired($course, $required);
-    }
-
-    /**
-     * A draft class of a course, ten days from now, that takes some guests; or the refusal.
-     *
-     * @param  Course  $course  The course.
-     * @param  int  $guestLimit  How many guests one registration may bring.
-     */
-    private function guestClass(Course $course, int $guestLimit): Event|Refusal
-    {
-        $start = $this->at(10);
-
-        return $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
     }
 
     /**

@@ -81,7 +81,6 @@ final class CoursesScreensTest extends AdminScreenTestCase
                 ['fromAge' => 13, 'untilAge' => 18, 'line' => 'withGuardian'],
                 ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone'],
             ]],
-            'agreementsAsked' => true,
             'rosterType' => 'standard',
             'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'whole' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
@@ -775,7 +774,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="lengthMinutes" value="120"', $html);
         $this->assertStringContainsString('name="seats" value="6"', $html);
         $this->assertStringContainsString('name="whoCanCome[audience]" value="members" checked', $html);
-        $this->assertStringContainsString('name="agreementsAsked" value="1" checked', $html);
+        $this->assertStringNotContainsString('name="agreementsAsked"', $html, 'A course asks nothing of the place\'s agreements: every class asks them.');
         $page->assertDontSee('data-testid="classes"', false);
     }
 
@@ -843,7 +842,6 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'courseCategories' => ['Categories', '+ Add a category', '/admin/picks/categories'],
             'courseRequires' => ['Prerequisites', '+ Add a prerequisite', '/admin/picks/certifications'],
             'courseGrants' => ['Grants certifications', '+ Add a certification', '/admin/picks/certifications'],
-            'courseAgreements' => ['Agreements required', '+ Add an agreement', '/admin/picks/agreements'],
         ] as $testid => [$label, $add, $search]) {
             $found = strpos($about, 'data-testid="'.$testid.'"');
             $this->assertIsInt($found, $testid.' stands in About it.');
@@ -972,7 +970,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('A course does not require a certification it grants.', self::line($html, 'courseRequires'));
     }
 
-    public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories_and_whether_agreements_are_required(): void
+    public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['categories' => [['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]]));
@@ -980,9 +978,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
 
         $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
-        $section = substr($html, $start, (int) strpos($html, 'name="agreementsAsked"', $start) - $start);
+        $section = substr($html, $start, (int) strpos($html, 'data-testid="courseRosterType"', $start) - $start);
         $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
-        $this->assertSame(8, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope, whether the place\'s agreements are asked and whether the materials fee is kept.');
+        $this->assertSame(7, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope and whether the materials fee is kept.');
         foreach (['Audience', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }
@@ -998,8 +996,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('<select', $withoutTax, 'No dropdown.');
         $this->assertStringContainsString('<input type="hidden" name="categoryIds[]" value="'.A::id('sewing').'"', self::line($html, 'courseCategories'));
         $this->assertStringNotContainsString('Woodworking', $html, 'A category the course does not name is not drawn.');
-        $this->assertStringContainsString('name="agreementsAsked" value="1" checked', $html);
-        $this->assertMatchesRegularExpression('#The place&\#039;s agreements</legend>.*?name="agreementsAsked".*?<div class="form-hint">Each class asks the agreements of the place it is held in, and none online\. The doors there ask them either way\.</div>#s', $html);
+        $this->assertStringNotContainsString('name="agreementsAsked"', $html, 'Nothing of the place\'s agreements: every class asks them.');
         $this->assertStringNotContainsString('/ageLines', $html, 'No save of its own for the age lines.');
     }
 
@@ -1022,21 +1019,20 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->get('/admin/courses/new')->assertSee('so a price cannot be sent now');
     }
 
-    public function test_who_can_come_the_categories_and_whether_agreements_are_required_are_saved_with_the_rest_of_the_form_and_only_where_changed(): void
+    public function test_who_can_come_and_the_categories_are_saved_with_the_rest_of_the_form_and_only_where_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
         $drawn = 'members 0:notAtAll 13:withGuardian 18:alone';
         $group = ['audience' => 'members', 'ageLines' => [['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '13', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]];
-        $kept = [...self::edited([]), 'whoCanCome' => $group, 'whoCanComeDrawn' => $drawn, 'agreementsAsked' => '1', 'categoryIds' => [A::id('sewing')]];
-        $kept['drawn'] = [...$kept['drawn'], 'agreementsAsked' => '1', 'categoryIds' => A::id('sewing')];
+        $kept = [...self::edited([]), 'whoCanCome' => $group, 'whoCanComeDrawn' => $drawn, 'categoryIds' => [A::id('sewing')]];
+        $kept['drawn'] = [...$kept['drawn'], 'categoryIds' => A::id('sewing')];
 
         $this->patch('/admin/courses/'.A::id('two'), $kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
-        $this->patch('/admin/courses/'.A::id('two'), [...$kept, 'whoCanCome' => [...$group, 'audience' => 'everyone', 'ageLines' => [...array_slice($group['ageLines'], 0, 1), ['fromAge' => '13', 'line' => 'alone'], $group['ageLines'][2]]], 'agreementsAsked' => '0', 'categoryIds' => [A::id('woodwork'), A::id('sewing')]]);
+        $this->patch('/admin/courses/'.A::id('two'), [...$kept, 'whoCanCome' => [...$group, 'audience' => 'everyone', 'ageLines' => [...array_slice($group['ageLines'], 0, 1), ['fromAge' => '13', 'line' => 'alone'], $group['ageLines'][2]]], 'categoryIds' => [A::id('woodwork'), A::id('sewing')]]);
 
         $this->assertSame([[
             'categoryIds' => [A::id('woodwork'), A::id('sewing')],
-            'agreementsAsked' => false,
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 13, 'line' => 'alone'], ['fromAge' => 18, 'line' => 'alone']]],
         ]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
     }

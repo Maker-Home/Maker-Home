@@ -167,7 +167,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
     {
         [$event, $teacher, $people, $meeting] = $this->realClass();
         [, $as] = $this->signedIn(person: $teacher);
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', [], null));
         $this->ground->relist($made);
         $this->placeAgreement = $made;
         // As on the practice class, the one who waits has the new agreement left to sign, and the others have signed it.
@@ -205,7 +205,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
         $this->settings->set(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, 1);
         [$event, $teacher, $people, $meeting] = $this->realClass();
         [, $practiceTeacher] = $this->realClass();
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', [], null));
         $this->ground->relist($made);
         $this->placeAgreement = $made;
         $this->travelTo($meeting->starts_at->modify('+5 minutes'));

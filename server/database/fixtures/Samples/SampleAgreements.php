@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use Database\Fixtures\AgreementFixture;
@@ -13,12 +14,19 @@ use Database\Fixtures\AgreementFixture;
  * AGR-1): documents that must be signed, each found by the title and the text of its first version, which
  * {@see SampleSetWords::AGREEMENTS} holds, and made where none is, so a second load makes none and a load over
  * an older one finds the agreements it moved into the documents. A test that lists the liability waiver before
- * a load finds or makes it here, and the load finds the same one. The caller sets who is acting.
+ * a load finds or makes it here, and the load finds the same one. Each is required for what
+ * {@see self::REQUIRED_FOR} says, set again where it is not, so a second load changes nothing. The caller sets who is acting.
  */
 final readonly class SampleAgreements
 {
     /** The key of the set's liability waiver, which the site lists, one of {@see SampleSetWords::AGREEMENTS}. */
     public const string WAIVER = 'liabilityWaiver';
+
+    /** What each of the set's agreements is required for (AGR-4): the waiver for all three, the member agreement for membership. */
+    private const array REQUIRED_FOR = [
+        self::WAIVER => [AgreementRequiredFor::Membership, AgreementRequiredFor::Events, AgreementRequiredFor::Access],
+        'memberAgreement' => [AgreementRequiredFor::Membership],
+    ];
 
     /**
      * @param  AgreementFixture  $agreements  Makes one.
@@ -52,7 +60,15 @@ final readonly class SampleAgreements
             ->orderBy('documents.id')->value('documents.id');
         $found = $first === null ? null : (new Document)->newQuery()->whereKey($first)->first();
 
-        return $found === null ? [$this->agreements->make($title, $text), true] : [$found, false];
+        $requiredFor = self::REQUIRED_FOR[$key];
+        if ($found === null) {
+            return [$this->agreements->make($title, $text, requiredFor: $requiredFor), true];
+        }
+        if ($found->requiredFor() !== $requiredFor) {
+            $found = $this->agreements->terms($found, $requiredFor, $found->signing_lifetime_days);
+        }
+
+        return [$found, false];
     }
 
     /**

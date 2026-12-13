@@ -194,7 +194,7 @@
   "setCoursePayArrangement": {"type": "hourly", "amount": {"amount": 2500, "currency": "USD"}, "hours": "taught"},
   "setCoursePicture": {"_binary": "picture"},
   "setCourseTaxClass": {"taxClassKey": "goodsTakenHome", "advisedBy": "The accountant, by letter."},
-  "setDocumentSigning": {"holdsMemberships": true, "signatureLifetimeDays": 365},
+  "setDocumentSigning": {"requiredFor": ["membership"], "signatureLifetimeDays": 365},
   "setEventInstructors": {"personIds": ["@personId"]},
   "setEventLinks": {"links": [{"title": "Slides", "url": "https://slides.example.org/intro-to-welding"}, {"title": "Safety video", "url": "https://video.example.org/watch/welding-safety"}]},
   "setEventMeetings": {"meetings": [{"startsAt": "@time+90:18", "endsAt": "@time+90:21"}], "place": {"type": "area", "areaId": "@areaId"}},

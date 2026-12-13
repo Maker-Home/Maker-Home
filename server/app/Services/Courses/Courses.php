@@ -167,7 +167,6 @@ final readonly class Courses implements CourseRepository
                 'refund_percent_after' => $course->terms->refundPercentAfter,
                 'registration_closes_hours_before' => $course->terms->registrationClosesHoursBefore,
                 'audience' => $course->audience,
-                'agreements_asked' => $course->agreementsAsked,
                 ...self::accessColumns($access),
                 ...($this->rosterTypeColumn->isThere() ? ['roster_type' => $course->rosterType] : []),
                 ...($this->rosterScopeColumn->isThere() ? ['roster_scope' => $course->rosterScope] : []),
@@ -267,9 +266,6 @@ final readonly class Courses implements CourseRepository
             }
             if ($change->audience !== null) {
                 $columns['audience'] = $change->audience;
-            }
-            if ($change->agreementsAsked !== null) {
-                $columns['agreements_asked'] = $change->agreementsAsked;
             }
             if ($change->classReviewsAsked !== null) {
                 $columns['class_reviews_asked'] = $change->classReviewsAsked;
@@ -689,7 +685,6 @@ final readonly class Courses implements CourseRepository
                 $course->length_seconds,
                 $course->seats,
                 new WhoCanCome($course->audience, $lines[$course->id]),
-                $course->agreements_asked,
                 $categoryKeys[$course->id],
                 $course->retired_at !== null,
                 $access[$course->id],

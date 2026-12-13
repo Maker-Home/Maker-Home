@@ -44,7 +44,7 @@ use App\Support\PublicId;
  * names no person but those who teach it, and never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
  *
  * Every event is answered in this one shape whatever its type (R570): a class's title, text, categories,
- * who can come and whether it asks what its place requires are its course's, read at the moment of the answer, and its course is named.
+ * who can come are its course's, read at the moment of the answer, a class always asks the agreements, and its course is named.
  *
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
  * EVT-2, R402, SEC-6, EVT-33): its id, its title, who can come, its meetings, its canceling where it is
@@ -92,8 +92,8 @@ final readonly class CalendarEvent
      * @param  ?PaymentPluginUse  $checkoutUse  What the checkout of a purchase of seats at this event is for, the use listPaymentPlugins is asked with: singlePayments, since a purchase of seats saves no card; the purchase of seats opened answers the same. The same for every caller: given where registration is here and a seat at it can cost anything, a member's price, a nonmember's price or a materials fee of a level above zero; left out otherwise, and of the short answer.
      * @param  ?bool  $savesMethod  Whether that purchase saves the card entered, so only a plugin that saves one is offered: false, since a seat is paid once. Given where checkoutUse is.
      * @param  ?list<CalendarAsk>  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
-     * @param  ?bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. Its course's on/off for a class, its own for a general event; a class's course's documents are asked either way. Left out of the short answer.
-     * @param  ?list<CalendarToSign>  $agreements  What it asks to be signed, in order, each document once at its current version: the agreements its place requires where agreementsAsked is true, then a class's course's documents that must be signed. Empty where it asks nothing; left out of the short answer.
+     * @param  ?bool  $agreementsAsked  Whether it asks the agreements required for classes and events, then those the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. True for a class, a general event's own; a class's course's documents are asked either way. Left out of the short answer.
+     * @param  ?list<CalendarToSign>  $agreements  What it asks to be signed, in order, each document once at its current version: where agreementsAsked is true and it is not held online, the agreements required for classes and events, then those its place requires; then a class's course's documents that must be signed. Empty where it asks nothing; left out of the short answer.
      * @param  ?bool  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
      * @param  ?bool  $over  Whether its last meeting has ended.
      * @param  ?bool  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.

@@ -5,20 +5,20 @@ declare(strict_types=1);
 namespace App\Http\Requests\Events;
 
 /**
- * The on/off for whether an event asks the agreements the place it is held in requires (docs/design.md EVT-1,
- * AGR-5), as a course sends it for its classes and a general event for itself. Its words, said once here, are
- * the words of every operation that takes it.
+ * The on/off for whether a general event asks the agreements required for classes and events and those the
+ * place it is held in requires (docs/design.md EVT-1, AGR-4, AGR-5). A class always asks them, and is never sent
+ * it. Its words, said once here, are the words of every operation that takes it.
  */
 final class AgreementsAskedFields
 {
     /** The field. */
     public const string FIELD = 'agreementsAsked';
 
-    /** What a course's on/off is. */
-    public const string COURSE_WORDS = 'Whether every class of the course asks the agreements the place it is held in requires: its area\'s and each area\'s above it; held elsewhere or with no place, what the areas at the top list; online, none. The course\'s own documents are asked either way, and a door asks what its area requires either way.';
-
     /** What a general event's on/off is. */
-    public const string EVENT_WORDS = 'Whether a general event asks the agreements the place it is held in requires: its area\'s and each area\'s above it; held elsewhere or with no place, what the areas at the top list; online, none. A door asks what its area requires either way.';
+    public const string EVENT_WORDS = 'Whether a general event asks the agreements required for classes and events, then those the place it is held in requires: its area\'s and each area\'s above it; held elsewhere or with no place, what the areas at the top list; online, none. A door asks what it asks either way. An event that asks agreements takes no guests.';
+
+    /** What a person reads where a class is sent the on/off. */
+    public const string CLASS_WORDS = 'A class always asks the agreements. Only a general event can ask none.';
 
     /**
      * The rules of the field.

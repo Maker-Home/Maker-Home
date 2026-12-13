@@ -93,7 +93,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $link = $this->link();
 
-        $this->setSigning($link, ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $as)->assertStatus(409)
+        $this->setSigning($link, ['requiredFor' => [], 'signatureLifetimeDays' => null], $as)->assertStatus(409)
             ->assertJsonPath('error.code', 'documentIsLink')->assertJsonPath('error.message', 'A link can\'t be signed.');
         $this->putFile(self::pathOf($link).'/fileNames/manual.png', $this->picture(), $this->withTagOf(self::pathOf($link), $as))->assertStatus(409)
             ->assertJsonPath('error.code', 'documentIsLink')->assertJsonPath('error.message', 'You can\'t add a file to a link.');

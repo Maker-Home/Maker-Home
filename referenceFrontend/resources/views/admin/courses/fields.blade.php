@@ -1,8 +1,8 @@
 {{--
     A course's fields for the form 'course', named as the course operations name them, but the length,
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Courses\CourseInput): what it is, its
-    name, text, categories and certifications; its rules, who can come (<x-feature::events.who-can-come>) and whether its
-    classes ask the agreements of the place they are held in, which every class of it follows; and its
+    name, text, categories and certifications; its rules, who can come (<x-feature::events.who-can-come>), which
+    every class of it follows; and its
     pricing levels (admin.shared.pricingLevels), with its seat limit above them, one number or a number on
     each level, and its duration, which every class of it takes, and under its change of option and its
     materials fee, the group Registration and cancellation (admin.shared.termsFields): the terms each new
@@ -13,13 +13,12 @@
     one text, and sent whole where they were typed otherwise. A price left empty is not set: it is never
     sent as zero, which is free.
 
-    Under the description stand five lines of pills (<x-pills-field>), each "None" until something is
+    Under the description stand four lines of pills (<x-pills-field>), each "None" until something is
     added and each adding through a search by name (admin.picks.*): Categories; Prerequisites, the
     certifications a person must hold to register; Grants certifications, what completing a class of it
     grants, and Refreshes certifications, what completing a class of it renews, each set here and nowhere
     else (CERT-1), each drawn with no pills, the add control disabled and the kit's sentence, and never sent,
-    for an admin who may not list the certifications; and, on a course that exists, Agreements required, the agreements it carries (CNT-7), sent with
-    its other documents (admin.documents.carriedFields), which a new course's form cannot send. A line's
+    for an admin who may not list the certifications. A line's
     add control is drawn disabled with the kit's sentence where the admin may not make its search's list
     call. The search names the course that grants or refreshes each certification already, so the admin sees
     what adding it moves. Grants and Refreshes are drawn with no add control and no remove marks, and with the
@@ -39,8 +38,7 @@
 
     `$only` draws one part of them, where the course's page lays them out in its sections
     (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the four
-    lines), `attend` (who can come, whether its classes ask the place's agreements and, on a course that
-    exists, whether they ask attendees for a review), `roster` (the
+    lines), `attend` (who can come and, on a course that exists, whether they ask attendees for a review), `roster` (the
     roster type, its scope and the fields its instructors can edit), `prices` (the seat limit and the
     pricing levels to the duration) and `access`. Unset or null, it draws them all, in the order above.
 --}}
@@ -60,7 +58,6 @@
         CourseInput::CHANGE_HOURS => $course->pricingLevelChangeHoursBefore === null ? '' : (string) $course->pricingLevelChangeHoursBefore,
         \App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE => $course->keepsMaterialsFee ? '1' : '0',
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
-        CourseInput::AGREEMENTS => $course->agreementsAsked ? '1' : '0',
         CourseInput::CLASS_REVIEWS => $course->classReviewsAsked === true ? '1' : '0',
         CourseInput::ROSTER_TYPE => $course->rosterType,
         ...\App\Support\Admin\Events\TermsForm::drawn($course->registrationClosesHoursBefore, $course->cancelHoursBefore, $course->refundPercentAfter),
@@ -75,7 +72,6 @@
     $named = static fn (array $things): array => array_map(static fn (object $thing): array => ['id' => $thing->id, 'name' => $thing->name ?? $thing->title], $things);
     $listWhyOff = static fn (string $operation): ?string => $fieldsPerson->mayCall($operation) ? null : \App\Support\Kit\NoPermission::WORDS;
     $keepsFee = $refused && is_string(old(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE)) ? old(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) : ($course !== null && $course->keepsMaterialsFee ? '1' : '0');
-    $agreements = $refused && is_string(old(CourseInput::AGREEMENTS)) ? old(CourseInput::AGREEMENTS) : ($course === null || $course->agreementsAsked ? '1' : '0');
     $rosterChoices = [];
     foreach ($rosterTypes instanceof \App\Support\Api\ShownRefusal ? [] : $rosterTypes as $rosterType) {
         $rosterChoices[$rosterType->key] = $rosterType->name;
@@ -107,12 +103,6 @@
 <x-pills-field :form="$form" :faults="$faults" :field="CourseInput::REFRESHED" :name="CourseInput::REFRESHED" label="Refreshes certifications" :chosen="$named($course?->refreshedCertifications ?? [])"
                :search="route('admin.picks.certifications')" add-label="+ Add a certification" hint="Completing a class of it renews these."
                :no-permission="! $mayGrant" :unseen="! $seesCertifications" testid="courseRefreshes" />
-@if ($course !== null)
-    <x-pills-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Documents\CarriedDocuments::FIELD" :name="\App\Http\Controllers\Admin\Documents\CarriedDocuments::FIELD" label="Agreements required"
-                   :chosen="$named(array_values(array_filter($course->documents, static fn (\App\ApiClient\DocumentSummary $document): bool => $document->mustBeSigned)))"
-                   :search="route('admin.picks.agreements')" add-label="+ Add an agreement" hint="Signed at check-in, in this order."
-                   :add-why-off="$listWhyOff('listDocuments')" testid="courseAgreements" />
-@endif
 @endif
 @if ($shows('attend'))
 <x-feature::events.who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
@@ -129,12 +119,6 @@
     @endif
 </div>
 @include('admin.courses.rosterScopeFields')
-@endif
-@if ($shows('attend'))
-<div class="mb-3">
-    <x-choices :name="CourseInput::AGREEMENTS" :id="$form.'-agreementsAsked'" label="The place's agreements" :value="$agreements" :choices="['1' => 'Yes', '0' => 'No']" />
-    <div class="form-hint">Each class asks the agreements of the place it is held in, and none online. The doors there ask them either way.</div>
-</div>
 @endif
 @if ($shows('attend') && $course !== null)
 <div class="mb-3">

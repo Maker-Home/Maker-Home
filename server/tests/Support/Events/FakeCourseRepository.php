@@ -37,7 +37,6 @@ final class FakeCourseRepository implements CourseRepository
      * @param  AgeLines  $ageLines  Its lines; none, so every band reads alone, where left out.
      * @param  bool  $retired  Whether it is retired.
      * @param  EventAudience  $audience  Who every class of it is for.
-     * @param  bool  $agreementsAsked  Whether every class of it asks the agreements of its place.
      * @param  list<int>  $categoryKeys  Its categories' row keys.
      * @return CourseDetails The course added.
      */
@@ -52,7 +51,6 @@ final class FakeCourseRepository implements CourseRepository
         AgeLines $ageLines = new AgeLines([]),
         bool $retired = false,
         EventAudience $audience = EventAudience::Everyone,
-        bool $agreementsAsked = true,
         array $categoryKeys = [],
     ): CourseDetails {
         $course = new CourseDetails(
@@ -64,7 +62,6 @@ final class FakeCourseRepository implements CourseRepository
             $lengthSeconds,
             $seats,
             new WhoCanCome($audience, $ageLines),
-            $agreementsAsked,
             $categoryKeys,
             $retired,
             EventAccess::starting(),

@@ -181,7 +181,11 @@ final class InstructorFirstCheckTest extends AreasTestCase
             $classes[$case]['teacher'] = $this->teacher($classes[$case]['event']);
         }
         $signed->requireOn($apart, $signed->agreement());
-        $classes['waiting to sign'] = $this->classWithPass($waits, $start, signs: false, agreementsAsked: true);
+        // Every class asks it, so the people registered so far sign it.
+        foreach ($classes as $class) {
+            $signed->current($this->stored(Person::class)->whereKey($class['registration']->person_id)->firstOrFail());
+        }
+        $classes['waiting to sign'] = $this->classWithPass($waits, $start, signs: false);
         $classes['waiting to sign']['teacher'] = $this->teacher($classes['waiting to sign']['event']);
         $member = $this->memberRegistered($classes['a session']['event']);
         $this->secondMeeting($classes['checked in']['event'], $start->addDay());
@@ -317,14 +321,13 @@ final class InstructorFirstCheckTest extends AreasTestCase
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @param  bool  $proven  Whether the registration's address is then proven, as the press of its button proves it.
      * @param  bool  $signs  Whether the person registered is made current in the agreements the areas at the top list.
-     * @param  bool  $agreementsAsked  Whether the class asks the agreements of its place.
      * @return array{event: Event, registration: Registration, text: string} The pass's text is empty for a member's.
      */
-    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null, bool $proven = true, bool $signs = true, bool $agreementsAsked = false): array
+    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null, bool $proven = true, bool $signs = true): array
     {
         $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
-        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => $agreementsAsked]);
+        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId]);
         $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, $access));
         $people = $this->app->make(PersonFixture::class);
         $registrant = $person ?? $people->person();

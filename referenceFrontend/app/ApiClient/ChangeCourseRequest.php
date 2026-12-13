@@ -20,7 +20,6 @@ final readonly class ChangeCourseRequest
      * @param  int|null|Omitted  $lengthSeconds  The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes; null takes it away. A meeting already scheduled keeps its end.
      * @param  int|null|Omitted  $seats  The seats of every class of it, counting the people who attend and never an instructor; null for no limit. Lowered below what a class has taken, that class is full and nobody loses a seat.
      * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.
-     * @param  bool|Omitted  $agreementsAsked  Whether every class of the course asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way.
      * @param  int|null|Omitted  $pricingLevelChangeHoursBefore  Until how many hours before the first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, from 0 to 8760; null where a person may not change it. An admin who manages events, and an instructor of the class, change it until attendance is submitted whatever it says. It matters only where several levels are offered. A registration already made follows it from now.
      * @param  int|null|Omitted  $cancelHoursBefore  The hours before the first meeting until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting eventCancelHoursBefore. A class of the course starts with it as its own when it is made, and keeps its own after: a later change of the course's changes no class already made.
      * @param  int|null|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting eventRefundAfterDeadline. A class of the course starts with it as its own when it is made, and keeps its own after: a later change of the course's changes no class already made.
@@ -45,7 +44,6 @@ final readonly class ChangeCourseRequest
         public int|null|Omitted $lengthSeconds = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
         public array|Omitted $categoryIds = Omitted::Field,
-        public bool|Omitted $agreementsAsked = Omitted::Field,
         public int|null|Omitted $pricingLevelChangeHoursBefore = Omitted::Field,
         public int|null|Omitted $cancelHoursBefore = Omitted::Field,
         public int|null|Omitted $refundPercentAfter = Omitted::Field,
@@ -80,7 +78,6 @@ final readonly class ChangeCourseRequest
             lengthSeconds: array_key_exists('lengthSeconds', $data) ? (($data['lengthSeconds']) === null ? null : Decode::asInt($data['lengthSeconds'])) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
-            agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
             pricingLevelChangeHoursBefore: array_key_exists('pricingLevelChangeHoursBefore', $data) ? (($data['pricingLevelChangeHoursBefore']) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'])) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (($data['cancelHoursBefore']) === null ? null : Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (($data['refundPercentAfter']) === null ? null : Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
@@ -125,9 +122,6 @@ final readonly class ChangeCourseRequest
         }
         if ($this->categoryIds !== Omitted::Field) {
             $fields['categoryIds'] = $this->categoryIds;
-        }
-        if ($this->agreementsAsked !== Omitted::Field) {
-            $fields['agreementsAsked'] = $this->agreementsAsked;
         }
         if ($this->pricingLevelChangeHoursBefore !== Omitted::Field) {
             $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;

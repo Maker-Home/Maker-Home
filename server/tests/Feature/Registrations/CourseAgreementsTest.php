@@ -247,10 +247,12 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->assertNotNull($this->checkInNow((string) $at['checkIn']->json('id'))->checked_in_at);
     }
 
-    public function test_a_class_that_asks_no_agreement_asks_the_course_s_agreement_alone_and_a_request_left_without_a_document_asks_it(): void
+    public function test_a_class_whose_place_s_agreement_is_signed_asks_the_course_s_agreement_alone_and_a_request_left_without_a_document_asks_it(): void
     {
-        $event = $this->classAsking(placeAgreement: false);
-        $at = $this->arrive($event, $this->people->withSignIn());
+        $event = $this->classAsking();
+        $person = $this->people->withSignIn();
+        $this->signAgreement($person);
+        $at = $this->arrive($event, $person);
         $this->assertSame([[$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($at['checkIn']));
 
         $this->press((string) $at['checkIn']->json('id'), $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->rules->public_id);
@@ -514,15 +516,13 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     }
 
     /**
-     * A class of a course for everyone, free, ten days from now, that asks the agreement or not and carries one
-     * agreement nobody has signed, made here as {@see rules}.
-     *
-     * @param  bool  $placeAgreement  Whether its course asks the agreement.
+     * A class of a course for everyone, free, ten days from now, that carries one agreement nobody has signed,
+     * made here as {@see rules}.
      */
-    private function classAsking(bool $placeAgreement = true): Event
+    private function classAsking(): Event
     {
         $event = $this->twoPriceClass(0, 0, 0);
-        $this->rules = $this->askCourseAgreement($event, $this->courseOf($event), $placeAgreement);
+        $this->rules = $this->askCourseAgreement($event, $this->courseOf($event));
 
         return $event;
     }
@@ -694,7 +694,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
      */
     private function agreement(string $title): Document
     {
-        return $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this before the class.', false, null);
+        return $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this before the class.', [], null);
     }
 
     /**

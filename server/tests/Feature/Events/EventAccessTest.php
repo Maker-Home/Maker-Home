@@ -22,6 +22,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventAccessTool;
 use App\Models\People\Person;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\CourseInstructors;
@@ -404,11 +405,13 @@ final class EventAccessTest extends EventsTestCase
     public function test_a_class_whose_stored_facts_its_course_now_refuses_takes_the_access_alone_for_one_event_and_a_range_and_refuses_a_guest_limit_beside_it(): void
     {
         [, $as] = $this->seeingAdmin();
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Guest course '.$this->unknownId()->value, 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->ground->category()->id]));
+        $course = $this->app->make(Courses::class)->create(new NewCourse('Guest course '.$this->unknownId()->value, 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, [$this->ground->category()->id]));
         $this->assertInstanceOf(Course::class, $course);
         $start = $this->at(10);
-        $class = $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $class = $this->app->make(EventRepository::class)->create(new EventInput(['courseId'], courseId: $course->public_id), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $class);
+        // A guest limit stored before every class asked agreements, which nothing takes now (R569).
+        $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('events')->where('id', $class->id)->update(['guest_limit' => 2]));
         $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $run = [$this->fresh($class), ...$this->stored(Event::class)->where('first_of_run_event_id', $class->id)->orderBy('id')->get()->all()];
         $this->assertSame([2, 2, 2], array_map(fn (Event $one): int => (int) $this->fresh($one)->guest_limit, $run));

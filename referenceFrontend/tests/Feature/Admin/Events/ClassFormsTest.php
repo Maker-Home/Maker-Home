@@ -84,7 +84,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page->assertDontSee('id="event-courseId"', false)->assertDontSee('None: a general event');
         $page->assertSee('<input type="hidden" name="courseId" value="'.self::COURSE.'">', false);
         $page->assertSee('<p class="mb-0">A class of <a href="http://localhost/admin/courses/'.self::COURSE.'">Sample course</a>.</p>', false);
-        $page->assertSeeInOrder(['data-testid="classCourseFacts">', '<strong>Sample course</strong>', 'What the course teaches.', 'Categories: Sample category. Agreements required: yes.', 'Edit it on the course</a>'], false);
+        $page->assertSeeInOrder(['data-testid="classCourseFacts">', '<strong>Sample course</strong>', 'What the course teaches.', 'Categories: Sample category.', 'Edit it on the course</a>'], false);
         $page->assertSee('data-testid="classPricesAndSeats">', false)->assertDontSee('data-mh-shown-when="courseId', false)->assertDontSee('data-testid="courseFactsLine"', false)->assertSee('They are set on the course, for every class of it. <a href="http://localhost/admin/courses/'.self::COURSE.'">Open the course</a>.', false);
         foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"', 'name="pricingLevels[', 'name="seats"', 'data-testid="generalFacts"', 'data-testid="ownPricesAndSeats"'] as $asked) {
             $page->assertDontSee($asked, false);
@@ -102,7 +102,7 @@ final class ClassFormsTest extends EventsScreenTestCase
 
         $page->assertSeeInOrder([
             'name="courseId"',
-            '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'" hidden>Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course&#039;s.</p>',
+            '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'" hidden>Its name, description, categories, who can attend, prices, duration and seats are the course&#039;s.</p>',
             '<div data-testid="generalFacts" data-mh-shown-when="courseId:none">', 'name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"',
             'data-testid="ownPricesAndSeats" data-mh-shown-when="courseId:none"', 'name="seatLimit"', 'name="seats"', 'name="pricingLevels[__place__][memberPrice]"', 'name="pricingLevels[__place__][nonmemberPrice]"', 'name="pricingLevels[__place__][materialsFee]"',
         ], false);

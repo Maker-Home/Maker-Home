@@ -99,7 +99,7 @@ final readonly class EventFixture
         $levels = self::levelsOf($facts);
         $sent = ['title', 'categoryIds', ...array_diff(array_keys($facts), self::PRICES), ...($levels === null ? [] : ['pricingLevels'])];
         if ($courseId !== null) {
-            $this->courseTakes($courseId, $categories, $audience, is_bool($facts['agreementsAsked'] ?? null) ? $facts['agreementsAsked'] : null, $facts);
+            $this->courseTakes($courseId, $categories, $audience, $facts);
             $sent = array_values(array_diff($sent, [...EventInput::COURSE_DETAILS, 'audience']));
         } elseif ($audience !== null) {
             $sent = [...array_values(array_diff($sent, ['audience'])), 'whoCanCome'];
@@ -410,26 +410,25 @@ final readonly class EventFixture
     }
 
     /**
-     * Give a class's course the categories, the audience and the agreement a class of it is made with, beside
+     * Give a class's course the categories and the audience a class of it is made with, beside
      * the categories it names already, and the seats and the prices sent for it, which a class reads from
      * its course.
      *
      * @param  string  $courseId  The course.
      * @param  list<EventCategoryDetails>  $categories  The categories.
      * @param  ?EventAudience  $audience  Who it is for; null to leave it.
-     * @param  ?bool  $agreementsAsked  Whether its classes ask the agreements of their place; null to leave it.
      * @param  array<string, mixed>  $sent  The facts the class is made with: `seats` and `prices.member` and the like, where given, are the course's from now.
      *
      * @throws \LogicException When the course is not on record, or the change is refused.
      */
-    private function courseTakes(string $courseId, array $categories, ?EventAudience $audience, ?bool $agreementsAsked, array $sent): void
+    private function courseTakes(string $courseId, array $categories, ?EventAudience $audience, array $sent): void
     {
         $course = $this->courses->record($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $facts = $this->courses->find($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $wanted = array_values(array_unique([...$facts->categoryKeys, ...array_map(static fn (EventCategoryDetails $category): int => $category->key, $categories)]));
         $levels = self::levelsOf($sent, $facts->pricingLevels[0] ?? null);
         $priced = $levels !== null || array_key_exists('seats', $sent);
-        if (! $priced && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience) && ($agreementsAsked === null || $agreementsAsked === $facts->agreementsAsked)) {
+        if (! $priced && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience)) {
             return;
         }
         $ids = array_map(static fn (EventCategoryDetails $category): string => $category->id, $categories);
@@ -438,7 +437,7 @@ final readonly class EventFixture
             $levels,
             false, null,
             array_key_exists('seats', $sent), is_int($sent['seats'] ?? null) ? $sent['seats'] : null,
-            $audience === null ? null : $this->linesOf($facts), $audience, $agreementsAsked, array_values(array_unique([...$known, ...$ids]))));
+            $audience === null ? null : $this->linesOf($facts), $audience, array_values(array_unique([...$known, ...$ids]))));
         if ($changed instanceof Refusal) {
             throw new \LogicException("The sample course was refused: {$changed->devMessage}");
         }

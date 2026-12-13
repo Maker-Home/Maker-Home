@@ -234,7 +234,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
             'retire' => $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $headers)),
             'addFile' => $this->putFile($path.'/fileNames/added.png', $this->picture(), $headers),
             'removeFile' => $this->callOperation('DELETE', $path.'/files/'.$fileId, headers: $headers),
-            'setSigning' => $this->setSigning($record, ['holdsMemberships' => false, 'signatureLifetimeDays' => 365], $headers),
+            'setSigning' => $this->setSigning($record, ['requiredFor' => [], 'signatureLifetimeDays' => 365], $headers),
             'clearSigning' => $this->callOperation('DELETE', $path.'/signing', headers: $this->withTagOf($path, $headers)),
             default => throw new \LogicException("No call {$operation}."),
         };

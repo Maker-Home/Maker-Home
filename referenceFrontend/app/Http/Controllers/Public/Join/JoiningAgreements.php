@@ -9,8 +9,9 @@ use App\ApiClient\Refusal;
 
 /**
  * Whether a membership that begins on a day is held until an agreement is signed (docs/design.md MEM-4,
- * CNT-7): whether any document that must be signed holds memberships from that day or before, as
- * listDocuments answers with `signing` (its terms' `holdsMembershipsFrom`), a deleted one left out.
+ * CNT-7, AGR-4): whether any document that must be signed is required for membership from that day or before,
+ * as listDocuments answers with `signing` (the day its `membership` value holds from, `holdsMembershipsFrom`),
+ * a deleted one left out.
  * Joining asks each such agreement of a visitor; before a joining is started, this is what the join pages
  * say it asks.
  */

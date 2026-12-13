@@ -33,7 +33,7 @@ final readonly class EventInput
      * @param  ?EventRegistration  $registration  How a person comes.
      * @param  ?int  $seats  How many people may attend; null for no limit.
      * @param  ?list<PricingLevelInput>  $pricingLevels  Its pricing levels, whole, one or more (EVT-43).
-     * @param  ?bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires (its course's documents are asked either way).
+     * @param  ?bool  $agreementsAsked  Whether a general event asks the agreements required for classes and events and those the place it is held in requires; a class is never sent it.
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  A line for each band named, sent in who can come.
      * @param  ?bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one event; null, sent, for none.

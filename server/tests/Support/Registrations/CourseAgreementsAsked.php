@@ -18,26 +18,24 @@ use PHPUnit\Framework\Assert;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A class whose course asks an agreement to be signed (docs/design.md CNT-7): the course set to ask the agreement or
- * not, and given one agreement nobody has signed, past the operations; and a document signed for a person, or for
+ * A class whose course asks an agreement to be signed (docs/design.md CNT-7): the course given one agreement
+ * nobody has signed, past the operations; and a document signed for a person, or for
  * them by a guardian, as the portal records it.
  */
 trait CourseAgreementsAsked
 {
     /**
-     * Make a class's course ask the agreement or not, and carry one new agreement, the laser safety rules.
+     * Make a class's course carry one new agreement, the laser safety rules.
      *
      * @param  Event  $class  The class.
      * @param  Course  $course  Its course.
-     * @param  bool  $placeAgreement  Whether its course asks the agreement.
      * @return Document The agreement it carries.
      */
-    protected function askCourseAgreement(Event $class, Course $course, bool $placeAgreement = true): Document
+    protected function askCourseAgreement(Event $class, Course $course): Document
     {
         Assert::assertSame($class->course_id, $course->id);
-        $agreement = DB::transaction(function () use ($course, $placeAgreement): Document {
-            $course->forceFill(['agreements_asked' => $placeAgreement])->save();
-            $made = $this->app->make(TestAgreements::class)->create('Laser safety rules', 'Never leave the laser cutter while it runs.', false, null);
+        $agreement = DB::transaction(function () use ($course): Document {
+            $made = $this->app->make(TestAgreements::class)->create('Laser safety rules', 'Never leave the laser cutter while it runs.', [], null);
             Assert::assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$made]));
 
             return $made;

@@ -130,10 +130,10 @@ final class EventOperationsTest extends EventsTestCase
         $this->assertSame([null, null, null, null], [$stored->title, $stored->description, $stored->audience, $stored->agreements_asked], 'Nothing of the course\'s facts is kept on the class.');
         $this->assertSame([null, null, null, null], [$stored->member_price_amount, $stored->nonmember_price_amount, $stored->seat_limit, $stored->length_seconds], 'Nor its prices, its length or its seats.');
         $this->ground->changeCourse($course, 'Other words.', $this->money(9900), 10);
-        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed course', 'agreementsAsked' => false, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed course', 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []]], $as)->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/events/'.$made->json('id'), headers: $as)->assertStatus(200);
-        $read->assertJsonPath('title', 'Renamed course')->assertJsonPath('description', 'Other words.')->assertJsonPath('agreementsAsked', false)
+        $read->assertJsonPath('title', 'Renamed course')->assertJsonPath('description', 'Other words.')->assertJsonPath('agreementsAsked', true)
             ->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('whoCanCome.ageLines.0.line', 'alone')
             ->assertJsonPath('pricingLevels.0.memberPrice.amount', 9900)->assertJsonPath('seats.limit', 10);
     }

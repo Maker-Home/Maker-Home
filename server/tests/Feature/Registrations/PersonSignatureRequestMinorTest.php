@@ -81,7 +81,7 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
 
     public function test_one_request_takes_a_guardians_part_once_and_a_later_request_takes_a_renewal(): void
     {
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Release', 'The release text.', false, 365));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Release', 'The release text.', [], 365));
         $this->assertInstanceOf(Document::class, $made);
         $this->agreement = $made;
         ['as' => $as] = $this->onboarding();

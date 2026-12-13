@@ -15,7 +15,8 @@ use App\Support\Notifications\Wording;
 
 /**
  * The notices that ask a member brought by the import for what they lack (docs/design.md MIG-24, MEM-18,
- * AGR-8, NTF-1, NTF-3): the agreements the areas at the top list that are not on file for them, in one
+ * AGR-8, NTF-1, NTF-3): the agreements a door at the top asks, those required for entering the building and
+ * using tools and those the areas at the top list, that are not on file for them, in one
  * notice that names each with a link to sign its current version, and their ID check, where the areas at the
  * top list it and none is on record. A person under 18 is asked for the agreements with words of their own,
  * that they and a parent or guardian sign each, and each guardian on record of theirs is asked to sign each

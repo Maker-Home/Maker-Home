@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Documents;
 
+use App\ApiClient\AgreementRequiredFor;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeDocumentRequest;
 use App\ApiClient\Document;
@@ -239,19 +240,20 @@ final readonly class ChangeDocument
     {
         $agreement = $document->signing !== null;
         $ticked = $request->exists(AgreementInput::SIGNED) ? FormInput::text($request, AgreementInput::SIGNED) === '1' : $agreement;
-        if (! $mayAsk || ! $request->exists(AgreementInput::HOLDS) || ! $ticked) {
+        $requiredFor = AgreementInput::requiredFor($request);
+        if (! $mayAsk || $requiredFor === null || ! $ticked) {
             return null;
         }
         $lifetime = AgreementInput::lifetime($request);
         if ($lifetime instanceof ShownRefusal) {
             return $lifetime;
         }
-        $holds = FormInput::text($request, AgreementInput::HOLDS) === '1';
-        if ($agreement && $holds === ($document->signing->holdsMembershipsFrom !== null) && $lifetime === $document->signing->signatureLifetimeDays) {
+        $was = $agreement ? array_map(static fn (AgreementRequiredFor|string $use): string => $use instanceof AgreementRequiredFor ? $use->value : $use, $document->signing->requiredFor) : null;
+        if ($was !== null && $was === array_map(static fn (AgreementRequiredFor $use): string => $use->value, $requiredFor) && $lifetime === $document->signing->signatureLifetimeDays) {
             return null;
         }
 
-        return new SetDocumentSigningRequest($holds, $lifetime);
+        return new SetDocumentSigningRequest($requiredFor, $lifetime);
     }
 
     /**

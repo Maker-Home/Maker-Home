@@ -8,6 +8,7 @@ use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\ActorContext;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Access\AccessCredentialType;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
@@ -123,6 +124,23 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         foreach (['signature_requests', 'audit_entries', 'idempotency_keys'] as $table) {
             $this->assertFalse(TableText::anyHolds([$table], $badge), "Nothing in {$table} holds the badge's code.");
         }
+    }
+
+    public function test_a_badge_opens_what_is_required_for_entering_first_and_nothing_required_for_events_alone(): void
+    {
+        $area = $this->ground->area();
+        $forDoors = $this->agreement('Rules for doors');
+        $forEvents = $this->agreement('Rules for events');
+        $tablet = $this->tabletAt($area->key);
+        $badge = $this->badgeOf($this->people->person());
+
+        $this->app->make(TestAgreements::class)->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forEvents, [AgreementRequiredFor::Events]]], function () use ($tablet, $badge, $forDoors): void {
+            $this->scan($tablet, $badge)->assertStatus(201)
+                ->assertJsonPath('agreement.documentId', $forDoors->public_id)
+                ->assertJsonPath('place.toSign.0.documentId', $forDoors->public_id)
+                ->assertJsonPath('place.toSign.1.documentId', $this->placeAgreement->public_id)
+                ->assertJsonCount(2, 'place.toSign');
+        });
     }
 
     public function test_a_class_pass_of_a_confirmed_registration_makes_one_and_a_pointed_tablet_makes_one_too(): void
@@ -553,7 +571,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
      */
     private function agreement(string $title): Document
     {
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this first.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this first.', [], null));
         $this->assertInstanceOf(Document::class, $made);
 
         return $made;

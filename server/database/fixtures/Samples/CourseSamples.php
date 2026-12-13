@@ -160,12 +160,12 @@ final readonly class CourseSamples implements SampleChapter
     }
 
     /**
-     * Who can come to a course, whether it asks the waiver and its categories, as the set states them on
+     * Who can come to a course and its categories, as the set states them on
      * the rows of its classes: the first row that names it.
      *
      * @param  SampleContext  $context  The load, with its categories.
      * @param  string  $key  The course's key.
-     * @return array{audience: EventAudience, agreementsAsked: bool, categoryIds: list<string>}
+     * @return array{audience: EventAudience, categoryIds: list<string>}
      */
     private static function rulesOf(SampleContext $context, string $key): array
     {
@@ -175,13 +175,12 @@ final readonly class CourseSamples implements SampleChapter
 
                 return [
                     'audience' => EventAudience::from((string) ($row['audience'] ?? 'everyone')),
-                    'agreementsAsked' => ! isset($row['online']),
                     'categoryIds' => $category === null ? [] : [$category->id],
                 ];
             }
         }
 
-        return ['audience' => EventAudience::Everyone, 'agreementsAsked' => true, 'categoryIds' => []];
+        return ['audience' => EventAudience::Everyone, 'categoryIds' => []];
     }
 
     /**

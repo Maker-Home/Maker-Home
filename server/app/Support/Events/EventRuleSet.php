@@ -23,7 +23,7 @@ final readonly class EventRuleSet
      * @param  string  $description  Plain text.
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come.
-     * @param  bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires (its course's documents are asked either way): its course's for a class, its own for a general event.
+     * @param  bool  $agreementsAsked  Whether it asks the agreements required for classes and events and those the place it is held in requires (a class's course's documents are asked either way): true for a class, its own for a general event (EVT-1).
      * @param  ?CourseDetails  $course  A class's course; null for a general event.
      * @param  ?int  $seats  How many people may attend, an instructor never among them; null for no limit.
      * @param  list<PricingLevelDetails>  $pricingLevels  Its pricing levels, those offered first in their order, then the retired, each priced as the rule leaves it.

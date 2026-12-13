@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Contracts\SignIn\SignInSessionRepository;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
@@ -74,7 +75,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
     public function test_an_agreement_is_met_while_current_and_not_when_never_signed_expired_or_a_minor_has_one_part(): void
     {
         $admin = $this->keeper();
-        $agreement = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.', false, 30);
+        $agreement = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.', [], 30);
         $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'agreement', 'documentId' => $agreement->public_id]]]);
         $signed = $this->people->person();
         $never = $this->people->person();
@@ -291,6 +292,26 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->callOperation('GET', $this->requirementsOf($person), headers: $certifications)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->read($members, $person, [$id])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', $this->requirementsOf($person), headers: $members)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.create');
+    }
+
+    public function test_a_required_certification_asks_what_entering_requires_refusing_its_grant_and_listing_it_among_the_tools_steps(): void
+    {
+        $admin = $this->keeper();
+        $top = $this->area($admin['headers']);
+        $entering = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$top.'/requirements', ['certifications' => [['certificationId' => $entering, 'required' => true]]], $admin['headers'])->assertStatus(200);
+        $forDoors = $this->agreements->create('Building rules '.bin2hex(random_bytes(3)), 'Read this first.');
+        $forEvents = $this->agreements->create('Class rules '.bin2hex(random_bytes(3)), 'Read this first.');
+        $person = $this->people->person();
+        $onboards = KeysAlone::make($this->app, $this->people, [Permission::AccessAccessCardCreate, Permission::MembersPersonView, Permission::MembersPersonListView]);
+
+        $this->agreements->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forEvents, [AgreementRequiredFor::Events]]], function () use ($admin, $entering, $forDoors, $person, $onboards): void {
+            $refused = $this->grant($admin['headers'], $person, $entering)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
+            $this->assertSame([['agreement', $forDoors->public_id], ['identityCheck', null]], array_map(static fn (array $one): array => [$one['type'], $one['document']['id'] ?? null], (array) $refused->json('error.certifications.0.unmetRequirements')), 'What entering requires first, then its own; nothing required for events alone.');
+            $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: KeysAlone::headers($onboards))->assertStatus(200);
+            $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
+            $this->assertSame([['agreement', $forDoors->public_id, false, 'area'], ['identityCheck', null, false]], array_map(static fn (array $item): array => $item['type'] === 'agreement' ? [$item['type'], $item['document']['id'] ?? null, $item['met'], $item['from']['type']] : [$item['type'], null, $item['met']], $ours), 'The tool\'s steps list it first, as an area\'s, each requirement once whichever certification names it first.');
+        });
     }
 
     public function test_a_person_with_the_starting_role_employee_reads_the_tools_read_shown_whether_each_is_met(): void

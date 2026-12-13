@@ -26,7 +26,7 @@ final readonly class EventDetails
      * @param  list<int>  $categoryKeys  A general event's categories' row keys, one to eight; none for a class.
      * @param  ?int  $courseKey  The row key of its course; null for a general event.
      * @param  ?WhoCanCome  $whoCanCome  Who can come to a general event; null for a class.
-     * @param  ?bool  $agreementsAsked  Whether a general event asks the agreements the place it is held in requires; null for a class.
+     * @param  ?bool  $agreementsAsked  Whether a general event asks the agreements required for classes and events and those the place it is held in requires; null for a class, which always asks them.
      * @param  bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one event; null for none.
      * @param  EventRegistration  $registration  How a person comes.

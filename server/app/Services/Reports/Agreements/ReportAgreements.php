@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Agreements;
 
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\MembershipStatus;
@@ -11,7 +12,7 @@ use App\Enums\Reports\ReportColumnType;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Services\Agreements\AgreementDocuments;
-use App\Services\Areas\AreaRequirements;
+use App\Services\Agreements\PlaceAgreementsReader;
 use App\Services\Reports\Lists\PeopleListReport;
 use App\Support\Areas\AreaChain;
 use App\Support\PublicId;
@@ -20,9 +21,10 @@ use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 
 /**
- * What the agreement reports share (docs/design.md AGR-9): the agreements a run reads, one named by its
- * document's id or, left out, each agreement the areas at the top list, as the lists stand when the report
- * is run ({@see AreaRequirements::agreementsAt()}, the one read of what a place requires); the column that
+ * What the agreement reports share (docs/design.md AGR-9, AGR-4): the agreements a run reads, one named by its
+ * document's id or, left out, each agreement required for membership, for classes and events or for entering
+ * the building and using tools, and each the areas at the top list, as the ticks and the lists stand when the
+ * report is run ({@see PlaceAgreementsReader::agreementsAt()}, the one read of what a place requires); the column that
  * names a row's agreement; the parameter of where each person stood, as the people list takes it; and a
  * moment written as a cell writes it. An id that names no agreement in use, or no agreement listed while
  * none is given, gives no agreement, so the run finds no rows, as a list's report treats a filter it cannot
@@ -38,11 +40,11 @@ final readonly class ReportAgreements
 
     /**
      * @param  AgreementDocuments  $agreements  An agreement in use, by its document's id, and each one's current version.
-     * @param  AreaRequirements  $areaRequirements  The agreements the areas at the top list.
+     * @param  PlaceAgreementsReader  $places  What a door at the top asks.
      */
     public function __construct(
         private AgreementDocuments $agreements,
-        private AreaRequirements $areaRequirements,
+        private PlaceAgreementsReader $places,
     ) {}
 
     /**
@@ -50,7 +52,7 @@ final readonly class ReportAgreements
      */
     public static function parameter(): ReportParameter
     {
-        return new ReportParameter(self::PARAMETER, 'The agreement, by its document\'s id; left out, each agreement the areas at the top list.');
+        return new ReportParameter(self::PARAMETER, 'The agreement, by its document\'s id; left out, each agreement required for membership, events or access, and each the areas at the top list.');
     }
 
     /**
@@ -72,8 +74,9 @@ final readonly class ReportAgreements
 
     /**
      * The agreements a run reads, in order: the one its parameter names, or, where it names none, each
-     * agreement the areas at the top list now, as {@see AreaRequirements::agreementsAt()} orders them. Empty
-     * where the id names no agreement in use, or none is listed.
+     * agreement required for membership or for classes and events, in the order they were made, then what a
+     * door at the top asks now, as {@see PlaceAgreementsReader::agreementsAt()} orders it, each once. Empty
+     * where the id names no agreement in use, or none is required or listed.
      *
      * @param  ReportQuery  $query  The run's query.
      * @return list<Document>
@@ -82,7 +85,12 @@ final readonly class ReportAgreements
     {
         $documentId = $query->parameter(self::PARAMETER);
         if ($documentId === null) {
-            return $this->listedAtTheTop();
+            $agreements = [];
+            foreach ([...$this->agreements->requiredFor(AgreementRequiredFor::Membership, AgreementRequiredFor::Events), ...$this->askedAtTheTop()] as $agreement) {
+                $agreements[$agreement->id] ??= $agreement;
+            }
+
+            return array_values($agreements);
         }
         $agreement = PublicId::fromText($documentId) instanceof PublicId ? $this->agreements->find($documentId) : null;
 
@@ -90,13 +98,14 @@ final readonly class ReportAgreements
     }
 
     /**
-     * Each agreement the areas at the top list now, in their order; empty where none is listed.
+     * Each agreement a door at the top asks now, in its order: those required for entering the building and
+     * using tools, then those the areas at the top list; empty where none is.
      *
      * @return list<Document>
      */
-    public function listedAtTheTop(): array
+    public function askedAtTheTop(): array
     {
-        return $this->areaRequirements->agreementsAt(new AreaChain([]));
+        return $this->places->agreementsAt(new AreaChain([]));
     }
 
     /**

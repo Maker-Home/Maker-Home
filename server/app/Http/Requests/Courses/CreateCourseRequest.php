@@ -7,7 +7,6 @@ namespace App\Http\Requests\Courses;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Events\EventTermsFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
@@ -53,7 +52,6 @@ use Illuminate\Validation\Validator;
 #[NamedInput(PricingLevelFields::FIELD.'.*', PricingLevelFields::SCHEMA)]
 #[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes. Left out or null, it is not set.', field: 'lengthSeconds')]
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.', field: 'seats')]
-#[InputDefault('agreementsAsked', true)]
 #[Describes(ListedItemFields::WORDS.' Every class of it answers them as its own. Left out, it lists none.', field: ListedItemFields::FIELD)]
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it.', field: PricingLevelChangeFields::FIELD)]
@@ -62,7 +60,6 @@ use Illuminate\Validation\Validator;
 #[Describes(EventTermsFields::REFUND_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::REFUND_PERCENT)]
 #[Describes(EventTermsFields::CLOSES_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
-#[Describes(AgreementsAskedFields::COURSE_WORDS.' Left out, they are asked.', field: 'agreementsAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[InputDefault('rosterType', RosterTypes::STANDARD)]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS.' Left out, it starts `registered`.', field: 'rosterScope')]
@@ -93,7 +90,7 @@ use Illuminate\Validation\Validator;
 #[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 #[InputDefault('description', '')]
-#[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => 'USD']]], 'lengthSeconds' => 7200, 'seats' => 6, 'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
+#[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => 'USD']]], 'lengthSeconds' => 7200, 'seats' => 6, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
 #[PartOf('pricingLevels.*.id', 'courseId')]
 final class CreateCourseRequest extends ApiRequest
 {
@@ -133,7 +130,6 @@ final class CreateCourseRequest extends ApiRequest
             seats: CourseFields::number($this, 'seats'),
             ageLines: WhoCanComeFields::ageLines($this) ?? [],
             audience: WhoCanComeFields::audience($this) ?? EventAudience::Everyone,
-            agreementsAsked: AgreementsAskedFields::of($this->validated()) ?? (bool) InputDefault::of(self::class, 'agreementsAsked'),
             categoryIds: CourseFields::categoryIds($this) ?? [],
             rosterType: (string) $this->validated('rosterType', InputDefault::of(self::class, 'rosterType')),
             rosterScope: CourseFields::rosterScope($this) ?? RosterScope::Registered,

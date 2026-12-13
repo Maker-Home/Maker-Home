@@ -453,10 +453,11 @@ final readonly class RegistrationChecks
 
     /**
      * What each of some events asks to be signed (docs/design.md ACC-30, CNT-7, AGR-4, AGR-5), as
-     * {@see EventAgreements::ofEach()} alone decides it: where the event's on/off is on, the agreements its place
-     * requires (its area's and each area's above, nearest first; held elsewhere or with no place yet, what the
-     * areas at the top list; held online, none); then, whatever the on/off says, each document a class's course
-     * carries that must be signed and is not retired, in the course's order; each document once, with the version
+     * {@see EventAgreements::ofEach()} alone decides it: for a class, and a general event whose on/off is on, the
+     * agreements required for classes and events, then those its place requires (its area's and each area's
+     * above, nearest first; held elsewhere or with no place yet, what the areas at the top list), none of either
+     * held online; then each document a class's course carries that must be signed and is not retired, in the
+     * course's order; each document once, with the version
      * it stands at. Who is current in each is the one rule of the agreements part, a person under 18's two parts
      * included. Read in a fixed number of statements however many events and documents.
      *

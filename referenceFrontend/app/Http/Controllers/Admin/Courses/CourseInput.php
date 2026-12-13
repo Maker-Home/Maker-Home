@@ -28,7 +28,7 @@ use Illuminate\Http\Request;
 
 /**
  * A course form's fields as the course operations take them (createCourse, changeCourse): its name, text,
- * categories, who can come ({@see WhoCanComeForm}), whether agreements are required, the certifications it grants and those it
+ * categories, who can come ({@see WhoCanComeForm}), the certifications it grants and those it
  * requires before registering, its roster type, its roster scope and the fields its instructors can edit, and the pricing levels ({@see PricingLevelForm}), length and seats every class of it takes,
  * saved together. A group of certifications is sent whole, and on a change only where its ticks changed. A price is typed in whole units of the organization's
  * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
@@ -106,9 +106,6 @@ final readonly class CourseInput
     /** The field that says the list was drawn to be chosen, so that one drawn disabled sends nothing. */
     public const string EDITABLE_SENT = 'editableFieldsSent';
 
-    /** The field that says whether every class of the course asks the agreements of its place, `1` or `0`. */
-    public const string AGREEMENTS = 'agreementsAsked';
-
     /**
      * The field that says whether every class of the course asks the people checked in for a review once its
      * attendance is handed in (EVT-47), `1` or `0`: a switch, after a hidden `0`, so one left off sends `0`.
@@ -153,7 +150,6 @@ final readonly class CourseInput
         if ($access instanceof Refusal) {
             return $access;
         }
-        $agreements = FormInput::text($this->request, self::AGREEMENTS);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
         $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
         $editable = $this->editableFields();
@@ -168,7 +164,6 @@ final readonly class CourseInput
             $read['lengthSeconds'] ?? Omitted::Field,
             $read['seats'] ?? Omitted::Field,
             FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
-            agreementsAsked: $agreements === '' ? Omitted::Field : $agreements === '1',
             pricingLevelChangeHoursBefore: $read[self::CHANGE_HOURS] ?? Omitted::Field,
             keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' ? true : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
@@ -218,7 +213,6 @@ final readonly class CourseInput
             return $access;
         }
         $categories = FormInput::values($this->request, self::CATEGORIES);
-        $agreements = FormInput::text($this->request, self::AGREEMENTS);
         $reviews = FormInput::text($this->request, self::CLASS_REVIEWS);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
         $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
@@ -235,7 +229,6 @@ final readonly class CourseInput
             $changed(self::LENGTH) ? $read['lengthSeconds'] : Omitted::Field,
             $changed('seats') ? $read['seats'] : Omitted::Field,
             $this->categoriesChanged($categories) ? $categories : Omitted::Field,
-            agreementsAsked: $agreements !== '' && $changed(self::AGREEMENTS) ? $agreements === '1' : Omitted::Field,
             pricingLevelChangeHoursBefore: $this->request->request->has(self::CHANGE_HOURS) && $changed(self::CHANGE_HOURS) ? $read[self::CHANGE_HOURS] : Omitted::Field,
             keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) !== '' && $changed(PricingLevelForm::KEEPS_FEE) ? FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,

@@ -58,7 +58,7 @@ final readonly class GuestRule
      *
      * @param  EventRegistration  $registration  How a person comes.
      * @param  array<string, ?Money>  $prices  The member's and nonmember's price and the materials fee of each pricing level offered, by field.
-     * @param  bool  $agreementsAsked  Whether the event asks the agreements its place requires.
+     * @param  bool  $agreementsAsked  Whether the event asks agreements: true for a class, a general event's own (EVT-1, R569).
      * @param  AgeLines  $ageLines  Who can come by age.
      * @param  bool  $certificationsRequired  Whether a class's course requires any certification before registering.
      * @return array<string, string> Empty where it takes guests.
@@ -75,7 +75,7 @@ final readonly class GuestRule
             }
         }
         if ($agreementsAsked) {
-            $fields['agreementsAsked'] = 'Guests come only to an event that does not ask the agreements of its place.';
+            $fields['agreementsAsked'] = 'Guests come only to an event that asks no agreements.';
         }
         foreach ($ageLines->all() as $line) {
             if ($line !== AgeLine::Alone) {

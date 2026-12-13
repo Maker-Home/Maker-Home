@@ -25,7 +25,7 @@ use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AskedAgreements;
-use App\Services\Areas\AreaRequirements;
+use App\Services\Agreements\PlaceAgreementsReader;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Services\Documents\DocumentVersions;
 use App\Services\Events\EventRepository;
@@ -54,7 +54,7 @@ final readonly class SignatureRequestResources
      * @param  DocumentVersions  $versionFiles  The files each version held.
      * @param  RegistrationChecks  $checks  What each class still asks its person to sign.
      * @param  HardwareSignatureRequests  $hardwareRequests  The place of the tablet a request was made at.
-     * @param  AreaRequirements  $requirements  The agreements each place requires.
+     * @param  PlaceAgreementsReader  $requirements  The agreements each place requires, as a door there asks them.
      * @param  AskedAgreements  $askedAgreements  Which of them are asked of each person.
      */
     public function __construct(
@@ -67,7 +67,7 @@ final readonly class SignatureRequestResources
         private DocumentVersionPdfs $pdfs,
         private RegistrationChecks $checks,
         private HardwareSignatureRequests $hardwareRequests,
-        private AreaRequirements $requirements,
+        private PlaceAgreementsReader $requirements,
         private DocumentVersions $versionFiles,
         private AskedAgreements $askedAgreements,
     ) {}

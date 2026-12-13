@@ -110,14 +110,15 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
      * what they hold and the events their tablets reach; and for the answers the people, the agreements,
      * their current versions, the versions signed, who still signs each agreement, its versions and the
      * person's signatures, the keys that made them, and for those made at a tablet its place: the tablets,
-     * their areas and those above them, the agreements the areas require, their current versions and who
+     * their areas and those above them, the agreements required for entering the building and using tools, the
+     * agreements the areas require, their current versions and who
      * still signs each. For a person with neither a date of birth nor a stated age, the place a plan gave
      * them is read once more each time their standing is. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int
     {
-        return 36;
+        return 37;
     }
 
     /**

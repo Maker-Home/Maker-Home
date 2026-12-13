@@ -52,7 +52,7 @@ final class PickSearchesTest extends AdminScreenTestCase
     public function test_the_agreements_are_the_documents_that_sign_matched_by_title(): void
     {
         $this->signInHolding([PermissionKey::EventsCourseView->value, PermissionKey::MessagesDocumentView->value]);
-        $signing = ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false];
+        $signing = ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false];
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::document('rules', 'Shop rules', $signing), self::document('consent', 'Laser consent', $signing), self::document('gone', 'Old rules', $signing, A::MOMENT)]));
 
         $html = (string) $this->get('/admin/picks/agreements?search=rules')->assertOk()->getContent();

@@ -37,7 +37,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     public function test_an_agreements_page_draws_its_text_in_markdown_through_the_one_component(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => null, 'signing' => ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]]));
 
         $page = $this->get('/admin/documents/'.A::id('page'));
 

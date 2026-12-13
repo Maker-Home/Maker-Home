@@ -6,6 +6,7 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonMerger;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
@@ -46,6 +47,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
@@ -101,6 +103,9 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         DB::beginTransaction();
         foreach ($this->stored(Area::class)->whereNull('parent_id')->whereNull('retired_at')->orderBy('id')->get() as $left) {
             $this->list($left);
+        }
+        foreach ($this->stored(Document::class)->where('signing_required_for_access', true)->get() as $left) {
+            $this->app->make(TestAgreements::class)->change($left, array_values(array_filter($left->requiredFor(), static fn (AgreementRequiredFor $use): bool => $use !== AgreementRequiredFor::Access)), $left->signing_lifetime_days);
         }
         $this->top = $this->areaOf($this->app->make(AreaFixture::class)->area('Site')->id);
         $this->placeAgreement = $this->signedAgreements->agreement();
@@ -227,6 +232,23 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         $this->assertCount(2, $lines);
         $this->assertStringContainsString('/portal/agreements/'.$this->placeAgreement->public_id.'/versions/', $lines[0], 'In the order the area lists them.');
         $this->assertStringContainsString('/portal/agreements/'.$this->rules->public_id.'/versions/', $lines[1]);
+    }
+
+    public function test_an_agreement_required_for_entering_is_asked_first_and_one_required_for_events_alone_is_not(): void
+    {
+        $person = $this->imported();
+        $forDoors = $this->signedAgreements->agreement();
+        $forEvents = $this->signedAgreements->agreement();
+        $this->app->make(TestAgreements::class)->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forEvents, [AgreementRequiredFor::Membership, AgreementRequiredFor::Events]]], function () use ($person, $forDoors): void {
+            $this->runOn(0);
+
+            $told = $this->toldOf($person, ImportedMembersNotices::AGREEMENTS_ASKED);
+            $this->assertCount(1, $told);
+            $lines = explode("\n", $told[0]->parameters[ImportedMembersNotices::TO_SIGN]);
+            $this->assertCount(3, $lines, 'What a door at the top asks, and nothing it does not.');
+            $this->assertStringContainsString('/portal/agreements/'.$forDoors->public_id.'/versions/', $lines[0]);
+            $this->assertStringContainsString('/portal/agreements/'.$this->placeAgreement->public_id.'/versions/', $lines[1]);
+        });
     }
 
     public function test_an_imported_member_with_every_agreement_on_file_is_told_nothing_of_them(): void

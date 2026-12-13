@@ -39,7 +39,7 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
         $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, 'newcomer-'.bin2hex(random_bytes(4)).'@example.org'));
         $as = $this->holding('Employee');
         $path = '/api/v1/people/'.$person->public_id;
-        $agreement = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Membership agreement', 'The agreement text.', false, null));
+        $agreement = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Membership agreement', 'The agreement text.', [], null));
 
         $this->sign($person, $agreement, $as)->assertStatus(422)->assertJsonPath('error.code', 'ageNeeded')
             ->assertJsonPath('error.message', "Say whether {$person->display_name} is 18 or older, or under 18, first.");

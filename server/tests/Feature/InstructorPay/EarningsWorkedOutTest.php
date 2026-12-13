@@ -9,7 +9,6 @@ use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Events\EventAudience;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Areas\Area;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\SubmittedPayArrangement;
@@ -17,7 +16,6 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Courses\Courses;
 use App\Services\Events\EventRepository;
 use App\Services\InstructorPay\EarningDetailsListener;
 use App\Services\InstructorPay\EarningFigures;
@@ -29,7 +27,6 @@ use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
-use App\Support\Courses\NewCourse;
 use App\Support\Events\ClassEndings;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
@@ -374,7 +371,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $signed = $this->registered($event);
         $waits = $this->registered($event);
         $this->checkedIn($event, $signed, $this->meetings($event)[0]);
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', [], null));
         $this->assertInstanceOf(Document::class, $made);
         // The class's area lists a new agreement nobody has signed, so the class asks it (ACC-30, AGR-4).
         $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($this->firstAreaKey($event))->sole(), $made);
@@ -411,17 +408,17 @@ final class EarningsWorkedOutTest extends EarningsTestCase
     }
 
     /**
-     * A free class for everyone that asks no agreement and takes guests, of a course of its own.
+     * A free general event for everyone that asks no agreement and takes guests: a class always asks agreements,
+     * and so takes none (R569).
      *
      * @param  int  $guestLimit  How many guests one registration may bring.
      */
     private function guestClass(int $guestLimit): Event
     {
-        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
-        $this->assertInstanceOf(Course::class, $course);
         $book = $this->app->make(EventRepository::class);
         $start = $this->at(3);
-        $class = $book->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: $guestLimit), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+        $class = $book->create(new EventInput(['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'], title: 'Sample open evening', categoryIds: [$this->category->id], audience: EventAudience::Everyone, seats: 10,
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], agreementsAsked: false, ageLines: [], guestLimit: $guestLimit), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
         $this->assertInstanceOf(Event::class, $class);
         $published = $this->app->make(EventFixture::class)->publish($class);
         $this->assertInstanceOf(Event::class, $published);

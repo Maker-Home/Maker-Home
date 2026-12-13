@@ -113,7 +113,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         $this->events = $this->app->make(EventFixture::class);
         $this->registrations = $this->app->make(RegistrationFixture::class);
         $this->plugin = $this->fakePlugin();
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The first text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The first text.', [], null));
         $this->assertInstanceOf(Document::class, $made);
         $this->placeAgreement = $made;
         // Every area the test makes lists the agreement, so an event held there asks it (ACC-30, AGR-4).

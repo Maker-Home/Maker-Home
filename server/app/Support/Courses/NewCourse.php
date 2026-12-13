@@ -27,7 +27,6 @@ final readonly class NewCourse
      * @param  list<array{fromAge: int, line: AgeLine}>  $ageLines  Its lines, each for the band that
      *                                                              starts at an age; a band left out reads alone.
      * @param  EventAudience  $audience  Who every class of it is for.
-     * @param  bool  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires (the course's own documents are asked either way).
      * @param  list<string>  $categoryIds  The public ids of its categories, none to eight.
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, one that is declared.
      * @param  RosterScope  $rosterScope  Whom its instructors see.
@@ -43,7 +42,6 @@ final readonly class NewCourse
         public ?int $seats,
         public array $ageLines,
         public EventAudience $audience = EventAudience::Everyone,
-        public bool $agreementsAsked = true,
         public array $categoryIds = [],
         public string $rosterType = RosterTypes::STANDARD,
         public RosterScope $rosterScope = RosterScope::Registered,

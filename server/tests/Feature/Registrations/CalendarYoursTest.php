@@ -193,7 +193,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->fixture->inGoodStanding(holder: $unsigned);
         [, $as] = $this->signedIn(person: $unsigned);
         $event = $this->membersClass(price: 0, days: 60);
-        $this->app->make(TestAgreements::class)->change($this->placeAgreement, $this->placeAgreement->signing_holds_memberships_from !== null, 30);
+        $this->app->make(TestAgreements::class)->change($this->placeAgreement, $this->placeAgreement->requiredFor(), 30);
         $this->signAgreement($unsigned);
         $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.toSign'));
 

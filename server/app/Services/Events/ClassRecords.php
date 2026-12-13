@@ -115,7 +115,7 @@ final readonly class ClassRecords
             'title' => $course->name,
             'description' => $course->description,
             'audience' => $course->whoCanCome->audience,
-            'agreements_asked' => $course->agreementsAsked,
+            'agreements_asked' => true,
             'length_seconds' => $course->lengthSeconds,
             'seat_limit' => $course->seats,
             'recorded_at' => CarbonImmutable::instance($this->days->now()),

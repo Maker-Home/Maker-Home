@@ -73,7 +73,7 @@ final class AgreementRacesTest extends AgreementsTestCase
 
     public function test_signing_cleared_while_someone_signs_is_cleared_and_the_signature_is_kept_only_when_it_came_first(): void
     {
-        $agreement = $this->agreement(holdsMemberships: false);
+        $agreement = $this->agreement([]);
         $signer = $this->people->person();
 
         [$signed, $cleared] = $this->runTogether([

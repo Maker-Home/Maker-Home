@@ -14,11 +14,11 @@ final readonly class SetDocumentSigningRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool  $holdsMemberships  True to hold a membership whose cover begins from tomorrow, in the organization's days, at pending until this is signed; false to hold none. Already true, it keeps the day it holds them from. False gives that day up, so switched on again it holds only covers that begin after that.
+     * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for, each at most once; empty for nothing. `membership` holds a membership whose cover begins from tomorrow, in the organization's days, at pending until this is signed, and joining asks it: already given, it keeps the day it holds them from, and left out it gives that day up, so given again it holds only covers that begin after that. `events` is asked by every class and general event, at registration, at purchase and at check-in, except one held online or a general event that asks no agreements. `access` is asked by every door and tool.
      * @param  int|null  $signatureLifetimeDays  Whole days a signature counts, from 1 to 36,525; null for signatures that never expire.
      */
     public function __construct(
-        public bool $holdsMemberships,
+        public array $requiredFor,
         public ?int $signatureLifetimeDays,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class SetDocumentSigningRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            holdsMemberships: Decode::asBool(Decode::field($data, 'holdsMemberships')),
+            requiredFor: array_map(static fn (mixed $item): AgreementRequiredFor => Decode::case(AgreementRequiredFor::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'requiredFor'))),
             signatureLifetimeDays: (Decode::field($data, 'signatureLifetimeDays')) === null ? null : Decode::asInt(Decode::field($data, 'signatureLifetimeDays')),
         );
     }
@@ -45,7 +45,7 @@ final readonly class SetDocumentSigningRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['holdsMemberships'] = $this->holdsMemberships;
+        $fields['requiredFor'] = array_map(static fn (AgreementRequiredFor $item): string => $item->value, $this->requiredFor);
         $fields['signatureLifetimeDays'] = $this->signatureLifetimeDays;
 
         return $fields;

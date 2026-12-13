@@ -122,7 +122,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
     public function test_a_signer_outside_the_set_the_agreement_was_narrowed_to_is_told_nothing(): void
     {
         $start = CarbonImmutable::now();
-        $agreement = $this->agreement(holdsMemberships: false);
+        $agreement = $this->agreement([]);
         $member = $this->people->person();
         $this->fixture->inGoodStanding(holder: $member);
         $outside = $this->people->person();

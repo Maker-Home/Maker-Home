@@ -21,7 +21,7 @@ use App\Services\Access\AccessDecision;
 use App\Services\Access\CredentialScan;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AskedAgreements;
-use App\Services\Areas\AreaRequirements;
+use App\Services\Agreements\PlaceAgreementsReader;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRepository;
 use App\Support\ActedBy;
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * no access record, nobody made, and nothing of the credential but its type.
  *
  * The place is the area the tablet is located at, or the area of the tool it is located at, as a wall display
- * may be, with every area above it ({@see Area::chain()}); a tablet located nowhere asks what every area at the top lists ({@see AreaRequirements::agreementsAt()}). It is read
+ * may be, with every area above it ({@see Area::chain()}), after the agreements required for entering the building and using tools; a tablet located nowhere asks those and what every area at the top lists ({@see PlaceAgreementsReader::agreementsAt()}). It is read
  * when it is asked, never stored.
  *
  * A scan takes a badge and a class pass, of those the tablet's record reads, and never an access card,
@@ -67,7 +67,7 @@ final readonly class HardwareSignatureRequests
      * @param  EventDays  $days  The moment now.
      * @param  AccessRegistrations  $registrations  The registration a pass is for, as the access check reads it.
      * @param  EventRepository  $events  Whether a pass's class is over.
-     * @param  AreaRequirements  $requirements  The agreements a place requires.
+     * @param  PlaceAgreementsReader  $requirements  The agreements a place requires, as a door there asks them.
      * @param  AgreementSignatures  $signatures  Whether the person is current in each.
      * @param  AskedAgreements  $asked  Which of them are asked of the person.
      * @param  SignatureRequests  $requests  Makes the request.
@@ -79,7 +79,7 @@ final readonly class HardwareSignatureRequests
         private EventDays $days,
         private AccessRegistrations $registrations,
         private EventRepository $events,
-        private AreaRequirements $requirements,
+        private PlaceAgreementsReader $requirements,
         private AgreementSignatures $signatures,
         private AskedAgreements $asked,
         private SignatureRequests $requests,

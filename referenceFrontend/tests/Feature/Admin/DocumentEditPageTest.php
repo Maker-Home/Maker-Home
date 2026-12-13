@@ -273,7 +273,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     public function test_who_can_read_an_agreement_is_sent_as_any_documents_and_a_missing_audience_is_not_sent(): void
     {
         $this->signInHolding([...self::MANAGER, 'messages.documentSigning.delete', 'messages.documentSigning.edit']);
-        $agreement = self::document(['audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 365, 'holding' => false]]);
+        $agreement = self::document(['audience' => null, 'inMenu' => false, 'signing' => ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => 365, 'holding' => false]]);
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, $agreement);
         $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::CHANGED, 'inMenu' => false]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::PUBLISHED]));

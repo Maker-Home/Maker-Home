@@ -8,6 +8,7 @@ use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Memberships\StatusCondition;
 use App\Contracts\People\HouseholdRepository;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipStatus;
@@ -103,8 +104,8 @@ final class AgreementStandingTest extends AgreementsTestCase
         $this->assertSame(MembershipStatus::Good, $this->statuses->getStatusNow($joinedToday)->status);
 
         $agreement = $this->onlyHolding($this->agreement());
-        $switchedOn = $this->agreement(holdsMemberships: false);
-        $this->repository->change($switchedOn, true, $switchedOn->signing_lifetime_days);
+        $switchedOn = $this->agreement([]);
+        $this->repository->change($switchedOn, [AgreementRequiredFor::Membership], $switchedOn->signing_lifetime_days);
         $this->assertSame($this->fixture->day(1), $this->stored(Document::class)->whereKey($agreement->id)->value('signing_holds_memberships_from'));
         $this->assertSame($this->fixture->day(1), $this->stored(Document::class)->whereKey($switchedOn->id)->value('signing_holds_memberships_from'));
 
@@ -146,14 +147,14 @@ final class AgreementStandingTest extends AgreementsTestCase
     public function test_a_holds_day_switched_on_again_a_day_later_keeps_its_first_day(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
-        $agreement = $this->agreement(holdsMemberships: false);
+        $agreement = $this->agreement([]);
         $path = "/api/v1/documents/{$agreement->public_id}/signing";
-        $this->callOperation('PUT', $path, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $this->fixture->day(1));
+        $this->callOperation('PUT', $path, ['requiredFor' => ['membership'], 'signatureLifetimeDays' => null], $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $this->fixture->day(1));
         $first = $this->fixture->day(1);
 
         $this->travelTo(CarbonImmutable::now()->addDay());
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
-        $this->callOperation('PUT', $path, ['holdsMemberships' => true, 'signatureLifetimeDays' => null], $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $first);
+        $this->callOperation('PUT', $path, ['requiredFor' => ['membership'], 'signatureLifetimeDays' => null], $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(200)->assertJsonPath('signing.holdsMembershipsFrom', $first);
 
         $this->assertSame($first, $this->stored(Document::class)->whereKey($agreement->id)->value('signing_holds_memberships_from'));
     }
@@ -349,7 +350,7 @@ final class AgreementStandingTest extends AgreementsTestCase
     private function onlyHolding(Document $agreement): Document
     {
         foreach ($this->stored(Document::class)->whereNotNull('signing_holds_memberships_from')->whereNull('retired_at')->whereKeyNot($agreement->id)->get() as $other) {
-            $this->repository->change($other, false, $other->signing_lifetime_days);
+            $this->repository->change($other, [], $other->signing_lifetime_days);
         }
 
         return $agreement;

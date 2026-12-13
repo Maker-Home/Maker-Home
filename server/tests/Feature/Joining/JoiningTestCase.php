@@ -8,6 +8,7 @@ use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Requests\Agreements\SignAgreementRequest;
 use App\Http\Requests\Memberships\StartMembershipPurchaseRequest;
@@ -64,11 +65,11 @@ abstract class JoiningTestCase extends CheckoutsTestCase
         $this->plugin = $this->fakePlugin();
         $this->settings->set(AgreementsSettings::HOLD_MEMBERSHIPS_FROM, $this->fixture->day(0));
         $book = $this->app->make(TestAgreements::class);
-        $made = $book->create('A sample agreement', 'The agreement\'s first text.', true, null);
+        $made = $book->create('A sample agreement', 'The agreement\'s first text.', [AgreementRequiredFor::Membership], null);
         $this->assertInstanceOf(Document::class, $made);
         $this->agreement = $made;
         foreach ($this->stored(Document::class)->whereNotNull('signing_holds_memberships_from')->whereNull('retired_at')->whereKeyNot($made->id)->get() as $other) {
-            $book->change($other, false, $other->signing_lifetime_days);
+            $book->change($other, [], $other->signing_lifetime_days);
         }
         // An agreement holds memberships from the day after it is made.
         $this->travel(1)->days();

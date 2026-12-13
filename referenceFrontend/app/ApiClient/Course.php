@@ -25,7 +25,6 @@ final readonly class Course
      * @param  int|null  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent with no end takes; left out for not set, and of the short answer.
      * @param  int|null  $seats  The seats of every class of it, counting the people who attend and never an instructor; left out for no limit, and of the short answer.
      * @param  EventAccess|null  $access  What a class's registrations open: a usual arrangement, which a class takes when it is made; given only to a caller who holds the permission to read or to manage every course.
-     * @param  bool|null  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way. Left out of the short answer.
      * @param  string|null  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared. Given to a caller signed in, and to one who reads every course.
      * @param  bool|null  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster. Given with rosterType.
      * @param  RosterScope|string|null  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`. Given with rosterType.
@@ -70,7 +69,6 @@ final readonly class Course
         public ?int $lengthSeconds,
         public ?int $seats,
         public ?EventAccess $access,
-        public ?bool $agreementsAsked,
         public ?string $rosterType,
         public ?bool $rosterTypeDeclared,
         public RosterScope|string|null $rosterScope,
@@ -126,7 +124,6 @@ final readonly class Course
             lengthSeconds: ($data['lengthSeconds'] ?? null) === null ? null : Decode::asInt($data['lengthSeconds'] ?? null),
             seats: ($data['seats'] ?? null) === null ? null : Decode::asInt($data['seats'] ?? null),
             access: ($data['access'] ?? null) === null ? null : EventAccess::fromArray(Decode::asObject($data['access'] ?? null)),
-            agreementsAsked: ($data['agreementsAsked'] ?? null) === null ? null : Decode::asBool($data['agreementsAsked'] ?? null),
             rosterType: ($data['rosterType'] ?? null) === null ? null : Decode::asString($data['rosterType'] ?? null),
             rosterTypeDeclared: ($data['rosterTypeDeclared'] ?? null) === null ? null : Decode::asBool($data['rosterTypeDeclared'] ?? null),
             rosterScope: ($data['rosterScope'] ?? null) === null ? null : Decode::caseOrValue(RosterScope::class, Decode::asString($data['rosterScope'] ?? null)),
@@ -181,7 +178,6 @@ final readonly class Course
         $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['seats'] = $this->seats;
         $fields['access'] = $this->access === null ? null : $this->access->toArray();
-        $fields['agreementsAsked'] = $this->agreementsAsked;
         $fields['rosterType'] = $this->rosterType;
         $fields['rosterTypeDeclared'] = $this->rosterTypeDeclared;
         $fields['rosterScope'] = $this->rosterScope === null ? null : ($this->rosterScope instanceof RosterScope ? $this->rosterScope->value : $this->rosterScope);

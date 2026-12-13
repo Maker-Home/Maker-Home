@@ -8,6 +8,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\Documents\DocumentLocks;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\RateLimits\RefusedPermissions;
+use App\Enums\Agreements\AgreementRequiredFor;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -169,7 +170,7 @@ final readonly class DocumentRepository
                 $document->fill(['audience_set' => $audience?->key->value, 'audience_record' => $audience?->recordId, 'in_menu' => $inMenu]);
             }
             if ($this->signing->isThere()) {
-                $document->fill(['signing' => false]);
+                $document->fill(['signing' => false, 'signing_required_for_events' => false, 'signing_required_for_access' => false]);
             }
             $document->save();
             $this->versions->write($document, $writing, 1, $by, [], $audience, null, self::formatOf($writing));
@@ -491,15 +492,15 @@ final readonly class DocumentRepository
     /**
      * Make a document one that must be signed, an agreement, or set the terms of one that must be already, under
      * the document's lock, through its own audit path (CNT-7, AGR-1): whoever may read it will be asked to sign it,
-     * whoever it is for and whatever files it holds. Holding memberships follows an agreement's
-     * rule: turned on, it holds a membership whose cover begins from tomorrow in the organization's days; turned
-     * on while it holds them, it keeps its day; turned off, the day is cleared. Terms that are the stored ones
+     * whoever it is for and whatever files it holds. What it is required for is set whole (AGR-4). Membership
+     * follows an agreement's rule: given, it holds a membership whose cover begins from tomorrow in the
+     * organization's days; given while it holds them, it keeps its day; left out, the day is cleared. Terms that are the stored ones
      * again write nothing. Signing is turned on only over the text the caller read: the operation takes the
      * document's version tag in If-Match, compared under the lock before this is reached (API-26), so a version
      * published meanwhile by someone who does not manage agreements is never the one people sign.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
-     * @param  bool  $holdsMemberships  Whether it holds a membership at pending until it is signed.
+     * @param  list<AgreementRequiredFor>  $requiredFor  What it is required for.
      * @param  ?int  $signatureLifetimeDays  Whole days a signature counts; null for signatures that never expire.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not set it
@@ -508,13 +509,13 @@ final readonly class DocumentRepository
      *                          `documentRetired` for a retired document, `documentIsLink` for a link, or
      *                          `unavailable` while the migration that keeps signing is pending.
      */
-    public function setSigning(Document $document, bool $holdsMemberships, ?int $signatureLifetimeDays, ?Caller $caller): Document|Refusal
+    public function setSigning(Document $document, array $requiredFor, ?int $signatureLifetimeDays, ?Caller $caller): Document|Refusal
     {
         if (! $this->signing->isThere()) {
             return new Refusal(RefusalCode::Unavailable, 'You can\'t require signing until the update finishes.', 'The migration that keeps whether a document must be signed has not run.');
         }
 
-        return $this->connections->connection()->transaction(function () use ($document, $holdsMemberships, $signatureLifetimeDays, $caller): Document|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $requiredFor, $signatureLifetimeDays, $caller): Document|Refusal {
             $locked = $this->locks->lockForUpdate($document, $caller, Permission::MessagesDocumentSigningEdit);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -531,11 +532,13 @@ final readonly class DocumentRepository
                 return new Refusal(RefusalCode::DocumentIsLink, 'A link can\'t be signed.', 'The document is a link, which is never signed.');
             }
             $locked->signing = true;
-            if (! $holdsMemberships) {
+            if (! in_array(AgreementRequiredFor::Membership, $requiredFor, true)) {
                 $locked->signing_holds_memberships_from = null;
             } elseif ($locked->signing_holds_memberships_from === null) {
                 $locked->signing_holds_memberships_from = MembershipDetails::addDays($this->days->today(), 1);
             }
+            $locked->signing_required_for_events = in_array(AgreementRequiredFor::Events, $requiredFor, true);
+            $locked->signing_required_for_access = in_array(AgreementRequiredFor::Access, $requiredFor, true);
             $locked->signing_lifetime_days = $signatureLifetimeDays;
             if ($locked->isDirty()) {
                 $locked->save();
@@ -580,7 +583,7 @@ final readonly class DocumentRepository
                 return $inUse;
             }
             if ($locked->mustBeSigned()) {
-                $locked->fill(['signing' => false, 'signing_holds_memberships_from' => null, 'signing_lifetime_days' => null]);
+                $locked->fill(['signing' => false, 'signing_holds_memberships_from' => null, 'signing_required_for_events' => false, 'signing_required_for_access' => false, 'signing_lifetime_days' => null]);
                 $locked->save();
             }
             $document->setRawAttributes($locked->getAttributes(), true);

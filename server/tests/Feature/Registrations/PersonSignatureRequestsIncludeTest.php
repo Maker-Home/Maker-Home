@@ -58,7 +58,7 @@ final class PersonSignatureRequestsIncludeTest extends PersonSignatureRequestsTe
 
         $agreements = [$this->agreement];
         for ($made = 0; $made < 4; $made++) {
-            $agreement = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Agreement '.$made, 'The text.', false, null));
+            $agreement = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Agreement '.$made, 'The text.', [], null));
             $this->assertInstanceOf(Document::class, $agreement);
             $agreements[] = $agreement;
         }

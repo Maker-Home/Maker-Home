@@ -211,7 +211,6 @@ final readonly class CourseImport
                 seats: $wanted['seats'],
                 ageLines: array_map(static fn (array $band): array => ['fromAge' => $band['band']->from, 'line' => $band['line']], $bands),
                 audience: $wanted['audience'],
-                agreementsAsked: true,
                 categoryIds: array_map(static fn (EventCategory $category): string => $category->public_id, $categories),
             ));
             if ($course instanceof Refusal) {

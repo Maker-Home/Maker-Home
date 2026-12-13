@@ -15,7 +15,7 @@ use App\Support\Refusal;
 
 /**
  * Make a document one that must be signed, or set the terms of one that must be already (docs/design.md CNT-7,
- * AGR-1, MEM-6): a document that must be signed is an agreement, signed by whoever may read it, whoever it is for
+ * AGR-1, AGR-4, MEM-6): a document that must be signed is an agreement, signed by whoever may read it, whoever it is for
  * and whatever files it holds. A link is never one. It belongs to the document, so no version is written. Terms that are the stored ones again
  * change nothing. Signing is turned on over the version the caller read, and is refused where the document has
  * moved past it.
@@ -43,7 +43,7 @@ final readonly class SetDocumentSigning
      */
     public function __invoke(SetDocumentSigningRequest $request, Document|DocumentForAudience $documentId): DocumentResource|Refusal
     {
-        $document = $this->repository->setSigning(DocumentForAudience::documentOf($documentId), $request->holdsMemberships(), $request->signatureLifetimeDays(), Caller::of($request));
+        $document = $this->repository->setSigning(DocumentForAudience::documentOf($documentId), $request->requiredFor(), $request->signatureLifetimeDays(), Caller::of($request));
 
         return $document instanceof Refusal ? $document : $this->resources->one(Caller::of($request), $document);
     }
