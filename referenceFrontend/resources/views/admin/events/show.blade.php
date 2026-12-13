@@ -196,7 +196,7 @@
         if (! $isClass) {
             $values += [
                 // An event limited by its levels' numbers has no number of its own to draw (EVT-43).
-                EventInput::CHANGE_HOURS => $event->pricingLevelChangeHoursBefore === null ? '' : (string) $event->pricingLevelChangeHoursBefore,
+                TermsForm::CHANGE => $event->pricingLevelChangeHoursBefore === null ? '' : (string) $event->pricingLevelChangeHoursBefore,
                 \App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE => $event->keepsMaterialsFee === true ? '1' : '0',
                 'seats' => $event->seats?->limit === null || array_filter($event->pricingLevels ?? [], static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired && $level->limit !== null) !== [] ? '' : (string) $event->seats->limit,
                 \App\Support\Admin\Events\PricingLevelForm::FIELD => \App\Support\Admin\Events\PricingLevelForm::signatureOf($event->pricingLevels),
@@ -548,7 +548,7 @@
                             <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventPriceFields">
                                 @include('admin.events.registrationAndPrices', ['parts' => ['registration', 'prices', 'terms', 'guests'], 'form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'values' => $values, 'fromLabel' => $fromLabel, 'terms' => $termsDrawn,
                                     'classCourse' => $classCourse, 'classPricesWhen' => $choice['classPricesWhen'], 'ownPrices' => $ownPrices, 'ownPricesWhen' => $choice['ownPricesWhen'], 'courseNow' => $courseNow, 'levels' => $levels, 'classEvent' => ! $new && $isClass ? $event : null, 'currency' => $currency ?? '',
-                                    'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses])
+                                    'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses, 'termsNoPermission' => $ownWhyOff !== null])
                             </fieldset>
                         </x-card>
                         @unless ($new)

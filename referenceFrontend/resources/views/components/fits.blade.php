@@ -19,7 +19,7 @@
 @props(['when' => null, 'filled' => null, 'enabledWhen' => null, 'current' => null, 'as' => 'div', 'disabled' => false])
 @use('App\Support\Kit\Fits')
 @php
-    $tag = in_array($as, ['div', 'span', 'p', 'section', 'fieldset', 'option', 'td', 'th'], true) ? $as : throw new \InvalidArgumentException('<x-fits> draws no '.$as.'.');
+    $tag = in_array($as, ['div', 'span', 'p', 'section', 'fieldset', 'option', 'tr', 'td', 'th'], true) ? $as : throw new \InvalidArgumentException('<x-fits> draws no '.$as.'.');
     $marks = Fits::shownMarks($when, $current);
     if ($filled !== null) {
         $marks .= ' '.Fits::SHOWN_WHEN_FILLED.'="'.e($filled).'"'.(Fits::filled($current) ? '' : ' hidden');

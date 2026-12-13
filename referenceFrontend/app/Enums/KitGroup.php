@@ -185,6 +185,7 @@ enum KitGroup: string
                 'choices' => ['Choices', 'A question with a few answers, side by side or as rows.'],
                 'pills-field' => ['Pills field', 'A set chosen from many, as a line of pills.'],
                 'time-before' => ['Time before', 'An amount of hours or days before a start.'],
+                'field-table' => ['Field table', 'Fields read as the rows of a table, each named by its row.'],
                 'combobox' => ['Combobox', 'A search that offers rows to pick as a person types.'],
                 'repeater' => ['Repeater', 'A list of like rows a person adds to and removes from.'],
                 'fits' => ['Fits', 'A part of a form that stands only while a choice of it fits.'],

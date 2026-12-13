@@ -27,7 +27,7 @@
     @if ($rows === null)
         <x-field-row>
             <x-field :form="$form" :faults="$faults" field="meetings.0.startsAt" label="Starts" type="datetime-local" width="medium" hint="Left empty, the event has no time yet." />
-            <x-field :form="$form" :faults="$faults" field="meetings.0.endsAt" label="Ends" type="datetime-local" width="medium" hint="For a class, leave it empty to use the course's duration." />
+            <x-field :form="$form" :faults="$faults" field="meetings.0.endsAt" label="Ends" type="datetime-local" width="medium" hint="For a class, leave it empty to use the length of its course." />
         </x-field-row>
         @php
             $typedAreas = $faults->form === $form && is_array(old('meetings.0.areas')) ? old('meetings.0.areas') : ($firstAreas ?? []);

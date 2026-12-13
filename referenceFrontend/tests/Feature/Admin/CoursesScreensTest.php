@@ -17,6 +17,7 @@ use App\Support\Kit\NoPermission;
 use App\Support\Kit\Pills;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Dom\Element;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
@@ -679,13 +680,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
     public function test_the_course_form_offers_keeping_the_materials_fee_and_sends_it_with_the_time_for_changing(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->assertStringContainsString('Keep the materials fee after this time', (string) $this->get('/admin/courses/new', self::FROM_MODAL)->getContent());
+        $this->assertStringContainsString('Keep the materials fee once options can no longer be changed', (string) $this->get('/admin/courses/new', self::FROM_MODAL)->getContent());
         $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
 
         $this->from('/admin/courses/new')->post('/admin/courses', [
             'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
             'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '12.5']],
-            'lengthMinutes' => '', 'seats' => '', 'pricingLevelChangeHoursBefore' => '72', 'keepsMaterialsFee' => '1', 'idempotencyKey' => str_repeat('k', 20),
+            'lengthMinutes' => '', 'seats' => '', 'pricingLevelChangeHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'keepsMaterialsFee' => '1', 'idempotencyKey' => str_repeat('k', 20),
         ])->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
 
         $body = $this->api->callsTo('POST', '/api/v1/courses')[0]['body'];
@@ -704,13 +705,56 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'drawn' => $drawn,
             'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'refundPercentAfter' => '50']);
 
-        $page->assertSeeInOrder(['Registration and cancellation', 'Registration closes', 'Cancel for a full refund until', 'Refunded after that'], false);
+        $page->assertSeeInOrder(['Registration and cancellation', 'Registration closes', 'Cancel for a full refund', 'Refunded after that'], false);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
         $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
         $this->assertStringContainsString('data-testid="glanceCloses"><a href="#coursePrices">Five hours before</a>', $html);
         $this->assertStringContainsString('data-testid="glanceRefundAfter"><a href="#coursePrices">The organization&#039;s setting</a>', $html);
         $this->assertSame([['cancelHoursBefore' => 72, 'refundPercentAfter' => 50]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
+    public function test_the_course_form_draws_its_deadlines_as_one_table_of_four_rows_with_the_organizations_settings_grey(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
+        EventTermsAnswers::script($this->api);
+
+        $html = (string) $this->get('/admin/courses/new')->getContent();
+
+        $table = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFields"]');
+        $this->assertNotNull($table);
+        $this->assertSame('Registration and cancellation', trim((string) $table->querySelector('legend')?->textContent));
+        $this->assertSame(['Before the class starts', 'Until'], array_map(static fn (Element $heading): string => trim((string) $heading->textContent), iterator_to_array($table->querySelectorAll('thead th'))));
+        $rows = [];
+        foreach ($table->querySelectorAll('tbody tr') as $row) {
+            $amount = $row->querySelector('input[type="number"]');
+            $rows[] = [trim((string) $row->querySelector('th')?->textContent), $amount?->getAttribute('placeholder'), $row->querySelector('option[selected]')?->getAttribute('value')];
+        }
+        $this->assertSame([
+            ['Registration closes', '0', 'hours'],
+            ['Options can still be changed', '—', 'hours'],
+            ['Cancel for a full refund', '1', 'days'],
+            ['Refunded after that, until the start', '0', null],
+        ], $rows, 'The four rows in order, each left empty showing the organization\'s setting grey in its own unit.');
+        $this->assertStringContainsString('Each new class of it starts with these as its own. A row left empty follows the organization&#039;s setting, shown grey.', $html);
+        $this->assertNotNull($table->querySelector('input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands under the table.');
+    }
+
+    public function test_the_deadlines_table_is_drawn_disabled_whole_with_the_kits_words_for_a_person_who_may_not_change_the_course(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->fallback('GET', $this->coursePath('members').'/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
+
+        $page = $this->get('/admin/courses/'.A::id('members'));
+
+        $page->assertOk();
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#<fieldset[^>]*\bdisabled\b[^>]*data-testid="termsFields"|<fieldset[^>]*data-testid="termsFields"[^>]*\bdisabled\b#', $html, 'The whole table is disabled, never left out.');
+        $this->assertStringContainsString('data-testid="termsFields-noPermission">'.NoPermission::WORDS.'</p>', $html);
     }
 
     public function test_an_amount_that_cannot_be_read_is_marked_on_its_field_and_nothing_is_sent(): void
@@ -991,7 +1035,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
         $section = substr($html, $start, (int) strpos($html, 'data-testid="courseRosterType"', $start) - $start);
         $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
-        $this->assertSame(7, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope and whether the materials fee is kept.');
+        $this->assertSame(6, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster and its scope.');
         foreach (['Audience', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }
@@ -1003,7 +1047,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $withoutTax = (string) preg_replace('#<div data-testid="courseTaxClassFields">.*?data-testid="courseTaxClassesNote">[^<]*</div>\s*</div>#s', '', $html, -1, $cut);
         $withoutTax = (string) preg_replace('#<select[^>]*name="seatLimit".*?</select>#s', '', $withoutTax, -1, $seatCut);
         $withoutTax = (string) preg_replace('#<select class="form-select mh-time-before__unit".*?</select>#s', '', $withoutTax, -1, $unitCut);
-        $this->assertSame([1, 1, 2], [$cut, $seatCut, $unitCut], 'The tax class fields, the seat limit and the two units of a time before the start, the only dropdowns, are cut out.');
+        $this->assertSame([1, 1, 3], [$cut, $seatCut, $unitCut], 'The tax class fields, the seat limit and the three units of a time before the start, the only dropdowns, are cut out.');
         $this->assertStringNotContainsString('<select', $withoutTax, 'No dropdown.');
         $this->assertStringContainsString('<input type="hidden" name="categoryIds[]" value="'.A::id('sewing').'"', self::line($html, 'courseCategories'));
         $this->assertStringNotContainsString('Woodworking', $html, 'A category the course does not name is not drawn.');

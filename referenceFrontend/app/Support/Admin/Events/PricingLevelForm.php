@@ -37,14 +37,11 @@ final readonly class PricingLevelForm
     /** The hidden field that says the form drew the rows, open to change, so a list left with no rows is sent empty. */
     public const string DRAWN = 'pricingLevelsDrawn';
 
-    /** What the field of until when a person changes their option says under it, on a course's form and a general event's (EVT-44). */
-    public const string CHANGE_HOURS_HINT = 'Where there are several options, a person can change theirs until this many hours before the first meeting. Empty: they can\'t change it themselves. An admin or the instructor can change it until attendance is submitted.';
-
     /** The field of whether a person's cancel after the time for changing the option keeps the materials fee, `1` or `0`, as the API names it (EVT-7). */
     public const string KEEPS_FEE = 'keepsMaterialsFee';
 
-    /** What the field of keeping the materials fee says under it, on a course's form and a general event's (EVT-7). */
-    public const string KEEPS_FEE_HINT = 'Yes: a person who cancels after the time for changing their option gets back what the cancellation terms give for the seat, and nothing of the materials fee, since the supplies are bought by then. Needs the hours above.';
+    /** What the tick of keeping the materials fee says under it, on a course's form and a general event's (EVT-7). */
+    public const string KEEPS_FEE_HINT = 'The supplies are bought by then, so a later cancel gets back the seat\'s share only.';
 
     /** The select of how seats are limited, `none`, `whole` or `each` (EVT-43). */
     public const string SEAT_LIMIT = 'seatLimit';

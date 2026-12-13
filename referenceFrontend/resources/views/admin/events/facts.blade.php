@@ -93,7 +93,7 @@
     </div>
 @else
     <x-field :form="$form" :faults="$faults" field="courseId" label="Course" type="select"
-             :hint="'A class is what its course is: its name, text, categories, who can attend, its prices, its duration and its seats are the course\'s, and change on the course.'.($form !== 'event' ? ' The course changes only until the event is published.' : '')">
+             :hint="'A class is what its course is: its name, text, categories, who can attend, its prices, its length and its seats are the course\'s, and change on the course.'.($form !== 'event' ? ' The course changes only until the event is published.' : '')">
         @if ($courseLeftLabel !== null)
             <option value="" @selected($now('courseId') === '')>{{ $courseLeftLabel }}</option>
         @endif
@@ -108,7 +108,7 @@
 @endif
 
 @if ($courseLineWhen !== null)
-    <x-fits as="p" class="form-hint mb-3" data-testid="courseFactsLine" :when="$courseLineWhen" :current="$courseNow">Its name, description, categories, who can attend, prices, duration and seats are the course's.</x-fits>
+    <x-fits as="p" class="form-hint mb-3" data-testid="courseFactsLine" :when="$courseLineWhen" :current="$courseNow">Its name, description, categories, who can attend, prices, length and seats are the course's.</x-fits>
 @endif
 @endif
 @if ($drawsPart('facts'))

@@ -5,10 +5,10 @@
     - `registration`: required here, not needed, or on another site, each a radio button with a short line
       where it needs one.
     - `prices`: while people register here (<x-fits>), a class's prices, materials fee, seats,
-      duration and tax classes, its course's, drawn read only from $classCourse (the course as readCourse
+      length and tax classes, its course's, drawn read only from $classCourse (the course as readCourse
       answered it, or a ShownRefusal, or null where no course is known yet) and $classTaxClasses
       (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), with a link to the course, and the
-      class's levels that are sold out named under them. An existing class's prices, seats and duration are
+      class's levels that are sold out named under them. An existing class's prices, seats and length are
       drawn from its own read ($classEvent), which answers its course's while it follows it and what it
       recorded once over or canceled, and its sold out levels, which are the event's alone; where
       $ownPrices says so, a general event's pricing levels (admin.shared.pricingLevels, $levels, null for a
@@ -16,14 +16,16 @@
       on a new event that starts from none each level's in its row (admin.shared.pricingLevelRow)
       ($taxChoices, App\Http\Controllers\Admin\Events\EventTaxClasses::choices(), null where none is
       asked): only while at least one class is taxed, disabled with the kit's sentence for a person who may
-      not set them, and the table's refusal in their place where it could not be read; its change of option
-      and whether the materials fee is kept, with the levels that are sold out named under them. Its seat
+      not set them, and the table's refusal in their place where it could not be read, with the levels that
+      are sold out named under them. Its seat
       limit, one number with its seats or a number on each level, stands above its levels, drawn with them;
       on a duplicate, the first choice leaves the limit as in the event it starts from.
     - `terms`: for either, while people register here, the group Registration and cancellation
       (admin.shared.termsFields) from $terms: `closes`, `cancel` and `refund`, the values the event holds,
       or a new class's course's, each null for the organization's setting, and `classLine`, the line a
-      class's form says under the legend.
+      class's form says under the legend; with them, where $ownPrices says so, a general event's change of
+      option and whether the materials fee is kept, from $values. $termsNoPermission draws them disabled
+      with the kit's sentence.
     - `guests`: for either, the guests each person may bring and when a seat frees (admin.events.guestFields),
       while people register here.
     - `items`: a general event's Store items (admin.store.listedFields, EVT-45), where $itemRows is given:
@@ -94,7 +96,7 @@
                         @endforeach
                     @endif
                     <dt class="col-7">Seats</dt><dd class="col-5" data-testid="classSeats">{{ CourseWords::seats($classSeats) }}</dd>
-                    <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="classLength">{{ CourseWords::length($classLength) }}</dd>
+                    <dt class="col-7">Length of class</dt><dd class="col-5" data-testid="classLength">{{ CourseWords::length($classLength) }}</dd>
                     @foreach ($classTaxClasses['lines'] ?? [] as [$taxLine, $taxLabel, $taxName])
                         <dt class="col-7">{{ $taxLabel }}</dt><dd class="col-5" data-testid="classTaxClass-{{ $taxLine }}">{{ $taxName }}</dd>
                     @endforeach
@@ -172,15 +174,20 @@
                     <x-field :form="$form" :faults="$faults" :field="EventTaxClasses::ADVISED_BY" :name="EventTaxClasses::ADVISED_BY" label="Advised by" width="long" value="" autocomplete="off" :no-permission="! $taxChoices['mayTax']" />
                 </div>
             @endif
-            <x-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS" label="Change of option, hours before the event" type="number" width="short" :value="$values[\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS] ?? ''" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" />
-            @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0'])
         </x-fits>
     @endif
 </x-fits>
 @endif
 @if (($parts === null || in_array('terms', $parts, true)) && ($terms ?? null) !== null)
+    @php
+        // A general event's change of option and its materials fee stand in the table; a class's are its course's (EVT-43).
+        $changeDrawn = $values[\App\Support\Admin\Events\TermsForm::CHANGE] ?? '';
+        $optionChange = $ownPrices ? ['hours' => $changeDrawn === '' ? null : (int) $changeDrawn, 'keepsFee' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0',
+            'shownWhen' => $ownPricesWhen, 'current' => $courseNow] : null;
+    @endphp
     @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $terms['closes'], 'cancel' => $terms['cancel'], 'refund' => $terms['refund'],
-        'classLine' => $terms['classLine'] ?? null, 'fromLabel' => $fromLabel, 'shownWhen' => 'registration:'.EventRegistration::Here->value, 'shownCurrent' => $registrationNow])
+        'classLine' => $terms['classLine'] ?? null, 'fromLabel' => $fromLabel, 'shownWhen' => 'registration:'.EventRegistration::Here->value, 'shownCurrent' => $registrationNow,
+        'optionChange' => $optionChange, 'startWord' => $ownPrices ? 'event' : 'class', 'noPermission' => $termsNoPermission ?? false])
 @endif
 @if ($parts === null || in_array('guests', $parts, true))
 <x-fits as="fieldset" class="mb-3" :when="'registration:'.EventRegistration::Here->value" :current="$registrationNow" data-testid="guestsAndWaitlist">

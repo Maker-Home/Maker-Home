@@ -71,9 +71,6 @@ final readonly class EventInput
     /** The field under which the change form carries the values its page was drawn with. */
     public const string DRAWN = 'drawn';
 
-    /** The field of until how many hours before the event a person changes their option, as the API names it (EVT-44). */
-    public const string CHANGE_HOURS = 'pricingLevelChangeHoursBefore';
-
     /** What the course field sends for a general event, where empty means "left as it would be". */
     public const string NO_COURSE = 'none';
 
@@ -146,11 +143,10 @@ final readonly class EventInput
             return $prices;
         }
         $seats = $general && $this->fits($registration) ? $this->whole('seats', $faults) : null;
-        $changeHours = $general && $this->fits($registration) ? $this->whole(self::CHANGE_HOURS, $faults) : null;
         $keepsFee = $general && $this->fits($registration) ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $this->fits($registration) ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $this->fits($registration) ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
-        $terms = $this->fits($registration) ? TermsForm::toSend($this->request, null, $faults) : [];
+        $terms = $this->fits($registration) ? TermsForm::toSend($this->request, null, $faults, $general) : [];
         $place = $this->createPlace($faults);
         $meetings = $this->firstMeeting($place?->type === EventPlaceType::Area, $faults);
         if ($meetings instanceof Refusal) {
@@ -177,7 +173,7 @@ final readonly class EventInput
             note: $this->text('note') === '' ? Omitted::Field : $this->text('note'),
             registration: $registration ?? Omitted::Field,
             seats: $seats ?? Omitted::Field,
-            pricingLevelChangeHoursBefore: $changeHours ?? Omitted::Field,
+            pricingLevelChangeHoursBefore: $terms[TermsForm::CHANGE] ?? Omitted::Field,
             keepsMaterialsFee: $keepsFee === true ? true : Omitted::Field,
             guestLimit: $guests ?? Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
@@ -220,11 +216,10 @@ final readonly class EventInput
         $fits = $this->fits($registration);
         $ownPrices = $fits && $general && $this->text(self::TYPE) !== self::CLASS_TYPE;
         $seats = $ownPrices ? $this->whole('seats', $faults) : null;
-        $changeHours = $ownPrices ? $this->whole(self::CHANGE_HOURS, $faults) : null;
         $keepsFee = $ownPrices ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $fits ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
-        $terms = $fits ? TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults) : [];
+        $terms = $fits ? TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults, $ownPrices) : [];
         $prices = $ownPrices ? $this->changePrices($audience, $faults) : Omitted::Field;
         if ($prices instanceof Refusal) {
             return $prices;
@@ -244,7 +239,7 @@ final readonly class EventInput
             note: $this->changed('note') ? ($this->text('note') === '' ? null : $this->text('note')) : Omitted::Field,
             registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
             seats: $ownPrices && $this->changed('seats') ? $seats : Omitted::Field,
-            pricingLevelChangeHoursBefore: $ownPrices && $this->request->request->has(self::CHANGE_HOURS) && $this->changed(self::CHANGE_HOURS) ? $changeHours : Omitted::Field,
+            pricingLevelChangeHoursBefore: array_key_exists(TermsForm::CHANGE, $terms) ? $terms[TermsForm::CHANGE] : Omitted::Field,
             keepsMaterialsFee: $keepsFee !== null && $this->changed(PricingLevelForm::KEEPS_FEE) ? $keepsFee : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,

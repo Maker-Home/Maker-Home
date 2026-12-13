@@ -4,9 +4,9 @@
     name, text, categories and certifications; its rules, who can come (<x-feature::events.who-can-come>), which
     every class of it follows; and its
     pricing levels (admin.shared.pricingLevels), with its seat limit above them, one number or a number on
-    each level, and its duration, which every class of it takes, and under its change of option and its
-    materials fee, the group Registration and cancellation (admin.shared.termsFields): the terms each new
-    class of it starts with as its own. $course
+    each level, the group Registration and cancellation (admin.shared.termsFields), one table of the terms
+    each new class of it starts with as its own, its change of option and its materials fee among them, and
+    its length, which every class of it takes. $course
     is the course they start from, or null for a new one; $currency is the organization's currency, which
     every price is typed in and which the form carries. With a course, the form also carries what each
     field was drawn with, so that only what is chosen otherwise is sent: its pricing levels are carried as
@@ -45,7 +45,7 @@
     (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the four
     lines), `attend` (who can come and, on a course that exists, whether they ask attendees for a review), `roster` (the
     roster type, its scope and the fields its instructors can edit), `prices` (the seat limit and the
-    pricing levels to the duration) and `access`. Unset or null, it draws them all, in the order above.
+    pricing levels to the length) and `access`. Unset or null, it draws them all, in the order above.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Events\RosterTypeWords')
@@ -60,7 +60,7 @@
         \App\Support\Admin\Events\PricingLevelForm::FIELD => \App\Support\Admin\Events\PricingLevelForm::signatureOf($course->pricingLevels),
         CourseInput::LENGTH => $course->lengthSeconds === null ? '' : (string) intdiv($course->lengthSeconds, CourseInput::MINUTE),
         'seats' => $course->seats === null ? '' : (string) $course->seats,
-        CourseInput::CHANGE_HOURS => $course->pricingLevelChangeHoursBefore === null ? '' : (string) $course->pricingLevelChangeHoursBefore,
+        \App\Support\Admin\Events\TermsForm::CHANGE => $course->pricingLevelChangeHoursBefore === null ? '' : (string) $course->pricingLevelChangeHoursBefore,
         \App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE => $course->keepsMaterialsFee ? '1' : '0',
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
         CourseInput::CLASS_REVIEWS => $course->classReviewsAsked === true ? '1' : '0',
@@ -135,12 +135,14 @@
 @if ($shows('prices'))
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
     'seatLimit' => ['seats' => $drawn['seats'] ?? '', 'none' => 'No limit', 'hint' => 'The people who attend, never the instructor.']])
-<x-field :form="$form" :faults="$faults" :field="CourseInput::CHANGE_HOURS" label="Change of option, hours before the class" type="number" width="short" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" :value="$drawn[CourseInput::CHANGE_HOURS] ?? ''" />
-@include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $keepsFee])
 @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $course?->registrationClosesHoursBefore, 'cancel' => $course?->cancelHoursBefore, 'refund' => $course?->refundPercentAfter,
-    'classLine' => 'Each new class of it starts with these as its own, and keeps its own after a change here.'])
+    'optionChange' => ['hours' => $course?->pricingLevelChangeHoursBefore, 'keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
+    'classLine' => 'Each new class of it starts with these as its own.'])
 @include('admin.courses.taxClassFields')
-<x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Duration of a meeting, in minutes" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''" hint="Empty is not set." :api-field="CourseInput::LENGTH_SENT" />
+<x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Length of course" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''"
+         hint="Empty is not set. Where a class has several meetings, it is each meeting's length." :api-field="CourseInput::LENGTH_SENT">
+    <x-slot:suffix><span class="input-group-text">minutes</span></x-slot:suffix>
+</x-field>
 @endif
 @if ($shows('access'))
     @if ($course === null || $course->access !== null)

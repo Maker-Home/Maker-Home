@@ -10,9 +10,10 @@ use Illuminate\Http\Request;
 
 /**
  * The group Registration and cancellation of a course's form and an event's (docs/design.md EVT-1, EVT-3,
- * EVT-7; admin/shared/termsFields.blade.php): when registration closes and until when a cancel gives back
- * everything, each a time before the start (<x-time-before>) sent as whole hours, and the share given back
- * after that, a whole percent. A field left empty is the organization's setting: on a new record it is left
+ * EVT-7, EVT-43; admin/shared/termsFields.blade.php): when registration closes, until when a person can
+ * change their option and until when a cancel gives back everything, each a time before the start
+ * (<x-time-before>) sent as whole hours, and the share given back after that, a whole percent. The change
+ * of option is a course's and a general event's alone, and empty is none, never a setting. A field left empty is the organization's setting: on a new record it is left
  * out, so the server fills it, a class from its course's; on a change it is sent as null. The change form
  * carries the hours each field was drawn with, under the form's drawn values, so only a field typed
  * otherwise is sent.
@@ -28,8 +29,11 @@ final readonly class TermsForm
     /** The share given back after that, in whole percent. */
     public const string REFUND = 'refundPercentAfter';
 
-    /** The two fields typed as a time before the start. */
-    private const array TIMES = [self::CLOSES, self::CANCEL];
+    /** Until when a person can change their option, in hours before the start (EVT-43). */
+    public const string CHANGE = 'pricingLevelChangeHoursBefore';
+
+    /** The fields typed as a time before the start. */
+    private const array TIMES = [self::CLOSES, self::CHANGE, self::CANCEL];
 
     /**
      * The values the change form carries as drawn, by field: the hours or the percent as text, empty for
@@ -54,13 +58,14 @@ final readonly class TermsForm
      * @param  Request  $request  The form.
      * @param  ?array<string, mixed>  $drawn  What the change form carries as drawn; null for a new record.
      * @param  array<string, string>  $faults  The fields at fault, which a number that cannot be read joins.
+     * @param  bool  $optionChange  Whether the change of option is read: false for a class, whose is its course's.
      * @return array<string, ?int> Each field to send, by the API's name.
      */
-    public static function toSend(Request $request, ?array $drawn, array &$faults): array
+    public static function toSend(Request $request, ?array $drawn, array &$faults, bool $optionChange = true): array
     {
         $typed = [];
         foreach (self::TIMES as $field) {
-            if (TimeBefore::sent($request, $field)) {
+            if (($optionChange || $field !== self::CHANGE) && TimeBefore::sent($request, $field)) {
                 $hours = TimeBefore::hours($request, $field);
                 if (is_string($hours)) {
                     $faults[$field] = $hours;

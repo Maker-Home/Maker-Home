@@ -45,8 +45,8 @@ use Illuminate\Http\Request;
  * on a change, only where it differs from what the page drew. On a change, the documents it carries are sent
  * whole, in their order, where the form drew them and they differ from what it drew ({@see CarriedDocuments}),
  * and so are the Store items it lists ({@see ListedItemsChoice}). The terms each new class of it starts with
- * are read by {@see TermsForm}: on a new course those typed, on a change those typed otherwise, an emptied
- * one as null.
+ * are read by {@see TermsForm}, the change of option among them: on a new course those typed, on a change
+ * those typed otherwise, an emptied one as null.
  *
  * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
  * amount or a number that cannot be read, a price when the organization's currency could not be read, a
@@ -102,9 +102,6 @@ final readonly class CourseInput
      */
     public const string CLASS_REVIEWS = 'classReviewsAsked';
 
-    /** The field of until how many hours before a class a person changes their option, as the API names it (EVT-44). */
-    public const string CHANGE_HOURS = 'pricingLevelChangeHoursBefore';
-
     /** Seconds in a minute: the length is typed in minutes. */
     public const int MINUTE = 60;
 
@@ -153,7 +150,7 @@ final readonly class CourseInput
             $read['lengthSeconds'] ?? Omitted::Field,
             $read['seats'] ?? Omitted::Field,
             FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
-            pricingLevelChangeHoursBefore: $read[self::CHANGE_HOURS] ?? Omitted::Field,
+            pricingLevelChangeHoursBefore: $terms[TermsForm::CHANGE] ?? Omitted::Field,
             keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' ? true : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             refundPercentAfter: array_key_exists(TermsForm::REFUND, $terms) ? $terms[TermsForm::REFUND] : Omitted::Field,
@@ -218,7 +215,7 @@ final readonly class CourseInput
             $changed(self::LENGTH) ? $read['lengthSeconds'] : Omitted::Field,
             $changed('seats') ? $read['seats'] : Omitted::Field,
             $this->categoriesChanged($categories) ? $categories : Omitted::Field,
-            pricingLevelChangeHoursBefore: $this->request->request->has(self::CHANGE_HOURS) && $changed(self::CHANGE_HOURS) ? $read[self::CHANGE_HOURS] : Omitted::Field,
+            pricingLevelChangeHoursBefore: array_key_exists(TermsForm::CHANGE, $terms) ? $terms[TermsForm::CHANGE] : Omitted::Field,
             keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) !== '' && $changed(PricingLevelForm::KEEPS_FEE) ? FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             refundPercentAfter: array_key_exists(TermsForm::REFUND, $terms) ? $terms[TermsForm::REFUND] : Omitted::Field,
@@ -343,7 +340,7 @@ final readonly class CourseInput
      * null for each default left empty.
      *
      * @param  array<string, string>  $faults  The fields at fault, which a number that cannot be read joins.
-     * @return array{name: string, description: string, lengthSeconds: ?int, seats: ?int, pricingLevelChangeHoursBefore: ?int}
+     * @return array{name: string, description: string, lengthSeconds: ?int, seats: ?int}
      */
     private function read(array &$faults): array
     {
@@ -354,9 +351,8 @@ final readonly class CourseInput
         $minutes = $this->whole(self::LENGTH, self::LENGTH_SENT, 'Enter a whole number of minutes, or leave it empty.', $faults);
         $read[self::LENGTH_SENT] = $minutes === null ? null : $minutes * self::MINUTE;
         $read['seats'] = $this->whole('seats', 'seats', 'Enter a whole number, or leave it empty.', $faults);
-        $read[self::CHANGE_HOURS] = $this->whole(self::CHANGE_HOURS, self::CHANGE_HOURS, 'Enter a whole number of hours, or leave it empty.', $faults);
 
-        /** @var array{name: string, description: string, lengthSeconds: ?int, seats: ?int, pricingLevelChangeHoursBefore: ?int} $read Every field was read above. */
+        /** @var array{name: string, description: string, lengthSeconds: ?int, seats: ?int} $read Every field was read above. */
         return $read;
     }
 

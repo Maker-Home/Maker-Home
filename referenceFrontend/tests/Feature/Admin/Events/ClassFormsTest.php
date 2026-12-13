@@ -30,7 +30,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['data-testid="classPricesAndSeats"', 'A member&#039;s price', '20.00', 'A nonmember&#039;s price', 'Not set', 'Materials fee', '12.50', 'Seats', 'No limit', 'Duration of a meeting', '2 hours'], false);
+        $page->assertSeeInOrder(['data-testid="classPricesAndSeats"', 'A member&#039;s price', '20.00', 'A nonmember&#039;s price', 'Not set', 'Materials fee', '12.50', 'Seats', 'No limit', 'Length of class', '2 hours'], false);
         $page->assertSee('They are set on the course, for every class of it. <a href="http://localhost/admin/courses/'.self::COURSE.'">Open the course</a>.', false);
         $page->assertSee('data-mh-shown-when="courseId:'.self::COURSE.'"', false)->assertSee('name="guestLimit"', false);
         $page->assertDontSee('data-testid="ownPricesAndSeats"', false)->assertDontSee('name="pricingLevels[', false)->assertDontSee('name="seats"', false);
@@ -102,7 +102,7 @@ final class ClassFormsTest extends EventsScreenTestCase
 
         $page->assertSeeInOrder([
             'name="courseId"',
-            '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'" hidden>Its name, description, categories, who can attend, prices, duration and seats are the course&#039;s.</p>',
+            '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'" hidden>Its name, description, categories, who can attend, prices, length and seats are the course&#039;s.</p>',
             '<div data-testid="generalFacts" data-mh-shown-when="courseId:none">', 'name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"',
             'data-testid="ownPricesAndSeats" data-mh-shown-when="courseId:none"', 'name="seatLimit"', 'name="seats"', 'name="pricingLevels[__place__][memberPrice]"', 'name="pricingLevels[__place__][nonmemberPrice]"', 'name="pricingLevels[__place__][materialsFee]"',
         ], false);
@@ -167,11 +167,12 @@ final class ClassFormsTest extends EventsScreenTestCase
             'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'refundPercentAfter' => '25',
         ])->assertRedirect();
 
-        $page->assertSeeInOrder(['Registration and cancellation', 'Starts as the course&#039;s; this class keeps its own.', 'Registration closes', 'Cancel for a full refund until', 'Refunded after that'], false);
+        $page->assertSeeInOrder(['Registration and cancellation', 'Starts as the course&#039;s; this class keeps its own.', 'Before the class starts', 'Registration closes', 'Cancel for a full refund', 'Refunded after that'], false);
+        $page->assertDontSee('Options can still be changed')->assertDontSee('name="keepsMaterialsFee"', false);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
-        $this->assertMatchesRegularExpression('#<option value="days" selected>days</option>#', $html);
+        $this->assertMatchesRegularExpression('#<option value="days" selected(="")?>days</option>#', $html);
         $body = $this->api->callsTo('POST', '/api/v1/events')[0]['body'];
         $this->assertIsArray($body);
         $this->assertSame([5, 72, 25], [$body['registrationClosesHoursBefore'] ?? null, $body['cancelHoursBefore'] ?? null, $body['refundPercentAfter'] ?? null]);
@@ -249,7 +250,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page->assertSeeInOrder([
             '<legend class="form-label">Date and time</legend>',
             '>Starts</label>', '>Ends</label>',
-            'For a class, leave it empty to use the course&#039;s duration.',
+            'For a class, leave it empty to use the length of its course.',
             '>Repeat</label>', '<option value="" selected>Does not repeat</option>',
             '</fieldset>',
         ], false);
