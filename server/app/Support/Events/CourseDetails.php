@@ -28,7 +28,7 @@ final readonly class CourseDetails
      * @param  EventAccess  $access  What a class's registrations open, a usual arrangement a class takes when it is made (EVT-34, R392).
      * @param  ?string  $rosterType  The key of the roster type it stores, declared or not; null for a course read while the migration that adds it is pending.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
-     * @param  bool  $keepsMaterialsFee  Whether a person's cancel of a class's registration after the time for changing the pricing level keeps the materials fee (EVT-7).
+     * @param  bool  $keepsMaterialsFee  Whether a person's cancel of a class's registration after the full-refund deadline keeps the materials fee (EVT-7).
      * @param  StatedTerms  $terms  The terms for registering and canceling a new class of it starts with, each null for the setting (EVT-1, EVT-7).
      */
     public function __construct(

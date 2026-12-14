@@ -37,11 +37,11 @@ final readonly class PricingLevelForm
     /** The hidden field that says the form drew the rows, open to change, so a list left with no rows is sent empty. */
     public const string DRAWN = 'pricingLevelsDrawn';
 
-    /** The field of whether a person's cancel after the time to switch pricing level keeps the materials fee, `1` or `0`, as the API names it (EVT-7); the tick Refund materials fee sends it the other way round. */
+    /** The field of whether a person's cancel after the full-refund deadline keeps the materials fee, `1` or `0`, as the API names it (EVT-7); the tick Refund materials fee sends it the other way round. */
     public const string KEEPS_FEE = 'keepsMaterialsFee';
 
     /** What the tick Refund materials fee says under it, on a course's form and a general event's (EVT-7). */
-    public const string KEEPS_FEE_HINT = 'Unticked, the fee is kept after this time, since the supplies are bought by then.';
+    public const string KEEPS_FEE_HINT = 'Unticked, the materials fee is kept whole on a cancel after this deadline, since the supplies are bought by then.';
 
     /** The select of how seats are limited, `none`, `whole` or `each` (EVT-43). */
     public const string SEAT_LIMIT = 'seatLimit';

@@ -359,7 +359,7 @@ final class EventFields
             agreementsAsked: AgreementsAskedFields::of($body),
             ageLines: WhoCanComeFields::ageLines($request),
             cancelHoursBefore: $terms->cancelHoursBefore,
-            refundPercentAfter: $terms->refundPercentAfter,
+            cancellationFeePercent: $terms->cancellationFeePercent,
             registrationClosesHoursBefore: $terms->registrationClosesHoursBefore,
             private: is_bool($body['private'] ?? null) ? $body['private'] : null,
             note: is_string($note) ? DocumentText::body($note) : null,

@@ -49,10 +49,10 @@ final readonly class Course
      * @param  CoursePicture|null  $picture  Its picture, which every class of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; left out where a person may not (EVT-44).
-     * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7).
+     * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee (EVT-7).
      * @param  bool|null  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47). Given to a caller signed in, and to no visitor.
      * @param  int|null  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything, which a new class of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new class takes the setting eventCancelHoursBefore.
-     * @param  int|null  $refundPercentAfter  The share given back after that, in whole percent, which a new class of it starts with; left out where it states none, for the setting eventRefundAfterDeadline.
+     * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new class of it starts with; left out where it states none, for the setting eventCancellationFeePercent.
      * @param  int|null  $registrationClosesHoursBefore  How many hours before its first meeting registration closes, which a new class of it starts with; left out where it states none, for the setting eventRegistrationClosesHoursBefore.
      * @param  list<CourseInclude|string>|null  $includable
      * @param  list<CourseInclude|string>|null  $includeWaiting
@@ -96,7 +96,7 @@ final readonly class Course
         public ?bool $keepsMaterialsFee,
         public ?bool $classReviewsAsked,
         public ?int $cancelHoursBefore,
-        public ?int $refundPercentAfter,
+        public ?int $cancellationFeePercent,
         public ?int $registrationClosesHoursBefore,
         public ?CourseIncluded $included,
         public ?array $includable,
@@ -151,7 +151,7 @@ final readonly class Course
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
             classReviewsAsked: ($data['classReviewsAsked'] ?? null) === null ? null : Decode::asBool($data['classReviewsAsked'] ?? null),
             cancelHoursBefore: ($data['cancelHoursBefore'] ?? null) === null ? null : Decode::asInt($data['cancelHoursBefore'] ?? null),
-            refundPercentAfter: ($data['refundPercentAfter'] ?? null) === null ? null : Decode::asInt($data['refundPercentAfter'] ?? null),
+            cancellationFeePercent: ($data['cancellationFeePercent'] ?? null) === null ? null : Decode::asInt($data['cancellationFeePercent'] ?? null),
             registrationClosesHoursBefore: ($data['registrationClosesHoursBefore'] ?? null) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'] ?? null),
             included: ($data['included'] ?? null) === null ? null : CourseIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): CourseInclude|string => Decode::caseOrValue(CourseInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
@@ -205,7 +205,7 @@ final readonly class Course
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
         $fields['classReviewsAsked'] = $this->classReviewsAsked;
         $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
-        $fields['refundPercentAfter'] = $this->refundPercentAfter;
+        $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
         $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (CourseInclude|string $item): string => ($item instanceof CourseInclude ? $item->value : $item), $this->includable);

@@ -273,7 +273,7 @@ final class RegistrationsTest extends PortalTestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+5 hours');
         $yours = ['registration' => C::yoursRegistration(A::id('coming'), fullRefundUntil: $starts->format('Y-m-d\TH:i:s\Z')), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
         $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'member',
-            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]])]));
+            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]])]));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
@@ -568,7 +568,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $linked = []): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), state: $state, mayCancel: $may, restsOn: $rests, linked: $linked), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false], 'priceFor' => 'member',
-            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]];
+            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]];
         $this->api->respond('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel, $restsOn, $linked)),
             C::event('paidEvent', 'Paid class', $starts->modify('+1 day'), $yours('paid', 'awaitingPayment')),

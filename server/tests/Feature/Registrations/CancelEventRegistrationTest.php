@@ -43,7 +43,7 @@ final class CancelEventRegistrationTest extends RegistrationsTestCase
 
     public function test_a_cancel_after_the_deadline_gives_back_the_share_the_terms_give(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, 40);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 60);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $event = $this->soon(2500, 10);

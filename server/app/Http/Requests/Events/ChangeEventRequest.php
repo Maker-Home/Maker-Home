@@ -47,7 +47,7 @@ use Illuminate\Validation\Validator;
 #[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now. A class always asks them, and sending it to a class is refused with setOnTheCourse.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' A class always asks them, and sending it to a class is refused with setOnTheCourse.', field: 'agreementsAsked')]
 #[Describes(EventTermsFields::CANCEL_WORDS, field: EventTermsFields::CANCEL_HOURS)]
-#[Describes(EventTermsFields::REFUND_WORDS, field: EventTermsFields::REFUND_PERCENT)]
+#[Describes(EventTermsFields::CANCELLATION_FEE_WORDS, field: EventTermsFields::CANCELLATION_FEE)]
 #[Describes(EventTermsFields::CLOSES_WORDS, field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no agreements asked and every age alone.', field: 'guestLimit')]
 #[Describes('How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization\'s default. Left out, it stays as it is.', field: 'waitlistMode')]

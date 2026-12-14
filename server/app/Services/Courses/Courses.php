@@ -12,7 +12,6 @@ use App\Enums\Courses\CourseSort;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
-use App\Http\Requests\Events\KeepsMaterialsFeeFields;
 use App\Models\Courses\Course;
 use App\Models\Courses\CourseAccessArea;
 use App\Models\Courses\CourseAccessTool;
@@ -149,10 +148,6 @@ final readonly class Courses implements CourseRepository
         }
         $lines = $this->ageLines->startingFrom($lines);
 
-        $keeps = KeepsMaterialsFeeFields::refusal($course->keepsMaterialsFee, $course->pricingLevelChangeHoursBefore);
-        if ($keeps !== null) {
-            return $keeps;
-        }
         $access ??= EventAccess::starting();
 
         return $this->connections->connection()->transaction(function () use ($course, $lines, $categoryKeys, $access): Course {
@@ -165,7 +160,7 @@ final readonly class Courses implements CourseRepository
                 'keeps_materials_fee' => $course->keepsMaterialsFee,
                 'class_reviews_asked' => true,
                 'cancel_hours_before' => $course->terms->cancelHoursBefore,
-                'refund_percent_after' => $course->terms->refundPercentAfter,
+                'cancellation_fee_percent' => $course->terms->cancellationFeePercent,
                 'registration_closes_hours_before' => $course->terms->registrationClosesHoursBefore,
                 'audience' => $course->audience,
                 ...self::accessColumns($access),
@@ -229,10 +224,6 @@ final readonly class Courses implements CourseRepository
             if ($needed !== null) {
                 return $needed;
             }
-            $keeps = KeepsMaterialsFeeFields::refusal($change->keepsMaterialsFeeSent ? $change->keepsMaterialsFee : $stored->keeps_materials_fee, $change->pricingLevelChangeHoursBeforeSent ? $change->pricingLevelChangeHoursBefore : $stored->pricing_level_change_hours_before);
-            if ($keeps !== null) {
-                return $keeps;
-            }
             $columns = array_filter(['name' => $change->name, 'description' => $change->description], static fn (?string $value): bool => $value !== null);
             if ($change->pricingLevels !== null) {
                 $unknown = $this->levels->unknownRefusal($stored->id, null, $change->pricingLevels);
@@ -258,7 +249,7 @@ final readonly class Courses implements CourseRepository
             $terms = $change->terms;
             foreach ([
                 'cancel_hours_before' => [StatedTerms::CANCEL_HOURS, $terms->cancelHoursBefore],
-                'refund_percent_after' => [StatedTerms::REFUND_PERCENT, $terms->refundPercentAfter],
+                'cancellation_fee_percent' => [StatedTerms::CANCELLATION_FEE, $terms->cancellationFeePercent],
                 'registration_closes_hours_before' => [StatedTerms::CLOSES_HOURS, $terms->registrationClosesHoursBefore],
             ] as $column => [$field, $value]) {
                 if ($terms->has($field)) {
@@ -660,7 +651,7 @@ final readonly class Courses implements CourseRepository
      */
     public static function termsOf(Course $course): StatedTerms
     {
-        return new StatedTerms($course->cancel_hours_before, $course->refund_percent_after, $course->registration_closes_hours_before);
+        return new StatedTerms($course->cancel_hours_before, $course->cancellation_fee_percent, $course->registration_closes_hours_before);
     }
 
     /**

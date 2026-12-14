@@ -214,7 +214,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
         /** @var ?list<string> The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its course's for a class, its own for a general event; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the event and by the list kept to the caller's own events (`mine`), which My registrations reads; left out of every other list and of the short answer. */
         #[MayBeLeftOut] public ?array $itemIds = null,
-        /** @var ?bool Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee: its course's for a class, its own for a general event; set only where that time is (EVT-7). Left out of the short answer. */
+        /** @var ?bool Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee: its course's for a class, its own for a general event (EVT-7). Left out of the short answer. */
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         /** @var array<string, object> */
         #[IncludeDependent(EventInclude::class)] public ?array $included = null,

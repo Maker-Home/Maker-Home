@@ -65,7 +65,7 @@
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
         CourseInput::CLASS_REVIEWS => $course->classReviewsAsked === true ? '1' : '0',
         CourseInput::ROSTER_TYPE => $course->rosterType,
-        ...\App\Support\Admin\Events\TermsForm::drawn($course->registrationClosesHoursBefore, $course->cancelHoursBefore, $course->refundPercentAfter),
+        ...\App\Support\Admin\Events\TermsForm::drawn($course->registrationClosesHoursBefore, $course->cancelHoursBefore, $course->cancellationFeePercent),
     ];
     $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->id, $named);
     $seesCertifications = $fieldsPerson->mayCall('listCertifications');
@@ -135,8 +135,8 @@
 @if ($shows('prices'))
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
     'seatLimit' => ['seats' => $drawn['seats'] ?? '', 'none' => 'No limit', 'hint' => 'The people who attend, never the instructor.']])
-@include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $course?->registrationClosesHoursBefore, 'cancel' => $course?->cancelHoursBefore, 'refund' => $course?->refundPercentAfter,
-    'optionChange' => ['hours' => $course?->pricingLevelChangeHoursBefore, 'keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
+@include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $course?->registrationClosesHoursBefore, 'cancel' => $course?->cancelHoursBefore, 'refund' => $course?->cancellationFeePercent,
+    'optionChange' => ['hours' => $course?->pricingLevelChangeHoursBefore], 'materialsFee' => ['keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
     'classLine' => 'Each new class of it starts with these as its own.'])
 @include('admin.courses.taxClassFields')
 <x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Length of course" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''"

@@ -12,7 +12,7 @@ use App\Support\Events\RegistrationTerms;
 
 /**
  * The one reader of an event's terms for registering and canceling (docs/design.md EVT-3, EVT-7, EVT-8;
- * proposals N3 and N8 of the plan): the hours of its full refund, the share after them and the hours
+ * proposals N3 and N8 of the plan): the hours of its full refund, the cancellation fee after them and the hours
  * before its first meeting at which registration closes, as the event states them, or the settings' where it
  * states none; and the moment registration closes, worked out from those hours and the first meeting's start,
  * so a meeting moved moves it with it. Those are the event's own terms, which a move changes nothing of. A registration whose seat was taken before the
@@ -36,7 +36,7 @@ final readonly class EventTermsReader
     public function termsOf(Event $event, array $meetings, ?\DateTimeImmutable $seatTakenAt = null): RegistrationTerms
     {
         $hours = max(0, $event->cancel_hours_before ?? $this->settings->integer(EventTermsSettings::CANCEL_HOURS_BEFORE));
-        $share = min(100, max(0, $event->refund_percent_after ?? $this->settings->integer(EventTermsSettings::REFUND_AFTER_DEADLINE)));
+        $fee = min(100, max(0, $event->cancellation_fee_percent ?? $this->settings->integer(EventTermsSettings::CANCELLATION_FEE_PERCENT)));
         $start = $meetings === [] ? null : $meetings[0]->starts_at->toDateTimeImmutable();
         $closesHours = max(0, $event->registration_closes_hours_before ?? $this->settings->integer(EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE));
         $closesAt = $start?->modify("-{$closesHours} hours");
@@ -44,6 +44,6 @@ final readonly class EventTermsReader
         $movedSince = $seatTakenAt !== null && $movedAt !== null && $seatTakenAt < $movedAt;
         $fullUntil = $movedSince ? $start : $start?->modify("-{$hours} hours");
 
-        return new RegistrationTerms($closesAt, $fullUntil, $start, $hours, $share, $movedSince, $closesHours);
+        return new RegistrationTerms($closesAt, $fullUntil, $start, $hours, $fee, $movedSince, $closesHours);
     }
 }

@@ -14,7 +14,7 @@ use App\Support\Admin\MoneyAmount;
  * in the words a person reads: the closing line under the button ("Cancel up to two days before for a
  * full refund.", or for a seat that costs nothing "Cancel up to two days before."), and, before a person cancels, what is given back if they cancel now. Every figure is the
  * server's: the hours before the start until which everything is given back, the moment that ends
- * (`fullRefundUntil`), and the share given back after it. The event's terms are its own, which a move
+ * (`fullRefundUntil`), and the cancellation fee after it, the share of what was paid that is kept. The event's terms are its own, which a move
  * changes nothing of; to a person who holds a registration, the moment is the one the server gives for that
  * registration, which a move puts at the start where their seat was taken before it (EVT-8). Nothing here
  * decides what is given back: canceling answers that, and its answer is what the page says afterwards.
@@ -39,11 +39,11 @@ final class TermsWords
      */
     public static function forRegistration(CalendarTerms $terms, ?\DateTimeImmutable $fullRefundUntil): CalendarTerms
     {
-        return new CalendarTerms($terms->cancelHoursBefore, $terms->refundPercentAfter, $fullRefundUntil, $terms->registrationClosesAt, $terms->registrationClosesHoursBefore);
+        return new CalendarTerms($terms->cancelHoursBefore, $terms->cancellationFeePercent, $fullRefundUntil, $terms->registrationClosesAt, $terms->registrationClosesHoursBefore);
     }
 
     /**
-     * The closing line under the button: until when a cancel gives back everything, and the share after;
+     * The closing line under the button: until when a cancel gives back everything, and the cancellation fee after;
      * for a seat that costs nothing, only until when to cancel, since there is nothing to give back.
      *
      * @param  CalendarTerms  $terms  The event's terms.
@@ -54,7 +54,7 @@ final class TermsWords
     {
         $untilStart = $terms->cancelHoursBefore === 0
             || ($starts !== null && $terms->fullRefundUntil !== null && $terms->fullRefundUntil >= $starts)
-            || $terms->refundPercentAfter >= 100;
+            || $terms->cancellationFeePercent <= 0;
         if ($untilStart) {
             return $paid ? 'Cancel any time before it starts for a full refund.' : 'Cancel any time before it starts.';
         }
@@ -62,8 +62,8 @@ final class TermsWords
             return 'Cancel up to '.self::span($terms->cancelHoursBefore).' before.';
         }
         $line = 'Cancel up to '.self::span($terms->cancelHoursBefore).' before for a full refund.';
-        if ($terms->refundPercentAfter > 0) {
-            $line .= ' After that, '.self::share($terms->refundPercentAfter).' is refunded.';
+        if ($terms->cancellationFeePercent < 100) {
+            $line .= ' After that, a cancellation fee of '.$terms->cancellationFeePercent.'% applies.';
         }
 
         return $line;
@@ -85,14 +85,14 @@ final class TermsWords
         if (! $paid) {
             return $seat.' is released for someone else. There is nothing to refund.';
         }
-        if ($terms->fullRefundUntil === null || $now < $terms->fullRefundUntil || $terms->refundPercentAfter >= 100) {
+        if ($terms->fullRefundUntil === null || $now <= $terms->fullRefundUntil || $terms->cancellationFeePercent <= 0) {
             return $seat.' is released, and everything you paid is refunded to the payment method you used. '.self::CREDIT;
         }
-        if ($terms->refundPercentAfter <= 0) {
+        if ($terms->cancellationFeePercent >= 100) {
             return $seat.' is released. It is too close to the start for anything to be refunded.';
         }
 
-        return $seat.' is released, and '.self::share($terms->refundPercentAfter).' of what you paid is refunded to the payment method you used. '.self::CREDIT;
+        return $seat.' is released, and what you paid is refunded less a cancellation fee of '.$terms->cancellationFeePercent.'%, to the payment method you used. '.self::CREDIT;
     }
 
     /**
@@ -119,7 +119,7 @@ final class TermsWords
         }
         $words = 'The materials fee of '.MoneyAmount::shown($fee->amount, $fee->currency).' is not refunded';
 
-        return $now >= $from ? $words.'.' : $words.' after '.\DateTimeImmutable::createFromInterface($from)->setTimezone($zone)->format('l, F j').'.';
+        return $now > $from ? $words.'.' : $words.' after '.\DateTimeImmutable::createFromInterface($from)->setTimezone($zone)->format('l, F j').'.';
     }
 
     /**
@@ -146,20 +146,19 @@ final class TermsWords
     }
 
     /**
-     * The cancellation fee after the full refund ends, as a record's page says it: the share not given
-     * back, "100%", "50%", "0%".
+     * The cancellation fee after the full refund ends, as a record's page says it: "100%", "50%", "0%".
      *
-     * @param  int  $percent  The share given back, 0 to 100.
+     * @param  int  $percent  The fee, 0 to 100.
      */
     public static function feeAfter(int $percent): string
     {
-        return (100 - max(0, min(100, $percent))).'%';
+        return max(0, min(100, $percent)).'%';
     }
 
     /**
      * A term as a record states it: in its words, or "The organization's setting" where it states none.
      *
-     * @param  ?int  $value  The hours or the share; null for the setting.
+     * @param  ?int  $value  The hours or the fee; null for the setting.
      * @param  \Closure(int): string  $words  How the value is said.
      */
     public static function stated(?int $value, \Closure $words): string
@@ -181,15 +180,5 @@ final class TermsWords
         }
 
         return $hours === 1 ? 'an hour' : (self::NUMBERS[$hours] ?? (string) $hours).' hours';
-    }
-
-    /**
-     * A share as a sentence says it: "half", or "25%".
-     *
-     * @param  int  $percent  The share, 1 to 99.
-     */
-    private static function share(int $percent): string
-    {
-        return $percent === 50 ? 'half' : $percent.'%';
     }
 }

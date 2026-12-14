@@ -84,21 +84,21 @@ final class ClassFollowsCourseTest extends EventsTestCase
     {
         [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(300));
-        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['cancelHoursBefore' => 72, 'refundPercentAfter' => 25, 'registrationClosesHoursBefore' => 5], $courses)->assertStatus(200)
-            ->assertJsonPath('cancelHoursBefore', 72)->assertJsonPath('refundPercentAfter', 25)->assertJsonPath('registrationClosesHoursBefore', 5);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['cancelHoursBefore' => 72, 'cancellationFeePercent' => 25, 'registrationClosesHoursBefore' => 5], $courses)->assertStatus(200)
+            ->assertJsonPath('cancelHoursBefore', 72)->assertJsonPath('cancellationFeePercent', 25)->assertJsonPath('registrationClosesHoursBefore', 5);
 
         $class = $this->events->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['courseId' => $course->id]);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['cancelHoursBefore' => 24, 'registrationClosesHoursBefore' => null], $courses)->assertStatus(200)
             ->assertJsonPath('cancelHoursBefore', 24)->assertJsonMissingPath('registrationClosesHoursBefore');
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)
-            ->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.refundPercentAfter', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
+            ->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.cancellationFeePercent', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
         $stored = $this->fresh($class);
-        $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->refund_percent_after, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
+        $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->cancellation_fee_percent, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
 
         [, $as] = $this->admin();
         $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'courseId' => $course->id, 'meetings' => [['startsAt' => self::iso($this->at(12, 10))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
-            ->assertStatus(201)->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.refundPercentAfter', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
+            ->assertStatus(201)->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.cancellationFeePercent', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
     }
 
     public function test_a_meeting_sent_with_no_end_takes_the_courses_length_at_that_moment_and_a_later_change_moves_no_meeting(): void

@@ -1077,7 +1077,7 @@ final readonly class Registrations
             }
         }
         $this->markCanceled($stored, $by, $reason, $terms);
-        // After the time for changing the pricing level, an event that keeps the materials fee gives back the seat alone (EVT-7).
+        // After the full-refund deadline, an event that keeps the materials fee gives back the seat alone, less the cancellation fee (EVT-7).
         $giving = MaterialsFeeKept::at($this->events->rulesOf($event), $terms, $now)
             ? array_values(array_filter($lines, static fn (InvoiceLine $line): bool => $line->type !== InvoiceLineType::MaterialsFee))
             : $lines;

@@ -84,7 +84,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
     public function test_when_the_window_passes_the_system_cancels_it_with_the_policys_share_tells_the_person_and_does_it_once(): void
     {
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24 * 30);
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, 40);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 60);
         [, $earlier, , $later, $member, $resting] = $this->resting(2000);
 
         $this->submit($earlier);

@@ -352,9 +352,9 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
             'private' => '0', 'registration' => 'here', 'seats' => '6', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => '',
-            'registrationClosesHoursBefore' => '0', 'cancelHoursBefore' => '24', 'cancellationFeePercentAfter' => '100', 'pricingLevelChangeHoursBefore' => '', 'keepsMaterialsFee' => '0'];
+            'registrationClosesHoursBefore' => '0', 'cancelHoursBefore' => '24', 'cancellationFeePercent' => '100', 'pricingLevelChangeHoursBefore' => '', 'keepsMaterialsFee' => '0'];
         $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn, 'etag' => self::EVENT_TAG,
-            'registrationClosesHoursBefore' => ['amount' => '2', 'unit' => 'days'], 'cancelHoursBefore' => ['amount' => '1', 'unit' => 'days'], 'cancellationFeePercentAfter' => '',
+            'registrationClosesHoursBefore' => ['amount' => '2', 'unit' => 'days'], 'cancelHoursBefore' => ['amount' => '1', 'unit' => 'days'], 'cancellationFeePercent' => '',
             'pricingLevelChangeHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'keepsMaterialsFee' => '1'];
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->getContent();
@@ -365,12 +365,12 @@ final class EventFormsTest extends EventsScreenTestCase
 
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="1"#', $html);
         $this->assertStringContainsString('name="drawn[registrationClosesHoursBefore]" value="0"', $html);
-        $this->assertMatchesRegularExpression('#Before the event starts.*Registration closes.*Switch pricing level.*Refund materials fee.*Cancel for a full refund.*Cancellation fee after deadline#s', $html);
+        $this->assertMatchesRegularExpression('#Before the event starts.*Registration closes.*Switch pricing level.*Cancel for a full refund.*Refund materials fee.*Cancellation fee after deadline#s', $html);
         $this->assertMatchesRegularExpression('#name="keepsMaterialsFee" value="0" checked#', $html, 'An event that refunds the fee draws the tick ticked.');
         $body = array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body')[0] ?? [];
         $this->assertIsArray($body);
         ksort($body);
-        $this->assertSame(['keepsMaterialsFee' => true, 'pricingLevelChangeHoursBefore' => 72, 'refundPercentAfter' => null, 'registrationClosesHoursBefore' => 48], $body,
+        $this->assertSame(['cancellationFeePercent' => null, 'keepsMaterialsFee' => true, 'pricingLevelChangeHoursBefore' => 72, 'registrationClosesHoursBefore' => 48], $body,
             'Each row typed otherwise is sent in whole hours, the change of option among them, and the tick unticked keeps the fee.');
         $this->assertSame(['keepsMaterialsFee' => false], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body')[1] ?? null, 'Ticked, the fee is refunded.');
     }

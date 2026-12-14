@@ -67,7 +67,7 @@
                 <dt>Price</dt><dd data-testid="glancePrice"><a href="#coursePrices">{{ $price ?? 'None set' }}</a></dd>
                 <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="#coursePrices">{{ TermsWords::stated($course->registrationClosesHoursBefore, TermsWords::hoursBefore(...)) }}</a></dd>
                 <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="#coursePrices">{{ TermsWords::stated($course->cancelHoursBefore, TermsWords::hoursBefore(...)) }}</a></dd>
-                <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="#coursePrices">{{ TermsWords::stated($course->refundPercentAfter, TermsWords::feeAfter(...)) }}</a></dd>
+                <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="#coursePrices">{{ TermsWords::stated($course->cancellationFeePercent, TermsWords::feeAfter(...)) }}</a></dd>
                 <dt>Documents</dt><dd class="mb-0" data-testid="glanceDocuments"><a href="#courseRoster">{{ $documentCount === 0 ? 'None' : $documentCount }}</a></dd>
             </dl>
         </x-card>

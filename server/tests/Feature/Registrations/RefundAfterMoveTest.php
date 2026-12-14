@@ -593,7 +593,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     private function terms(int $hours): void
     {
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, $hours);
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
     }
 
     /**

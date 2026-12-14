@@ -29,7 +29,7 @@ final readonly class EventRuleSet
      * @param  list<PricingLevelDetails>  $pricingLevels  Its pricing levels, those offered first in their order, then the retired, each priced as the rule leaves it.
      * @param  ?int  $lengthSeconds  How long a meeting lasts where its end is not given; null for none.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration: its course's for a class, its own for a general event; null where a person may not (EVT-44).
-     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level keeps the materials fee: its course's for a class, its own for a general event (EVT-7).
+     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee: its course's for a class, its own for a general event (EVT-7).
      */
     public function __construct(
         public string $title,

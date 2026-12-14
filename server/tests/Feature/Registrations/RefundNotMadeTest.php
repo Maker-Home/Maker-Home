@@ -229,7 +229,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     public function test_a_late_cancel_given_its_share_is_queued_for_the_rest_when_the_events_cancel_cannot_make_it_whole_and_told_nothing_more(): void
     {
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24);
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $class = $this->classOf($this->course(self::PRICE), 10);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);

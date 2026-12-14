@@ -33,7 +33,7 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
     public function test_a_purchase_opened_before_the_move_and_paid_after_it_is_refunded_in_full_and_one_opened_after_has_the_events_terms(): void
     {
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24);
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, 40);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 60);
         $event = $this->openClass();
         $before = $this->buy($event, $this->nonmember())->assertStatus(201);
         $this->travelTo(CarbonImmutable::now()->addMinute());

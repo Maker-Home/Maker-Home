@@ -152,7 +152,7 @@
         $ownPrices = $classCourse === null;
         // A new class starts with its course's terms, each null for the organization's setting (EVT-1, EVT-7).
         $termsDrawn = $classCourse instanceof Course && $from === null
-            ? ['closes' => $classCourse->registrationClosesHoursBefore, 'cancel' => $classCourse->cancelHoursBefore, 'refund' => $classCourse->refundPercentAfter, 'classLine' => 'Starts as the course\'s; this class keeps its own.']
+            ? ['closes' => $classCourse->registrationClosesHoursBefore, 'cancel' => $classCourse->cancelHoursBefore, 'refund' => $classCourse->cancellationFeePercent, 'classLine' => 'Starts as the course\'s; this class keeps its own.']
             : ['closes' => null, 'cancel' => null, 'refund' => null];
         $levels = null;
         $payShown = false;
@@ -191,7 +191,7 @@
             'note' => $event->note ?? '',
         ];
         // The event's terms, as its read gives them, settings filled in (EVT-7).
-        $termsDrawn = ['closes' => $event->terms?->registrationClosesHoursBefore, 'cancel' => $event->terms?->cancelHoursBefore, 'refund' => $event->terms?->refundPercentAfter];
+        $termsDrawn = ['closes' => $event->terms?->registrationClosesHoursBefore, 'cancel' => $event->terms?->cancelHoursBefore, 'refund' => $event->terms?->cancellationFeePercent];
         $values += TermsForm::drawn($termsDrawn['closes'], $termsDrawn['cancel'], $termsDrawn['refund']);
         if (! $isClass) {
             $values += [

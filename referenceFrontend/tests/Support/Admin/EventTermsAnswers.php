@@ -15,7 +15,7 @@ use Tests\Support\RoutedApiTransport;
 final class EventTermsAnswers
 {
     /** Each setting, with the value it starts at. */
-    public const array SETTINGS = ['eventRegistrationClosesHoursBefore' => 0, 'eventCancelHoursBefore' => 24, 'eventRefundAfterDeadline' => 0];
+    public const array SETTINGS = ['eventRegistrationClosesHoursBefore' => 0, 'eventCancelHoursBefore' => 24, 'eventCancellationFeePercent' => 100];
 
     /**
      * Answer the three settings whenever a test scripts nothing for them.

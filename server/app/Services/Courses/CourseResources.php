@@ -221,7 +221,7 @@ final readonly class CourseResources
                 classReviewsAsked: $signedIn ? $course->class_reviews_asked : null,
                 classReviewPictures: $reviewPictures[$course->id] ?? [],
                 cancelHoursBefore: $course->cancel_hours_before,
-                refundPercentAfter: $course->refund_percent_after,
+                cancellationFeePercent: $course->cancellation_fee_percent,
                 registrationClosesHoursBefore: $course->registration_closes_hours_before,
             );
         }

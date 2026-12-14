@@ -76,7 +76,7 @@
                 @if ($event->terms !== null && $event->registration === \App\ApiClient\EventRegistration::Here)
                     <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($event->terms->registrationClosesHoursBefore) }}</a></dd>
                     <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($event->terms->cancelHoursBefore) }}</a></dd>
-                    <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="{{ $prices }}">{{ TermsWords::feeAfter($event->terms->refundPercentAfter) }}</a></dd>
+                    <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="{{ $prices }}">{{ TermsWords::feeAfter($event->terms->cancellationFeePercent) }}</a></dd>
                 @endif
                 @if ($event->registeredCount !== null)
                     <dt>Attendance</dt><dd data-testid="glanceAttendance"><a href="{{ $people }}">{{ $event->attendanceSubmittedAt !== null ? 'Submitted' : ($event->teachingClosedAt !== null ? 'Closed' : 'Not taken') }}</a></dd>

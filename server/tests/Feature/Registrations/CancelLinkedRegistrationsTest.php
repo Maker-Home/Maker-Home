@@ -54,7 +54,7 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
     public function test_with_cancel_linked_a_chain_of_three_is_canceled_together_each_given_back_by_its_own_terms(): void
     {
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24);
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, 40);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 60);
         $first = $this->course(2500);
         $one = $this->grants($first);
         $second = $this->course(2000, $one);
@@ -63,7 +63,7 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
         // The later classes take a deadline a month before they start, so a cancel now is past it.
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24 * 30);
         $secondClass = $this->classOf($second, 10);
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, 0);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100);
         $thirdClass = $this->classOf($this->course(1500, $two), 17);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
@@ -120,7 +120,7 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
         $earlier = $this->classOf($first, 3);
         // The later class takes a deadline a month before it starts, so a cancel now is past it.
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24 * 30);
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, 40);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 60);
         $later = $this->classOf($this->course(2000, $safety), 10);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);

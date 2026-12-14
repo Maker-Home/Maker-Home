@@ -15,7 +15,7 @@ use Illuminate\Container\Attributes\Scoped;
 /**
  * The organization's terms for registering and canceling, which a course or an event that states none
  * follows (docs/design.md EVT-7): the settings `eventRegistrationClosesHoursBefore`, `eventCancelHoursBefore`
- * and `eventRefundAfterDeadline`, read together (readSetting) where the person may read the settings, so
+ * and `eventCancellationFeePercent`, read together (readSetting) where the person may read the settings, so
  * the group Registration and cancellation can name each in its hint. For a person who may not read them,
  * or where a read fails, the hint names the setting without its value.
  *
@@ -28,7 +28,7 @@ final class EventTermsDefaults
     public const array SETTINGS = [
         TermsForm::CLOSES => 'eventRegistrationClosesHoursBefore',
         TermsForm::CANCEL => 'eventCancelHoursBefore',
-        TermsForm::REFUND => 'eventRefundAfterDeadline',
+        TermsForm::FEE => 'eventCancellationFeePercent',
     ];
 
     /** @var array<string, PendingCall<Setting>> Each setting asked, by its field; empty until asked, or where the person may not read them. */

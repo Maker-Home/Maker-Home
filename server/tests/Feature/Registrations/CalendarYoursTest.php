@@ -40,7 +40,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
 
         $response = $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200);
 
-        $response->assertJsonPath('terms.cancelHoursBefore', 24)->assertJsonPath('terms.refundPercentAfter', 0)
+        $response->assertJsonPath('terms.cancelHoursBefore', 24)->assertJsonPath('terms.cancellationFeePercent', 100)
             ->assertJsonPath('terms.registrationClosesAt', $start->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('terms.fullRefundUntil', $start->subHours(24)->format('Y-m-d\TH:i:s\Z'))
             ->assertJsonPath('yours', null);
@@ -255,19 +255,19 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $made = $this->callOperationFromRead('POST', '/api/v1/events', [
             'courseId' => $course->id,
             'place' => ['type' => 'area'], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $this->ground->area()->id]]]],
-            'refundPercentAfter' => 50, 'registrationClosesHoursBefore' => 5,
+            'cancellationFeePercent' => 50, 'registrationClosesHoursBefore' => 5,
         ], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('id');
-        $made->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.refundPercentAfter', 50)
+        $made->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.cancellationFeePercent', 50)
             ->assertJsonPath('terms.registrationClosesHoursBefore', 5)->assertJsonPath('terms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
         $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 12);
         $this->settings->set(EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE, 2);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 30, 'registrationClosesHoursBefore' => null], $admin)->assertStatus(200)
-            ->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.refundPercentAfter', 30)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['cancellationFeePercent' => 30, 'registrationClosesHoursBefore' => null], $admin)->assertStatus(200)
+            ->assertJsonPath('terms.cancelHoursBefore', 48)->assertJsonPath('terms.cancellationFeePercent', 30)
             ->assertJsonPath('terms.registrationClosesHoursBefore', 2)
             ->assertJsonPath('terms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->subHours(2)->format('Y-m-d\TH:i:s\Z'));
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['refundPercentAfter' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['cancellationFeePercent' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $stored = $this->stored(Event::class)->where('public_id', $id)->sole();
         $this->assertSame(48, $stored->cancel_hours_before, 'A later change to the setting changes no event already made.');
     }

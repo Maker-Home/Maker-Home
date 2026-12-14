@@ -79,7 +79,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_a_seat_and_a_fee_at_half_give_back_the_share_of_both_together_rounded_up(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::SEAT, self::FEE), $person)->registrations[0];
         $this->work();
@@ -92,7 +92,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_one_line_of_the_same_total_gives_back_the_same(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::SEAT + self::FEE, 0), $person)->registrations[0];
         $this->work();
@@ -105,7 +105,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_an_admins_cancel_past_the_deadline_gives_back_the_same_share(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::SEAT, self::FEE), $person)->registrations[0];
         $this->work();
@@ -118,7 +118,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_a_share_of_all_gives_back_every_line_whole(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, 100);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 0);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::SEAT, self::FEE), $person)->registrations[0];
         $this->work();
@@ -133,7 +133,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_a_registration_paid_by_a_card_and_by_credit_gives_back_each_sources_own_share(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $given = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($person, new Money(1001, self::CURRENCY), 'A sample credit.'));
         $this->assertInstanceOf(Credit::class, $given);
@@ -162,7 +162,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_equal_lines_give_the_unit_left_over_to_the_line_made_first(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::FEE, self::FEE), $person)->registrations[0];
         $this->work();
@@ -177,7 +177,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_a_taxed_seat_refunded_in_part_by_hand_gives_back_its_share_of_what_is_left_its_tax_and_price_adding_up(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         // The price quote of the server, with its tax table, in place of the base's stand-in; 7.5 percent on the seat.
         $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         foreach ([Registrations::class, RegistrationFixture::class] as $holdsQuotes) {

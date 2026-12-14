@@ -46,7 +46,7 @@ use Illuminate\Validation\Validator;
 #[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is false. A class always asks them, and sending it to a class is refused with setOnTheCourse.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' Left out, it does. A class always asks them, and sending it to a class is refused with setOnTheCourse.', field: 'agreementsAsked')]
 #[Describes(EventTermsFields::CANCEL_WORDS.' Left out, it is the course\'s for a class whose course states it, else the previous event\'s, else the setting\'s.', field: EventTermsFields::CANCEL_HOURS)]
-#[Describes(EventTermsFields::REFUND_WORDS.' Left out, it is the course\'s for a class whose course states it, else the previous event\'s, else the setting\'s.', field: EventTermsFields::REFUND_PERCENT)]
+#[Describes(EventTermsFields::CANCELLATION_FEE_WORDS.' Left out, it is the course\'s for a class whose course states it, else the previous event\'s, else the setting\'s.', field: EventTermsFields::CANCELLATION_FEE)]
 #[Describes(EventTermsFields::CLOSES_WORDS.' Left out, it is the course\'s for a class whose course states it, else the previous event\'s, else the setting\'s.', field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('How many guests one registration may bring, 0 to 8. Left out, it is the previous event\'s, or 0. Taken only by an event registered for here, with nothing to pay, no agreements asked and every age alone.', field: 'guestLimit')]
 #[Describes('Where it is: in areas, which its meetings name, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event\'s, or none yet.', field: 'place', checkedBeyondRules: true)]

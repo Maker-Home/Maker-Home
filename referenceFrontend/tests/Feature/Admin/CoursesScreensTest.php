@@ -692,8 +692,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $edited = self::edited([]);
         $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'drawn' => [...$edited['drawn'], 'keepsMaterialsFee' => '1'], 'keepsMaterialsFee' => '0']);
 
-        $tick = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"][name="keepsMaterialsFee"]');
-        $this->assertNotNull($tick, 'The tick stands in the row Switch pricing level.');
+        $tick = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]');
+        $this->assertNotNull($tick, 'The tick stands in the row Cancel for a full refund.');
         $this->assertSame(['Refund materials fee', '0', true], [trim((string) $tick->parentElement?->textContent), $tick->getAttribute('value'), $tick->hasAttribute('checked')], 'A new course refunds the fee.');
         $body = $this->api->callsTo('POST', '/api/v1/courses')[0]['body'];
         $this->assertIsArray($body);
@@ -701,25 +701,25 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertSame([['keepsMaterialsFee' => false]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'Ticked, the fee is refunded.');
     }
 
-    public function test_the_course_form_draws_its_class_terms_in_hours_or_days_and_the_fee_as_the_share_not_refunded_and_sends_those_changed(): void
+    public function test_the_course_form_draws_its_class_terms_in_hours_or_days_and_the_fee_and_sends_those_changed(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
-        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 48, 'registrationClosesHoursBefore' => 5, 'refundPercentAfter' => 25]));
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 48, 'registrationClosesHoursBefore' => 5, 'cancellationFeePercent' => 75]));
         $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $drawn = [...self::edited([])['drawn'], 'registrationClosesHoursBefore' => '5', 'cancelHoursBefore' => '48', 'cancellationFeePercentAfter' => '75'];
+        $drawn = [...self::edited([])['drawn'], 'registrationClosesHoursBefore' => '5', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75'];
 
         $page = $this->get('/admin/courses/'.A::id('members'));
         $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'drawn' => $drawn,
-            'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercentAfter' => '30']);
+            'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercent' => '30']);
 
         $page->assertSeeInOrder(['Registration and cancellation', 'Registration closes', 'Cancel for a full refund', 'Cancellation fee after deadline'], false);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
         $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
-        $this->assertMatchesRegularExpression('#name="cancellationFeePercentAfter"\s+value="75"#', $html, 'A record that refunds 25% draws a fee of 75%.');
+        $this->assertMatchesRegularExpression('#name="cancellationFeePercent"\s+value="75"#', $html, 'The record\'s fee is drawn as it is.');
         $this->assertStringContainsString('data-testid="glanceCloses"><a href="#coursePrices">Five hours before</a>', $html);
         $this->assertStringContainsString('data-testid="glanceFeeAfter"><a href="#coursePrices">75%</a>', $html);
-        $this->assertSame([['cancelHoursBefore' => 72, 'refundPercentAfter' => 70]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'A fee of 30% is sent as 70% refunded.');
+        $this->assertSame([['cancelHoursBefore' => 72, 'cancellationFeePercent' => 30]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'The fee is sent as typed.');
     }
 
     public function test_the_cancellation_fee_row_is_drawn_hidden_while_the_full_refund_deadline_is_at_the_start_and_shown_otherwise(): void
@@ -762,7 +762,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ['Cancellation fee after deadline', '100', null],
         ], $rows, 'The four rows in order, each left empty showing the organization\'s setting grey in its own unit.');
         $this->assertStringContainsString('Each new class of it starts with these as its own. A row left empty follows the organization&#039;s setting, shown grey.', $html);
-        $this->assertNotNull($table->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands in the row Switch pricing level.');
+        $this->assertNotNull($table->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands in the row Cancel for a full refund.');
+        $this->assertNull($table->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"]'), 'The row Switch pricing level carries no tick.');
     }
 
     public function test_the_deadlines_table_is_drawn_disabled_whole_with_the_kits_words_for_a_person_who_may_not_change_the_course(): void

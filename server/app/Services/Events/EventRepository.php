@@ -1116,7 +1116,7 @@ final readonly class EventRepository
             $general ? array_map(static fn (PricingLevelDetails $level): PricingLevelInput => $level->asInput(true, true), array_values(array_filter($this->levels->ofEvents([$event->id])[$event->id], static fn (PricingLevelDetails $level): bool => ! $level->retired))) : [],
             $general ? $event->length_seconds : null,
             $event->cancel_hours_before,
-            $event->refund_percent_after,
+            $event->cancellation_fee_percent,
             $event->registration_closes_hours_before,
             $event->guest_limit,
             $event->waitlist_mode,
@@ -1249,7 +1249,7 @@ final readonly class EventRepository
     private function blank(): EventDetails
     {
         return new EventDetails(null, '', [], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, null, EventRegistration::Here, null, [PricingLevelInput::blank()], null,
-            $this->settings->integer(EventTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(EventTermsSettings::REFUND_AFTER_DEADLINE), $this->settings->integer(EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE));
+            $this->settings->integer(EventTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(EventTermsSettings::CANCELLATION_FEE_PERCENT), $this->settings->integer(EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE));
     }
 
     /**
@@ -1265,7 +1265,7 @@ final readonly class EventRepository
     {
         $facts = $this->getDetails($from)->asCopy(false);
 
-        return new EventDetails($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->pricingLevels, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesHoursBefore, $facts->guestLimit);
+        return new EventDetails($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->pricingLevels, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->cancellationFeePercent, $facts->registrationClosesHoursBefore, $facts->guestLimit);
     }
 
     /**
@@ -1283,7 +1283,7 @@ final readonly class EventRepository
         $terms = $takesTerms ? $course->terms : null;
 
         return new EventDetails(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, null, [], null, $terms->cancelHoursBefore ?? $base->cancelHoursBefore,
-            $terms->refundPercentAfter ?? $base->refundPercentAfter, $terms->registrationClosesHoursBefore ?? $base->registrationClosesHoursBefore, $base->guestLimit, $base->waitlistMode);
+            $terms->cancellationFeePercent ?? $base->cancellationFeePercent, $terms->registrationClosesHoursBefore ?? $base->registrationClosesHoursBefore, $base->guestLimit, $base->waitlistMode);
     }
 
     /**
@@ -1395,17 +1395,13 @@ final readonly class EventRepository
             $levels,
             $from === null ? $base->lengthSeconds : $from->lengthSeconds,
             $input->has('cancelHoursBefore') ? $input->cancelHoursBefore : $base->cancelHoursBefore,
-            $input->has('refundPercentAfter') ? $input->refundPercentAfter : $base->refundPercentAfter,
+            $input->has('cancellationFeePercent') ? $input->cancellationFeePercent : $base->cancellationFeePercent,
             $input->has('registrationClosesHoursBefore') ? $input->registrationClosesHoursBefore : $base->registrationClosesHoursBefore,
             $input->has('guestLimit') && $input->guestLimit !== null ? $input->guestLimit : $base->guestLimit,
             $input->has('waitlistMode') ? $input->waitlistMode : $base->waitlistMode,
             $input->has('pricingLevelChangeHoursBefore') ? $input->pricingLevelChangeHoursBefore : ($from === null ? $base->pricingLevelChangeHoursBefore : $from->pricingLevelChangeHoursBefore),
             $input->has(KeepsMaterialsFeeFields::FIELD) && $input->keepsMaterialsFee !== null ? $input->keepsMaterialsFee : ($from === null ? $base->keepsMaterialsFee : $from->keepsMaterialsFee),
         ))->settled($currency, $audience);
-        $keeps = $settled->courseKey === null ? KeepsMaterialsFeeFields::refusal($settled->keepsMaterialsFee, $settled->pricingLevelChangeHoursBefore) : null;
-        if ($keeps !== null) {
-            return $keeps;
-        }
         $both = $settled->courseKey === null ? PricingLevels::bothLimitsRefusal($settled->seats, $settled->pricingLevels) : null;
         if ($both !== null) {
             return $both;
@@ -1691,7 +1687,7 @@ final readonly class EventRepository
             'note' => $facts->note,
             'registration' => $facts->registration,
             'cancel_hours_before' => $facts->cancelHoursBefore,
-            'refund_percent_after' => $facts->refundPercentAfter,
+            'cancellation_fee_percent' => $facts->cancellationFeePercent,
             'registration_closes_hours_before' => $facts->registrationClosesHoursBefore,
             'guest_limit' => $facts->guestLimit,
             'waitlist_mode' => $facts->waitlistMode,
@@ -1710,7 +1706,7 @@ final readonly class EventRepository
             'pricing_level_change_hours_before' => $facts->pricingLevelChangeHoursBefore,
             'keeps_materials_fee' => $facts->keepsMaterialsFee,
             'cancel_hours_before' => $facts->cancelHoursBefore,
-            'refund_percent_after' => $facts->refundPercentAfter,
+            'cancellation_fee_percent' => $facts->cancellationFeePercent,
             'registration_closes_hours_before' => $facts->registrationClosesHoursBefore,
             'guest_limit' => $facts->guestLimit,
             'waitlist_mode' => $facts->waitlistMode,
@@ -1886,7 +1882,7 @@ final readonly class EventRepository
             'seats' => $before->seats !== $after->seats,
             'pricingLevels' => ! PricingLevelInput::sameLists($before->pricingLevels, $after->pricingLevels),
             'agreementsAsked' => $before->agreementsAsked !== $after->agreementsAsked,
-            'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->refundPercentAfter !== $after->refundPercentAfter,
+            'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->cancellationFeePercent !== $after->cancellationFeePercent,
             'registrationClosesHoursBefore' => $before->registrationClosesHoursBefore !== $after->registrationClosesHoursBefore,
             'guestLimit' => $before->guestLimit !== $after->guestLimit,
             'waitlistMode' => $before->waitlistMode !== $after->waitlistMode,

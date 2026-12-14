@@ -55,7 +55,7 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(EventTermsFields::CANCEL_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CANCEL_HOURS)]
-#[Describes(EventTermsFields::REFUND_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::REFUND_PERCENT)]
+#[Describes(EventTermsFields::CANCELLATION_FEE_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CANCELLATION_FEE)]
 #[Describes(EventTermsFields::CLOSES_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47). A class whose attendance was handed in already asks nothing more. Left out, it is unchanged.', field: 'classReviewsAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]

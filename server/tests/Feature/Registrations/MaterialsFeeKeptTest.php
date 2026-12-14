@@ -24,14 +24,18 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The materials fee kept at a cancel (docs/design.md EVT-7), a payments path tested whole: where a course
- * or a general event keeps it, a cancel after the time for changing the pricing level gives back the seat by
- * the event's terms and nothing of the materials fee, to the card or as credit, whoever cancels; before that
- * time, and where the organization moved the event after the seat was taken, everything is given back. The
- * registration says from when the fee is kept, before the press and in the cancel's answer. The setting is
- * taken only where a time for changing is set.
+ * or a general event keeps it, a cancel after the full-refund deadline gives back the seat less the
+ * cancellation fee and nothing of the materials fee, to the card or as credit, whoever cancels; where it
+ * does not, the fee comes back less the same percent as the seat; before the deadline, and where the
+ * organization moved or canceled the event, everything is given back, and a registration without charge
+ * keeps nothing. The registration says from when the fee is kept, before the press and in the cancel's
+ * answer. The setting stands whatever the time for changing the pricing level.
  */
 final class MaterialsFeeKeptTest extends EventWalkInsTestCase
 {
+    /** The event's cancellation fee after the deadline, in whole percent. */
+    private const int FEE = 40;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -39,46 +43,43 @@ final class MaterialsFeeKeptTest extends EventWalkInsTestCase
         $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
     }
 
-    public function test_a_course_keeps_the_fee_only_where_a_time_for_changing_is_set(): void
+    public function test_a_course_and_a_general_event_keep_the_fee_without_a_time_for_changing(): void
     {
         [, $manager] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseEdit, Permission::EventsCourseView]);
         $level = ['name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY], 'nonmemberPrice' => ['amount' => 3000, 'currency' => self::CURRENCY], 'materialsFee' => ['amount' => 500, 'currency' => self::CURRENCY]];
-        $refused = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Sample fee course '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level], 'keepsMaterialsFee' => true], [...$manager, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->assertSame('Set until when people may change their option first.', $refused->json('error.fields.keepsMaterialsFee'));
-
-        $made = $this->callOperation('POST', '/api/v1/courses', ['name' => 'Sample fee course '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level], 'pricingLevelChangeHoursBefore' => 48, 'keepsMaterialsFee' => true], [...$manager, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/courses', ['name' => 'Sample fee course '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level], 'keepsMaterialsFee' => true], [...$manager, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('keepsMaterialsFee', true);
-        $path = '/api/v1/courses/'.$made->json('id');
-        $this->callOperationFromRead('PATCH', $path, ['pricingLevelChangeHoursBefore' => null], $manager)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperationFromRead('PATCH', $path, ['pricingLevelChangeHoursBefore' => null, 'keepsMaterialsFee' => false], $manager)->assertStatus(200)->assertJsonPath('keepsMaterialsFee', false);
-    }
 
-    public function test_a_general_event_keeps_the_fee_only_where_a_time_for_changing_is_set(): void
-    {
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $event = $this->leveledEvent([['Regular', 2000, 3000, 500], ['Twin', 2000, 3000, 500]]);
-        $path = '/api/v1/events/'.$event->public_id;
-
-        $this->callOperationFromRead('PATCH', $path, ['keepsMaterialsFee' => true], $as)->assertStatus(400)->assertJsonPath('error.fields.keepsMaterialsFee', 'Set until when people may change their option first.');
-        $this->callOperationFromRead('PATCH', $path, ['keepsMaterialsFee' => true, 'pricingLevelChangeHoursBefore' => 72], $as)->assertStatus(200);
+        $path = '/api/v1/events/'.$this->leveledEvent([['Regular', 2000, 3000, 500], ['Twin', 2000, 3000, 500]])->public_id;
+        $this->callOperationFromRead('PATCH', $path, ['keepsMaterialsFee' => true, 'pricingLevelChangeHoursBefore' => null], $as)->assertStatus(200);
         $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonPath('keepsMaterialsFee', true);
     }
 
-    public function test_a_cancel_after_the_time_for_changing_gives_back_the_seat_alone_and_says_so_before_and_after(): void
+    public function test_a_cancel_after_the_deadline_gives_back_the_seat_less_the_fee_and_keeps_the_materials_fee_and_says_so_before_and_after(): void
     {
-        [$registration, $as] = $this->paidByCard(20 * 24);
+        [$registration, $as, $event] = $this->paidByCard(20 * 24);
         $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200);
-        $this->assertNotNull($read->json('materialsFeeKeptFrom'), 'The page says before the press that the fee is kept.');
+        $deadline = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('terms.fullRefundUntil');
+        $this->assertSame(strtotime((string) $deadline), strtotime((string) $read->json('materialsFeeKeptFrom')), 'The fee is kept from the full-refund deadline, and the page says so before the press.');
 
         $canceled = $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)
-            ->assertJsonPath('givenBack.amount', 2000)->assertJsonPath('heldAsCredit', null);
+            ->assertJsonPath('givenBack.amount', 2000 * (100 - self::FEE) / 100)->assertJsonPath('heldAsCredit', null);
 
         $this->assertSame($read->json('materialsFeeKeptFrom'), $canceled->json('registration.materialsFeeKeptFrom'));
         $this->assertLessThan(strtotime((string) $canceled->json('registration.canceledAt')), strtotime((string) $canceled->json('registration.materialsFeeKeptFrom')), 'Canceled after the fee was kept.');
     }
 
-    public function test_a_cancel_before_the_time_for_changing_gives_back_everything(): void
+    public function test_where_the_event_does_not_keep_it_the_materials_fee_comes_back_less_the_same_fee(): void
+    {
+        [$registration, $as] = $this->paidByCard(20 * 24, keeps: false);
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertJsonPath('materialsFeeKeptFrom', null);
+
+        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)
+            ->assertJsonPath('givenBack.amount', 2500 * (100 - self::FEE) / 100);
+    }
+
+    public function test_a_cancel_before_the_deadline_gives_back_everything(): void
     {
         [$registration, $as] = $this->paidByCard(24);
 
@@ -86,14 +87,14 @@ final class MaterialsFeeKeptTest extends EventWalkInsTestCase
             ->assertJsonPath('givenBack.amount', 2500);
     }
 
-    public function test_an_admins_cancel_after_the_time_keeps_the_fee_too(): void
+    public function test_an_admins_cancel_after_the_deadline_keeps_the_fee_too(): void
     {
         [$registration, , , $member] = $this->paidByCard(20 * 24);
         [, $admin] = $this->signedIn([Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationView, Permission::MembersPersonView]);
 
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', ['reason' => 'Asked at the desk.'], $admin)->assertStatus(200);
 
-        $this->assertSame(2000, $this->stored(RefundOrder::class)->where('person_id', $member->id)->sole()->amount);
+        $this->assertSame(2000 * (100 - self::FEE) / 100, $this->stored(RefundOrder::class)->where('person_id', $member->id)->sole()->amount);
     }
 
     public function test_a_seat_paid_in_cash_gives_back_the_seat_as_credit_and_keeps_the_fee(): void
@@ -108,7 +109,7 @@ final class MaterialsFeeKeptTest extends EventWalkInsTestCase
         $this->assertInstanceOf(Payment::class, $cash);
 
         $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $this->signedIn(person: $member)[1])->assertStatus(200)
-            ->assertJsonPath('heldAsCredit.amount', 2000)->assertJsonPath('givenBack', null);
+            ->assertJsonPath('heldAsCredit.amount', 2000 * (100 - self::FEE) / 100)->assertJsonPath('givenBack', null);
     }
 
     public function test_an_event_the_organization_moved_after_the_seat_was_taken_gives_everything_back(): void
@@ -122,16 +123,37 @@ final class MaterialsFeeKeptTest extends EventWalkInsTestCase
             ->assertJsonPath('givenBack.amount', 2500);
     }
 
+    public function test_an_event_the_organization_canceled_keeps_nothing(): void
+    {
+        [$registration, $as, $event] = $this->paidByCard(20 * 24);
+        $this->byHand($event, ['canceled_at' => now(), 'cancel_reason' => 'The instructor is ill.']);
+
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonPath('materialsFeeKeptFrom', null);
+    }
+
+    public function test_a_registration_without_charge_keeps_nothing(): void
+    {
+        $event = $this->keeping(20 * 24);
+        $member = $this->member();
+        [, $admin] = $this->signedIn([Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationView, Permission::MembersPersonView]);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'A helper.', 'withoutCharge' => true, 'pricingLevelId' => $this->levelIds($event)['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole();
+
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('materialsFeeKeptFrom', null);
+    }
+
     /**
-     * A general event of two levels that keeps the materials fee: Regular, a member's 20.00 with a fee of
-     * 5.00, and Twin, the same, every line untaxed, starting in ten days.
+     * A general event of two levels that keeps the materials fee, or does not: Regular, a member's 20.00
+     * with a fee of 5.00, and Twin, the same, every line untaxed, starting in ten days, with a cancellation
+     * fee of FEE percent after its deadline.
      *
-     * @param  int  $hours  Until how many hours before the start a person changes the level.
+     * @param  int  $hours  Until how many hours before the start a cancel gives back everything.
+     * @param  bool  $keeps  Whether a cancel after that keeps the materials fee.
      */
-    private function keeping(int $hours): Event
+    private function keeping(int $hours, bool $keeps = true): Event
     {
         $event = $this->leveledEvent([['Regular', 2000, 3000, 500], ['Twin', 2000, 3000, 500]]);
-        $this->byHand($event, ['pricing_level_change_hours_before' => $hours, 'keeps_materials_fee' => true]);
+        $this->byHand($event, ['cancel_hours_before' => $hours, 'cancellation_fee_percent' => self::FEE, 'keeps_materials_fee' => $keeps]);
         $untaxed = $this->app->make(PricingFixture::class)->taxClass(taxed: false);
         foreach ($this->stored(PricingLevel::class)->where('event_id', $event->id)->get() as $level) {
             $this->byHand($level, ['seat_tax_class_key' => $untaxed->key, 'materials_fee_tax_class_key' => $untaxed->key]);
@@ -143,12 +165,13 @@ final class MaterialsFeeKeptTest extends EventWalkInsTestCase
     /**
      * A member registered at the Regular level of such an event with their saved method, the charge settled.
      *
-     * @param  int  $hours  Until how many hours before the start a person changes the level.
+     * @param  int  $hours  Until how many hours before the start a cancel gives back everything.
+     * @param  bool  $keeps  Whether a cancel after that keeps the materials fee.
      * @return array{0: Registration, 1: array<string, string>, 2: Event, 3: Person} The registration, the member's headers, the event and the member.
      */
-    private function paidByCard(int $hours): array
+    private function paidByCard(int $hours, bool $keeps = true): array
     {
-        $event = $this->keeping($hours);
+        $event = $this->keeping($hours, $keeps);
         $member = $this->member();
         $this->registerWith($member, $event, null, ['pricingLevelIds' => [$this->levelIds($event)['Regular']]])->assertStatus(201);
         $this->work();

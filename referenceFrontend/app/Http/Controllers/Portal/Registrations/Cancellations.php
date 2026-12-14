@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
  * of registrations or from a person's page of their family account: the one way those pages cancel. The server lets the seat go and orders back what the event's terms give now; the
  * page then says what is refunded and what was added to the person's credit, in the amounts the server
  * answered, and that the materials fee is not refunded where the server says the cancel came after the
- * time from which it is kept (EVT-7). A second press is answered as
+ * full-refund deadline, from which it is kept (EVT-7). A second press is answered as
  * the first, by the server, and gives nothing more back. The notice says it is canceled, and the part the
  * press redraws says the rest ({@see REFUNDED}). A refusal goes back to the page in the server's
  * own words, beside the form that was sent. Where registrations of the person are linked to this one
@@ -126,7 +126,7 @@ final readonly class Cancellations
         }
         $keptFrom = $canceled->registration->materialsFeeKeptFrom;
         $canceledAt = $canceled->registration->canceledAt;
-        if ($keptFrom !== null && $canceledAt !== null && $canceledAt >= $keptFrom) {
+        if ($keptFrom !== null && $canceledAt !== null && $canceledAt > $keptFrom) {
             $words[] = self::FEE_KEPT;
         }
         array_push($words, ...OnItsWayWords::canceledToo($linked, $canceled));

@@ -9,23 +9,23 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A registration's terms (docs/design.md EVT-7, EVT-8): a cancel at the very instant of the deadline gives
- * back everything and one a microsecond after it gives the share; a person cancels until the instant the
+ * back everything and one a microsecond after it gives it less the cancellation fee; a person cancels until the instant the
  * first meeting starts; the terms of a canceled event give back everything at any moment; and whether a
  * cancel gives back everything until the start, which a move's notice tells.
  */
 final class RegistrationTermsTest extends TestCase
 {
-    /** The share after the deadline, in whole percent. */
-    private const int SHARE = 40;
+    /** The cancellation fee after the deadline, in whole percent. */
+    private const int FEE = 60;
 
-    public function test_a_cancel_at_the_instant_of_the_deadline_gives_back_everything_and_after_it_the_share(): void
+    public function test_a_cancel_at_the_instant_of_the_deadline_gives_back_everything_and_after_it_less_the_fee(): void
     {
         [$deadline, $start] = self::moments();
-        $terms = new RegistrationTerms($start, $deadline, $start, 24, self::SHARE);
+        $terms = new RegistrationTerms($start, $deadline, $start, 24, self::FEE);
 
         $this->assertSame(100, $terms->refundPercentAt($deadline->modify('-1 microsecond')));
         $this->assertSame(100, $terms->refundPercentAt($deadline));
-        $this->assertSame(self::SHARE, $terms->refundPercentAt($deadline->modify('+1 microsecond')));
+        $this->assertSame(100 - self::FEE, $terms->refundPercentAt($deadline->modify('+1 microsecond')));
         $this->assertTrue($terms->personMayCancelAt($start->modify('-1 microsecond')));
         $this->assertFalse($terms->personMayCancelAt($start));
         $this->assertFalse($terms->everythingUntilStart());
@@ -34,7 +34,7 @@ final class RegistrationTermsTest extends TestCase
     public function test_the_terms_of_a_canceled_event_give_back_everything_at_any_moment_and_keep_when_a_person_cancels(): void
     {
         [$deadline, $start] = self::moments();
-        $terms = (new RegistrationTerms($start, $deadline, $start, 24, self::SHARE))->givingEverything();
+        $terms = (new RegistrationTerms($start, $deadline, $start, 24, self::FEE))->givingEverything();
 
         $this->assertSame(100, $terms->refundPercentAt($deadline->modify('+1 hour')));
         $this->assertSame(100, $terms->refundPercentAt($start->modify('+1 day')));
@@ -43,13 +43,13 @@ final class RegistrationTermsTest extends TestCase
         $this->assertTrue($terms->everythingUntilStart());
     }
 
-    public function test_everything_until_the_start_holds_for_a_deadline_at_the_start_or_a_whole_share_and_never_without_a_meeting(): void
+    public function test_everything_until_the_start_holds_for_a_deadline_at_the_start_or_no_fee_and_never_without_a_meeting(): void
     {
         [$deadline, $start] = self::moments();
 
-        $this->assertTrue((new RegistrationTerms($start, $start, $start, 24, self::SHARE))->everythingUntilStart(), 'Moved after the seat was taken.');
-        $this->assertTrue((new RegistrationTerms($start, $deadline, $start, 24, 100))->everythingUntilStart(), 'The whole share after the deadline.');
-        $this->assertFalse((new RegistrationTerms(null, null, null, 24, self::SHARE))->everythingUntilStart(), 'No meeting yet.');
+        $this->assertTrue((new RegistrationTerms($start, $start, $start, 24, self::FEE))->everythingUntilStart(), 'Moved after the seat was taken.');
+        $this->assertTrue((new RegistrationTerms($start, $deadline, $start, 24, 0))->everythingUntilStart(), 'No cancellation fee after the deadline.');
+        $this->assertFalse((new RegistrationTerms(null, null, null, 24, self::FEE))->everythingUntilStart(), 'No meeting yet.');
     }
 
     /**

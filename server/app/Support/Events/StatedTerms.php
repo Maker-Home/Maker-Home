@@ -6,7 +6,7 @@ namespace App\Support\Events;
 
 /**
  * Terms for registering and canceling as they are stated (docs/design.md EVT-1, EVT-7): the hours of the
- * full refund, the share after them and the hours before the start at which registration closes, each a
+ * full refund, the cancellation fee after them and the hours before the start at which registration closes, each a
  * number or null for the organization's setting. A course states those its classes start with, and a
  * change states those sent, each with whether it was sent.
  */
@@ -15,23 +15,23 @@ final readonly class StatedTerms
     /** The field of the hours of the full refund, as the API names it. */
     public const string CANCEL_HOURS = 'cancelHoursBefore';
 
-    /** The field of the share after them. */
-    public const string REFUND_PERCENT = 'refundPercentAfter';
+    /** The field of the cancellation fee after them. */
+    public const string CANCELLATION_FEE = 'cancellationFeePercent';
 
     /** The field of the hours registration closes before the start. */
     public const string CLOSES_HOURS = 'registrationClosesHoursBefore';
 
     /**
      * @param  ?int  $cancelHoursBefore  The hours before the first meeting until which a cancel gives back everything; null for the setting.
-     * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent; null for the setting.
+     * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid; null for the setting.
      * @param  ?int  $registrationClosesHoursBefore  The hours before the first meeting at which registration closes; null for the setting.
      * @param  list<string>  $sent  The fields sent, for a change; every field for terms as they stand.
      */
     public function __construct(
         public ?int $cancelHoursBefore = null,
-        public ?int $refundPercentAfter = null,
+        public ?int $cancellationFeePercent = null,
         public ?int $registrationClosesHoursBefore = null,
-        public array $sent = [self::CANCEL_HOURS, self::REFUND_PERCENT, self::CLOSES_HOURS],
+        public array $sent = [self::CANCEL_HOURS, self::CANCELLATION_FEE, self::CLOSES_HOURS],
     ) {}
 
     /**
@@ -41,7 +41,7 @@ final readonly class StatedTerms
      */
     public static function fromFields(array $fields): self
     {
-        return new self($fields[self::CANCEL_HOURS] ?? null, $fields[self::REFUND_PERCENT] ?? null, $fields[self::CLOSES_HOURS] ?? null, array_keys($fields));
+        return new self($fields[self::CANCEL_HOURS] ?? null, $fields[self::CANCELLATION_FEE] ?? null, $fields[self::CLOSES_HOURS] ?? null, array_keys($fields));
     }
 
     /**

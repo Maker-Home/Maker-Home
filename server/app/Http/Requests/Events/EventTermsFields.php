@@ -9,7 +9,7 @@ use App\Support\Events\StatedTerms;
 /**
  * An event's terms for registering and canceling (docs/design.md EVT-3, EVT-7), as an event sends them for
  * itself and a course for the classes it starts: the hours before the first meeting until which a cancel
- * gives back everything, the share given back after that, and the hours before the first meeting at which
+ * gives back everything, the cancellation fee after that, and the hours before the first meeting at which
  * registration closes. Each is a whole number, or null for the organization's setting. Their words, said
  * once here, are the words of every operation that takes them.
  */
@@ -18,14 +18,14 @@ final class EventTermsFields
     /** The hours of the full refund. */
     public const string CANCEL_HOURS = StatedTerms::CANCEL_HOURS;
 
-    /** The share after them. */
-    public const string REFUND_PERCENT = StatedTerms::REFUND_PERCENT;
+    /** The cancellation fee after them. */
+    public const string CANCELLATION_FEE = StatedTerms::CANCELLATION_FEE;
 
     /** The hours registration closes before the start. */
     public const string CLOSES_HOURS = StatedTerms::CLOSES_HOURS;
 
     /** The fields, in order. */
-    public const array FIELDS = [self::CANCEL_HOURS, self::REFUND_PERCENT, self::CLOSES_HOURS];
+    public const array FIELDS = [self::CANCEL_HOURS, self::CANCELLATION_FEE, self::CLOSES_HOURS];
 
     /** The most hours: a year. */
     public const int MOST_HOURS = 8760;
@@ -33,8 +33,8 @@ final class EventTermsFields
     /** What the hours of the full refund are. */
     public const string CANCEL_WORDS = 'The hours before the first meeting until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting eventCancelHoursBefore.';
 
-    /** What the share after them is. */
-    public const string REFUND_WORDS = 'The share of what was paid given back to a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting eventRefundAfterDeadline.';
+    /** What the cancellation fee after them is. */
+    public const string CANCELLATION_FEE_WORDS = 'The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting eventCancellationFeePercent.';
 
     /** What the hours registration closes before the start are. */
     public const string CLOSES_WORDS = 'How many hours before the first meeting starts registration closes, from 0, at the start, to 8760; null for the setting eventRegistrationClosesHoursBefore. A meeting moved moves the close with it.';
@@ -48,7 +48,7 @@ final class EventTermsFields
     {
         return [
             self::CANCEL_HOURS => ['sometimes', 'nullable', 'integer:strict', 'min:0', 'max:'.self::MOST_HOURS],
-            self::REFUND_PERCENT => ['sometimes', 'nullable', 'integer:strict', 'min:0', 'max:100'],
+            self::CANCELLATION_FEE => ['sometimes', 'nullable', 'integer:strict', 'min:0', 'max:100'],
             self::CLOSES_HOURS => ['sometimes', 'nullable', 'integer:strict', 'min:0', 'max:'.self::MOST_HOURS],
         ];
     }

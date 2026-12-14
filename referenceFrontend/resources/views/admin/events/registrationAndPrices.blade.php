@@ -182,12 +182,12 @@
     @php
         // A general event's change of option and its materials fee stand in the table; a class's are its course's (EVT-43).
         $changeDrawn = $values[\App\Support\Admin\Events\TermsForm::CHANGE] ?? '';
-        $optionChange = $ownPrices ? ['hours' => $changeDrawn === '' ? null : (int) $changeDrawn, 'keepsFee' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0',
-            'shownWhen' => $ownPricesWhen, 'current' => $courseNow] : null;
+        $optionChange = $ownPrices ? ['hours' => $changeDrawn === '' ? null : (int) $changeDrawn, 'shownWhen' => $ownPricesWhen, 'current' => $courseNow] : null;
+        $materialsFee = $ownPrices ? ['keepsFee' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0', 'shownWhen' => $ownPricesWhen, 'current' => $courseNow] : null;
     @endphp
     @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $terms['closes'], 'cancel' => $terms['cancel'], 'refund' => $terms['refund'],
         'classLine' => $terms['classLine'] ?? null, 'fromLabel' => $fromLabel, 'shownWhen' => 'registration:'.EventRegistration::Here->value, 'shownCurrent' => $registrationNow,
-        'optionChange' => $optionChange, 'startWord' => $ownPrices ? 'event' : 'class', 'noPermission' => $termsNoPermission ?? false])
+        'optionChange' => $optionChange, 'materialsFee' => $materialsFee, 'startWord' => $ownPrices ? 'event' : 'class', 'noPermission' => $termsNoPermission ?? false])
 @endif
 @if ($parts === null || in_array('guests', $parts, true))
 <x-fits as="fieldset" class="mb-3" :when="'registration:'.EventRegistration::Here->value" :current="$registrationNow" data-testid="guestsAndWaitlist">

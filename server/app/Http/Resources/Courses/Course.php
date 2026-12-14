@@ -104,10 +104,10 @@ final readonly class Course implements ShownForRecord
      * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; left out where a person may not (EVT-44).
-     * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the time for changing the pricing level gives back nothing of the materials fee; set only where that time is (EVT-7).
+     * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee (EVT-7).
      * @param  ?bool  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47). Given to a caller signed in, and to no visitor.
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything, which a new class of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new class takes the setting eventCancelHoursBefore.
-     * @param  ?int  $refundPercentAfter  The share given back after that, in whole percent, which a new class of it starts with; left out where it states none, for the setting eventRefundAfterDeadline.
+     * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new class of it starts with; left out where it states none, for the setting eventCancellationFeePercent.
      * @param  ?int  $registrationClosesHoursBefore  How many hours before its first meeting registration closes, which a new class of it starts with; left out where it states none, for the setting eventRegistrationClosesHoursBefore.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<CourseInclude>  $includable  Every include this caller may be given for this course, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
@@ -152,7 +152,7 @@ final readonly class Course implements ShownForRecord
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         #[MayBeLeftOut] public ?bool $classReviewsAsked = null,
         #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
-        #[MayBeLeftOut] public ?int $refundPercentAfter = null,
+        #[MayBeLeftOut] public ?int $cancellationFeePercent = null,
         #[MayBeLeftOut] public ?int $registrationClosesHoursBefore = null,
         /** @var array<string, object> */
         #[IncludeDependent(CourseInclude::class)] public ?array $included = null,

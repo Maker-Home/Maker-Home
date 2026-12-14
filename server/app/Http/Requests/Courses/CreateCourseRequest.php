@@ -58,7 +58,7 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it.', field: PricingLevelChangeFields::FIELD)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is false.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(EventTermsFields::CANCEL_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::CANCEL_HOURS)]
-#[Describes(EventTermsFields::REFUND_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::REFUND_PERCENT)]
+#[Describes(EventTermsFields::CANCELLATION_FEE_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::CANCELLATION_FEE)]
 #[Describes(EventTermsFields::CLOSES_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]

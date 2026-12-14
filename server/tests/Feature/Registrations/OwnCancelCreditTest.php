@@ -167,7 +167,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
 
     public function test_a_share_a_whole_only_company_cannot_give_back_is_held_as_credit_and_the_rest_stays_paid(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsInPart));
         $wholeOnly = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $person = $this->member(null);
@@ -379,7 +379,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
 
     public function test_an_event_canceled_after_an_own_cancels_credit_gives_nothing_twice(): void
     {
-        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member(null);
         $event = $this->soon();
         $registration = $this->owingRegistration($event, $person);
