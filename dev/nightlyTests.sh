@@ -19,8 +19,11 @@ run() {
     start=$(date +%s)
     "$@" >"$file" 2>&1
     end=$(date +%s)
-    last=$(grep -v '^\s*$' "$file" | tail -1 | tr -d '\r' | cut -c1-160)
+    last=$(sed 's/\x1b\[[0-9;]*m//g' "$file" | grep -E '^(Tests:|OK|mh |ok |FAIL|The stage)' | tail -1 | cut -c1-160)
+    [ -n "$last" ] || last=$(grep -v '^\s*$' "$file" | tail -1 | cut -c1-160)
     printf '%-14s %4d min  %s\n' "$name" $(( (end - start + 30) / 60 )) "$last" >>"$summary"
+    # Each test that failed, on a line of its own under the set: the names the runs list at their end.
+    sed 's/\x1b\[[0-9;]*m//g' "$file" | grep -E '^  Tests\\|^[0-9]+\) Tests\\' | sed -E 's/^[0-9]+\) /  /; s/ \(server.*//' | sort -u >>"$summary"
 }
 
 {
