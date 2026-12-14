@@ -110,7 +110,7 @@
                :no-permission="! $mayGrant" :unseen="! $seesCertifications" testid="courseRefreshes" />
 @endif
 @if ($shows('attend'))
-<x-feature::events.who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
+<x-feature::events.who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome ?? $newWhoCanCome ?? null" testid="courseWhoCanCome" />
 @endif
 @if ($shows('roster'))
 <div class="mb-3" data-testid="courseRosterType">

@@ -67,6 +67,22 @@ final readonly class WhoCanComeForm
     }
 
     /**
+     * Who can come on a new record's form: everyone, and each of the organization's age bands on its own.
+     *
+     * @param  list<int>  $bands  The age each band starts at, youngest first.
+     */
+    public static function newGroup(array $bands): WhoCanCome
+    {
+        $lines = [];
+        foreach ($bands as $place => $fromAge) {
+            $next = $bands[$place + 1] ?? null;
+            $lines[] = new WhoCanComeLine($fromAge, $next === null ? null : $next - 1, AgeLine::Alone);
+        }
+
+        return new WhoCanCome(EventAudience::Everyone, $lines);
+    }
+
+    /**
      * Whether the section was sent otherwise than the page drew it: always, where the page drew none.
      *
      * @param  Request  $request  The form.

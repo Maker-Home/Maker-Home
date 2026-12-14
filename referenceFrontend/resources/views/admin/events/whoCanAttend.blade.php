@@ -3,7 +3,7 @@
     (docs/design.md EVT-1). A class's who can come is its course's: from $courseFacts, the class as the API
     answered it or the course scheduled as readCourse answered it, drawn read only with a link to the course
     ($courseFactsId) where it is changed. A general event, $courseFacts null, asks who can come
-    (<x-feature::events.who-can-come>, as $group holds it, or null for a new event) and, as one tick, Override
+    (<x-feature::events.who-can-come>, as $group holds it, a new event's as it starts) and, as one tick, Override
     Agreements, ask for none, ticked where it asks none (`agreementsAsked` false) and unticked on a new event.
 
     It draws its fields alone: where it stands, and whether it is shown for the course chosen, is the

@@ -131,6 +131,26 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->assertSame([['personIds' => [A::id('sam')]]], array_column($this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/instructors'), 'body'));
     }
 
+    public function test_a_new_general_event_draws_a_line_for_each_of_the_organizations_age_bands_and_create_sends_them(): void
+    {
+        $this->holding(...self::MAKER);
+        $this->scriptChoices();
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
+
+        $html = (string) $this->get('/admin/events/new')->assertOk()->getContent();
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night',
+            'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '16', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]],
+        ])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+
+        foreach ([0 => '0', 1 => '16', 2 => '18'] as $place => $fromAge) {
+            $this->assertStringContainsString('<input type="hidden" name="whoCanCome[ageLines]['.$place.'][fromAge]" value="'.$fromAge.'">', $html);
+            $this->assertStringContainsString('name="whoCanCome[ageLines]['.$place.'][line]" value="alone" checked', $html, 'Each band starts on its own.');
+        }
+        $this->assertStringNotContainsString('until it is created', $html);
+        $this->assertSame(['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone']]],
+            ((array) $this->api->callsTo('POST', '/api/v1/events')[0]['body'])['whoCanCome'] ?? null);
+    }
+
     public function test_a_refused_link_after_the_event_is_made_leads_to_its_page_with_the_refusal_and_the_links_typed(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventTextEdit);

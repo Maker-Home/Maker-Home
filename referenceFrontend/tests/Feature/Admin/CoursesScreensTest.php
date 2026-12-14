@@ -677,6 +677,32 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('k', 20), $call['headers']['Idempotency-Key']);
     }
 
+    public function test_a_new_courses_page_draws_a_line_for_each_of_the_organizations_age_bands_and_create_sends_them(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
+
+        $html = (string) $this->get('/admin/courses/new')->getContent();
+        $sent = $this->from('/admin/courses/new')->post('/admin/courses', [
+            'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
+            'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '']],
+            'lengthMinutes' => '120', 'seats' => '', 'idempotencyKey' => str_repeat('k', 20),
+            'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [
+                ['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '16', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone'],
+            ]],
+        ]);
+
+        foreach ([0 => '0', 1 => '16', 2 => '18'] as $place => $fromAge) {
+            $this->assertStringContainsString('<input type="hidden" name="whoCanCome[ageLines]['.$place.'][fromAge]" value="'.$fromAge.'">', $html);
+            $this->assertStringContainsString('name="whoCanCome[ageLines]['.$place.'][line]" value="alone" checked', $html, 'Each band starts on its own.');
+        }
+        $this->assertStringNotContainsString('until it is created', $html);
+        $sent->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
+        $this->assertSame(['audience' => 'everyone', 'ageLines' => [
+            ['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone'],
+        ]], ((array) $this->api->callsTo('POST', '/api/v1/courses')[0]['body'])['whoCanCome'] ?? null);
+    }
+
     public function test_the_course_forms_tick_refund_materials_fee_is_drawn_ticked_and_sends_the_fee_kept_only_unticked(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);

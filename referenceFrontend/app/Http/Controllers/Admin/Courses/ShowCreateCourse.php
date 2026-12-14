@@ -12,6 +12,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Kit\NoPermission;
@@ -28,7 +29,7 @@ use Illuminate\Http\Request;
  * course its fields and Create are drawn disabled with the kit's sentence ({@see NoPermission}). Its
  * fields are its name, text, categories and certifications, each a line of pills that adds through a
  * search by name and reads nothing when the page opens, who it is for, whether its classes ask the place's
- * agreements, the usual arrangements of a class and its roster type, the roster types from
+ * agreements, each of the organization's age bands on its own, the usual arrangements of a class and its roster type, the roster types from
  * listRosterTypes, starting on the standard roster. Its prices are typed in the organization's currency, as readOrganization
  * answers it. The API still decides whether the person may make one when the form is sent. The form carries
  * an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not
@@ -44,7 +45,7 @@ final readonly class ShowCreateCourse
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
-     * @param  OrganizationTime  $organization  The organization's currency.
+     * @param  OrganizationTime  $organization  The organization's currency and age bands.
      * @param  EventChoices  $choices  The roster types to choose among.
      * @param  CurrentPerson  $access  Whether the person may call `changeCertification`, whose permission the server asks of what the course grants, and may change or make the course, and so choose its roster type.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
@@ -106,6 +107,7 @@ final readonly class ShowCreateCourse
             'itemRows' => $this->items->chosenAnswered([], $items?->answer()),
             'itemsListed' => ListedItemsChoice::listed(null),
             'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
+            'newWhoCanCome' => WhoCanComeForm::newGroup($this->organization->organization()->ageBands ?? [0]),
         ]);
     }
 }

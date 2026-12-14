@@ -14,7 +14,9 @@ use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\Steps;
@@ -36,7 +38,7 @@ use Illuminate\Http\Response;
  * Store items, Access, Links and posting, and People with who teaches it, a line of pills searched from the
  * roll, or for a class among its course's instructors (EVT-11), following the course chosen in Details. Instructor pay, Which events and the other cards of People are not drawn, since they are of an event
  * that exists. Access starts as a class's course's, or as the event it starts from has it, and is sent only
- * where it is changed; the Store items start as the event it starts from lists them. Links and instructors
+ * where it is changed; the Store items start as the event it starts from lists them. Who can attend starts as that event has it, or, on a new general event, everyone, with each of the organization's age bands on its own. Links and instructors
  * start empty. Without the permission to make an event every field and the button are drawn disabled with
  * the kit's sentence; the links without the permission to set them, and the instructors without the
  * permissions to set them and to search the roll, or the course's instructors for a class.
@@ -75,6 +77,7 @@ final readonly class ShowNewEvent
      * @param  UrlGenerator  $urls  Where Back leads.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a registration may open.
      * @param  ListedItemsChoice  $items  The Store items a general event may list.
+     * @param  OrganizationTime  $organization  The organization's age bands, which a new general event's Who can attend draws.
      */
     public function __construct(
         private ApiPool $pool,
@@ -90,6 +93,7 @@ final readonly class ShowNewEvent
         private UrlGenerator $urls,
         private EventAccessChoices $accessChoices,
         private ListedItemsChoice $items,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -157,6 +161,7 @@ final readonly class ShowNewEvent
             'itemRows' => $general ? $this->items->chosenAnswered($from === null ? [] : $from->itemIds ?? [], $askedItems?->answer()) : null,
             'itemsListed' => ListedItemsChoice::listed($from?->itemIds),
             'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
+            'newWhoCanCome' => $general ? ($from === null ? WhoCanComeForm::newGroup($this->organization->organization()->ageBands ?? [0]) : $from->whoCanCome) : null,
             'instructorsCourse' => $classCourseId,
             'courseInstructorsWhyOff' => $this->access->mayCall('setEventInstructors') && $this->access->mayCall('listCourseInstructors') ? null : NoPermission::WORDS,
             'instructorsWhyOff' => $this->access->mayCall('setEventInstructors') && $this->access->mayCall($classCourseId === null ? 'listPeople' : 'listCourseInstructors') ? null : NoPermission::WORDS,

@@ -531,7 +531,7 @@
                                     <p class="form-hint mb-0" data-testid="classCourseWho">Who can attend a class is its course's.</p>
                                 @else
                                     <x-fits data-testid="generalWho" :when="$choice['ownPricesWhen']" :current="$courseNow">
-                                        @include('admin.events.whoCanAttend', ['form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'courseFacts' => null, 'courseFactsId' => null, 'group' => $new ? null : $event->whoCanCome, 'fromLabel' => $fromLabel])
+                                        @include('admin.events.whoCanAttend', ['form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'courseFacts' => null, 'courseFactsId' => null, 'group' => $new ? $newWhoCanCome : $event->whoCanCome, 'fromLabel' => $fromLabel])
                                     </x-fits>
                                 @endif
                                 @if ($choice['courseLineWhen'] !== null)

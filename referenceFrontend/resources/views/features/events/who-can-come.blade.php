@@ -5,8 +5,8 @@
     then one row for each age band, on their own, with a guardian, or not at all. It is sent with the rest
     of the form as `whoCanCome` (App\Support\Admin\Events\WhoCanComeForm).
 
-    `group` is who can come as the API answered it, or null for a form that makes a new one, which offers
-    who it is for alone: its bands are given their lines once it is made. `form` is the form's name, which
+    `group` is who can come as the API answered it, or as a new record starts
+    (WhoCanComeForm::newGroup()), each of the organization's age bands on its own. `form` is the form's name, which
     a refusal names, and `faults` what the last press left. With `readOnly` the rows are words and not
     choices, and `course` is where they are changed, a link drawn under them. `testid` names the section.
 --}}
@@ -50,8 +50,6 @@
     @else
         @if ($group !== null)
             <input type="hidden" name="{{ WhoCanComeForm::DRAWN }}" value="{{ WhoCanComeForm::drawnFrom($group) }}">
-        @else
-            <p class="form-hint mt-0 mb-2" data-testid="{{ $testid }}-later">Every age group can attend on its own until it is created. You choose each age group's line on its form after that.</p>
         @endif
         <x-choices :name="$field.'[audience]'" :id="$form.'-whoCanCome-audience'" label="Audience" :choices="WhoCanComeForm::AUDIENCES" :value="$audience" class="mb-3" data-testid="{{ $testid }}-audience" />
         @if ($fault('audience') !== null)
