@@ -7,7 +7,6 @@ namespace Tests\Feature\Admin\Events;
 use App\ApiClient\PermissionKey;
 use App\Http\Middleware\RespondToModal;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\PricingLevelAnswers;
 
 /**
  * The forms that make an event, change it, publish it and cancel it
@@ -286,41 +285,27 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->assertSame([['whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone']]]]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
     }
 
-    public function test_the_seat_limit_of_a_general_event_starts_as_the_event_stands_and_only_the_one_chosen_is_sent(): void
+    public function test_a_levels_switch_off_sends_its_number_and_on_sends_none_and_the_total_row_sends_the_events_seats(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $levels = [
-            PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', ['amount' => 2000, 'currency' => 'USD'], null, null, ['limit' => 8]),
-            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD'], null, null, ['limit' => 2]),
-        ];
-        $whole = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']);
-        $each = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'pricingLevels' => $levels, 'seats' => ['limit' => 10, 'left' => 10, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
-        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $whole);
-        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $each);
         $this->api->fallback('POST', '/api/v1/events', 201, self::managed());
+        $new = (string) $this->get('/admin/events/new')->getContent();
+        $typed = ['idempotencyKey' => self::KEY, 'title' => 'Open evening', 'courseId' => 'none', 'registration' => 'here', 'seats' => '6'];
+        $row = static fn (string $name, string $price, string $noLimit): array => [self::ROW_ID => '', 'name' => $name, 'memberPrice' => $price, 'noLimit' => $noLimit, 'limit' => '4'];
 
-        $chosen = static fn (string $html): string => preg_match('#<select[^>]*name="seatLimit".*?<option value="(\w+)"[^>]*\bselected\b#s', $html, $match) === 1 ? $match[1] : '';
-        $drawn = array_map($chosen, [
-            (string) $this->get('/admin/events/'.self::EVENT)->getContent(),
-            (string) $this->get('/admin/events/'.self::EVENT)->getContent(),
-            $new = (string) $this->get('/admin/events/new')->getContent(),
-        ]);
-        $typed = ['idempotencyKey' => self::KEY, 'title' => 'Open evening', 'courseId' => 'none', 'registration' => 'here', 'seats' => '6',
-            'pricingLevels' => [[self::ROW_ID => '', 'name' => 'Regular', 'memberPrice' => '20', 'limit' => '4'], [self::ROW_ID => '', 'name' => 'VIP', 'memberPrice' => '40', 'limit' => '']]];
-        foreach (['each', 'whole', 'none'] as $limit) {
-            $this->post('/admin/events', [...$typed, 'seatLimit' => $limit])->assertRedirect();
+        foreach ([['1', '0', '1'], ['0', '1', '1'], ['1', '1', '1']] as [$total, $regular, $vip]) {
+            $this->post('/admin/events', [...$typed, 'seatsNoLimit' => $total, 'pricingLevels' => [$row('Regular', '20', $regular), $row('VIP', '40', $vip)]])->assertRedirect();
         }
 
-        $this->assertSame(['whole', 'each', 'none'], $drawn, 'An event with seats is one number, one with a number on a level is a number on each, and a new one has no limit.');
-        $this->assertMatchesRegularExpression('#<option value="whole"\s*>Set limit</option>#', $new);
-        $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+hidden\s*>#', $new, 'With one level, a number on each level is not offered.');
+        $this->assertStringNotContainsString('name="seatLimit"', $new, 'No select of how seats are limited.');
+        $this->assertMatchesRegularExpression('#<tr data-mh-seats-total data-testid="totalSeats"\s+hidden\s*>#', $new, 'A new event has no level yet, so no total row is shown.');
         $sent = array_map(static fn (array $call): array => array_intersect_key(is_array($call['body']) ? $call['body'] : [], ['seats' => true, 'pricingLevels' => true]), $this->api->callsTo('POST', '/api/v1/events'));
         $this->assertSame([
             ['pricingLevels' => [['name' => 'Regular', 'limit' => 4, 'memberPrice' => ['amount' => 2000, 'currency' => 'USD']], ['name' => 'VIP', 'memberPrice' => ['amount' => 4000, 'currency' => 'USD']]]],
             ['seats' => 6, 'pricingLevels' => [['name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD']], ['name' => 'VIP', 'memberPrice' => ['amount' => 4000, 'currency' => 'USD']]]],
             ['pricingLevels' => [['name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD']], ['name' => 'VIP', 'memberPrice' => ['amount' => 4000, 'currency' => 'USD']]]],
-        ], $sent, 'A number on each level sends no seats; one number sends no level\'s number; no limit sends neither.');
+        ], $sent, 'A level\'s switch off sends its number and on sends none; the total\'s switch off sends the event\'s seats, on sends none.');
     }
 
     public function test_the_change_form_asks_the_guests_each_person_may_bring_and_sends_them_only_where_changed(): void

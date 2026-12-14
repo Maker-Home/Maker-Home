@@ -625,7 +625,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('name="etag"', $html);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
         $this->assertStringContainsString('<input type="hidden" name="currency" value="USD">', $html);
-        $this->assertStringContainsString('<legend class="form-label">Pricing levels, in USD</legend>', $html);
+        $this->assertStringContainsString('<legend class="form-label">Pricing levels and seats, in USD</legend>', $html);
         foreach (['courseDates', 'refreshes', 'instructorPay', 'sectionClasses'] as $only) {
             $this->assertStringNotContainsString('data-testid="'.$only.'"', $html, 'Only a course that exists has '.$only.'.');
         }
@@ -879,7 +879,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[memberPrice\]"\s+value="0.00"/', $html, 'Free is zero.');
         $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[nonmemberPrice\]"\s+value=""/', $html, 'A price not set is empty.');
         $this->assertStringContainsString('name="lengthMinutes" value="120"', $html);
-        $this->assertStringContainsString('name="seats" value="6"', $html);
+        $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[limit\]"\s+value="6"/', $html, 'With one level, its Seats are the course\'s.');
         $this->assertStringContainsString('name="whoCanCome[audience]" value="members" checked', $html);
         $this->assertStringNotContainsString('name="agreementsAsked"', $html, 'A course asks nothing of the place\'s agreements: every class asks them.');
         $page->assertDontSee('data-testid="classes"', false);
@@ -1097,9 +1097,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="whoCanCome[ageLines][1][fromAge]" value="13">', $section);
         $this->assertStringContainsString('name="whoCanComeDrawn" value="members 0:notAtAll 13:withGuardian 18:alone"', $html);
         $withoutTax = (string) preg_replace('#<div data-testid="courseTaxClassFields">.*?data-testid="courseTaxClassesNote">[^<]*</div>\s*</div>#s', '', $html, -1, $cut);
-        $withoutTax = (string) preg_replace('#<select[^>]*name="seatLimit".*?</select>#s', '', $withoutTax, -1, $seatCut);
         $withoutTax = (string) preg_replace('#<select class="form-select mh-time-before__unit".*?</select>#s', '', $withoutTax, -1, $unitCut);
-        $this->assertSame([1, 1, 3], [$cut, $seatCut, $unitCut], 'The tax class fields, the seat limit and the three units of a time before the start, the only dropdowns, are cut out.');
+        $this->assertSame([1, 3], [$cut, $unitCut], 'The tax class fields and the three units of a time before the start, the only dropdowns, are cut out.');
         $this->assertStringNotContainsString('<select', $withoutTax, 'No dropdown.');
         $this->assertStringContainsString('<input type="hidden" name="categoryIds[]" value="'.A::id('sewing').'"', self::line($html, 'courseCategories'));
         $this->assertStringNotContainsString('Woodworking', $html, 'A category the course does not name is not drawn.');
@@ -1240,7 +1239,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $this->assertMatchesRegularExpression('/name="pricingLevels\[0\]\[memberPrice\]"\s+value="20.00"/', (string) $form->getContent());
         $form->assertSee('name="drawn[lengthMinutes]" value="90"', false);
-        $form->assertSee('scheduled classes keep their access and registered people their seat and price.')->assertSee('<legend class="form-label">Pricing levels, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
+        $form->assertSee('scheduled classes keep their access and registered people their seat and price.')->assertSee('<legend class="form-label">Pricing levels and seats, in USD</legend>', false)->assertDontSee('Default prices')->assertDontSee('no default');
         $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->get($page, InPlace::read(ShowCourse::WHOLE))->assertOk()->assertSee('data-mh-notice data-testid="done">Course saved</div>', false);
         $this->assertSame([
@@ -1271,12 +1270,12 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('PATCH', $this->coursePath('two')));
     }
 
-    public function test_the_seat_limit_starts_as_the_course_stands_and_offers_a_number_on_each_level_only_with_several(): void
+    public function test_the_seats_stand_in_the_levels_table_the_one_rows_number_the_courses_and_a_total_row_with_several(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $limited = [
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', ['amount' => 2000, 'currency' => 'USD'], null, null, ['limit' => 8]),
-            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD'], null, null, ['limit' => 2]),
+            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD']),
         ];
         $this->api->fallback('GET', $this->coursePath('whole'), 200, self::course('whole'));
         $noSeats = static fn (array $course): array => array_diff_key($course, ['seats' => true]);
@@ -1290,35 +1289,33 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $each = (string) $this->get('/admin/courses/'.A::id('each'))->getContent();
         $none = (string) $this->get('/admin/courses/'.A::id('none'))->getContent();
 
-        $chosen = static fn (string $html): string => preg_match('#<select[^>]*name="seatLimit".*?<option value="(\w+)"[^>]*\bselected\b#s', $html, $match) === 1 ? $match[1] : '';
-        $this->assertSame(['whole', 'each', 'none'], [$chosen($whole), $chosen($each), $chosen($none)], 'A course with seats is one number, one with a number on a level is a number on each, and one with neither has no limit.');
-        $this->assertMatchesRegularExpression('#<option value="whole" selected>Set limit</option>#', $whole);
-        $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+hidden\s*>Set a limit per level</option>#', $none, 'With one level, a number on each level is not offered until a second is added.');
-        $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+selected\s*>#', $each);
-        $this->assertSame(1, substr_count($whole, 'name="seats"'), 'Seats is drawn once, under the choice.');
-        $this->assertMatchesRegularExpression('#<div data-testid="wholeSeats" data-mh-shown-when="seatLimit:whole">\s*<div[^>]*>\s*<label[^>]*>Seats</label>\s*<input[^>]*name="seats" value="6"#', $whole);
-        $this->assertStringContainsString('<th scope="col" class="mh-repeater-table__col--count" data-mh-shown-when="seatLimit:each">Seats</th>', $each, 'The levels\' Seats column shows only for a number on each level.');
-        $this->assertStringContainsString('<th scope="col" class="mh-repeater-table__col--count" data-mh-shown-when="seatLimit:each" hidden>Seats</th>', $whole, 'It is drawn hidden for one number.');
-        $this->assertMatchesRegularExpression('#<td\s+data-mh-shown-when="seatLimit:each"\s*>.*?name="pricingLevels\[1\]\[limit\]"[^>]*value="2"#s', $each);
+        $this->assertStringContainsString('<legend class="form-label">Pricing levels and seats, in USD</legend>', $whole);
+        $this->assertStringContainsString('Seats are the people who attend, never the instructor.', $whole);
+        $this->assertStringNotContainsString('name="seatLimit"', $whole, 'No select of how seats are limited.');
+        $this->assertMatchesRegularExpression('#name="pricingLevels\[0\]\[noLimit\]" value="1"\s*data-mh-seats-switch#', $whole, 'With one level its switch is off: the course has a number.');
+        $this->assertMatchesRegularExpression('#name="pricingLevels\[0\]\[limit\]" value="6"#', $whole, 'With one level, the row\'s number is the course\'s.');
+        $this->assertMatchesRegularExpression('#<tr data-mh-seats-total data-testid="totalSeats"\s+hidden\s*>#', $whole, 'With one level the total row is not shown.');
+        $this->assertMatchesRegularExpression('#name="pricingLevels\[0\]\[noLimit\]" value="1"\s+checked\s*data-mh-seats-switch#', $none, 'With no number, the switch reads No limit, on.');
+        $this->assertMatchesRegularExpression('#data-mh-shown-when="pricingLevels\[0\]\[noLimit\]:" hidden>\s*<div[^>]*>\s*<label[^>]*>Seats at this level</label>#', $none, 'Its number is drawn hidden while it is on.');
+        $this->assertMatchesRegularExpression('#name="pricingLevels\[0\]\[limit\]" value="8"#', $each);
+        $this->assertMatchesRegularExpression('#name="pricingLevels\[1\]\[noLimit\]" value="1"\s+checked\s*data-mh-seats-switch#', $each);
+        $this->assertMatchesRegularExpression('#<tr data-mh-seats-total data-testid="totalSeats"\s*>\s*<th scope="row" colspan="4">Total seats, all levels together</th>#', $each, 'With several levels the total row is shown under them.');
+        $this->assertMatchesRegularExpression('#name="seatsNoLimit" value="1"\s+checked#', $each, 'The total reads No limit while the levels hold the numbers.');
+        $this->assertStringContainsString('data-testid="totalSeatsWords" hidden>8 and no limit</span>', $each, 'The words the script shows in its place.');
     }
 
-    public function test_only_the_seat_limit_chosen_is_sent_and_the_other_is_emptied(): void
+    public function test_the_one_rows_number_is_sent_as_the_courses_seats_and_its_switch_on_sends_none(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $this->api->respond('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
         $this->api->fallback('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
-        $typed = ['seats' => '10'];
-        $level = ['limit' => '5'];
+        $total = ['seatsNoLimit' => '1', 'seats' => ''];
 
-        foreach (['each', 'whole', 'none'] as $limit) {
-            $this->patch('/admin/courses/'.A::id('two'), self::edited([...$typed, 'seatLimit' => $limit], $level), self::FROM_MODAL)->assertNoContent();
+        foreach ([['noLimit' => '0', 'limit' => '5'], ['noLimit' => '1', 'limit' => '5']] as $level) {
+            $this->patch('/admin/courses/'.A::id('two'), self::edited($total, $level), self::FROM_MODAL)->assertNoContent();
         }
 
-        $this->assertSame([
-            ['pricingLevels' => [['id' => PricingLevelAnswers::ID, 'limit' => 5, 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 1500, 'currency' => 'USD']]], 'seats' => null],
-            ['seats' => 10],
-            ['seats' => null],
-        ], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'A number on each level sends the levels\' numbers and no seats; one number sends the seats alone; no limit sends neither.');
+        $this->assertSame([['seats' => 5], ['seats' => null]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'The one row\'s number is the course\'s, its level left with none; its switch on sends no limit.');
     }
 
     public function test_a_course_with_two_pricing_levels_shows_each_by_name_and_its_list_says_from_the_lowest(): void

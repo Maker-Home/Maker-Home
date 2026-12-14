@@ -86,7 +86,7 @@
                             <td>{{ CourseWords::across($course->pricingLevels, 'nonmemberPrice') }}</td>
                             <td>{{ CourseWords::across($course->pricingLevels, 'materialsFee') }}</td>
                             <td>{{ CourseWords::length($course->lengthSeconds) }}</td>
-                            <td>{{ CourseWords::seats($course->seats) }}</td>
+                            <td>{{ CourseWords::seats($course->seats, $course->pricingLevels) }}</td>
                         </tr>
                     @endforeach
                 </x-table>

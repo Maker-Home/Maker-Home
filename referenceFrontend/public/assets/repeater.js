@@ -3,7 +3,8 @@
 // marked data-mh-repeater-row with a Remove button marked data-mh-repeater-remove, a <template> of one
 // empty row, and a button "+ Add <thing>" marked data-mh-repeater-add. The rows stand in the element marked
 // data-mh-repeater-rows: a <div> of block rows, or a <table> whose rows are each a <tbody>, read by their
-// mark and never by the container's children, so a table's head is no row. Every page loads this file, so a
+// mark and never by the container's children, so a table's head and foot are no row, and a row added
+// stands above the table's <tfoot>. Every page loads this file, so a
 // list works on a page of its own and in the modal alike. Add copies the empty row in under the last, its
 // place written in for the template's mark in each field's name, id and label, and puts the focus on its
 // first field; Remove takes its row out, the last one too, and puts the focus on the row after it, or on
@@ -74,7 +75,8 @@
         const copy = template.content.cloneNode(true);
         writePlace(copy, list.getAttribute('data-mh-repeater-mark') || PLACE, String(place));
         const row = copy.querySelector('[data-mh-repeater-row]');
-        rows.append(copy);
+        const foot = rows.querySelector(':scope > tfoot');
+        rows.insertBefore(copy, foot);
 
         return row instanceof HTMLElement ? row : null;
     };

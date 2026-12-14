@@ -17,9 +17,9 @@
       ($taxChoices, App\Http\Controllers\Admin\Events\EventTaxClasses::choices(), null where none is
       asked): only while at least one class is taxed, disabled with the kit's sentence for a person who may
       not set them, and the table's refusal in their place where it could not be read, with the levels that
-      are sold out named under them. Its seat
-      limit, one number with its seats or a number on each level, stands above its levels, drawn with them;
-      on a duplicate, the first choice leaves the limit as in the event it starts from.
+      are sold out named under them. Its seats,
+      one number for the event or a number on each level, stand in the levels' table; on a duplicate, seats
+      left at No limit are as in the event it starts from.
     - `terms`: for either, while people register here, the group Registration and cancellation
       (admin.shared.termsFields) from $terms: `closes`, `cancel` and `refund`, the values the event holds,
       or a new class's course's, each null for the organization's setting, and `classLine`, the line a
@@ -95,7 +95,7 @@
                             <dt class="col-7" data-testid="classPricingLevelName">{{ $classLevel->name }}</dt><dd class="col-5" data-testid="classPricingLevelPrices">{{ CourseWords::levelPrices($classLevel) }}</dd>
                         @endforeach
                     @endif
-                    <dt class="col-7">Seats</dt><dd class="col-5" data-testid="classSeats">{{ CourseWords::seats($classSeats) }}</dd>
+                    <dt class="col-7">Seats</dt><dd class="col-5" data-testid="classSeats">{{ CourseWords::seats($classSeats, $classLevels) }}</dd>
                     <dt class="col-7">Length of class</dt><dd class="col-5" data-testid="classLength">{{ CourseWords::length($classLength) }}</dd>
                     @foreach ($classTaxClasses['lines'] ?? [] as [$taxLine, $taxLabel, $taxName])
                         <dt class="col-7">{{ $taxLabel }}</dt><dd class="col-5" data-testid="classTaxClass-{{ $taxLine }}">{{ $taxName }}</dd>
@@ -122,8 +122,7 @@
             </p>
             @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $levels ?? null, 'currency' => $currency ?? '',
                 'rowTaxChoices' => ($levels ?? null) === null && $fromLabel === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
-                'seatLimit' => ['seats' => $values['seats'] ?? '', 'none' => $fromLabel !== null ? 'As in the event it starts from' : 'No limit',
-                    'hint' => 'How many people may attend. An instructor never takes a seat.'.($fromLabel !== null ? ' Left empty, it is as in the event it starts from.' : '')]])
+                'seats' => $values['seats'] ?? '', 'seatsHint' => $fromLabel !== null ? 'Left at No limit, the seats are as in the event it starts from.' : null])
             @if ($soldOut !== [])
                 <p class="mb-3" data-testid="pricingLevelsSoldOut">{{ $soldOutWords }}</p>
             @endif

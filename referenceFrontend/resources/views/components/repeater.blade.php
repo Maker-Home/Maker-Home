@@ -35,15 +35,14 @@
     stays in the markup for a screen reader, the column's heading saying it on screen. Below 36rem, a phone,
     each row stands as a small bordered card, every field on its own line with its label. Not given, each
     row is a block of its fields with Remove beside them; `ordered` is for such rows alone.
-    `columnsShownWhen`, by heading, stands a column only while a choice of the form fits it: each a rule
-    (`when`) and the choice's value as the form is drawn (`current`), as <x-fits> takes them, which draws
-    the heading; the row's view draws its cell of that column alike.
+    A `foot` slot, given with `columns`, is drawn as the table's <tfoot>, under every row, its cells the
+    view's own (a course's total seats); public/assets/repeater.js adds a row above it.
 --}}
-@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false, 'mark' => \App\Support\Kit\Repeater::PLACE, 'columns' => null, 'columnsShownWhen' => []])
+@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false, 'mark' => \App\Support\Kit\Repeater::PLACE, 'columns' => null])
 @php
     // Each row's view is given only what its form passes in `with`: the props are kept under names of the
     // list's own and taken out of the scope the rows are drawn in, so that none reaches one of its fields.
-    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled, 'most' => $most, 'mostWords' => $mostWords, 'ordered' => $ordered, 'mark' => $mark, 'columns' => $columns, 'columnsShownWhen' => $columnsShownWhen];
+    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled, 'most' => $most, 'mostWords' => $mostWords, 'ordered' => $ordered, 'mark' => $mark, 'columns' => $columns];
     $shown = $rows;
     $next = $shown === [] ? 0 : max(array_map(intval(...), array_keys($shown))) + 1;
     $full = $repeater['most'] !== null && count($shown) >= $repeater['most'];
@@ -51,7 +50,7 @@
     $addDescribedBy = $repeater['disabled'] ?? ($full ? $mostId : null);
     $tabular = $repeater['columns'] !== null;
     $rowGiven = ['repeaterName' => $repeater['name'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered'], 'repeaterSpan' => $tabular ? count($repeater['columns']) + 1 : null];
-    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled, $most, $mostWords, $ordered, $mark, $columns, $columnsShownWhen);
+    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled, $most, $mostWords, $ordered, $mark, $columns);
 @endphp
 <div class="mh-repeater" data-mh-repeater="{{ $repeater['name'] }}" data-mh-repeater-mark="{{ $repeater['mark'] }}" data-mh-repeater-next="{{ $next }}"@if ($repeater['most'] !== null) data-mh-repeater-most="{{ $repeater['most'] }}"@endif @if ($repeater['ordered']) data-mh-order @endif>
     @if ($tabular)
@@ -59,7 +58,7 @@
             <thead>
                 <tr>
                     @foreach ($repeater['columns'] as $heading => $width)
-                        <x-fits as="th" scope="col" class="mh-repeater-table__col--{{ $width }}" :when="$repeater['columnsShownWhen'][$heading]['when'] ?? null" :current="$repeater['columnsShownWhen'][$heading]['current'] ?? null">{{ $heading }}</x-fits>
+                        <th scope="col" class="mh-repeater-table__col--{{ $width }}">{{ $heading }}</th>
                     @endforeach
                     <th scope="col" class="mh-repeater-table__col--actions"><span class="visually-hidden">{{ \App\Support\Kit\TableCells::ACTIONS }}</span></th>
                 </tr>
@@ -67,6 +66,9 @@
             @foreach ($shown as $place => $values)
                 @include('components.repeater.row', [...$rowGiven, 'repeaterPlace' => (string) $place, 'repeaterValues' => $values])
             @endforeach
+            @isset($foot)
+                <tfoot>{{ $foot }}</tfoot>
+            @endisset
         </table>
     @else
         <div class="mh-repeater__rows" data-mh-repeater-rows>

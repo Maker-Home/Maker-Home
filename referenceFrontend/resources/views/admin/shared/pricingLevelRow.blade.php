@@ -2,16 +2,16 @@
     One pricing level on a course's or a general event's form (admin.shared.pricingLevels, drawn by
     <x-repeater> as a table): its id, hidden, where it keeps a level the record has; in the first cell its name,
     asked only where there are several, with a line of description under it; then its member's price, its
-    nonmember's price and its materials fee, each in $currency, its Seats at this level, the most
-    registrations of it at one event, empty for no limit, each in a cell of its own; and Remove ($remove) last.
+    nonmember's price and its materials fee, each in $currency, each in a cell of its own; its Seats, a
+    switch No limit, on where the level has no number, and beside it while it is off the most registrations
+    of it at one event (<x-fits>), which with one row is the record's own number (admin.shared.pricingLevels);
+    and Remove ($remove) last.
     $place is the row's place, or App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its
     values, as typed; a fault the refusal names on one of its fields is drawn under it in its cell.
     $taxChoices, where given on the forms that make a record, draws the level's own tax class of the seat and
     of the materials fee in a second row under it, one cell across the table ($span columns), each a select of
     the tax table's classes with the class of its type as its empty choice, disabled with the kit's sentence
-    for a person who may not set them (App\Support\Admin\Events\LevelTaxClasses::IN_ROW). $seatsWhen, where
-    given, stands the Seats cell only while the form's Seat limit, drawn as $seatsCurrent, is a number for
-    each level (<x-fits>, admin.shared.pricingLevels).
+    for a person who may not set them (App\Support\Admin\Events\LevelTaxClasses::IN_ROW).
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\Support\Admin\Events\LevelTaxClasses')
@@ -19,6 +19,8 @@
 @php
     $levelField = PricingLevelForm::FIELD.'.'.$place;
     $levelName = PricingLevelForm::FIELD.'['.$place.']';
+    $levelSwitch = $faults->form === $form ? old($levelField.'.'.PricingLevelForm::LEVEL_NO_LIMIT) : null;
+    $levelNoLimit = is_string($levelSwitch) ? $levelSwitch === '1' : trim($row['limit']) === '';
 @endphp
 <tr>
     <td>
@@ -29,7 +31,15 @@
     <td><x-field :form="$form" :faults="$faults" :field="$levelField.'.memberPrice'" :name="$levelName.'[memberPrice]'" label="A member's price" width="short" :value="$row['memberPrice']" :api-field="$levelField.'.memberPrice'" autocomplete="off" :readonly="$currency === ''" /></td>
     <td><x-field :form="$form" :faults="$faults" :field="$levelField.'.nonmemberPrice'" :name="$levelName.'[nonmemberPrice]'" label="A nonmember's price" width="short" :value="$row['nonmemberPrice']" autocomplete="off" :readonly="$currency === ''" /></td>
     <td><x-field :form="$form" :faults="$faults" :field="$levelField.'.materialsFee'" :name="$levelName.'[materialsFee]'" label="Materials fee" width="short" :value="$row['materialsFee']" placeholder="None" autocomplete="off" :readonly="$currency === ''" /></td>
-    <x-fits as="td" :when="$seatsWhen ?? null" :current="$seatsCurrent ?? null"><x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Seats at this level" type="number" width="short" :value="$row['limit']" placeholder="No limit" /></x-fits>
+    <td>
+        <input type="hidden" name="{{ $levelName }}[{{ PricingLevelForm::LEVEL_NO_LIMIT }}]" value="0">
+        <div class="mh-seat-limit">
+        <x-field :form="$form" :faults="$faults" :field="$levelField.'.'.PricingLevelForm::LEVEL_NO_LIMIT" :name="$levelName.'['.PricingLevelForm::LEVEL_NO_LIMIT.']'" label="No limit" type="switch" value="1" :checked="$levelNoLimit" data-mh-seats-switch />
+        <x-fits :when="$levelName.'['.PricingLevelForm::LEVEL_NO_LIMIT.']:'" :current="$levelNoLimit">
+            <x-field :form="$form" :faults="$faults" :field="$levelField.'.limit'" :name="$levelName.'[limit]'" label="Seats at this level" type="number" width="short" :value="$row['limit']" min="0" data-mh-seats-number />
+        </x-fits>
+        </div>
+    </td>
     {{ $remove }}
 </tr>
 @if (($taxChoices ?? null) !== null)

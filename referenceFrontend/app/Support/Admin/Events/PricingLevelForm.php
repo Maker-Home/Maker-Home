@@ -26,8 +26,11 @@ use Illuminate\Http\Request;
  * so the levels are sent only where the rows were typed otherwise.
  *
  * Seats are limited in one of two ways, never both (EVT-43): one number for the record, or a number on each
- * level. The form's select Seat limit ({@see SEAT_LIMIT}) says which is in use, and only that one is sent:
- * {@see keptSeatLimit()} empties the other before the form is read.
+ * level. Each row's Seats cell is a switch No limit ({@see LEVEL_NO_LIMIT}) with the level's number beside
+ * it, and with several rows a last row holds the same for the record's number (`seats`, its switch
+ * {@see SEATS_NO_LIMIT}). With one row, its number is the record's. {@see keptSeatLimit()} reads the
+ * switches before the form is read: a number whose switch says No limit is emptied, and the one row's
+ * number is sent as the record's.
  */
 final readonly class PricingLevelForm
 {
@@ -43,20 +46,17 @@ final readonly class PricingLevelForm
     /** What the tick Refund materials fee says under it, on a course's form and a general event's (EVT-7). */
     public const string KEEPS_FEE_HINT = 'Unticked, the materials fee is kept whole on a cancel after this deadline, since the supplies are bought by then.';
 
-    /** The select of how seats are limited, `none`, `whole` or `each` (EVT-43). */
-    public const string SEAT_LIMIT = 'seatLimit';
+    /** The record's own number of seats, as the operations name it. */
+    public const string SEATS = 'seats';
 
-    /** No limit: neither the record's number nor a level's is sent. */
-    public const string NO_LIMIT = 'none';
+    /** The switch No limit of the record's number, `1` on and `0` off; the form that draws it sends it always. */
+    public const string SEATS_NO_LIMIT = 'seatsNoLimit';
 
-    /** One number for the whole record, its field `seats`. */
-    public const string WHOLE = 'whole';
+    /** The switch No limit of a row's number, a field of the row, `1` on and `0` off; never sent to the API. */
+    public const string LEVEL_NO_LIMIT = 'noLimit';
 
-    /** A number on each level, its rows' `limit`. */
-    public const string EACH = 'each';
-
-    /** What the select Seat limit says under it, the rule, which stands with script off too, when both are drawn. */
-    public const string SEAT_LIMIT_HINT = 'Seats are limited by one number or by a number on each level, never both. Only the one chosen is saved.';
+    /** What the hint under the levels says of seats. */
+    public const string SEATS_HINT = 'Seats are the people who attend, never the instructor.';
 
     /** A row's fields, as the operations name them. */
     public const array CELLS = ['id', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'limit'];
@@ -255,49 +255,68 @@ final readonly class PricingLevelForm
     }
 
     /**
-     * How a record's seats are limited as its form first draws them: one number where the record has one,
-     * a number on each level where any row has one, and no limit otherwise.
+     * The rows a form draws with the record's number of seats: with one row, its Seats cell is the
+     * record's number, so the row takes it where the record has one; with several, each row keeps its own.
      *
-     * @param  string  $seats  The record's number, as typed; empty for none.
      * @param  array<int, array<string, string>>  $rows  The rows drawn, by place.
+     * @param  string  $seats  The record's number, as typed; empty for none.
+     * @return array<int, array<string, string>>
      */
-    public static function seatLimitOf(string $seats, array $rows): string
+    public static function withRecordSeats(array $rows, string $seats): array
     {
-        if (trim($seats) !== '') {
-            return self::WHOLE;
-        }
-        foreach ($rows as $row) {
-            if (trim($row['limit'] ?? '') !== '') {
-                return self::EACH;
-            }
+        if (count($rows) === 1 && trim($seats) !== '') {
+            $place = array_key_first($rows);
+            $rows[$place]['limit'] = trim($seats);
         }
 
-        return self::NO_LIMIT;
+        return $rows;
     }
 
     /**
-     * Keep only the seat limit the form chose: empty the record's number unless one number was chosen, and
-     * each row's number unless a number on each level was, so what is drawn hidden is never sent. A form
-     * that sends no choice is read as it was typed.
+     * What the total row says while the levels hold the numbers: each level's number, or no limit, joined
+     * ("6 and no limit", "6, 2 and 4", "No limit and 6").
+     *
+     * @param  list<?int>  $limits  Each level's number, in order; null for none.
+     */
+    public static function totalWords(array $limits): string
+    {
+        $words = array_map(static fn (?int $limit): string => $limit === null ? 'no limit' : (string) $limit, $limits);
+        $last = array_pop($words);
+
+        return ucfirst($words === [] ? (string) $last : implode(', ', $words).' and '.$last);
+    }
+
+    /**
+     * Read the seat switches before the form is read (EVT-43): empty the record's number where its switch
+     * says No limit, and each row's where its own does; with one row, send its number as the record's and
+     * none on the row, since its Seats cell is the record's number. A form that draws no switches, as one
+     * that sends no {@see SEATS_NO_LIMIT}, is read as it was typed. A row's switch stays in what was typed,
+     * so a form drawn again after a refusal draws it as it was.
      *
      * @param  Request  $request  The form.
      */
     public static function keptSeatLimit(Request $request): void
     {
-        $chosen = FormInput::text($request, self::SEAT_LIMIT);
-        if (! in_array($chosen, [self::NO_LIMIT, self::WHOLE, self::EACH], true)) {
+        if (! $request->request->has(self::SEATS_NO_LIMIT)) {
             return;
         }
-        $kept = [];
-        if ($chosen !== self::WHOLE) {
-            $kept['seats'] = '';
-        }
+        $kept = [self::SEATS => FormInput::text($request, self::SEATS_NO_LIMIT) === '1' ? '' : FormInput::text($request, self::SEATS)];
         $rows = $request->input(self::FIELD);
-        if ($chosen !== self::EACH && is_array($rows)) {
+        if (is_array($rows)) {
+            $places = [];
             foreach ($rows as $place => $row) {
-                if (is_array($row) && array_key_exists('limit', $row)) {
+                if (! is_int($place) || ! is_array($row)) {
+                    continue;
+                }
+                if (($row[self::LEVEL_NO_LIMIT] ?? null) === '1') {
                     $rows[$place]['limit'] = '';
                 }
+                $places[] = $place;
+            }
+            if (count($places) === 1) {
+                $limit = $rows[$places[0]]['limit'] ?? '';
+                $kept[self::SEATS] = is_string($limit) ? $limit : '';
+                unset($rows[$places[0]]['limit']);
             }
             $kept[self::FIELD] = $rows;
         }

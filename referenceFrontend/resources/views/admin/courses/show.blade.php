@@ -30,8 +30,8 @@
     1. Details: About it (name, description, and its lines of pills, Categories, Prerequisites, Grants
        certifications and Refreshes certifications, then when it was created, last updated and deleted), then Picture
        and Who can attend, one column (its Audience, the age bands, and whether they ask attendees for a review).
-    2. Prices and seats, the whole width: its seat limit, one number with its Seats or a number on each
-       level, then its pricing levels, each with its Seats at this level where that is the limit, the time
+    2. Prices and seats, the whole width: its pricing levels and seats, each level's Seats a switch No
+       limit or a number, and with several a total for the course, one or the other (EVT-43), the time
        for changing one, the materials fee kept, the tax classes of its lines ($taxChoices) and its
        duration.
     3. Access overrides: one card, the areas and tools its classes' registrations also unlock, as one line
@@ -67,7 +67,8 @@
     card. Add an instructor opens the page that finds a person in a modal, whose Add redraws the same parts.
     The card's button's save and a row's Stop syncing redraw the card (CourseDirectorySyncCard::PART). The
     page loads public/assets/recordHead.js for its head, orderRows.js, which orders the documents and the
-    items ticked, pillsField.js, which adds to and removes from its lines of pills, and formFits.js.
+    items ticked, pillsField.js, which adds to and removes from its lines of pills, seatLimits.js, which keeps
+    the pricing levels' seats one way or the other, and formFits.js.
 --}}
 @use('App\ApiClient\PeopleSetKey')
 @use('App\Enums\Tone')
@@ -109,6 +110,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
+        <script src="/assets/seatLimits.js?v={{ (int) filemtime(public_path('assets/seatLimits.js')) }}" defer></script>
         <script src="/assets/pillsField.js?v={{ (int) filemtime(public_path('assets/pillsField.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
         @include('admin.documents.editorAssets')

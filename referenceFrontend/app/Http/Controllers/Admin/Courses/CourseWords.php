@@ -7,13 +7,14 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\AgeLine;
 use App\ApiClient\Money;
 use App\ApiClient\PricingLevel;
+use App\Support\Admin\Events\PricingLevelForm;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
 
 /**
  * A course's facts as its screens say them (docs/design.md EVT-1, EVT-5, AGE-4). A price or a duration
  * the course does not set reads "Not set", which is never the same as zero: a price of zero reads "Free".
- * A materials fee not set, or of zero, reads "None", and seats not set "No limit". A list shows one price
+ * A materials fee not set, or of zero, reads "None", and seats not set on the course or a level "No limit". A list shows one price
  * across a record's pricing levels, as "From" the least where it offers several (EVT-43). An age band is said from the ages readCourse answers for it, and its line
  * as a plain answer to whether a person of that band may attend; a line a newer server sends that this
  * frontend does not know reads as its own words. The list of courses writes the day a class starts, and
@@ -139,13 +140,21 @@ final class CourseWords
     }
 
     /**
-     * A course's seats as a page shows them.
+     * A record's seats as a page shows them (EVT-43): its own number; where its levels hold the numbers,
+     * the one level's, or each level's joined, as the levels' table says them ("6 and no limit"); and "No
+     * limit" where neither has one.
      *
-     * @param  ?int  $seats  The seats the API answered; null for no limit.
+     * @param  ?int  $seats  The record's seats the API answered; null for none of its own.
+     * @param  list<PricingLevel>  $levels  Its levels the API answered.
      */
-    public static function seats(?int $seats): string
+    public static function seats(?int $seats, array $levels): string
     {
-        return $seats === null ? 'No limit' : (string) $seats;
+        if ($seats !== null) {
+            return (string) $seats;
+        }
+        $limits = array_map(static fn (PricingLevel $level): ?int => $level->limit, self::offered($levels));
+
+        return array_filter($limits, static fn (?int $limit): bool => $limit !== null) === [] ? 'No limit' : PricingLevelForm::totalWords($limits);
     }
 
     /**

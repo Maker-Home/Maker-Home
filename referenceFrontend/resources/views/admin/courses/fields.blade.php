@@ -3,8 +3,8 @@
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Courses\CourseInput): what it is, its
     name, text, categories and certifications; its rules, who can come (<x-feature::events.who-can-come>), which
     every class of it follows; and its
-    pricing levels (admin.shared.pricingLevels), with its seat limit above them, one number or a number on
-    each level, the group Registration and cancellation (admin.shared.termsFields), one table of the terms
+    pricing levels and seats (admin.shared.pricingLevels), its seats one number or a number on each level
+    in the levels' table, the group Registration and cancellation (admin.shared.termsFields), one table of the terms
     each new class of it starts with as its own, its change of option and its materials fee among them, and
     its length, which every class of it takes. $course
     is the course they start from, or null for a new one; $currency is the organization's currency, which
@@ -44,8 +44,8 @@
     `$only` draws one part of them, where the course's page lays them out in its sections
     (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the four
     lines), `attend` (who can come and whether they ask attendees for a review, on for a new course), `roster` (the
-    roster type, its scope and the fields its instructors can edit), `prices` (the seat limit and the
-    pricing levels to the length) and `access`. Unset or null, it draws them all, in the order above.
+    roster type, its scope and the fields its instructors can edit), `prices` (the pricing levels and
+    seats to the length) and `access`. Unset or null, it draws them all, in the order above.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Events\RosterTypeWords')
@@ -134,7 +134,7 @@
 @endif
 @if ($shows('prices'))
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
-    'seatLimit' => ['seats' => $drawn['seats'] ?? '', 'none' => 'No limit', 'hint' => 'The people who attend, never the instructor.']])
+    'seats' => $drawn['seats'] ?? ''])
 @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $course?->registrationClosesHoursBefore, 'cancel' => $course?->cancelHoursBefore, 'refund' => $course?->cancellationFeePercent,
     'optionChange' => ['hours' => $course?->pricingLevelChangeHoursBefore], 'materialsFee' => ['keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
     'classLine' => 'Each new class of it starts with these as its own.'])

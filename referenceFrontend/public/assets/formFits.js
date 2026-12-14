@@ -47,10 +47,6 @@
 // only, leading digits dropped, cut to the field's maxlength ("Ham radio call sign" gives
 // hamRadioCallSign), until the person types in the marked field itself. A key drawn with a value the name
 // would not give is taken as typed. With script off it stands as drawn.
-// One more offers a choice only where a list holds rows enough, as a seat limit on each pricing level is
-// offered only where there are several levels. An option marked data-mh-rows-at-least="name:2" is hidden
-// while the list of rows of that name in its form (<x-repeater>, data-mh-repeater) holds fewer, unless it
-// is the one chosen. With script off it stands as drawn.
 // One more shows a field only while another holds something, as a certification's renewal is asked only
 // where it expires. An element marked data-mh-shown-when-filled="name" is hidden while every field of that
 // name in its form is empty, spaces aside, and shown once one holds something, as the person types. It is
@@ -298,30 +294,6 @@
         }
     };
 
-    /**
-     * Hide each option marked data-mh-rows-at-least under a root while its list holds fewer rows than it
-     * names, unless it is the one chosen, and show it again once the list holds enough.
-     *
-     * @param {ParentNode} root Where to look.
-     */
-    const rows = (root) => {
-        for (const option of root.querySelectorAll('option[data-mh-rows-at-least]')) {
-            const rule = option.getAttribute('data-mh-rows-at-least') || '';
-            const split = rule.lastIndexOf(':');
-            const form = option.closest('select')?.form;
-            if (!form || split < 1) {
-                continue;
-            }
-            const name = rule.slice(0, split);
-            const list = Array.from(form.querySelectorAll('[data-mh-repeater]')).find((found) => found.getAttribute('data-mh-repeater') === name);
-            if (!list) {
-                continue;
-            }
-            const held = list.querySelectorAll(':scope > [data-mh-repeater-rows] > [data-mh-repeater-row]').length;
-            option.hidden = held < Number(rule.slice(split + 1)) && !option.selected;
-        }
-    };
-
     /** What the fields named by each element marked data-mh-shown-on-change held when it was first seen. */
     const firstSeen = new WeakMap();
 
@@ -464,7 +436,6 @@
     });
     document.addEventListener('change', (event) => {
         days(document);
-        rows(document);
         apply(document);
         follow(document, event.target instanceof Element ? event.target : null);
         changes(document);
@@ -480,7 +451,6 @@
             }
         }
         days(document);
-        rows(document);
         follow(document, null);
         changes(document);
         keys(document, null);
@@ -492,7 +462,6 @@
         }
     }
     days(document);
-    rows(document);
     follow(document, null);
     changes(document);
     keys(document, null);

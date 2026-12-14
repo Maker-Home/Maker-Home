@@ -5880,6 +5880,30 @@ dialog.mh-badge-dialog::backdrop {
     margin-bottom: 0;
 }
 
+/* A pricing level's Seats cell, and the total's under the levels: the switch No limit with the number beside it. */
+.mh-seat-limit {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.mh-seat-limit .mh-field--short > .form-control {
+    width: 5rem;
+}
+
+.mh-repeater-table > tfoot th {
+    padding: 0.75rem 0.5rem 0 0;
+    font-weight: var(--tblr-font-weight-bold, 600);
+    text-align: end;
+    vertical-align: top;
+}
+
+.mh-repeater-table > tfoot td {
+    padding: 0.75rem 0.5rem 0 0;
+    vertical-align: top;
+}
+
 @media (width >= 36rem) {
     .mh-repeater-table > tbody > tr:first-child > td .form-control {
         padding-inline: 0.5rem;
@@ -5941,6 +5965,20 @@ dialog.mh-badge-dialog::backdrop {
     .mh-repeater-table > tbody > tr > td.mh-repeater-table__actions {
         order: 1;
         padding-bottom: 0.75rem;
+    }
+
+    .mh-repeater-table > tfoot,
+    .mh-repeater-table > tfoot > tr,
+    .mh-repeater-table > tfoot > tr > th,
+    .mh-repeater-table > tfoot > tr > td {
+        display: block;
+        width: 100%;
+        padding: 0 0 0.5rem;
+        text-align: start;
+    }
+
+    .mh-repeater-table > tfoot > tr[hidden] {
+        display: none;
     }
 }
 

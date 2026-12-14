@@ -8,7 +8,7 @@
     read them; Instructors, how many, in the warning tone at one or none as the list of courses marks it;
     Demand, how many people want it, where the read gives it; each a link to the Classes and instructors tab;
     Grants and Requires, each a link to the Details tab, the certifications by name or "Nothing", each
-    where the caller may list the certifications, as the fields show them; Seats, of each class, or "No limit", Price, the lowest, and the terms a new class
+    where the caller may list the certifications, as the fields show them; Seats, of each class, or its levels' joined, or "No limit", Price, the lowest, and the terms a new class
     starts with, Registration closes, Full refund until and Cancellation fee after deadline, the fee's percent, in the public page's words
     (TermsWords) or "The organization's setting", each a link to the Prices and seats tab; and Documents, how many it carries, a link to the Roster and documents tab. Each card is a
     part of the page (courseGlance, courseGlanceSummary); Save, Discard and Delete redraw them with the body
@@ -63,7 +63,7 @@
                     <dt>Grants</dt><dd data-testid="glanceGrants"><a href="#courseDetails">{{ $names($course->grantedCertifications) }}</a></dd>
                     <dt>Requires</dt><dd data-testid="glanceRequires"><a href="#courseDetails">{{ $names($course->requiredCertifications) }}</a></dd>
                 @endif
-                <dt>Seats</dt><dd data-testid="glanceSeats"><a href="#coursePrices">{{ $course->seats === null ? 'No limit' : $course->seats.' a class' }}</a></dd>
+                <dt>Seats</dt><dd data-testid="glanceSeats"><a href="#coursePrices">{{ $course->seats === null ? CourseWords::seats(null, $course->pricingLevels) : $course->seats.' a class' }}</a></dd>
                 <dt>Price</dt><dd data-testid="glancePrice"><a href="#coursePrices">{{ $price ?? 'None set' }}</a></dd>
                 <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="#coursePrices">{{ TermsWords::stated($course->registrationClosesHoursBefore, TermsWords::hoursBefore(...)) }}</a></dd>
                 <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="#coursePrices">{{ TermsWords::stated($course->cancelHoursBefore, TermsWords::hoursBefore(...)) }}</a></dd>
