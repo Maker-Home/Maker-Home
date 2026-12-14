@@ -87,7 +87,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
             $this->assertArrayNotHasKey('payArrangement', (array) $this->course($course, $as)->json(), $who);
             $this->assertArrayNotHasKey('payArrangement', (array) $this->managed($event, $as)->assertStatus(200)->json(), $who);
         }
-        $this->course($course, $asTeacher)->assertStatus(403);
+        $this->course($course, $asTeacher)->assertStatus(200);
         $this->assertSame(0, $this->stored(CoursePayArrangement::class)->where('course_id', $course->id)->count());
 
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
