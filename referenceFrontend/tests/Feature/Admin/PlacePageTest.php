@@ -162,10 +162,11 @@ final class PlacePageTest extends AdminScreenTestCase
             $this->assertStringContainsString('>Create</button>', $head);
             $this->assertStringNotContainsString('data-testid="more"', $head);
             $this->assertStringNotContainsString('data-testid="discard"', $head);
-            $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'A page of one section draws no links.');
+            $this->assertStringContainsString('data-testid="sectionLinks"', $head, 'Its head links to its sections.');
             $this->assertStringContainsString('action="http://localhost/admin/'.$plural.'" data-mh-page', $html);
             $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[^"]{16,}"#', $html);
-            $this->assertStringNotContainsString('placeAccessSection', $html, 'A new one has its Details alone.');
+            $this->assertStringContainsString('id="placeAccessSection"', $html, 'A new one asks its Access.');
+            $this->assertStringContainsString('id="placeRequiresSection"', $html, 'And the certifications it requires.');
         }
     }
 }

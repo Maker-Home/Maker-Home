@@ -36,6 +36,7 @@ final readonly class CreateEventRequest
      * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds the areas it names.
      * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      * @param  list<CreateEventRequestListingChoices>|Omitted  $listingChoices  Where it is posted when it is published: a choice for each place listEventPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of event. Once the event is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the event is refused with unknownReference, and a repeat, which is posted with the first event of its run, is refused with invalidArgument. Left out, it is the choices of the previous event, else none, and each place follows its default.
+     * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, a class takes its course's, an event started from a previous one takes that event's, and any other opens no place, from a quarter of an hour before each meeting to a quarter of an hour after, with an outside door that waits for an instructor.
      */
     public function __construct(
         public string|Omitted $title = Omitted::Field,
@@ -62,6 +63,7 @@ final readonly class CreateEventRequest
         public array|Omitted $meetings = Omitted::Field,
         public bool|Omitted $allowDoubleBooking = Omitted::Field,
         public array|Omitted $listingChoices = Omitted::Field,
+        public EventAccessInput|Omitted $access = Omitted::Field,
     ) {}
 
     /**
@@ -98,6 +100,7 @@ final readonly class CreateEventRequest
             meetings: array_key_exists('meetings', $data) ? (array_map(static fn (mixed $item): CreateEventRequestMeetings => CreateEventRequestMeetings::fromArray(Decode::asObject($item)), Decode::asList($data['meetings']))) : Omitted::Field,
             allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
             listingChoices: array_key_exists('listingChoices', $data) ? (array_map(static fn (mixed $item): CreateEventRequestListingChoices => CreateEventRequestListingChoices::fromArray(Decode::asObject($item)), Decode::asList($data['listingChoices']))) : Omitted::Field,
+            access: array_key_exists('access', $data) ? (EventAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
         );
     }
 
@@ -180,6 +183,9 @@ final readonly class CreateEventRequest
         }
         if ($this->listingChoices !== Omitted::Field) {
             $fields['listingChoices'] = array_map(static fn (CreateEventRequestListingChoices $item): array => $item->toArray(), $this->listingChoices);
+        }
+        if ($this->access !== Omitted::Field) {
+            $fields['access'] = $this->access->toArray();
         }
 
         return $fields;

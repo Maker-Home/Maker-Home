@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\HardwareType;
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Hardware\AddHardware;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
 use App\Http\Controllers\Admin\Hardware\ShowHardware;
 use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
+use App\Support\Admin\HardwareSettingFields;
 use App\Support\Admin\HardwareWords;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
@@ -30,11 +33,11 @@ use Tests\Support\InPlace;
  * only for a piece that holds no working key, sending its type's preset and its id to makeIntegrationKey
  * and showing the key once with its QR code and the server's address, and drawn disabled without the
  * permission to make keys and while the building network is empty; Replace key showing the new key once;
- * Revoke key's box reading the key for its tag; adding a piece, through the dialog that confirms it is
- * you, redrawing the list with the new row, Add hardware sending the types ticked only where they were
- * changed; retiring; plain HTTP for legacy hardware, a red banner while
+ * Revoke key's box reading the key for its tag; a new piece made on its page, through the dialog that
+ * confirms it is you, leading to its page, its Screen and Settings set once it is made, and the types ticked
+ * sent only where they were changed; retiring; plain HTTP for legacy hardware, a red banner while
  * it is on for whoever may read settings and a red status on each legacy piece for everyone, a legacy piece's
- * page with no Screen and the ticks of access cards alone, and Add hardware fitting the legacy reader; the page drawn with no part that reads itself again; the entry of the Access group; and the
+ * page with no Screen and the ticks of access cards alone, and a new piece's page fitting the legacy reader; the page drawn with no part that reads itself again; the entry of the Access group; and the
  * Readers page gone. A system admin and an area's steward each see what the server answers them. A
  * viewer is drawn every change disabled, and the page drawn with its view permission alone leaves out no
  * control. Each press but Set up and Replace key, and each modal of the page, acts in place: its answer
@@ -89,7 +92,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Old door', 'Revoked', 'Last seen 2 hours ago', 'Unknown', 'Default', 'Set up']);
         $page->assertSeeInOrder(['Gone reader', 'Deleted']);
         $page->assertSee('<div id="hardwareList" data-mh-part>', false)->assertDontSee('data-mh-read-again', false);
-        $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal data-mh-target="hardwareList"', false);
+        $page->assertSee('href="http://localhost/admin/hardware/new"', false)->assertSee('New hardware');
         $page->assertDontSee('not built yet');
         $html = (string) $page->getContent();
         $this->assertSame(6, substr_count($html, 'data-testid="hardwareName"'), 'Each piece\'s name leads to its page.');
@@ -186,7 +189,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->put('/admin/readers/'.A::id('front'))->assertStatus($nothing);
     }
 
-    public function test_adding_a_reader_asks_for_the_reauthentication_and_redraws_the_list_with_its_set_up(): void
+    public function test_a_new_reader_asks_for_the_reauthentication_and_leads_to_its_page(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $this->choices();
@@ -199,7 +202,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form->assertSee('value="tool:'.A::id('laser').'"', false)->assertSee('value="area:'.A::id('wood').'"', false);
         $form->assertDontSee('name="areaId"', false)->assertDontSee('<optgroup', false);
         $form->assertSee('value="reader" required checked', false)->assertSee('name="idempotencyKey"', false);
-        $form->assertSee('action="http://localhost/admin/hardware" data-testid="hardwareForm"', false)->assertDontSee('data-mh-shown-once', false)->assertDontSee('set-up code');
+        $form->assertSee('action="http://localhost/admin/hardware" data-mh-page data-testid="hardwareForm"', false)->assertDontSee('data-mh-shown-once', false)->assertDontSee('set-up code');
         $form->assertSee('<legend class="form-label required">Type</legend>', false);
         $form->assertSeeInOrder(['<legend class="form-label">Reads</legend>', 'value="badge" checked', 'Badge', 'value="classPass" checked', 'Class pass', 'value="accessCard"', 'Access card'], false);
         $form->assertDontSee('value="accessCard" checked', false);
@@ -207,28 +210,51 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $response = $this->sendThroughReauthentication('POST', '/api/v1/hardware', 201, $this->piece('new', 'Laser 2', 'notSetUp'), '/admin/hardware/new', 'POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'credentialTypes' => ['badge', 'accessCard'], 'idempotencyKey' => $key[1] ?? ''], 'addHardware', []);
 
-        $response->assertRedirect('/admin/hardware')->assertSessionMissing(AdminFeedback::DONE);
+        $response->assertRedirect('/admin/hardware/'.A::id('new'))->assertSessionMissing(AdminFeedback::DONE);
         $sent = $this->api->callsTo('POST', '/api/v1/hardware')[1];
         $this->assertSame(['name' => 'Laser 2', 'type' => 'reader', 'credentialTypes' => ['badge', 'accessCard']], $sent['body'], 'The types ticked are sent, in the order of the list.');
         $this->assertSame($key[1] ?? null, $sent['headers']['Idempotency-Key'] ?? null);
-        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'Laser 2', 'notSetUp')]));
-        $list = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent(), ListHardware::LIST);
-        $this->assertStringContainsString('Laser 2', $list);
-        $this->assertStringContainsString('href="http://localhost/admin/hardware/'.A::id('new').'?', $list, 'The new row leads to its page, which offers Set up.');
     }
 
-    public function test_add_hardware_saved_in_its_modal_closes_into_the_list_redrawn(): void
+    public function test_a_new_piece_asks_its_screen_and_its_types_settings_and_create_sets_them_once_made(): void
     {
-        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
-        $this->api->respond('POST', '/api/v1/hardware', 201, $this->piece('new', 'Laser 2', 'notSetUp'));
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.edit']);
+        $this->choices();
 
-        $this->call('POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/hardware');
-        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([$this->piece('new', 'Laser 2', 'notSetUp')]));
-        $page = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
+        $html = (string) $this->get('/admin/hardware/new')->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="newHardwareScreen"', $html, 'A reader names its screen and its lines.');
+        $this->assertStringContainsString('data-testid="newHardwareSettingslegacyReader"', $html, 'A legacy reader\'s settings, shown while it is chosen.');
+        $this->assertMatchesRegularExpression('#data-testid="newHardwareSettingslegacyReader"[^>]*hidden#', $html, 'Hidden while a reader is chosen.');
 
-        $page->assertDontSee('data-testid="done"', false);
-        $this->assertStringContainsString('data-testid="hardwareName"', InPlace::part((string) $page->getContent(), ListHardware::LIST));
+        $this->api->respond('POST', '/api/v1/hardware', 201, $this->legacy());
+        $this->api->respond('PUT', '/api/v1/hardware/'.A::id('side').'/settings', 200, $this->legacy());
+        $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Side door', 'type' => 'legacyReader', 'idempotencyKey' => str_repeat('a', 32), 'drawnScreen' => '{"layout":"","values":[],"url":null}',
+            'drawnSettings' => HardwareSettingFields::drawn(HardwareSettingFields::defaults(HardwareType::LegacyReader)), 'drawnType' => 'legacyReader',
+            'settings' => [...HardwareSettingFields::defaults(HardwareType::LegacyReader), 'openSeconds' => '8']])
+            ->assertRedirect('/admin/hardware/'.A::id('side'));
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('side').'/screen'), 'A screen left as drawn is not sent.');
+        $set = $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('side').'/settings');
+        $this->assertCount(1, $set);
+        $this->assertSame(8, ((array) ($set[0]['body']['settings'] ?? []))['openSeconds'] ?? null);
+    }
+
+    public function test_with_script_off_show_draws_the_new_page_again_for_the_type_chosen_with_what_was_typed_and_adds_nothing(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.edit']);
+        $this->choices();
+        $this->assertStringContainsString('name="'.AddHardware::SHOW_TYPE.'"', (string) $this->get('/admin/hardware/new')->assertOk()->getContent(), 'With script off the type is shown by a press.');
+
+        $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Side door', 'type' => 'cameraBarcodeReader', AddHardware::SHOW_TYPE => '1', 'idempotencyKey' => str_repeat('a', 32),
+            'drawnType' => 'reader', 'settings' => ['password' => 'kept nowhere']])->assertRedirect('/admin/hardware/new');
+        $this->choices();
+        $html = (string) $this->get('/admin/hardware/new')->assertOk()->getContent();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/hardware'), 'Nothing is added.');
+        $this->assertStringContainsString('value="Side door"', $html, 'What was typed is kept.');
+        $this->assertDoesNotMatchRegularExpression('#data-testid="newHardwareSettingscameraBarcodeReader"[^>]*(hidden|disabled)#', $html, 'The type chosen draws its settings.');
+        $this->assertMatchesRegularExpression('#data-testid="newHardwareSettingslegacyReader"[^>]*hidden#', $html);
+        $this->assertStringNotContainsString('kept nowhere', $html, 'A secret typed is never kept.');
     }
 
     public function test_add_hardware_left_with_its_starting_ticks_sends_no_types_so_the_server_starts_its_own(): void
@@ -236,7 +262,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'access.hardware.create', 'access.hardware.delete', 'access.hardware.edit', 'access.hardware.installRelease', 'access.hardwareRelease.edit', 'access.hardwareRelease.delete']);
         $this->api->respond('POST', '/api/v1/hardware', 201, $this->piece('new', 'Laser 3', 'notSetUp'));
 
-        $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Laser 3', 'type' => 'reader', 'credentialTypes' => ['classPass', 'badge'], 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/hardware');
+        $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Laser 3', 'type' => 'reader', 'credentialTypes' => ['classPass', 'badge'], 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/hardware/'.A::id('new'));
 
         $this->assertSame(['name' => 'Laser 3', 'type' => 'reader'], $this->api->callsTo('POST', '/api/v1/hardware')[0]['body'], 'Ticks left as drawn are not sent, in any order.');
     }
@@ -617,7 +643,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $id = A::id('front');
         $this->api->respond('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
         $list = (string) $this->get('/admin/hardware')->assertOk()->getContent();
-        $this->assertStringContainsString('href="http://localhost/admin/hardware/new" data-mh-modal data-mh-target="'.ListHardware::LIST.'" data-testid="addHardware"', $list, 'Add hardware redraws the list.');
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/new" data-testid="addHardware"', $list, 'New hardware leads to the new piece\'s page.');
 
         $head = InPlace::part((string) $this->piecePage($this->pieces()[0])->getContent(), ShowHardware::HEAD);
 
@@ -792,7 +818,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
         $this->assertStringContainsString('href="http://localhost/admin/hardware/updates" data-mh-modal="" data-mh-target="'.ListHardware::ORDER_PARTS.'" data-testid="updateAll"', InPlace::part($page, ListHardware::HEAD));
-        $this->assertLessThan(strpos($page, 'data-testid="addHardware"'), strpos($page, 'data-testid="updateAll"'), 'Update all stands beside Add hardware, which stays last.');
+        $this->assertLessThan(strpos($page, 'data-testid="addHardware"'), strpos($page, 'data-testid="updateAll"'), 'Update all stands beside New hardware, which stays last.');
         $form = $this->get('/admin/hardware/updates')->assertOk();
 
         $form->assertSee('<input type="hidden" name="etag['.A::id('front').']" value="'.e($this->piece('front', 'Front door')['etag']).'">', false);
@@ -1076,7 +1102,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame('type:reader wallDisplay checkInTablet legacyReader', $document->querySelector('[data-testid="credentialType-accessCard"]')?->getAttribute('data-mh-enabled-when'), 'A camera barcode reader reads no card.');
 
         $this->api->respond('POST', '/api/v1/hardware', 201, $this->legacy());
-        $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Side door', 'type' => 'legacyReader', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/hardware');
+        $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Side door', 'type' => 'legacyReader', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/hardware/'.A::id('side'));
         $this->assertSame(['name' => 'Side door', 'type' => 'legacyReader'], $this->api->callsTo('POST', '/api/v1/hardware')[0]['body'], 'The ticks it may not read, drawn disabled, are not sent, and the server starts its own.');
     }
 
@@ -1286,6 +1312,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
      */
     private function choices(): void
     {
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser engraver', ['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'])]));
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([
             PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'),

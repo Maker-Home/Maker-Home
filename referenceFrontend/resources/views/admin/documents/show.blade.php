@@ -11,8 +11,9 @@
     chosen (admin.documents.linkField) and the text with its editor and Preview while Text is chosen
     (admin.documents.textFields); beside it Who can read it (admin.documents.audienceFields, starting at the
     holders of the certification for a certification's) and Where it is shown (admin.documents.menuField; not
-    for a certification's, which the server makes not in the menu). It draws no Signing, no Files and no
-    Versions. A refusal comes back with what was typed and the head marked as holding changes.
+    for a certification's, which the server makes not in the menu), and, while the Type is Text, Signing
+    (admin.documents.signingFields, open where $signingOpen), set once the document is made. It draws no Files
+    and no Versions, which are of a document that exists. A refusal comes back with what was typed and the head marked as holding changes.
 
     Otherwise, one document's page, which is its form (App\Http\Controllers\Admin\Documents\ShowDocument, CNT-1,
     CNT-3, CNT-4, CNT-7, AGR-1, D317), for a text, a link and an agreement, under its head (<x-record-head>,
@@ -129,6 +130,11 @@
                                     @include('admin.documents.menuField', ['form' => $form, 'input' => $input, 'managesIt' => true])
                                 </x-card>
                             @endif
+                            <x-fits :when="$certification === null ? DocumentInput::BODY_TYPE.':'.DocumentInput::TEXT : null" :current="$chosenType" data-testid="documentSigningNew">
+                                <x-card title="Signing" id="documentSigningTitle" testid="documentSigning" :level="3">
+                                    @include('admin.documents.signingFields', ['form' => $form, 'agreement' => false, 'signing' => null, 'audience' => null, 'setOpen' => $signingOpen, 'clearOpen' => false, 'open' => true, 'signingKept' => $preview !== null])
+                                </x-card>
+                            </x-fits>
                         </x-slot:side>
                     </x-record-section>
                 </fieldset>

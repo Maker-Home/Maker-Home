@@ -276,50 +276,8 @@
                             <input type="hidden" name="{{ HardwareSettingFields::DRAWN }}" value="{{ HardwareSettingFields::drawn($settingValues) }}">
                             <input type="hidden" name="{{ HardwareSettingFields::DRAWN_TYPE }}" value="{{ $piece->type instanceof \App\ApiClient\HardwareType ? $piece->type->value : '' }}">
                             <p class="text-secondary">The hardware reads these with its key, and hears of a change at once.</p>
-                            <fieldset @disabled(! $settingsOpen) data-testid="hardwareSettingsGroup">
-                                @php($nowValues = $typed ? array_map(static fn (string $name): string => (string) old(HardwareSettingFields::FIELD.'.'.$name, ''), array_combine(array_keys($settingValues), array_keys($settingValues))) : $settingValues)
-                                @foreach ($settings as $setting)
-                                    @php($field = HardwareSettingFields::FIELD.'.'.$setting['name'])
-                                    @php($shown = $typed ? (string) old($field, '') : $settingValues[$setting['name']])
-                                    @php($hint = trim($setting['description'].($setting['type'] === 'integer' && $setting['ranges'] !== [] ? ' '.HardwareSettingFields::rangesInWords($setting['ranges']).'.' : '').($setting['nullable'] ? ' Leave it empty for none.' : '').' '.HardwareSettingFields::usedWhenWords($setting, $settings)))
-                                    @php($usedWhen = $setting['usedWhen'] === null ? null : HardwareSettingFields::FIELD.'['.$setting['usedWhen']['setting'].']:'.implode(' ', $setting['usedWhen']['choices']))
-                                    <x-fits :as="$usedWhen === null ? 'div' : 'fieldset'" :enabled-when="$usedWhen" :current="$setting['usedWhen'] === null ? null : ($nowValues[$setting['usedWhen']['setting']] ?? '')" :data-testid="$usedWhen === null ? null : 'hardwareSettingUsed'.$setting['name']">
-                                    @if ($setting['type'] === 'choice')
-                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="select" :hint="$hint" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
-                                            @if ($setting['nullable'])
-                                                <option value="" @selected($shown === '')>None</option>
-                                            @endif
-                                            @foreach ($setting['choices'] as $choice)
-                                                <option value="{{ $choice }}" @selected($shown === $choice)>{{ $setting['choiceLabels'][$choice] ?? \App\Support\Admin\Words::of($choice) }}</option>
-                                            @endforeach
-                                        </x-field>
-                                    @elseif ($setting['type'] === 'hardware')
-                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="select" :hint="$hint" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
-                                            @if ($setting['nullable'])
-                                                <option value="" @selected($shown === '')>None</option>
-                                            @endif
-                                            @if ($shown !== '' && ! array_key_exists($shown, $hardwareChoices))
-                                                <option value="{{ $shown }}" selected>{{ HardwareWords::HARDWARE_NOT_SEEN }}</option>
-                                            @endif
-                                            @foreach ($hardwareChoices as $choiceId => $choice)
-                                                <option value="{{ $choiceId }}" @selected($shown === (string) $choiceId) @disabled($choice['off'] !== null && $shown !== (string) $choiceId)>{{ $choice['label'].($choice['off'] !== null ? ': '.$choice['off'] : '') }}</option>
-                                            @endforeach
-                                        </x-field>
-                                    @elseif ($setting['type'] === 'secret')
-                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="password" width="long" :hint="trim($setting['description'].' '.HardwareWords::SECRET_KEPT)" autocomplete="new-password" data-mh-device-secret
-                                                 :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
-                                            <x-slot:suffix><span class="input-group-text" data-testid="{{ 'hardwareSetting'.$setting['name'].'Set' }}">{{ HardwareSettingFields::secretSet($piece, $setting['name']) ? 'Set' : 'Not set' }}</span></x-slot:suffix>
-                                        </x-field>
-                                    @else
-                                        <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" :type="match ($setting['type']) { 'integer' => 'number', 'moment' => 'datetime-local', default => 'text' }" :width="match ($setting['type']) { 'integer' => 'short', 'moment' => 'medium', default => 'full' }" :value="$shown" :hint="$hint"
-                                                 :required="! $setting['nullable'] && $settingsOpen" :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']" />
-                                    @endif
-                                    </x-fits>
-                                @endforeach
-                                @unless ($settingsOpen || $retired)
-                                    <div class="form-hint mb-3">{{ NoPermission::WORDS }}</div>
-                                @endunless
-                            </fieldset>
+                            @include('admin.hardware.settingsFields', ['settings' => $settings, 'settingValues' => $settingValues, 'typed' => $typed, 'refused' => $refused, 'hardwareChoices' => $hardwareChoices, 'settingsOpen' => $settingsOpen, 'retired' => $retired,
+                                'secretsSet' => array_map(static fn (array $setting): bool => HardwareSettingFields::secretSet($piece, $setting['name']), array_column($settings, null, 'name')), 'idPrefix' => 'hardwareSetting'])
                             @if (HardwareWords::keySent($piece))
                                 <div class="form-hint" data-testid="hardwareSettingsSent">{{ HardwareWords::SETTINGS_SENT }}</div>
                             @endif

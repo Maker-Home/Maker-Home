@@ -10,6 +10,7 @@ use App\ApiClient\CreatePersonRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetPersonProfileFieldsRequest;
 use App\Enums\PageReason;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -18,7 +19,6 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
-use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -30,15 +30,17 @@ use Illuminate\Http\Request;
  * with a way to review a merge: it is not a refusal. The form carries the idempotency key its page drew,
  * so a second press, or a press again after an answer whose outcome is not known, makes no second person
  * (API-4, R64). The legal name is sent as typed, and the display name only where one was typed, since
- * the API makes it a copy of the legal name when it is left out (MEM-13).
+ * the API makes it a copy of the legal name when it is left out (MEM-13). The note admins keep on the person
+ * (ADM-2) is sent with it where one was typed, its ends of line as line feeds.
  *
- * Made, the person's photo is sent where a picture was chosen, as the person's page sends it
- * ({@see PersonPhotoInput}, with the version tag the new record carries), and then the guardian named in the
- * form's Guardian group is tied to them (addGuardian, AGE-8), as the person's page adds one. A photo that did
- * not arrive is refused before anything is sent. The browser goes to the new person's page, saying
- * "Created. {name} is on the roll."; where the photo or the guardian is refused after the person was made,
- * that page draws the refusal beside its own card, the photo on the Details tab and the guardian on the
- * Guardians card, and says that the person was made.
+ * Made, as the person's page sends them and each with the version tag the call before answered: the photo
+ * and the private photo where a picture was chosen ({@see PersonPhotoInput}), and the organization's own
+ * fields typed (setPersonProfileFields); then the guardian named in the form's Guardian group is tied to them (addGuardian, AGE-8), as the person's page adds
+ * one. A picture that did not arrive is refused before anything is sent. The browser goes to the new person's
+ * page, saying "Created. {name} is on the roll."; where any of them is refused after the person was made, the
+ * rest is still sent, and that page draws the first refusal beside its own card, a picture's or a field's on
+ * the Details section and the guardian's on the Guardians card, and says that the person was made. Where a
+ * field's value was refused, what was typed is drawn again there, to be saved with Save.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreatePerson
@@ -92,7 +94,8 @@ final readonly class CreatePerson
     {
         $form = $this->urls->route('admin.people.create');
         $photo = PersonPhotoInput::photo($request, ! $this->access->knownNotPermitted('setPersonPhoto'), $this->uploads);
-        $early = $photo->refusedBeforeSending();
+        $privatePhoto = PersonPhotoInput::privatePhoto($request, ! $this->access->knownNotPermitted('setPersonPrivatePhoto'), $this->uploads);
+        $early = $photo->refusedBeforeSending() ?? $privatePhoto->refusedBeforeSending();
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'createPerson', self::FORM, $form);
         }
@@ -105,9 +108,11 @@ final readonly class CreatePerson
             postalAddress: $input->postalAddress(),
             emergencyContact: $input->emergencyContact(),
             dateOfBirth: $input->textOrNone('dateOfBirth'),
+            note: ChangePerson::noteChange($request, $input)->text ?? Omitted::Field,
         ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             $photo->chooseAgain($this->outcome, self::FORM);
+            $privatePhoto->chooseAgain($this->outcome, self::FORM);
 
             return $this->outcome->refused($request, $made, 'createPerson', self::FORM, $form);
         }
@@ -115,12 +120,42 @@ final readonly class CreatePerson
         $personId = $made->person->id;
         $page = $this->pages->person($personId);
         $created = 'Created. '.$made->person->displayName.' is on the roll.';
-        $photoSent = $photo->sendChosen($made->person->id, $made->person->etag, $this->api, $this->refusals);
+        // Each of the person's own groups in turn, each with the tag the call before answered; a refusal is kept
+        // and the rest still sent, so the first refusal is shown on the person's page once all are.
+        $etag = $made->person->etag;
+        $refused = null;
+        $typedLost = false;
+        if ($photo->bytes !== '') {
+            $set = $this->api->setPersonPhoto($made->person->id, $photo->bytes, $etag);
+            if ($set instanceof Refusal) {
+                $refused = $photo->besideField($this->refusals->forPerson($set, 'setPersonPhoto'));
+            } else {
+                $etag = $set->etag;
+            }
+        }
+        if ($privatePhoto->bytes !== '') {
+            $set = $this->api->setPersonPrivatePhoto($made->person->id, $privatePhoto->bytes, $etag);
+            if ($set instanceof Refusal) {
+                $refused ??= $privatePhoto->besideField($this->refusals->forPerson($set, 'setPersonPrivatePhoto'));
+            } else {
+                $etag = $set->etag;
+            }
+        }
+        $values = $input->profileFieldsChange();
+        if ($values !== []) {
+            $set = $this->api->setPersonProfileFields($made->person->id, new SetPersonProfileFieldsRequest($values), $etag);
+            if ($set instanceof Refusal) {
+                $refused ??= $this->refusals->forPerson(ChangePerson::byField($set, $values), 'setPersonProfileFields');
+                $typedLost = true;
+            }
+        }
         $guardianId = $input->textOrNone(self::GUARDIAN_FIELD);
         $guardian = $guardianId === null ? null : $this->api->addGuardian($personId, new AddGuardianRequest($guardianId));
         $guardianRefused = $guardian instanceof Refusal ? $this->refusals->forPerson($guardian, 'addGuardian') : null;
-        if ($photoSent instanceof ShownRefusal) {
-            return $this->outcome->partlyDone($request, $photoSent, ChangePerson::FORM, $page, $created.($guardianRefused === null ? '' : ' The guardian was not added: '.$guardianRefused->message), false);
+        if ($refused !== null) {
+            // What was typed is put back where a field's value was refused, so it can be saved again there.
+            return $this->outcome->partlyDone($request, $refused, ChangePerson::FORM, $page, $created.($guardianRefused === null ? '' : ' The guardian was not added: '.$guardianRefused->message), $typedLost,
+                [IdempotencyKeys::FIELD, PersonInput::DRAWN, self::GUARDIAN_FIELD]);
         }
         if ($guardianRefused !== null) {
             return $this->outcome->refusedShown($request, $guardianRefused, 'guardians', $page, []);

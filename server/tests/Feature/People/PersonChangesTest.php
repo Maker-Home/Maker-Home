@@ -54,6 +54,33 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->assertCount(1, array_filter($this->announced(HookName::PersonCreated), static fn (array $about): bool => $about['personId'] === $response->json('person.id')));
     }
 
+    public function test_create_person_takes_the_age_saved_the_gravatar_switch_and_the_note_and_refuses_an_age_beside_a_date_of_birth(): void
+    {
+        $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
+        $legal = 'Sample Aged '.$this->ids->next()->value;
+
+        $made = $this->callOperation('POST', '/api/v1/people', ['legalName' => $legal, 'statedAge' => 'adult', 'useGravatar' => false, 'note' => 'Prefers texts.'], $as)->assertStatus(201)
+            ->assertJsonPath('person.statedAge', 'adult')->assertJsonPath('person.useGravatar', false);
+        $this->callOperation('GET', '/api/v1/people/'.$made->json('person.id').'/note', headers: $as)->assertStatus(200)->assertJsonPath('text', 'Prefers texts.');
+
+        $refused = $legal.' again';
+        $this->callOperation('POST', '/api/v1/people', ['legalName' => $refused, 'statedAge' => 'adult', 'dateOfBirth' => $this->fixture->bornYearsAgo(31)->format('Y-m-d')], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'dateOfBirthOnRecord');
+        $this->assertSame(0, DB::table('people')->where('legal_name', $refused)->count(), 'Nothing is made where it refuses.');
+    }
+
+    public function test_create_person_refuses_a_note_or_an_age_from_a_caller_who_may_not_set_it_and_makes_nothing(): void
+    {
+        foreach ([[Permission::MembersPersonNoteEdit, ['note' => 'Prefers texts.']], [Permission::MembersDateOfBirthEdit, ['statedAge' => 'adult']]] as [$lacking, $field]) {
+            $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members], [$lacking])));
+            $legal = 'Sample Refused '.$this->ids->next()->value;
+
+            $this->callOperation('POST', '/api/v1/people', ['legalName' => $legal, ...$field], $as)
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $lacking->value);
+            $this->assertSame(0, DB::table('people')->where('legal_name', $legal)->count(), 'Nothing is made without '.$lacking->value.'.');
+        }
+    }
+
     public function test_create_person_keeps_a_display_name_given_beside_the_legal_name_and_refuses_a_name_of_two_lines(): void
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));

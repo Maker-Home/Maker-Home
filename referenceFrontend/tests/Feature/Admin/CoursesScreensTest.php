@@ -618,7 +618,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="courseForm" id="courseHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $head, 'Create stands where Save stands, to press.');
         $this->assertStringNotContainsString('data-testid="more"', $head, 'No More.');
         $this->assertStringNotContainsString('data-testid="discard"', $head, 'No Discard: Back is the way out.');
-        $this->assertSame(['courseDetails', 'coursePrices', 'courseAccess', 'courseRoster'], self::sectionLinks($head), 'The course\'s first four sections, the fourth Roster alone.');
+        $this->assertSame(['courseDetails', 'coursePrices', 'courseAccess', 'courseRoster'], self::sectionLinks($head), 'The course\'s first four sections, the fourth with its documents.');
         $this->assertStringContainsString('action="http://localhost/admin/courses" enctype="multipart/form-data"', $html);
         $this->assertMatchesRegularExpression('#data-mh-file-not-arrived="[^"]+"\s+data-mh-page\s+data-testid="courseForm"#', $html, 'Its answer is another address, so it is sent as a page.');
         $this->assertStringNotContainsString('name="_method"', $html);
@@ -626,7 +626,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
         $this->assertStringContainsString('<input type="hidden" name="currency" value="USD">', $html);
         $this->assertStringContainsString('<legend class="form-label">Pricing levels, in USD</legend>', $html);
-        foreach (['courseDates', 'refreshes', 'courseDocuments', 'instructorPay', 'sectionClasses'] as $only) {
+        foreach (['courseDates', 'refreshes', 'instructorPay', 'sectionClasses'] as $only) {
             $this->assertStringNotContainsString('data-testid="'.$only.'"', $html, 'Only a course that exists has '.$only.'.');
         }
         $this->assertStringNotContainsString('<form', self::between($html, 'data-testid="courseForm"', '</form>'), 'No form inside its form.');

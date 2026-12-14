@@ -9,7 +9,8 @@
     not named on it yet (admin/events/chooseInstructor.blade.php), and for an event with no course, the page
     that finds a person; the save of either redraws the card. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
     sentence, for an admin who may not call setEventInstructors. A refusal of a change is drawn at the card in the
-    server's words. Remove's form carries the event's version tag. Every form works with script off. The card is the part #eventInstructors, and Add
+    server's words. Where the new event's page picked people to teach it and their setting was refused once it
+    was made, the card names them as not added, from what that page sent. Remove's form carries the event's version tag. Every form works with script off. The card is the part #eventInstructors, and Add
     and Remove redraw it and the page's head (ShowEvent::INSTRUCTORS), and with them the page's form where
     $instructorsRedrawForm says the form draws Instructor pay, whose shares the change adds or removes
     (ShowEvent::INSTRUCTORS_AND_PAY).
@@ -28,6 +29,9 @@
 @use('App\Support\Admin\RecordTags')
 @php
     $instructorsRefused = $faults->refusalFor(EventInstructorCard::FORM);
+    // The people picked on the new event's page whose setting was refused once it was made, by name.
+    $picked = $faults->form === \App\Http\Controllers\Admin\Events\ChangeEvent::FORM ? old(\App\Support\Kit\Pills::NAMES.'.'.\App\Http\Controllers\Admin\Events\CreateEvent::INSTRUCTORS) : null;
+    $notAdded = is_array($picked) ? array_values(array_filter($picked, is_string(...))) : [];
     $runRanges = $event->ranges !== null && $event->ranges->thisAndFollowing !== null ? $event->ranges : null;
     $rangeCounts = $runRanges === null ? [] : array_filter([EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents], static fn ($count): bool => $count !== null && $count->events > 0);
     $events = static fn (int $count): string => $count === 1 ? '1 event' : $count.' events';
@@ -47,6 +51,9 @@
     </div>
     @if ($instructorsRefused !== null)
         <div class="card-body pb-0" data-testid="instructorsRefused"><x-refusal :refusal="$instructorsRefused" /></div>
+    @endif
+    @if ($notAdded !== [])
+        <div class="card-body pb-0" data-testid="instructorsNotAdded">Not added: {{ implode(', ', $notAdded) }}.</div>
     @endif
     @if ($instructors['names'] === [])
         <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>

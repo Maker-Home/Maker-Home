@@ -173,6 +173,27 @@ final readonly class HardwareSettingFields
     }
 
     /**
+     * Each setting's value as its field holds it on a new piece of a type, by name: the default the type
+     * states, empty for none, and a secret always empty.
+     *
+     * @param  HardwareType  $type  The type.
+     * @return array<string, string>
+     */
+    public static function defaults(HardwareType $type): array
+    {
+        $values = [];
+        foreach ($type->settings() as $row) {
+            if (! is_array($row) || ! is_string($row['name'] ?? null)) {
+                continue;
+            }
+            $default = $row['default'] ?? null;
+            $values[$row['name']] = ($row['type'] ?? null) === 'secret' || ! is_scalar($default) ? '' : (string) $default;
+        }
+
+        return $values;
+    }
+
+    /**
      * The values a form was drawn with, written the one way that what was sent is compared in.
      *
      * @param  array<string, string>  $values  Each value as its field holds it, by name.

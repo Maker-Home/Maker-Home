@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\People;
 
+use App\Enums\People\StatedAge;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
 use App\Support\People\NewPerson;
+use Illuminate\Validation\Rule;
 
 /**
- * The input of starting a new person's record (docs/design.md MEM-1, MEM-13): the legal name, the display
+ * The input of starting a new person's record (docs/design.md MEM-1, MEM-13, ADM-2): the legal name, the display
  * name where it differs, and each of the details and the date of birth where they are known, which is
- * never after today.
+ * never after today; and, as a change of the person and the setting of their note take them, the age saved
+ * where no date of birth is known, the switch of their Gravatar and an admin's note on them.
  */
 #[NamedInput('postalAddress', 'postalAddressInput')]
 #[NamedInput('emergencyContact', 'emergencyContactInput')]
@@ -21,6 +25,10 @@ use App\Support\People\NewPerson;
 #[Describes('The name as the person\'s government ID shows it, used on agreements, invoices and receipts. One line.', field: 'legalName')]
 #[Describes('The name other people see. Left out, it is a copy of the legal name.', field: 'displayName')]
 #[Describes('The day the person was born: a day no later than today.', field: 'dateOfBirth', checkedBeyondRules: true)]
+#[Describes(ChangePersonRequest::STATED_AGE_WORDS.' Left out, none is saved. Refused dateOfBirthOnRecord beside a date of birth.', field: 'statedAge')]
+#[Describes(ChangePersonRequest::GRAVATAR_WORDS.' Left out, it is on.', field: 'useGravatar')]
+#[InputDefault('useGravatar', true)]
+#[Describes(SetPersonNoteRequest::TEXT_WORDS.' Set only by a caller who holds members.personNote.edit for the person, or refused with permissionMissing. Left out or null, there is none.', field: 'note')]
 #[Example(['legalName' => 'Example Person', 'email' => 'person@example.org'])]
 final class CreatePersonRequest extends ApiRequest
 {
@@ -40,6 +48,9 @@ final class CreatePersonRequest extends ApiRequest
             'displayName' => $this->nameRules('sometimes'),
             ...$this->detailRules(),
             'dateOfBirth' => $this->dateOfBirthRules('sometimes'),
+            'statedAge' => ['sometimes', 'nullable', 'string', Rule::enum(StatedAge::class)],
+            'useGravatar' => ['sometimes', 'boolean:strict'],
+            'note' => ['sometimes', ...SetPersonNoteRequest::textRules()],
         ];
     }
 
@@ -56,6 +67,18 @@ final class CreatePersonRequest extends ApiRequest
             $this->sentPostalAddress(),
             $this->sentEmergencyContact(),
             displayName: $this->sentName('displayName'),
+            statedAge: is_string($this->validated('statedAge')) ? StatedAge::from((string) $this->validated('statedAge')) : null,
+            useGravatar: (bool) $this->validated('useGravatar', InputDefault::of(self::class, 'useGravatar')),
         );
+    }
+
+    /**
+     * The note on the person, as sent; null where none is sent.
+     */
+    public function note(): ?string
+    {
+        $note = $this->validated('note');
+
+        return is_string($note) ? $note : null;
     }
 }

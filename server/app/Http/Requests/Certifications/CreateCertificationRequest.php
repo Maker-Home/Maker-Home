@@ -8,17 +8,19 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Requirements\RequirementFields;
 use App\Models\Certifications\Certification;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\NotARecord;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of defining a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): its name, and whatever
- * else is wanted, each with the default it takes when left out.
+ * The input of defining a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15, CNT-7): its name, and whatever
+ * else is wanted, the documents it carries among them, each with the default it takes when left out.
  */
 #[Describes(CertificationFields::NAME_WORDS, field: 'name')]
 #[Describes(CertificationFields::DESCRIPTION_WORDS, field: 'description')]
@@ -34,12 +36,14 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::REFRESHER_WORDS.' Left out for none.', field: 'refresherCourseId')]
 #[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
 #[InputDefault('removesFromCourseChannel', false)]
+#[Describes(CertificationFields::DOCUMENTS_WORDS.' Left out, it carries none.', field: 'documentIds')]
 #[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out for none.', field: 'requirements', checkedBeyondRules: true)]
 #[Describes(RequirementFields::TYPE_WORDS, field: 'requirements.*.type')]
 #[Describes(RequirementFields::DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
 #[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
 #[NamedInput('requirements.*', RequirementFields::SCHEMA)]
 #[Example(['name' => 'Track saw', 'description' => 'Safe use of the track saw: the guard, the riving knife and the rail.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant']])]
+#[NotARecord('documentIds', 'The operation\'s own step judges each document in the list\'s order, one not on record, retired or not readable alike at its own place, so a place tells nothing of whether a document exists.')]
 final class CreateCertificationRequest extends ApiRequest
 {
     /**
@@ -50,7 +54,7 @@ final class CreateCertificationRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return CertificationFields::rules('required');
+        return [...CertificationFields::rules('required'), ...AttachedDocumentFields::rules()];
     }
 
     /**
@@ -129,6 +133,16 @@ final class CreateCertificationRequest extends ApiRequest
     public function renewalMethods(): array
     {
         return CertificationFields::renewalMethods($this->validated());
+    }
+
+    /**
+     * The documents it carries, in order, as sent; null where they are not sent.
+     *
+     * @return ?list<string>
+     */
+    public function documentIds(): ?array
+    {
+        return AttachedDocumentFields::ids($this);
     }
 
     /**

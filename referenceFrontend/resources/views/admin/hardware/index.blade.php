@@ -8,8 +8,8 @@
     a working key the person may see; its version, the name and version of the software in it, or Unknown; and its screen, a web page by its address shortened to fit with the whole as its title.
 
     Each piece's name leads to its page (admin.hardware.show), which is its form and holds its acts in More,
-    carrying the list's address ($from), so that page steps through this list; a row holds no act. Add
-    hardware leads, a form that opens in a modal, whose save redraws the list in place with the new piece. A
+    carrying the list's address ($from), so that page steps through this list; a row holds no act. New
+    hardware leads to the new piece's page (admin.hardware.new), whose Create leads to the piece's page. A
     piece whose location is out of service says so, with the reason. An area's steward is shown their own
     area's hardware alone. The card is a part of the page, which a press redraws in place; the list shows
     each piece as it was when the page was loaded, and the browser's reload shows it as it now is. $more
@@ -22,7 +22,7 @@
     long, with the whole line as its title (HardwareWords::faultShown()). Install update on one piece is in
     its page's More. The head of the page is a
     part (ListHardware::HEAD), which a press that changes the releases redraws, Install all updates beside
-    Add hardware: it opens the same form for every piece, and is drawn disabled with "Update one reader first"
+    New hardware: it opens the same form for every piece, and is drawn disabled with "Update one reader first"
     while $updateAllOffered says no piece states it runs any release on file. The card Releases under the
     list ($releases, a list of HardwareRelease or the refusal of its read) is a part of its own: Add release
     in its head opens the form that uploads one (admin.hardware.uploadRelease) in a modal, and under it the
@@ -62,7 +62,7 @@
             @if ($plainHttpOn === true)
                 <x-button :href="route('admin.settings.show', ['settingKey' => HardwareWords::PLAIN_HTTP_SETTING])" operation="setSetting" testid="plainHttpSetting">Plain HTTP setting</x-button>
             @endif
-            <x-button variant="primary" :href="route('admin.hardware.new')" modal target="hardwareList" testid="addHardware" operation="addHardware">Add hardware</x-button>
+            <x-button variant="primary" :href="route('admin.hardware.new')" testid="addHardware" operation="addHardware">New hardware</x-button>
         </x-slot:actions>
     </x-page-header>
     @if ($plainHttpOn === true)

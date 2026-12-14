@@ -97,8 +97,9 @@ final class KitPillsFieldTest extends TestCase
         $typed = ['name' => 'Kept', 'access' => ['areaIds' => ['shop'], 'tools' => ['laser' => ['on' => '1']]], Pills::SHAPES => ['accessPlaces' => $shapes],
             Pills::NAMES => ['accessPlaces' => ['shop' => 'Wood shop', 'laser' => 'Laser engraver']], Pills::TYPES => ['accessPlaces' => ['shop' => 'Area', 'laser' => 'Tool']]];
 
-        $this->assertSame(['act' => 'remove', 'line' => 'accessPlaces', 'of' => 'laser'], Pills::pressed('remove accessPlaces laser'));
-        $this->assertSame(['act' => 'add', 'line' => 'accessPlaces', 'of' => 'places'], Pills::pressed('add accessPlaces places'));
+        $this->assertSame(['act' => 'remove', 'line' => 'accessPlaces', 'of' => 'laser', 'within' => null], Pills::pressed('remove accessPlaces laser'));
+        $this->assertSame(['act' => 'add', 'line' => 'accessPlaces', 'of' => 'places', 'within' => null], Pills::pressed('add accessPlaces places'));
+        $this->assertSame(['act' => 'add', 'line' => 'instructorIds', 'of' => 'instructors', 'within' => 'course1'], Pills::pressed('add instructorIds instructors course1'), 'A search within one record names it.');
         $this->assertNull(Pills::pressed('add accessPlaces elsewhere'), 'Only a search the kit knows is opened.');
         $removed = Pills::removed($typed, 'accessPlaces', 'laser');
         $this->assertArrayNotHasKey('laser', $removed['access']['tools']);

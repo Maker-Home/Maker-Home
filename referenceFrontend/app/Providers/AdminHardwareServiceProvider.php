@@ -46,12 +46,12 @@ final class AdminHardwareServiceProvider extends ServiceProvider
     }
 
     /**
-     * Give the Hardware page and a piece's page what a refused press left, and the forms of Update, of Update
+     * Give the Hardware page, a new piece's page and a piece's page what a refused press left, and the forms of Update, of Update
      * all and of a release their own refusal.
      */
     public function boot(): void
     {
-        View::composer(['admin.hardware.index', 'admin.hardware.show', 'admin.hardware.unlock', 'admin.hardware.update', 'admin.hardware.updateAll', 'admin.hardware.uploadRelease'], static function (BladeView $view): void {
+        View::composer(['admin.hardware.index', 'admin.hardware.new', 'admin.hardware.show', 'admin.hardware.unlock', 'admin.hardware.update', 'admin.hardware.updateAll', 'admin.hardware.uploadRelease'], static function (BladeView $view): void {
             $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }

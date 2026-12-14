@@ -6,12 +6,13 @@
     (App\Http\Controllers\Admin\Events\EventAccessChoices). It is drawn disabled with the kit's sentence
     ($accessWhyOff) for a person who may not change the event, and without it where $closed says the event is
     canceled, so nothing of it is sent. The caller leaves it
-    out where the read gave no access. $event is the event as readEvent answered it and $form the form's name.
+    out where the read gave no access. $access is what is set now as readEvent answered it, or on a new
+    event's page what it starts with (null for none), and $form the form's name.
 --}}
 @use('App\ApiClient\EventRegistration')
 <x-fits :when="'registration:'.EventRegistration::Here->value" :current="($registrationNow ?? '') === '' ? null : $registrationNow" data-testid="eventEditAccess">
     <fieldset @disabled($accessWhyOff !== null || ($closed ?? false)) data-testid="eventAccessGroup">
-        @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $event->access, 'accessChoices' => $accessChoices, 'accessDrawn' => true])
+        @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $access, 'accessChoices' => $accessChoices, 'accessDrawn' => true])
         @if ($accessWhyOff !== null)
             <div class="form-hint mb-3" data-testid="eventAccessNoPermission">{{ $accessWhyOff }}</div>
         @endif

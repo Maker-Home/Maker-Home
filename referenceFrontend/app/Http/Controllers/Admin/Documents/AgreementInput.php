@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Documents;
 
 use App\ApiClient\AgreementRequiredFor;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\SetDocumentSigningRequest;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
@@ -66,6 +67,27 @@ final readonly class AgreementInput
         $days = FormInput::wholeNumber($request, self::DAYS, 'Give the days a signature counts as a whole number.');
 
         return $days ?? new ShownRefusal(RefusalCode::InvalidArgument->value, 'Say how many days a signature counts, or choose that signatures do not expire.', [self::DAYS => 'Give a whole number of days.']);
+    }
+
+    /**
+     * Signing as a new document's form asks it, as setDocumentSigning takes it once the document is made: only
+     * where the group was drawn open and sent, its tick ticked, and the document is a text, since a link is
+     * never signed.
+     *
+     * @param  Request  $request  The new document's form.
+     * @param  bool  $text  Whether the document made is a text.
+     * @return SetDocumentSigningRequest|ShownRefusal|null Null where it need not be signed; `invalidArgument`,
+     *                                                     on the days, for a yes without a whole number.
+     */
+    public static function toSetOnNew(Request $request, bool $text): SetDocumentSigningRequest|ShownRefusal|null
+    {
+        $requiredFor = self::requiredFor($request);
+        if (! $text || $requiredFor === null || FormInput::text($request, self::SIGNED) !== '1') {
+            return null;
+        }
+        $lifetime = self::lifetime($request);
+
+        return $lifetime instanceof ShownRefusal ? $lifetime : new SetDocumentSigningRequest($requiredFor, $lifetime);
     }
 
     /**

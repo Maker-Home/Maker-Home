@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiPool;
+use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
+use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
@@ -32,7 +34,9 @@ use Illuminate\Http\Request;
  * an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not
  * known, so a second press makes no second course (API-4). After its prices, the tax class of the seat and
  * of the materials fee of every class of it, as the course's change form asks them
- * ({@see CourseTaxClasses::choices()}), each at the class of its type.
+ * ({@see CourseTaxClasses::choices()}), each at the class of its type. Whether its classes ask for a review,
+ * on to start, and the documents it carries and the Store items it lists, nothing chosen, as the course's own
+ * page draws them ({@see CarriedDocuments}, {@see ListedItemsChoice}).
  */
 final readonly class ShowCreateCourse
 {
@@ -47,6 +51,8 @@ final readonly class ShowCreateCourse
      * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
      * @param  CourseTaxClasses  $taxClasses  The tax classes the lines of every class of it are offered.
      * @param  UrlGenerator  $urls  The list, which Back leads to.
+     * @param  CarriedDocuments  $documents  The documents it may carry.
+     * @param  ListedItemsChoice  $items  The Store items it may list.
      */
     public function __construct(
         private ApiPool $pool,
@@ -59,6 +65,8 @@ final readonly class ShowCreateCourse
         private EditableFieldChoices $editableFields,
         private CourseTaxClasses $taxClasses,
         private UrlGenerator $urls,
+        private CarriedDocuments $documents,
+        private ListedItemsChoice $items,
     ) {}
 
     /**
@@ -75,6 +83,8 @@ final readonly class ShowCreateCourse
         $areas = $this->accessChoices->askAreas($this->pool);
         $tools = $this->accessChoices->askTools($this->pool);
         $taxTable = $this->access->mayCall('readTaxTable') ? $this->pool->readTaxTable() : null;
+        $documents = $this->documents->askFirstPage();
+        $items = $this->items->askFirstPage($this->pool);
 
         return $this->views->make('admin.courses.show', [
             'course' => null,
@@ -91,6 +101,11 @@ final readonly class ShowCreateCourse
             'editableFields' => $this->editableFields->offered($fields),
             'accessChoices' => $this->accessChoices->aroundAnswered(null, null, $areas?->answer(), $tools?->answer()),
             'taxChoices' => $this->taxClasses->choicesAnswered($taxTable?->answer()),
+            'documentRows' => $this->documents->rows([], $request, $documents, requiredLeftOut: true),
+            'documentsCarried' => CarriedDocuments::carried([]),
+            'itemRows' => $this->items->chosenAnswered([], $items?->answer()),
+            'itemsListed' => ListedItemsChoice::listed(null),
+            'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
         ]);
     }
 }

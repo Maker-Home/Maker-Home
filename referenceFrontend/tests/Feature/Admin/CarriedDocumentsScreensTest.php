@@ -153,6 +153,30 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame([['itemIds' => [A::id('blades'), A::id('gloves')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
     }
 
+    public function test_a_new_course_asks_for_reviews_and_its_documents_and_store_items_and_create_sends_them(): void
+    {
+        $this->signInHolding([...self::COURSES, 'members.item.create', 'members.item.edit']);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout')]));
+        $this->api->fallback('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('kit', 'Starter kit')]));
+
+        $html = (string) $this->get('/admin/courses/new')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#name="classReviewsAsked" value="1"\s+checked#', $html, 'A new course asks for reviews to start with.');
+        $card = substr($html, (int) strpos($html, 'data-testid="courseDocuments"'));
+        $this->assertStringContainsString('data-testid="carriedDocumentsField"', $card);
+        $this->assertStringContainsString('name="documentIdsCarried" value=""', $card, 'It carries none yet.');
+        $this->assertStringContainsString('name="itemIdsListed" value=""', $card, 'It lists none yet.');
+        $this->assertStringContainsString('>Handout<', $card);
+
+        $this->api->respond('POST', '/api/v1/courses', 201, CourseAnswers::course('made'));
+        $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'classReviewsAsked' => '0', 'idempotencyKey' => str_repeat('k', 20),
+            'documentIdsDrawn' => '1', 'documentIdsCarried' => '', 'documentIds' => [A::id('alpha'), A::id('handout')], 'documentPositions' => [A::id('handout') => '1', A::id('alpha') => '2'],
+            'itemIdsDrawn' => '1', 'itemIdsListed' => '', 'itemIds' => [A::id('kit')]])->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
+
+        $this->assertSame([['name' => 'Safety class one', 'documentIds' => [A::id('handout'), A::id('alpha')], 'classReviewsAsked' => false, 'itemIds' => [A::id('kit')]]],
+            array_column($this->api->callsTo('POST', '/api/v1/courses'), 'body'), 'The review tick, the documents in their order and the items, in the one create.');
+    }
+
     public function test_the_courses_store_items_are_drawn_disabled_for_one_who_may_not_read_every_item(): void
     {
         $this->signInHolding(self::COURSES);
@@ -311,12 +335,21 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame([A::id('handbook'), A::id('procedure')], $sent[1]['documentIds']);
     }
 
-    public function test_a_new_certifications_form_draws_no_documents(): void
+    public function test_a_new_certification_asks_its_documents_and_create_sends_them_in_their_order(): void
     {
         $this->signInHolding(self::STEWARD);
-        $this->api->respond('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout')]));
 
-        $this->get('/admin/certifications/new')->assertOk()->assertDontSee('data-testid="carriedDocumentsField"', false);
+        $html = (string) $this->get('/admin/certifications/new')->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="carriedDocumentsField"', $html);
+        $this->assertStringContainsString('name="documentIdsCarried" value=""', $html, 'It carries none yet.');
+
+        $this->api->respond('POST', '/api/v1/certifications', 201, self::certification());
+        $this->post('/admin/certifications', ['name' => 'Saw', 'idempotencyKey' => str_repeat('k', 20),
+            'documentIdsDrawn' => '1', 'documentIdsCarried' => '', 'documentIds' => [A::id('alpha'), A::id('handout')], 'documentPositions' => [A::id('handout') => '1', A::id('alpha') => '2']])
+            ->assertRedirect('http://localhost/admin/certifications/'.A::id('saw'));
+
+        $this->assertSame([A::id('handout'), A::id('alpha')], $this->api->callsTo('POST', '/api/v1/certifications')[0]['body']['documentIds'] ?? null);
     }
 
     public function test_new_document_starts_for_the_holders_of_the_certification_and_is_sent_with_its_key_and_no_tag_on_to_its_page(): void

@@ -18,7 +18,8 @@ use Illuminate\Support\Arr;
  *
  * With script off, a pill's remove mark and the line's add control are buttons of the form, which send it
  * with {@see FIELD} naming what was pressed: `remove <line> <id>` draws the form again without that pill,
- * and `add <line> <search>` keeps what was typed and opens the line's search page
+ * and `add <line> <search>` keeps what was typed and opens the line's search page, `add <line> <search> <id>`
+ * the search of the things within one record, as a course's instructors ({@see WITHIN})
  * ({@see FormOutcome::rowsChanged()}), each of whose results leads back to the form with the thing added
  * (App\Http\Controllers\Admin\Picks\AddPick).
  *
@@ -26,7 +27,7 @@ use Illuminate\Support\Arr;
  */
 final readonly class Pills
 {
-    /** The field the buttons send: `add <line> <search>`, or `remove <line> <id>`. */
+    /** The field the buttons send: `add <line> <search>`, `add <line> <search> <id>`, or `remove <line> <id>`. */
     public const string FIELD = 'mhPills';
 
     /** The group of each pill's words, by its line and its id. */
@@ -56,7 +57,12 @@ final readonly class Pills
         'roles' => '/admin/picks/roles',
         'areas' => '/admin/picks/areas',
         'admins' => '/admin/picks/globalAdmins',
+        'people' => '/admin/picks/people',
+        'instructors' => '/admin/picks/courseInstructors',
     ];
+
+    /** The field of a search page's address that names the record it searches within (a course, for its instructors). */
+    public const string WITHIN = 'within';
 
     /** The search page's field that names the line it was opened for, with script off. */
     public const string FOR = 'for';
@@ -97,18 +103,18 @@ final readonly class Pills
      * What a press of a button of a line asks, sent with script off; null where it names none.
      *
      * @param  string|array<array-key, mixed>|null  $pressed  The field {@see FIELD} as it was sent; anything but a string names no press.
-     * @return ?array{act: 'add'|'remove', line: string, of: string} `of` is the search's word for add, the thing's id for remove.
+     * @return ?array{act: 'add'|'remove', line: string, of: string, within: ?string} `of` is the search's word for add, the thing's id for remove; `within` the record an add's search is within, if any.
      */
     public static function pressed(mixed $pressed): ?array
     {
         if (! is_string($pressed)) {
             return null;
         }
-        if (preg_match('/^add ('.self::LINE.') ([a-z]{1,32})$/', $pressed, $add) === 1 && isset(self::SEARCHES[$add[2]])) {
-            return ['act' => 'add', 'line' => $add[1], 'of' => $add[2]];
+        if (preg_match('/^add ('.self::LINE.') ([a-z]{1,32})(?: ('.self::THING.'))?$/', $pressed, $add) === 1 && isset(self::SEARCHES[$add[2]])) {
+            return ['act' => 'add', 'line' => $add[1], 'of' => $add[2], 'within' => ($add[3] ?? '') === '' ? null : $add[3]];
         }
         if (preg_match('/^remove ('.self::LINE.') ('.self::THING.')$/', $pressed, $remove) === 1) {
-            return ['act' => 'remove', 'line' => $remove[1], 'of' => $remove[2]];
+            return ['act' => 'remove', 'line' => $remove[1], 'of' => $remove[2], 'within' => null];
         }
 
         return null;

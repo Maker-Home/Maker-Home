@@ -178,7 +178,7 @@ final readonly class ChangeEvent
         if ($repeat instanceof Refusal) {
             return $this->unsendable($request, $repeat, 'repeatEvent', $form, $general ? $picture : null);
         }
-        $access = $manages ? $this->accessToSet($request) : null;
+        $access = $manages ? self::accessToSet($request) : null;
         if ($access instanceof Refusal) {
             return $this->unsendable($request, $access, 'changeEvent', $form, $general ? $picture : null);
         }
@@ -373,7 +373,7 @@ final readonly class ChangeEvent
             $ownSent = $request->request->has('note') || $request->request->has('title');
             if (($input->timesDrawn() && ($input->meetingsChanged() || $input->repeats()))
                 || ($input->isGeneral() && $picture->toSend())
-                || $this->accessToSet($request) !== null
+                || self::accessToSet($request) !== null
                 || ($ownSent && $input->toChange() !== null)
                 || ($input->isGeneral() && $this->taxClasses->toSetOnChange($request) !== [])) {
                 return true;
@@ -389,13 +389,13 @@ final readonly class ChangeEvent
     /**
      * What a registration lets its holder into, to send among the facts: the Access group read whole where
      * the form drew it, people register for the event here as the form sent it, and what was sent differs
-     * from what the form drew.
+     * from what the form drew; the new event's page ({@see CreateEvent}) sends it so too.
      *
      * @param  Request  $request  The form's request.
      * @return EventAccessInput|Refusal|null Malformed, on its field, for a window or a door's time that cannot
      *                                       be sent; null where there is nothing to send.
      */
-    private function accessToSet(Request $request): EventAccessInput|Refusal|null
+    public static function accessToSet(Request $request): EventAccessInput|Refusal|null
     {
         $registration = FormInput::text($request, 'registration');
         $drawnRegistration = FormInput::group($request, EventInput::DRAWN)['registration'] ?? null;

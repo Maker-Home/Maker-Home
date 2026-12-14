@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Picks\SearchCourseInstructors;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -131,6 +132,36 @@ final class PickSearchesTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-id="'.A::id('second').'" data-name="Sam Example"', $html);
         $this->assertStringNotContainsString('Dana Example', $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'Nobody but the system admins is searched.');
+    }
+
+    public function test_the_people_are_searched_on_the_roll_by_the_words_typed(): void
+    {
+        $this->signInHolding(['members.personList.view', 'members.person.view']);
+        $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('sam', 'Sam Example')]));
+
+        $html = (string) $this->get('/admin/picks/people?search=sam')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-id="'.A::id('sam').'" data-name="Sam Example"', $html);
+        $this->assertSame('sam', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search'] ?? null, 'The roll is searched by the words typed.');
+    }
+
+    public function test_a_course_s_instructors_are_searched_among_that_course_s_alone_and_a_course_with_none_says_so(): void
+    {
+        $this->signInHolding(['events.courseInstructor.view']);
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('course').'/instructors', 200, A::list([
+            ['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true],
+            ['etag' => '"r7891c37ecae50b56d02402d1089c57ec"', 'person' => A::personSummary('dana', 'Dana Example'), 'active' => true],
+        ]));
+        $this->api->respond('GET', '/api/v1/courses/'.A::id('empty').'/instructors', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/picks/courseInstructors?within='.A::id('course').'&search=blake')->assertOk()->getContent();
+        $none = (string) $this->get('/admin/picks/courseInstructors?within='.A::id('empty'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-id="'.A::id('blake').'" data-name="Blake Example"', $html);
+        $this->assertStringNotContainsString('Dana Example', $html);
+        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/courseInstructors?within='.A::id('course').'"', $html, 'The box asks the same course\'s instructors.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'Nobody but the course\'s instructors is searched.');
+        $this->assertStringContainsString(SearchCourseInstructors::NONE, $none);
     }
 
     /**

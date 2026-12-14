@@ -181,6 +181,7 @@ final readonly class EventRepository
      * @param  list<MeetingInput>  $meetings  Its meetings; none for none yet.
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
      * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the person who saves may read every event, asked only where the other event is one they may not otherwise read; null to name every event, for an admin's own operations.
+     * @param  ?EventAccess  $access  What its registrations open, its places found and reached; null for its course's, the previous event's, else what a new arrangement starts with.
      * @return Event|Refusal A refusal: `unknownReference` naming the field for a previous event, a
      *                       category, a course or a meeting's area that is not on record or is retired;
      *                       `currencyRefused` naming the price of a level in another currency than
@@ -195,10 +196,9 @@ final readonly class EventRepository
      *                       `unavailable` where the previous event's picture cannot be read or kept again
      *                       now.
      */
-    public function create(EventInput $input, ?Event $from, ?EventPlaceInput $place, array $meetings, bool $allowDoubleBooking = false, ?\Closure $readsEveryEvent = null): Event|Refusal
+    public function create(EventInput $input, ?Event $from, ?EventPlaceInput $place, array $meetings, bool $allowDoubleBooking = false, ?\Closure $readsEveryEvent = null, ?EventAccess $access = null): Event|Refusal
     {
         $base = $from !== null ? $this->startedFrom($from) : $this->blank();
-        $access = null;
         if ($input->has('courseId') && $input->courseId !== null) {
             $course = $this->courses->find($input->courseId);
             if ($course === null || $course->retired) {
@@ -206,7 +206,7 @@ final readonly class EventRepository
             }
             // An event started from another keeps the terms it copies (EVT-15); a new class starts from its course's.
             $base = self::fromCourse($base, $course, $from === null);
-            $access = $from === null ? $course->access : null;
+            $access ??= $from === null ? $course->access : null;
         }
         $access ??= $from !== null ? $this->accessOf([$from])[$from->id] : EventAccess::starting();
         $facts = $this->applied($base, $input, null);

@@ -20,7 +20,7 @@ final class OperationPermissions
      */
     private const array OPERATIONS = [
         'listPeople' => ['permission' => PermissionKey::MembersPersonListView, 'public' => false, 'for' => [Relationship::Student], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersPersonView]],
-        'createPerson' => ['permission' => PermissionKey::MembersPersonCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'createPerson' => ['permission' => PermissionKey::MembersPersonCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersPersonNoteEdit]],
         'identifyPerson' => ['permission' => PermissionKey::MembersPersonIdentify, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readPerson' => ['permission' => PermissionKey::MembersPersonView, 'public' => false, 'for' => [Relationship::Guardian, Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::Student], 'forEach' => [], 'alsoAsks' => []],
         'changePerson' => ['permission' => PermissionKey::MembersPersonEdit, 'public' => false, 'for' => [Relationship::Guardian, Relationship::Own], 'forEach' => [], 'alsoAsks' => [PermissionKey::MembersDateOfBirthEdit, PermissionKey::MembersPersonMineEdit, PermissionKey::MembersLegalNameEdit]],

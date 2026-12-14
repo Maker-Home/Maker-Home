@@ -124,13 +124,14 @@ final readonly class EventInput
     ) {}
 
     /**
-     * The event to make.
+     * The event to make, with a general event's Store items where they differ from what the page drew.
      *
+     * @param  EventAccessInput|Omitted  $access  What its registrations open, read from the Access group where it changed.
      * @return CreateEventRequest|Refusal Malformed, on the field, for a choice, a number, an amount or a
      *                                    time that cannot be sent; unavailable when the organization's
      *                                    zone or currency, needed to read one, could not be read.
      */
-    public function toCreate(): CreateEventRequest|Refusal
+    public function toCreate(EventAccessInput|Omitted $access = Omitted::Field): CreateEventRequest|Refusal
     {
         PricingLevelForm::keptSeatLimit($this->request);
         $faults = [];
@@ -188,6 +189,8 @@ final readonly class EventInput
             meetings: $meetings === [] ? Omitted::Field : $meetings,
             allowDoubleBooking: $this->doubleBooking(),
             listingChoices: ListingChoices::toCreate($this->request, $general),
+            access: $access,
+            itemIds: $general ? ListedItemsChoice::toSend($this->request) ?? Omitted::Field : Omitted::Field,
         );
     }
 

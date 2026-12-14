@@ -9,7 +9,8 @@
     set of people ($audience), that it holds nobody while it is for them; and whether signatures expire, with
     the days a signature counts (admin.documents.expires), from $signing, the document's terms or null. Each
     tick stands after a hidden "0" in its own fieldset, so a tick taken off is told apart from a group not
-    sent. After a refusal what was sent is put back, and the server's refusal of the tick stands at it.
+    sent. After a refusal, or a new document's Preview ($signingKept), what was sent is put back, and the
+    server's refusal of the tick stands at it.
 
     Signing is the agreement manager's alone: $setOpen (setDocumentSigning) opens the terms and, on a document
     that need not be signed, the tick; $clearOpen (clearDocumentSigning) opens the tick of an agreement. Where
@@ -25,7 +26,7 @@
 @use('App\Support\Admin\AgreementWords')
 @use('App\Support\Kit\NoPermission')
 @php
-    $typed = $faults->form === $form;
+    $typed = ($signingKept ?? false) || $faults->form === $form;
     $signed = $typed ? old(AgreementInput::SIGNED, $agreement ? '1' : '0') === '1' : $agreement;
     $holdsNow = $signing?->holdsMembershipsFrom !== null;
     $requiredNow = array_map(static fn (\App\ApiClient\AgreementRequiredFor|string $use): string => $use instanceof \App\ApiClient\AgreementRequiredFor ? $use->value : $use, $signing->requiredFor ?? []);

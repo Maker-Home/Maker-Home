@@ -70,7 +70,7 @@ final readonly class ChangeHardware
     /** The form's name on the piece's page. */
     public const string FORM = 'changeHardware';
 
-    /** The field of the ticks of Reads, one value for each type ticked; Add hardware sends it too. */
+    /** The field of the ticks of Reads, one value for each type ticked; a new piece's page sends it too. */
     public const string READS = 'credentialTypes';
 
     /** The most lines a screen shows. */
@@ -312,7 +312,7 @@ final readonly class ChangeHardware
      *
      * @param  Request  $request  The form: `layout`, `url`, and `lineName0` to `lineName7` with `lineText0` to `lineText7`.
      */
-    private static function screenToSet(Request $request): ?SetHardwareScreenRequest
+    public static function screenToSet(Request $request): ?SetHardwareScreenRequest
     {
         $values = [];
         for ($line = 0; $line < self::MOST_LINES; $line++) {

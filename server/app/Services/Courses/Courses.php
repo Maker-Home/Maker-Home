@@ -158,7 +158,7 @@ final readonly class Courses implements CourseRepository
                 'seats' => $course->seats,
                 'pricing_level_change_hours_before' => $course->pricingLevelChangeHoursBefore,
                 'keeps_materials_fee' => $course->keepsMaterialsFee,
-                'class_reviews_asked' => true,
+                'class_reviews_asked' => $course->classReviewsAsked,
                 'cancel_hours_before' => $course->terms->cancelHoursBefore,
                 'cancellation_fee_percent' => $course->terms->cancellationFeePercent,
                 'registration_closes_hours_before' => $course->terms->registrationClosesHoursBefore,

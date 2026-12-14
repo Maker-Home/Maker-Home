@@ -98,12 +98,14 @@ final readonly class CourseCertifications
      * @param  ?list<EditableFieldItem>  $editableFields  The fields its instructors may set for its students, as sent; null where not sent.
      * @param  ?list<string>  $itemIds  The Store items it lists, whole, in order, as sent; null where not sent (EVT-45).
      * @param  ?list<string>  $refreshedIds  The certifications it refreshes, as sent; null where not sent.
+     * @param  ?list<string>  $documentIds  The documents it carries, in order, as sent; null where not sent.
      * @return Course|Refusal What {@see choose()} refuses, what {@see scopeRefusal()} refuses, what {@see CourseEditableFieldChecks::checked()} refuses,
-     *                        what {@see ListedItems::checked()} refuses, or what {@see Courses::create()} refuses.
+     *                        what {@see ListedItems::checked()} refuses, what {@see Courses::create()} refuses, or what {@see AttachedDocuments::checked()}
+     *                        or {@see AttachedDocuments::setOnCourse()} refuses after the course is made, which the operation's transaction takes back.
      */
-    public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null, ?array $itemIds = null, ?array $refreshedIds = null): Course|Refusal
+    public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds, ?array $editableFields = null, ?array $itemIds = null, ?array $refreshedIds = null, ?array $documentIds = null): Course|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds, $editableFields, $itemIds, $refreshedIds): Course|Refusal {
+        return $this->connections->connection()->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds, $editableFields, $itemIds, $refreshedIds, $documentIds): Course|Refusal {
             $choice = $this->choose($caller, null, $grantedIds, $requiredIds, $refreshedIds);
             if ($choice instanceof Refusal) {
                 return $choice;
@@ -124,9 +126,19 @@ final readonly class CourseCertifications
             if ($made instanceof Refusal) {
                 return $made;
             }
+            // The documents are judged as a change judges them, against the course just made, which carries none, and a
+            // refusal answered here is rolled back with the course by the operation's transaction.
+            $documents = $documentIds === null ? null : $this->documents->checked($caller, $documentIds, $made);
+            if ($documents instanceof Refusal) {
+                return $documents;
+            }
             $this->set($made, $choice);
             if ($editable !== null) {
                 $this->editable->set($made, $editable);
+            }
+            $carried = $documents === null ? null : $this->documents->setOnCourse($made, $documents);
+            if ($carried !== null) {
+                return $carried;
             }
             if ($items !== null) {
                 $this->items->setOnCourse($made, $items);

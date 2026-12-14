@@ -17,7 +17,8 @@
     sent. `none` is the words while there is none, where None would mislead ("Every area").
 
     `search` is the address of the set's search page (App\Http\Controllers\Admin\Picks), which lists up to
-    20 things by name, and `addLabel` the add control's words ("+ Add a category"). With script,
+    20 things by name, with the record it searches within in its query where the set is one record's
+    (App\Support\Kit\Pills::WITHIN, a course's instructors), and `addLabel` the add control's words ("+ Add a category"). With script,
     public/assets/pillsField.js, which the page loads, opens a panel under the line holding the kit's
     combobox (<x-combobox picks="many">), which shows the set's first things as it takes the focus and
     those whose name holds what is typed, which the arrow keys move through, Enter picks and Escape
@@ -31,14 +32,16 @@
     another system is in charge of; `noPermission` draws them with no remove marks and sends none of it,
     for a person who may not change the line, with the add control drawn disabled and the kit's one
     sentence as its hint. `unseen` is `noPermission` for a person who may not see the set at all: the
-    line draws neither its pills nor "None". `addWhyOff` is the sentence that says why the person cannot search
+    line draws neither its pills nor "None". `id` names the line on its page in place of its form and name, for a
+    form that draws one line in several places, each shown for one choice of another field (<x-fits>).
+    `addWhyOff` is the sentence that says why the person cannot search
     the set (the kit's sentence for a list they may not see): the add control is drawn disabled and
     described by it, and the remove marks stay. `testid` names the line for the tests.
 
         <x-pills-field form="course" field="categoryIds" name="categoryIds" label="Categories" :chosen="$chosen" :search="route('admin.picks.categories')" add-label="+ Add a category" />
 --}}
 @use('App\Support\Kit\Pills')
-@props(['form' => null, 'faults' => null, 'field', 'name', 'label', 'hint' => null, 'chosen' => [], 'none' => 'None', 'search', 'addLabel', 'shapes' => null, 'disabled' => false, 'noPermission' => false, 'unseen' => false, 'addWhyOff' => null, 'error' => null, 'testid' => null])
+@props(['form' => null, 'faults' => null, 'field', 'name', 'label', 'hint' => null, 'chosen' => [], 'none' => 'None', 'search', 'addLabel', 'shapes' => null, 'disabled' => false, 'noPermission' => false, 'unseen' => false, 'addWhyOff' => null, 'error' => null, 'testid' => null, 'id' => null])
 @php
     $pills = ['name' => $name, 'shapes' => $shapes ?? Pills::plainShape($name)];
     $faults ??= \App\Support\Admin\FormFaults::fromSession(app(\Illuminate\Contracts\Session\Session::class));
@@ -75,8 +78,10 @@
         }
         $fault = $words === [] ? null : implode(' ', array_unique($words));
     }
-    $lineId = ($form !== null ? $form.'-' : '').$name;
+    $lineId = $id ?? ($form !== null ? $form.'-' : '').$name;
     $searchWord = array_search(parse_url($search, PHP_URL_PATH), Pills::SEARCHES, true);
+    parse_str((string) parse_url($search, PHP_URL_QUERY), $searchQuery);
+    $searchWithin = is_string($searchQuery[Pills::WITHIN] ?? null) ? ' '.$searchQuery[Pills::WITHIN] : '';
     $hintText = $noPermission ? \App\Support\Kit\NoPermission::WORDS : $hint;
     $describedBy = trim(($hintText !== null ? $lineId.'-hint ' : '').($fault !== null ? $lineId.'-error' : ''));
     $pillsLabel = $label;
@@ -107,7 +112,7 @@
     @endunless
     @unless ($disabled)
         <div class="mh-chosen__add">
-            <x-button small :name="Pills::FIELD" :value="'add '.$pills['name'].' '.($searchWord === false ? '' : $searchWord)" formnovalidate data-mh-pills-add aria-expanded="false" :aria-controls="$lineId.'-panel'" :disabled="$noPermission || $addWhyOff !== null" :aria-describedby="$noPermission ? $lineId.'-hint' : ($addWhyOff !== null ? $lineId.'-addWhyOff' : null)" :testid="$testid !== null ? $testid.'Add' : null">{{ $addLabelText }}</x-button>
+            <x-button small :name="Pills::FIELD" :value="'add '.$pills['name'].' '.($searchWord === false ? '' : $searchWord.$searchWithin)" formnovalidate data-mh-pills-add aria-expanded="false" :aria-controls="$lineId.'-panel'" :disabled="$noPermission || $addWhyOff !== null" :aria-describedby="$noPermission ? $lineId.'-hint' : ($addWhyOff !== null ? $lineId.'-addWhyOff' : null)" :testid="$testid !== null ? $testid.'Add' : null">{{ $addLabelText }}</x-button>
             @unless ($noPermission)
                 <div class="mh-chosen__panel" id="{{ $lineId }}-panel" data-mh-pills-panel hidden>
                     <x-combobox :source="$search" label="Search by name" hide-label placeholder="Search by name" name="" picks="many" before="rows" :fewest="1" :id="$lineId.'-find'" />

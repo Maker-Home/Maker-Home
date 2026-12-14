@@ -15,8 +15,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/certifications/new`: a new certification's page (docs/design.md CERT-1, CERT-6, CERT-15, D317),
  * drawn by the certification's own view with no certification, from the same field views in the same
- * sections: Details and Requirements. What it carries and the documents it carries are set on its own page
- * once it is made. Its head has Back alone to the list of certifications and Create where Save stands, and
+ * sections: Details, Requirements, Documents, none chosen, and App permissions granted, carrying nothing.
+ * Only its holders, and a document written for it, wait until it is made. Its head has Back alone to the list of certifications and Create where Save stands, and
  * no More and no Discard; Create can be pressed from the start. Its form carries an idempotency key
  * ({@see IdempotencyKeys}), and is sent as a page to {@see CreateCertification}, which leads to the new
  * certification's page. Which groups are open is {@see CertificationScreen}'s.

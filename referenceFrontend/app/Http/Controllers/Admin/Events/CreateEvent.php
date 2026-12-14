@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RepeatEventRequest;
+use App\ApiClient\SetEventInstructorsRequest;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -16,10 +18,13 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
+use App\Support\Events\EventLinkRows;
 use App\Support\Kit\FileUploads;
+use App\Support\Kit\Pills;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 /**
  * `POST /admin/events`: make an event (createEvent, docs/design.md W-39, W-54), a draft or a private one,
@@ -34,6 +39,16 @@ use Illuminate\Http\Request;
  * general event alone: a class's picture is its course's, so none is sent for a class. Where it
  * is refused the event stands, so the browser still goes on to its page, which says in a notice that
  * stays that its picture was not saved, in the server's words.
+ *
+ * What a registration lets its holder into is sent with the event where the Access group differs from what
+ * the page drew ({@see ChangeEvent::accessToSet()}), and so are a general event's Store items. Once it is
+ * made, its links are set (setEventLinks) where any was typed, then who teaches it (setEventInstructors)
+ * where any was named, each with the version tag the call before answered. A refusal of either leaves the
+ * event made: the rest is sent, and the browser goes on to the event's page, which shows the refusal above
+ * its sections as it shows a refusal of its Save, the links typed drawn again for another Save, and the
+ * people picked to teach it named on its card Instructors as not added, to add there. With script off, Show
+ * the course's instructors ({@see SHOW_COURSE}) saves nothing and draws the page again for the course chosen,
+ * with what was typed.
  *
  * Before the picture, for a general event, the tax class of its seat and of its materials fee chosen on the
  * form apart from the class of its type is set ({@see EventTaxClasses::toSetOnNew()}), the seat first,
@@ -63,6 +78,12 @@ final readonly class CreateEvent
 
     /** The field of the idempotency key the repeat is sent with, apart from the event's own. */
     public const string REPEAT_KEY = 'repeatIdempotencyKey';
+
+    /** The button that, with script off, draws the page again for the course chosen, saving nothing. */
+    public const string SHOW_COURSE = 'showCourse';
+
+    /** The line of pills that names who teaches it, each pill sending a person's id. */
+    public const string INSTRUCTORS = 'instructorIds';
 
     /** What the event's page says above its sections where the new event's repeat was refused. */
     public const string NOT_REPEATED = 'The event was created. It does not repeat yet.';
@@ -106,6 +127,10 @@ final readonly class CreateEvent
         if ($rows !== null) {
             return $rows;
         }
+        // Show the course's instructors with script off draws the form again for the course chosen, saving nothing.
+        if ($request->request->has(self::SHOW_COURSE)) {
+            return $this->outcome->shownAgain($request, self::FORM, $backTo, Arr::except($request->request->all(), ['_token', self::SHOW_COURSE]));
+        }
         $input = new EventInput($request, $this->time);
         $picture = EventPictureInput::of($request, false, $this->uploads);
         $general = $input->isGeneral();
@@ -116,7 +141,8 @@ final readonly class CreateEvent
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'createEvent', self::FORM, $backTo);
         }
-        $event = $input->toCreate();
+        $access = ChangeEvent::accessToSet($request);
+        $event = $access instanceof Refusal ? $access : $input->toCreate($access ?? Omitted::Field);
         $repeat = $input->repeats() ? $input->toRepeat($input->firstStart()) : null;
         if ($event instanceof Refusal) {
             return $this->refused($request, EventInput::together($event, $repeat instanceof Refusal ? $repeat : null), $picture, $general, $backTo);
@@ -130,6 +156,29 @@ final readonly class CreateEvent
         }
         $page = $this->urls->route('admin.events.show', ['eventId' => $made->id]);
         $etag = $made->etag;
+        // The links and who teaches it, each its own call on the event just made; a refusal of either is kept,
+        // and shown on the event's page once the rest is sent, with what was typed for it.
+        $later = null;
+        $links = EventLinksInput::toSet($request);
+        if ($links !== null && $links !== []) {
+            $set = $this->api->setEventLinks($made->id, EventLinksInput::toRequest($links, Omitted::Field), $etag);
+            if ($set instanceof Refusal) {
+                $later = ['refusal' => $set, 'operation' => 'setEventLinks', 'kept' => [EventLinksInput::DRAWN, EventLinkRows::FIELD]];
+            } else {
+                $etag = $set->etag;
+            }
+        }
+        $instructors = self::instructors($request);
+        if ($instructors !== []) {
+            $set = $this->api->setEventInstructors($made->id, new SetEventInstructorsRequest($instructors), $etag);
+            if ($set instanceof Refusal) {
+                // The people picked are kept by name, so the event's page says who was not added.
+                $later ??= ['refusal' => $set, 'operation' => 'setEventInstructors', 'kept' => []];
+                $later['kept'] = [...$later['kept'], self::INSTRUCTORS, Pills::NAMES];
+            } else {
+                $etag = $set->etag;
+            }
+        }
         foreach ($general ? $this->taxClasses->toSetOnNew($made->id, $request) : [] as $chosen) {
             $classed = $this->api->setEventTaxClass($made->id, $chosen['line'], $chosen['body'], $etag);
             if ($classed instanceof Refusal) {
@@ -148,13 +197,31 @@ final readonly class CreateEvent
             if ($repeats instanceof Refusal) {
                 $this->outcome->keep(ChangeEvent::TIMES_SAVED, ['words' => self::NOT_REPEATED]);
                 // The event's page sends the repeat again with the key it was sent with, where its outcome is not known.
-                $request->replace([...$request->only([EventInput::REPEAT, EventInput::REPEAT_ENDS, EventInput::MONTHLY, 'recurrence']), IdempotencyKeys::FIELD => $repeatKey]);
+                $request->replace([...$request->only([EventInput::REPEAT, EventInput::REPEAT_ENDS, EventInput::MONTHLY, 'recurrence', ...($later['kept'] ?? [])]), IdempotencyKeys::FIELD => $repeatKey]);
 
                 return $this->outcome->refused($request, ChangeEvent::onRepeat($repeats), 'repeatEvent', ChangeEvent::FORM, $this->urls->route('admin.events.show', ['eventId' => $made->id]));
             }
         }
 
+        if ($later !== null) {
+            // The event stands: its page shows the refusal as it shows one of its Save, with the links typed kept.
+            $request->replace($request->only($later['kept']));
+
+            return $this->outcome->refused($request, $later['refusal'], $later['operation'], ChangeEvent::FORM, $page);
+        }
+
         return $this->outcome->to($page);
+    }
+
+    /**
+     * The people named to teach it, each once, in the order of their pills; none where the line was not sent.
+     *
+     * @param  Request  $request  The form's request.
+     * @return list<string>
+     */
+    private static function instructors(Request $request): array
+    {
+        return array_values(array_unique(FormInput::values($request, self::INSTRUCTORS)));
     }
 
     /**

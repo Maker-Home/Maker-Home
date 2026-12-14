@@ -74,7 +74,8 @@ Route::get('/people', [ListPeople::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
 ]);
 // A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
-Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath()), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, SetResponseStatus::using(201), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
+Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(CheckPermission::byPath()), AlsoAsks::using('members.dateOfBirth.edit', 'members.personNote.edit'),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::DateOfBirthOnRecord), KeepIdempotency::class, SetResponseStatus::using(201), RequireIfMatch::none(NoIfMatch::MakesRecord)]);
 // Whose badge a scanned code is, answered as a row of the list of people; the code is used once, and a code
 // refused is a failure of the check-in class (SEC-7). A person the caller may not see is answered not found (R129).
 Route::post('/people/identify', [IdentifyPerson::class, '__invoke'])->middleware([

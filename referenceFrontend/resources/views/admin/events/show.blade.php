@@ -65,9 +65,15 @@
     (#eventForm, POST to admin.events.create, sent as a page and as a file for the picture) carries its
     idempotency key and the repeat's ($repeatKey), and the same sections from the same field views: Details
     with the picture, Date and place (the first meeting with Repeat under it, and the place with a double
-    booking's words and Book anyway), Who can attend, Registration and prices, and Links and posting with
-    Post to alone, which Book an area does not draw. Access, Instructor pay, the links, Store items, Which
-    events, the notices and People are not drawn: making an event sends none of them.
+    booking's words and Book anyway), Who can attend, Registration and prices with a general event's Store
+    items ($itemRows, $itemsListed, $itemsWhyOff), Access from what it starts with ($newAccess), Links and
+    posting, the links typed ($links, $linksWhyOff) and Post to, which Book an area does not draw, and People
+    with Instructors alone, a line of pills searched from the roll (admin.picks.people), or a class's among
+    its course's instructors (admin.picks.courseInstructors, the course $instructorsCourse, or for a course
+    chosen in Details a line for each course offered, shown and sent while it is chosen, with Show the
+    course's instructors to draw the page again for it with script off), and drawn without
+    its add control and the kit's sentence where $instructorsWhyOff says so. Instructor pay, Which events,
+    the notices and the other cards of People are not drawn: they are of an event that exists.
 --}}
 @use('App\ApiClient\Course')
 @use('App\ApiClient\EventRange')
@@ -162,8 +168,12 @@
             'eventDateSection' => 'Date and place',
             'eventAttendSection' => 'Who can attend',
             'eventRegistrationSection' => 'Registration and prices',
-            'eventLinksSection' => $listingChoices !== null ? 'Links and posting' : null,
+            'eventAccessSection' => $accessChoices !== null ? 'Access' : null,
+            'eventLinksSection' => 'Links and posting',
+            'eventPeopleSection' => 'People',
         ], is_string(...));
+        $linksOff = $linksWhyOff;
+        $accessNow = $newAccess;
     } else {
         $from = null;
         $hold = false;
@@ -209,6 +219,9 @@
         // A canceled event's whole form is drawn disabled, and no group then says it is not the person's.
         $whyOff = static fn (bool $isOpen): ?string => $isOpen || $canceled ? null : NoPermission::WORDS;
         $ownWhyOff = $whyOff($open['own']);
+        $itemsWhyOff = $whyOff($open['items']);
+        $linksOff = $whyOff($open['links']);
+        $accessNow = $event->access;
         $sentRange = $refusal !== null ? old(EventInput::RANGE) : null;
         $otherRange = $runRanges !== null && in_array($sentRange, [EventRange::ThisAndFollowing->value, EventRange::AllEvents->value], true);
         $pictureWhen = null;
@@ -551,25 +564,30 @@
                                     'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses, 'termsNoPermission' => $ownWhyOff !== null])
                             </fieldset>
                         </x-card>
-                        @unless ($new)
+                        @if (! $new || $itemRows !== null)
                         <x-slot:side>
-                            <x-card title="Seats" id="eventSeatsTitle" part="eventSeats" testid="seatsCard" :level="3">
-                                <p class="mb-0" data-testid="seats">{{ EventWords::seats($event) }}</p>
-                            </x-card>
-                            @if ($itemRows !== null)
-                                <x-card title="Store items" id="eventItemsTitle" testid="itemsCard" :level="3">
-                                    <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventItemFields">
-                                        @include('admin.events.registrationAndPrices', ['parts' => ['items'], 'form' => $form, 'itemRows' => $itemRows, 'itemsListed' => $itemsListed, 'itemsWhyOff' => $whyOff($open['items'])])
-                                    </fieldset>
+                            @unless ($new)
+                                <x-card title="Seats" id="eventSeatsTitle" part="eventSeats" testid="seatsCard" :level="3">
+                                    <p class="mb-0" data-testid="seats">{{ EventWords::seats($event) }}</p>
                                 </x-card>
+                            @endunless
+                            @if ($itemRows !== null)
+                                {{-- A new event's Store items are a general event's alone, so they follow its choice of course. --}}
+                                <x-fits :when="$new ? $choice['ownPricesWhen'] : null" :current="$courseNow" data-testid="eventItems">
+                                    <x-card title="Store items" id="eventItemsTitle" testid="itemsCard" :level="3">
+                                        <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventItemFields">
+                                            @include('admin.events.registrationAndPrices', ['parts' => ['items'], 'form' => $form, 'itemRows' => $itemRows, 'itemsListed' => $itemsListed, 'itemsWhyOff' => $itemsWhyOff])
+                                        </fieldset>
+                                    </x-card>
+                                </x-fits>
                             @endif
                         </x-slot:side>
-                        @endunless
+                        @endif
                     </x-record-section>
 
-                    @if (! $new && $accessChoices !== null)
+                    @if ($accessChoices !== null)
                         <x-record-section id="eventAccessSection" title="Access" card testid="sectionAccess">
-                            @include('admin.events.access', ['event' => $event, 'form' => $form, 'accessChoices' => $accessChoices, 'accessWhyOff' => $ownWhyOff, 'closed' => $canceled, 'registrationNow' => $now('registration')])
+                            @include('admin.events.access', ['access' => $accessNow, 'form' => $form, 'accessChoices' => $accessChoices, 'accessWhyOff' => $ownWhyOff, 'closed' => $canceled, 'registrationNow' => $now('registration')])
                         </x-record-section>
                     @endif
 
@@ -585,23 +603,23 @@
 
                     @if (isset($sections['eventLinksSection']))
                     <x-record-section id="eventLinksSection" title="Links and posting" testid="sectionLinks">
-                        @unless ($new)
                         <x-card title="Links" id="eventLinksTitle" testid="linksCard" :level="3">
-                            @if ($isClass)
+                            @if ($isClass && (! $new || $classCourse instanceof Course))
+                                @php($courseDocuments = $new ? $classCourse->documents : $event->documents ?? [])
                                 <div class="mb-3" data-testid="eventDocuments">
                                     <span class="form-label d-block">From its course</span>
-                                    @if (($event->documents ?? []) === [])
+                                    @if ($courseDocuments === [])
                                         <p class="text-secondary mb-0">None.</p>
                                     @else
-                                        @include('portal.documents.carried', ['documents' => $event->documents ?? [], 'links' => [], 'layout' => 'lines', 'testid' => 'eventDocumentList'])
+                                        @include('portal.documents.carried', ['documents' => $courseDocuments, 'links' => [], 'layout' => 'lines', 'testid' => 'eventDocumentList'])
                                     @endif
                                 </div>
                             @endif
                             @if ($links !== null)
-                                @include('admin.events.linksAndPosting', ['parts' => ['links'], 'form' => $form, 'faults' => $faults, 'links' => $links, 'linksWhyOff' => $whyOff($open['links']), 'closed' => $canceled])
+                                @include('admin.events.linksAndPosting', ['parts' => ['links'], 'form' => $form, 'faults' => $faults, 'links' => $links, 'linksWhyOff' => $linksOff, 'closed' => $canceled])
                             @endif
                         </x-card>
-                        @endunless
+                        @if (! $new || $listingChoices !== null)
                         <x-slot:side>
                             <x-card title="Where it is posted" id="eventPostingTitle" testid="postingCard" :level="3">
                                 <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventOwnFieldsAfter">
@@ -613,7 +631,38 @@
                                 @endunless
                             </x-card>
                         </x-slot:side>
+                        @endif
                     </x-record-section>
+                    @endif
+
+                    @if ($new)
+                        {{-- Who teaches it, named on the form and set once it is made; the other cards of People are of an event that exists. --}}
+                        <x-record-section id="eventPeopleSection" title="People" testid="sectionPeople">
+                            <x-card title="Instructors" id="eventInstructorsTitle" testid="instructors" :level="3">
+                                <fieldset @disabled($ownWhyOff !== null) data-testid="eventInstructorFields">
+                                    @if ($instructorsCourse !== null)
+                                        <x-pills-field :form="$form" :faults="$faults" :field="CreateEvent::INSTRUCTORS" :name="CreateEvent::INSTRUCTORS" label="Instructors" :search="route('admin.picks.courseInstructors', [\App\Support\Kit\Pills::WITHIN => $instructorsCourse])" add-label="+ Add an instructor"
+                                                       :no-permission="$instructorsWhyOff !== null" hint="Who teaches it, among its course's instructors." testid="eventInstructorPicks" />
+                                    @else
+                                        {{-- The line follows the course chosen in Details: a general event's searches the roll, a class's its course's instructors. --}}
+                                        @php($generalWhen = 'courseId:'.($factsArguments['courseLeftLabel'] !== null ? ' ' : '').EventInput::NO_COURSE)
+                                        <x-fits as="fieldset" :when="$generalWhen" :enabled-when="$generalWhen" :current="$courseNow" data-testid="eventInstructorsGeneral">
+                                            <x-pills-field :form="$form" :faults="$faults" :field="CreateEvent::INSTRUCTORS" :name="CreateEvent::INSTRUCTORS" label="Instructors" :search="route('admin.picks.people')" add-label="+ Add an instructor"
+                                                           :no-permission="$instructorsWhyOff !== null" hint="Who teaches it." testid="eventInstructorPicks" />
+                                        </x-fits>
+                                        @foreach ($offeredCourseIds as $offeredCourseId)
+                                            <x-fits as="fieldset" :when="'courseId:'.$offeredCourseId" :enabled-when="'courseId:'.$offeredCourseId" :current="$courseNow" :data-testid="'eventInstructorsOf'.$offeredCourseId">
+                                                <x-pills-field :form="$form" :faults="$faults" :field="CreateEvent::INSTRUCTORS" :name="CreateEvent::INSTRUCTORS" label="Instructors" :search="route('admin.picks.courseInstructors', [\App\Support\Kit\Pills::WITHIN => $offeredCourseId])" add-label="+ Add an instructor"
+                                                               :no-permission="$courseInstructorsWhyOff !== null" hint="Who teaches it, among its course's instructors." :id="$form.'-instructorsOf'.$offeredCourseId" testid="eventCourseInstructorPicks" />
+                                            </x-fits>
+                                        @endforeach
+                                        <noscript>
+                                            <x-button small :name="CreateEvent::SHOW_COURSE" value="1" formnovalidate testid="showCourseInstructors">Show the course's instructors</x-button>
+                                        </noscript>
+                                    @endif
+                                </fieldset>
+                            </x-card>
+                        </x-record-section>
                     @endif
                 </fieldset>
             </form>

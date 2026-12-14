@@ -24,7 +24,10 @@ use Illuminate\Http\Response;
  * press creates no second document (API-4). Sent with Preview, nothing is created: the
  * new document's page is drawn again with what was typed, the text shown as members will see it over the
  * editor, and the same key. A refusal goes back to the new document's page in the API's words, with what
- * was typed put back and the head marked as holding changes.
+ * was typed put back and the head marked as holding changes. Where the Signing card of a text says it must be
+ * signed, signing is set once it is made (setDocumentSigning, AGR-4), with the version tag the creation
+ * answered; a refusal of that leaves the document made and leads to its page, which shows the refusal at
+ * its Signing card as it shows one of its Save, with what was typed.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateDocument
@@ -52,6 +55,9 @@ final readonly class CreateDocument
         $input = DocumentInput::fromRequest($request);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         if (DocumentInput::previewing($request)) {
+            // The page drawn again keeps what was typed of Signing as it keeps the rest.
+            $this->outcome->typedForThisPage($request);
+
             return $this->form->drawNew($input, true, $key);
         }
         $backTo = $this->urls->route('admin.documents.create');
@@ -59,11 +65,22 @@ final readonly class CreateDocument
         if ($document instanceof ShownRefusal) {
             return $this->outcome->refusedShown($request, $document, DocumentForm::FORM, $backTo);
         }
+        $signing = AgreementInput::toSetOnNew($request, $input->bodyType === DocumentInput::TEXT);
+        if ($signing instanceof ShownRefusal) {
+            return $this->outcome->refusedShown($request, $signing, DocumentForm::FORM, $backTo);
+        }
         $made = $this->api->createDocument($document, $key);
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createDocument', DocumentForm::FORM, $backTo);
         }
 
-        return $this->outcome->to($this->urls->route('admin.documents.show', ['documentId' => $made->id]));
+        $page = $this->urls->route('admin.documents.show', ['documentId' => $made->id]);
+        $signed = $signing === null ? null : $this->api->setDocumentSigning($made->id, $signing, $made->etag);
+        if ($signed instanceof Refusal) {
+            // The document stands: its page shows the refusal with what was typed, the key it was made with left behind.
+            return $this->outcome->refused($request, $signed, 'setDocumentSigning', DocumentForm::FORM, $page, notKept: [IdempotencyKeys::FIELD]);
+        }
+
+        return $this->outcome->to($page);
     }
 }

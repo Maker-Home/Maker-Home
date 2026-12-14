@@ -7,6 +7,7 @@ namespace App\Http\Requests\Courses;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Events\EventTermsFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
@@ -18,6 +19,7 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
+use App\Support\Contract\NotARecord;
 use App\Support\Contract\PartOf;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Courses\NewCourse;
@@ -29,7 +31,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of making a course (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, and any of its
- * description, its categories, who can come, whether the agreements of its place are asked, its pricing levels, its length
+ * description, its categories, who can come, whether its classes ask for reviews, the documents it carries, whether the agreements of its place are asked, its pricing levels, its length
  * and seats, which every class of it reads, and its roster type. Who can come left out is everyone, with every band alone.
  * A price of a level, the length or the seats left out or sent as null is none, which is never zero: zero is free. Numbers are taken
  * only as JSON numbers.
@@ -67,6 +69,9 @@ use Illuminate\Validation\Validator;
 #[Describes(CourseFields::EDITABLE_WORDS.' Left out, it lists none.', field: 'instructorEditableFields', checkedBeyondRules: true)]
 #[Describes(CourseFields::EDITABLE_FIELD_WORDS, field: 'instructorEditableFields.*.field')]
 #[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
+#[Describes(CourseFields::REVIEWS_WORDS, field: 'classReviewsAsked')]
+#[InputDefault('classReviewsAsked', true)]
+#[Describes(CourseFields::DOCUMENTS_WORDS.' Left out, it carries none.', field: 'documentIds')]
 #[Describes(CourseFields::GRANTED_WORDS, field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REFRESHED_WORDS, field: 'refreshedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS, field: 'requiredCertificationIds')]
@@ -93,6 +98,7 @@ use Illuminate\Validation\Validator;
 #[InputDefault('description', '')]
 #[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => 'USD']]], 'lengthSeconds' => 7200, 'seats' => 6, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
 #[PartOf('pricingLevels.*.id', 'courseId')]
+#[NotARecord('documentIds', 'The operation\'s own step judges each document in the list\'s order, one not on record, retired or not readable alike at its own place, so a place tells nothing of whether a document exists.')]
 final class CreateCourseRequest extends ApiRequest
 {
     /**
@@ -137,6 +143,7 @@ final class CreateCourseRequest extends ApiRequest
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
             terms: EventTermsFields::of($this->validated()),
+            classReviewsAsked: (bool) $this->validated('classReviewsAsked', InputDefault::of(self::class, 'classReviewsAsked')),
         );
     }
 
@@ -168,6 +175,16 @@ final class CreateCourseRequest extends ApiRequest
     public function editableFields(): ?array
     {
         return CourseFields::editableFields($this);
+    }
+
+    /**
+     * The documents it carries, in order, as sent; null where they were not sent.
+     *
+     * @return ?list<string>
+     */
+    public function documentIds(): ?array
+    {
+        return AttachedDocumentFields::ids($this);
     }
 
     /**

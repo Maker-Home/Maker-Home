@@ -23,6 +23,7 @@ final readonly class CreateCertificationRequest
      * @param  string|null|Omitted  $refresherCourseId  The course that refreshes it, by its id. Null for none. Left out for none.
      * @param  bool|Omitted  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one. While it is false, that channel follows completion of the course alone and removes nobody.
      * @param  list<RequirementInput>|Omitted  $requirements  What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with invalidArgument. Empty for none. Left out for none.
+     * @param  list<string>|Omitted  $documentIds  The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a course. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.edit. Left out, it carries none.
      */
     public function __construct(
         public string $name,
@@ -36,6 +37,7 @@ final readonly class CreateCertificationRequest
         public string|null|Omitted $refresherCourseId = Omitted::Field,
         public bool|Omitted $removesFromCourseChannel = Omitted::Field,
         public array|Omitted $requirements = Omitted::Field,
+        public array|Omitted $documentIds = Omitted::Field,
     ) {}
 
     /**
@@ -59,6 +61,7 @@ final readonly class CreateCertificationRequest
             refresherCourseId: array_key_exists('refresherCourseId', $data) ? (($data['refresherCourseId']) === null ? null : Decode::asString($data['refresherCourseId'])) : Omitted::Field,
             removesFromCourseChannel: array_key_exists('removesFromCourseChannel', $data) ? (Decode::asBool($data['removesFromCourseChannel'])) : Omitted::Field,
             requirements: array_key_exists('requirements', $data) ? (array_map(static fn (mixed $item): RequirementInput => RequirementInput::fromArray(Decode::asObject($item)), Decode::asList($data['requirements']))) : Omitted::Field,
+            documentIds: array_key_exists('documentIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['documentIds']))) : Omitted::Field,
         );
     }
 
@@ -100,6 +103,9 @@ final readonly class CreateCertificationRequest
         }
         if ($this->requirements !== Omitted::Field) {
             $fields['requirements'] = array_map(static fn (RequirementInput $item): array => $item->toArray(), $this->requirements);
+        }
+        if ($this->documentIds !== Omitted::Field) {
+            $fields['documentIds'] = $this->documentIds;
         }
 
         return $fields;

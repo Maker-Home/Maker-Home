@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * Add a piece of hardware (docs/design.md D38, R586, SEC-59, HW-5, ACC-24): its name and its type, where it
  * is located if wanted, and the types of credential it reads, its type's starting list where none are
  * chosen, behind a recent reauthentication. The area it belongs to
- * follows from where it is located (P6). An admin presses Add on the Hardware page, or Add hardware here
+ * follows from where it is located (P6). An admin presses New hardware on the Hardware page, or New hardware here
  * on a tool's or an area's page. An area's steward adds hardware in their own area alone: a place they
  * may not reach is answered as one that does not exist, and hardware located nowhere is a system admin's
  * to add.

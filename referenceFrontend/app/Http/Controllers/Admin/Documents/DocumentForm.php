@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
  *   Type first, Text, PDF, drawn disabled since only an agreement can be a PDF ({@see self::PDF_ONLY_AGREEMENT}),
  *   or Link (CNT-7): with Link, the web address in place of the text and Preview. A certification's starts
  *   for the holders of that certification and asks no Type and nothing of the menu, since the server makes
- *   the document not in it.
+ *   the document not in it. Both ask Signing, as the document's page does, while the Type is Text.
  * - Publish version N of an agreement ({@see self::drawPublish()}, admin.documents.publish): an act's page,
  *   its Type, Text or PDF, its title, its text or its PDF file, and whether everyone signs again and by
  *   which day. Where the agreement is shown is a field of its own page.
@@ -90,7 +90,8 @@ final readonly class DocumentForm
     /**
      * A new document's page: the document's own page with no document, New document under the record head,
      * Back alone to the list, or for a certification's to the certification by its name, and Create, drawn
-     * disabled with the kit's sentence where the person may not make the document.
+     * disabled with the kit's sentence where the person may not make the document; its Signing card open where
+     * the person may set signing (setDocumentSigning), which Create sends once the document is made.
      *
      * @param  DocumentInput  $input  What the form holds.
      * @param  bool  $preview  Whether to show the text as members see it; never while Type is Link.
@@ -111,6 +112,7 @@ final readonly class DocumentForm
             'choices' => $this->audiences->choices(),
             'saveWhyOff' => $this->access->mayCall($certification === null ? 'createDocument' : 'createCertificationDocument') ? null : ($certification === null && $this->access->mayCall('setDocumentSigning') ? ListDocuments::AGREEMENTS_ONLY : NoPermission::WORDS),
             'idempotencyKey' => $idempotencyKey,
+            'signingOpen' => $this->access->mayCall('setDocumentSigning'),
         ])->render());
     }
 

@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The documents a course and a certification carry (docs/design.md CNT-7): each list set whole by its record's
- * change, in its order, twenty at most, none twice, none retired and none the caller neither reads nor writes;
+ * The documents a course and a certification carry (docs/design.md CNT-7): each given when its record is made, and each
+ * list set whole by its record's change, in its order, twenty at most, none twice, none retired and none the caller neither reads nor writes;
  * answered by the course and the certification to each reader as far as they may read each, and whole to whoever
  * manages the record; the courses and certifications a document goes with answered by its read; the
  * list of documents kept to what one record carries, in its order; a document carried not retired; and a
@@ -43,6 +43,19 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $this->assertSame(0, $this->rowsOf('course_documents', $two->id));
     }
 
+    public function test_a_course_is_made_with_its_documents_in_order_and_without_asking_for_reviews(): void
+    {
+        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        [$one, $two] = [$this->procedure(), $this->procedure()];
+        $body = ['name' => 'Safety class '.$this->unknownId()->value, 'classReviewsAsked' => false, 'documentIds' => [$two->public_id, $one->public_id]];
+
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', $body, [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)
+            ->assertJsonPath('classReviewsAsked', false)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
+
+        $this->callOperation('GET', '/api/v1/courses/'.$made->json('id'), headers: $admin)->assertStatus(200)
+            ->assertJsonPath('classReviewsAsked', false)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
+    }
+
     public function test_a_certification_carries_documents_in_order_replaced_whole_and_emptied_and_each_change_is_audited(): void
     {
         $certification = $this->certificationIn(null);
@@ -59,6 +72,22 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
 
         $actions = DB::table('audit_entries')->where('record_type', 'certificationDocument')->where('operation_id', 'changeCertification')->whereIn('record_public_id', $ties)->orderBy('id')->pluck('action')->all();
         $this->assertSame(['created', 'created', 'updated', 'updated', 'deleted', 'deleted'], $actions);
+    }
+
+    public function test_a_certification_is_made_with_its_documents_in_order_and_one_refused_makes_nothing(): void
+    {
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::CertificationsCertificationView]);
+        [$one, $two] = [$this->procedure(), $this->procedure()];
+        $name = 'Track saw '.$this->unknownId()->value;
+
+        $made = $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => $name, 'documentIds' => [$two->public_id, $one->public_id]], [...$admin, 'Idempotency-Key' => 'certification-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
+        $this->callOperation('GET', '/api/v1/certifications/'.$made->json('id'), headers: $admin)->assertStatus(200)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
+
+        $refused = $name.' again';
+        $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => $refused, 'documentIds' => [$one->public_id, $this->unknownId()->value]], [...$admin, 'Idempotency-Key' => 'certification-'.$this->unknownId()->value])
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame(0, DB::table('certifications')->where('name', $refused)->count(), 'A certification whose documents are refused is not made.');
     }
 
     public function test_a_list_of_twenty_one_a_repeat_an_unknown_and_a_retired_document_are_refused_and_nothing_is_changed(): void

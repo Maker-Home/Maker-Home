@@ -85,4 +85,21 @@ final readonly class EventLinksInput
             'drawn' => $typed && RecordTags::keptFromSending($request, ChangeEvent::FORM) ? $sentDrawn : EventLinkRows::signature(EventLinkRows::ofLinks($event->links)),
         ];
     }
+
+    /**
+     * The rows a new event's form draws: what was typed where the form is drawn again with it, none
+     * otherwise; it is drawn with no links, so any typed is sent after the event is made.
+     *
+     * @param  Request  $request  The request for the form, with what the last sending of it left.
+     * @return array{rows: array<int, array{title: string, url: string, position: string}>, drawn: string}
+     */
+    public static function drawnNew(Request $request): array
+    {
+        $sent = $request->old(EventLinkRows::FIELD);
+
+        return [
+            'rows' => is_string($request->old(self::DRAWN)) ? EventLinkRows::ofSent(is_array($sent) ? $sent : []) : [],
+            'drawn' => EventLinkRows::signature([]),
+        ];
+    }
 }

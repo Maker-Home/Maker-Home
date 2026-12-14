@@ -42,9 +42,11 @@ use Illuminate\Http\Request;
  * token sent under {@see EDITABLE}: the list sent is the pills, in their order, and it is sent whole, on a
  * new course where it names any, on a change where it is otherwise than the page drew. A list drawn disabled sends nothing. What a class's registrations open ({@see EventAccessFields}) is sent whole as `access`: always on a
  * new course, so one left as it starts opens nothing, 15 minutes either side and outside doors waiting;
- * on a change, only where it differs from what the page drew. On a change, the documents it carries are sent
- * whole, in their order, where the form drew them and they differ from what it drew ({@see CarriedDocuments}),
- * and so are the Store items it lists ({@see ListedItemsChoice}). The terms each new class of it starts with
+ * on a change, only where it differs from what the page drew. The documents it carries are sent whole, in
+ * their order, where the form drew them and they differ from what it drew, which on a new course is none
+ * ({@see CarriedDocuments}), and so are the Store items it lists ({@see ListedItemsChoice}). Whether its
+ * classes ask for a review is sent where the form drew it: on a new course as it stands, on a change where
+ * it differs from what the page drew. The terms each new class of it starts with
  * are read by {@see TermsForm}, the change of option among them: on a new course those typed, on a change
  * those typed otherwise, an emptied one as null.
  *
@@ -98,7 +100,7 @@ final readonly class CourseInput
     /**
      * The field that says whether every class of the course asks the people checked in for a review once its
      * attendance is handed in (EVT-47), `1` or `0`: a switch, after a hidden `0`, so one left off sends `0`.
-     * Only a course that exists draws it, since a new course's call takes it not.
+     * A new course draws it on.
      */
     public const string CLASS_REVIEWS = 'classReviewsAsked';
 
@@ -142,6 +144,7 @@ final readonly class CourseInput
         if ($editable instanceof Refusal) {
             return $editable;
         }
+        $reviews = FormInput::text($this->request, self::CLASS_REVIEWS);
 
         return new CreateCourseRequest(
             $read['name'],
@@ -163,6 +166,9 @@ final readonly class CourseInput
             rosterScope: $rosterScope === null || $rosterScope === RosterScope::Registered ? Omitted::Field : $rosterScope,
             instructorEditableFields: $editable === null || $editable === [] ? Omitted::Field : array_map(static fn (array $item): CreateCourseRequestInstructorEditableFields => new CreateCourseRequestInstructorEditableFields($item[0], $item[1] ?? Omitted::Field), $editable),
             access: $access,
+            documentIds: CarriedDocuments::toSend($this->request) ?? Omitted::Field,
+            itemIds: ListedItemsChoice::toSend($this->request) ?? Omitted::Field,
+            classReviewsAsked: $reviews === '' ? Omitted::Field : $reviews === '1',
         );
     }
 

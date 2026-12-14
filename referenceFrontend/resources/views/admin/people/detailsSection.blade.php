@@ -31,10 +31,12 @@
     App\Http\Controllers\Admin\People\ShowCreatePerson): the same form and section, empty, with the fields
     the new person's form sends (createPerson, MEM-1, MEM-13): the legal name, asked; the display name, which
     may be left empty when it is the legal name; the date of birth, its hint on the guardian; and the contact
-    details; then Guardian (admin.people.newGuardianCard), for a person under 18. Beside them the Photo card
-    and What happens next (admin.people.newPersonSide). The photo and the guardian are sent after the person is
-    made (App\Http\Controllers\Admin\People\CreatePerson). It sends no private photo and none of the
-    organization's own fields, which are set on the person's page once the person is made. The form is sent as a page (POST to admin.people.store, data-mh-page) with its
+    details, as on the person's page; the organization's own fields under Who they are ($ownFields, each empty,
+    drawn disabled where $ownFieldsWhyOff says so); Notes (admin.people.noteCard), sent with the person and
+    drawn disabled where $noteWhyOff says so; then Guardian (admin.people.newGuardianCard), for a person under
+    18. Beside them the Photo and Private photo cards and What happens next (admin.people.newPersonSide). The
+    photo, the private photo, the organization's fields and the guardian are sent after the person is made
+    (App\Http\Controllers\Admin\People\CreatePerson). The form is sent as a page (POST to admin.people.store, data-mh-page) with its
     idempotency key ($idempotencyKey), so a second press makes no second person, and no version tag. Every
     field is drawn disabled with the kit's sentence where $saveWhyOff says the caller may not make a person.
 --}}
@@ -82,6 +84,16 @@
                     <x-field :form="$form" :faults="$faults" field="legalName" :label="PersonNames::LEGAL_LABEL" required width="long" :hint="PersonNames::LEGAL_HINT" testid="legalName" autocomplete="name" :maxlength="PersonNames::MAX_LENGTH" :no-permission="$saveWhyOff !== null" />
                     <x-field :form="$form" :faults="$faults" field="displayName" :label="PersonNames::DISPLAY_LABEL" width="long" :hint="PersonNames::DISPLAY_HINT_NEW" testid="displayName" autocomplete="off" :maxlength="PersonNames::MAX_LENGTH" :no-permission="$saveWhyOff !== null" />
                     <x-field :form="$form" :faults="$faults" field="dateOfBirth" label="Date of birth" type="date" width="short" :hint="CreatePerson::BIRTH_HINT" testid="dateOfBirth" autocomplete="off" :no-permission="$saveWhyOff !== null" data-mh-birth-date />
+                    @if ($ownFields instanceof \App\Support\Api\ShownRefusal)
+                        <x-refusal :refusal="$ownFields" />
+                    @else
+                        @foreach ($ownFields as $own)
+                            @foreach (\App\Support\Admin\ProfileFieldInput::hidden(PersonInput::DRAWN.'['.PersonInput::PROFILE_FIELDS.']['.$own['field']->key.']', \App\Support\Admin\ProfileFieldInput::typeOf($own['field']->type), null) as $drawnName => $drawnValue)
+                                <input type="hidden" name="{{ $drawnName }}" value="{{ $drawnValue }}">
+                            @endforeach
+                            @include('admin.shared.profileFieldInput', ['form' => $form, 'field' => PersonInput::PROFILE_FIELDS.'.'.$own['field']->key, 'name' => PersonInput::PROFILE_FIELDS.'['.$own['field']->key.']', 'definition' => $own['field'], 'value' => null, 'noPermission' => $ownFieldsWhyOff !== null, 'sized' => true])
+                        @endforeach
+                    @endif
                 @else
                 @if ($person->legalName !== null)
                     @if (! $imported)
@@ -121,6 +133,7 @@
             </x-card>
             @if ($new)
                 @include('admin.people.detailsFields', ['noPermission' => $saveWhyOff !== null])
+                @include('admin.people.noteCard', ['noteForm' => $form, 'note' => null, 'noteDrawn' => '', 'noteTag' => '', 'mayReadNote' => true, 'mayEditNote' => $noteWhyOff === null])
                 @include('admin.people.newGuardianCard')
                 <x-slot:side>
                     @include('admin.people.newPersonSide')

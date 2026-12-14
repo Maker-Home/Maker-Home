@@ -10,6 +10,7 @@ use App\ApiClient\Course;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
+use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
@@ -31,10 +32,14 @@ use Illuminate\Http\Response;
  * neither More nor Discard. Its sections are the event's own, from the same field views: Details (a class of
  * a course or a general event, its title, text and categories as boxes that can each be ticked, whether it
  * is a private use of an area, a note, and beside them its picture), Date and place (its first meeting with
- * how it repeats under it, and its place), Who can attend, Registration and prices, and Links and posting
- * with Post to alone. Access, Instructor pay, the links, Store items, Which events and People are not drawn,
- * since making an event sends none of them. Without the permission to make an event every field and the
- * button are drawn disabled with the kit's sentence.
+ * how it repeats under it, and its place), Who can attend, Registration and prices with a general event's
+ * Store items, Access, Links and posting, and People with who teaches it, a line of pills searched from the
+ * roll, or for a class among its course's instructors (EVT-11), following the course chosen in Details. Instructor pay, Which events and the other cards of People are not drawn, since they are of an event
+ * that exists. Access starts as a class's course's, or as the event it starts from has it, and is sent only
+ * where it is changed; the Store items start as the event it starts from lists them. Links and instructors
+ * start empty. Without the permission to make an event every field and the button are drawn disabled with
+ * the kit's sentence; the links without the permission to set them, and the instructors without the
+ * permissions to set them and to search the roll, or the course's instructors for a class.
  *
  * Picking a course fills nothing here: a class's prices, materials fee, duration and seats are its
  * course's, and none is sent for it. `?course=` is Schedule a class, from a course's page or a list of
@@ -68,6 +73,8 @@ final readonly class ShowNewEvent
      * @param  EventTaxClasses  $taxClasses  The tax classes a general event's lines are offered.
      * @param  CurrentPerson  $access  Whether the person may make an event.
      * @param  UrlGenerator  $urls  Where Back leads.
+     * @param  EventAccessChoices  $accessChoices  The areas and tools a registration may open.
+     * @param  ListedItemsChoice  $items  The Store items a general event may list.
      */
     public function __construct(
         private ApiPool $pool,
@@ -81,6 +88,8 @@ final readonly class ShowNewEvent
         private EventTaxClasses $taxClasses,
         private CurrentPerson $access,
         private UrlGenerator $urls,
+        private EventAccessChoices $accessChoices,
+        private ListedItemsChoice $items,
     ) {}
 
     /**
@@ -106,6 +115,9 @@ final readonly class ShowNewEvent
         $areas = $this->pool->listEventAreas(limit: EventChoices::MOST);
         $categories = $this->pool->listEventCategories(limit: EventChoices::MOST);
         $courses = $this->pool->listCourses(limit: EventChoices::MOST);
+        $accessAreas = $this->accessChoices->askAreas($this->pool);
+        $accessTools = $this->accessChoices->askTools($this->pool);
+        $askedItems = $this->items->askFirstPage($this->pool);
         if ($askedFrom !== null) {
             $from = $askedFrom->answer();
             if ($from instanceof Refusal) {
@@ -114,6 +126,11 @@ final readonly class ShowNewEvent
         }
         $course = $from === null ? FormInput::query($request, 'course') : null;
         $classCourse = $this->classCourse($from?->course->id ?? $course);
+        // What it starts with where nothing is typed: a class its course's access, a duplicate the access and the Store items of the event it starts from.
+        $access = $classCourse instanceof Course && $from === null ? $classCourse->access : $from?->access;
+        $general = $classCourse === null;
+        // A class's instructors are chosen among its course's (EVT-11); a general event's from the roll.
+        $classCourseId = $classCourse === null ? null : ($from?->course->id ?? $course);
 
         return new Response($this->views->make('admin.events.show', [
             'event' => null,
@@ -133,6 +150,16 @@ final readonly class ShowNewEvent
             'courses' => $this->choices->coursesOf($courses->answer()),
             'idempotencyKey' => $this->keys->forForm($request, CreateEvent::FORM),
             'repeatKey' => $this->keys->forForm($request, CreateEvent::REPEAT_KEY),
+            'newAccess' => $access,
+            'accessChoices' => $this->accessChoices->aroundAnswered($access, $classCourse instanceof Course ? $classCourse->lengthSeconds : null, $accessAreas?->answer(), $accessTools?->answer()),
+            'links' => EventLinksInput::drawnNew($request),
+            'linksWhyOff' => $this->access->mayCall('setEventLinks') ? null : NoPermission::WORDS,
+            'itemRows' => $general ? $this->items->chosenAnswered($from === null ? [] : $from->itemIds ?? [], $askedItems?->answer()) : null,
+            'itemsListed' => ListedItemsChoice::listed($from?->itemIds),
+            'itemsWhyOff' => $this->items->mayChoose() ? null : NoPermission::WORDS,
+            'instructorsCourse' => $classCourseId,
+            'courseInstructorsWhyOff' => $this->access->mayCall('setEventInstructors') && $this->access->mayCall('listCourseInstructors') ? null : NoPermission::WORDS,
+            'instructorsWhyOff' => $this->access->mayCall('setEventInstructors') && $this->access->mayCall($classCourseId === null ? 'listPeople' : 'listCourseInstructors') ? null : NoPermission::WORDS,
         ])->render());
     }
 

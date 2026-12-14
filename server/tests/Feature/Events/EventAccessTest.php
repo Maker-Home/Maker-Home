@@ -54,7 +54,8 @@ use Tests\ApiTestCase;
  * not declare, a bound passed, an event it does not know and a canceled event, a refusal of either the
  * access or the facts changing neither. A class takes its course's when it is made and keeps it when the
  * course changes, an event started from another and a repeat take that event's, and a general event starts
- * with no place, a quarter of an hour either side and an outside door that waits. A door kept unlocked by
+ * with no place, a quarter of an hour either side and an outside door that waits, unless it is made with
+ * an access of its own. A door kept unlocked by
  * itself (EVT-39) is one of the areas, named once, no longer than the setting at the save, and travels
  * with the rest; a class an import brings published keeps none.
  */
@@ -137,6 +138,25 @@ final class EventAccessTest extends EventsTestCase
 
         $this->sendAccess($path, self::body([], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas', [])->assertJsonPath('access.tools', []);
         $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count() + $this->stored(EventAccessTool::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_an_event_is_made_with_the_access_it_is_sent(): void
+    {
+        [, $as] = $this->seeingAdmin();
+        $shop = $this->area('Shop');
+        $saw = $this->tool('Saw');
+        $body = ['title' => 'Open evening '.$this->unknownId()->value, 'categoryIds' => [$this->ground->category()->id], 'access' => self::body([$shop], [[$saw, false]], 600, 1800, false)];
+
+        $response = $this->callOperationFromRead('POST', '/api/v1/events', $body, [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+
+        $response->assertJsonPath('access', [
+            'areas' => [['id' => $shop, 'name' => $this->names[$shop]]],
+            'tools' => [['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => false, 'unlockSeconds' => null]],
+            'startsBeforeSeconds' => 600,
+            'endsAfterSeconds' => 1800,
+            'instructorFirstAtOutsideDoors' => false,
+            'unlockAreas' => [],
+        ]);
     }
 
     public function test_a_place_the_caller_may_not_see_is_refused_as_one_that_does_not_exist(): void

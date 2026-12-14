@@ -116,6 +116,7 @@ final class PeopleTest extends AdminTestCase
     public function test_new_person_is_the_persons_details_section_empty_on_a_page_with_back_alone_and_create(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonCreate);
+        $this->api->always('GET', '/api/v1/profileFields', 200, self::page([]));
         $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
 
         $list = $this->get('/admin/people')->assertOk();
@@ -146,10 +147,10 @@ final class PeopleTest extends AdminTestCase
         $this->assertNotNull($form->querySelector('[data-testid="sectionDetails"]'), 'The person\'s Details section.');
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html));
         $names = array_values(array_filter(array_map(static fn (Element $field): string => (string) $field->getAttribute('name'), iterator_to_array($form->querySelectorAll('input:not([type="hidden"]), select, textarea'))), static fn (string $name): bool => $name !== ''));
-        $this->assertSame(['legalName', 'displayName', 'dateOfBirth', 'email', 'phone', 'postalAddress[lines][0]', 'postalAddress[lines][1]', 'postalAddress[city]', 'postalAddress[region]', 'postalAddress[postalCode]', 'postalAddress[country]', 'emergencyContact[name]', 'emergencyContact[phone]', 'emergencyContact[relationship]', 'photo'], $names, 'What the form sends, the photo beside it, and no private photo and no field of the organization\'s own.');
+        $this->assertSame(['legalName', 'displayName', 'dateOfBirth', 'email', 'phone', 'postalAddress[lines][0]', 'postalAddress[lines][1]', 'postalAddress[city]', 'postalAddress[region]', 'postalAddress[postalCode]', 'postalAddress[country]', 'emergencyContact[name]', 'emergencyContact[phone]', 'emergencyContact[relationship]', 'note', 'photo', 'privatePhoto'], $names, 'What the form sends, the note, the photo and the private photo, each as the person\'s page asks it.');
         $this->assertSame('guardianPersonId', $form->querySelector('[data-mh-guardian-id]')?->getAttribute('name'), 'The guardian is sent with it.');
         $this->assertTrue($document->getElementById('create-legalName')?->hasAttribute('required'), 'The legal name is asked.');
-        foreach (['name="_method"', 'name="etag"', 'type="password"', 'data-testid="privatePhotoGroup"', 'data-testid="personDates"', 'data-testid="newPersonLine">They get no sign-in. One can be given from their page.</p>\n        @'] as $absent) {
+        foreach (['name="_method"', 'name="etag"', 'type="password"', 'data-testid="personDates"', 'data-testid="newPersonLine">They get no sign-in. One can be given from their page.</p>\n        @'] as $absent) {
             $this->assertStringNotContainsString($absent, $html);
         }
         $this->assertNull($form->querySelector('form'), 'No form inside its form.');
@@ -160,6 +161,7 @@ final class PeopleTest extends AdminTestCase
     public function test_new_persons_fields_and_create_are_drawn_disabled_for_a_person_who_may_not_make_one(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
+        $this->api->always('GET', '/api/v1/profileFields', 200, self::page([]));
 
         $page = $this->get('/admin/people/new')->assertOk();
 
@@ -177,6 +179,7 @@ final class PeopleTest extends AdminTestCase
     public function test_a_new_person_refused_comes_back_to_its_page_with_what_was_typed_and_created_goes_to_their_page(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonCreate);
+        $this->api->always('GET', '/api/v1/profileFields', 200, self::page([]));
         $this->api->respond('POST', self::PEOPLE, 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['legalName' => 'Give the person a name.']));
         $this->api->respond('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER), 'possibleDuplicates' => []]);
 
@@ -200,6 +203,7 @@ final class PeopleTest extends AdminTestCase
     public function test_new_person_stands_in_headed_groups_each_field_as_wide_as_what_goes_in_it_with_the_guardian_drawn_for_script_off(): void
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonCreate, PermissionKey::MembersPersonEdit, PermissionKey::MembersGuardianCreate);
+        $this->api->always('GET', '/api/v1/profileFields', 200, self::page([]));
 
         $page = $this->get('/admin/people/new')->assertOk();
         $html = (string) $page->getContent();
@@ -239,6 +243,33 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame(self::PERSON_TAG, $this->api->callsTo('PUT', self::PEOPLE.'/'.self::OTHER.'/photo')[0]['headers']['If-Match'] ?? null, 'The photo is sent with the tag the new record carries.');
         $this->assertSame(['guardianPersonId' => self::ME], $this->api->callsTo('POST', self::PEOPLE.'/'.self::OTHER.'/guardians')[0]['body']);
         $this->assertNull(session(AdminFeedback::DONE));
+    }
+
+    public function test_a_new_person_asks_the_organizations_fields_the_note_and_the_private_photo_and_create_sends_each(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonCreate, PermissionKey::MembersPersonEdit, PermissionKey::MembersPersonNoteEdit, PermissionKey::MembersPrivatePhotoEdit);
+        $this->api->respond('GET', '/api/v1/profileFields', 200, self::page([['key' => 'shirt', 'etag' => '"r82c812250e799e697f421529fc8da0a1"', 'name' => 'Shirt size', 'type' => 'text', 'choices' => null, 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')]]));
+
+        $html = (string) $this->get('/admin/people/new')->assertOk()->getContent();
+        foreach (['name="profileFields[shirt][value]"', 'data-testid="personNote"', 'data-testid="privatePhotoGroup"'] as $asked) {
+            $this->assertStringContainsString($asked, $html);
+        }
+        $this->assertStringNotContainsString('data-testid="privatePhotoGroupNoPermission"', $html);
+
+        $this->api->respond('POST', self::PEOPLE, 201, ['person' => self::person(self::OTHER), 'possibleDuplicates' => []]);
+        $this->api->respond('PUT', self::PEOPLE.'/'.self::OTHER.'/privatePhoto', 200, self::person(self::OTHER, ['etag' => '"r11111111111111111111111111111111"']));
+        $this->api->respond('PUT', self::PEOPLE.'/'.self::OTHER.'/profileFields', 200, self::person(self::OTHER, ['etag' => '"r22222222222222222222222222222222"']));
+
+        $this->from('/admin/people/new')->post('/admin/people', ['legalName' => 'New Person', 'idempotencyKey' => str_repeat('ef', 16),
+            'drawn' => ['profileFields' => ['shirt' => ['type' => 'text', 'value' => '']], 'note' => ''], 'profileFields' => ['shirt' => ['type' => 'text', 'value' => 'M']], 'note' => "Prefers texts.\r\nAsk first.",
+            'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', "\x89PNG\r\n\x1a\nportrait")])
+            ->assertStatus(303)->assertRedirect('http://localhost/admin/people/'.self::OTHER);
+
+        $made = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
+        $this->assertSame(['POST '.self::PEOPLE, 'PUT '.self::PEOPLE.'/'.self::OTHER.'/privatePhoto', 'PUT '.self::PEOPLE.'/'.self::OTHER.'/profileFields'], $made);
+        $this->assertSame("Prefers texts.\nAsk first.", $this->api->callsTo('POST', self::PEOPLE)[0]['body']['note'] ?? null, 'The note goes with the person.');
+        $this->assertSame('"r11111111111111111111111111111111"', $this->api->callsTo('PUT', self::PEOPLE.'/'.self::OTHER.'/profileFields')[0]['headers']['If-Match'] ?? null, 'Each with the tag the call before answered.');
+        $this->assertSame([['fieldKey' => 'shirt', 'value' => 'M']], $this->api->callsTo('PUT', self::PEOPLE.'/'.self::OTHER.'/profileFields')[0]['body']['values'] ?? null);
     }
 
     public function test_the_persons_page_leads_with_its_actions_and_a_refused_suspension_opens_its_box_again_with_the_reason(): void
@@ -348,6 +379,7 @@ final class PeopleTest extends AdminTestCase
     public function test_a_refused_new_person_comes_back_with_the_field_marked_and_what_was_typed(): void
     {
         $this->holding(PermissionKey::MembersPersonCreate);
+        $this->api->always('GET', '/api/v1/profileFields', 200, self::page([]));
         $this->api->respond('POST', self::PEOPLE, 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']));
 
         $this->post('/admin/people', ['legalName' => 'Kept Name', 'email' => 'not an address'])->assertRedirect('http://localhost/admin/people/new');

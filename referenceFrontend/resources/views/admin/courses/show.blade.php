@@ -6,9 +6,9 @@
     same head and sections, empty, with the fields the new course's form sends. Its head is "New course"
     with Back alone to the list and Create where Save stands, and no More and no Discard; its form is sent
     as a page (POST to admin.courses.store, data-mh-page) with its idempotency key ($idempotencyKey) and no
-    version tag, and its button can be pressed from the start. It draws the first four sections, the
-    fourth as Roster alone, and none of what only a course that exists has: when it was created,
-    its documents and store items, its instructor pay, and its classes and instructors.
+    version tag, and its button can be pressed from the start. It draws the first four sections whole, its
+    documents and store items with nothing chosen, and none of what only a course that exists has: when it
+    was created, its instructor pay, and its classes and instructors.
 
     Its head (<x-record-head>, the part #courseHead) stays in view as the page scrolls: the way back to the
     list and stepping through it ($steps), the course's name with "Deleted" or "Needs more instructors"
@@ -93,7 +93,7 @@
         'courseDetails' => 'Details',
         'coursePrices' => 'Prices and seats',
         'courseAccess' => 'Access overrides',
-        'courseRoster' => 'Roster',
+        'courseRoster' => 'Roster and documents',
     ] : [
         'courseDetails' => 'Details',
         'coursePrices' => 'Prices and seats',
@@ -210,12 +210,10 @@
                     <x-card title="Roster" id="rosterTitle" testid="rules" :level="3">
                         @include('admin.courses.fields', ['only' => 'roster'])
                     </x-card>
-                    @unless ($new)
-                        <x-card title="Documents and store items" id="courseDocumentsTitle" testid="courseDocuments" :level="3">
-                            @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'course', 'signedInOrder' => true])
-                            @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => 'course', 'whyOff' => $itemsWhyOff])
-                        </x-card>
-                    @endunless
+                    <x-card title="Documents and store items" id="courseDocumentsTitle" testid="courseDocuments" :level="3">
+                        @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'course', 'signedInOrder' => true])
+                        @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => 'course', 'whyOff' => $itemsWhyOff])
+                    </x-card>
                 </x-record-section>
             </fieldset>
             @unless ($new)

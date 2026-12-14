@@ -90,7 +90,7 @@ final class ClientGenerator
      * The fields of a catalogue's rows that a client reads whole, each a method of the catalogue's enum
      * that answers a value's field as the catalogue gives it, a text as a string and an object as an array:
      * Set up then sends a type of hardware's preset with no read of the contract, and shows a key or sends it
-     * as the type's key delivery says (HW-4), a piece's page draws its settings' form (HW-17), Add hardware offers
+     * as the type's key delivery says (HW-4), a piece's page draws its settings' form (HW-17), New hardware offers
      * only the types of credential a type may read and the places it may be located at (ACC-24), and the permission screens name an area, a
      * relationship, a built-in holder and a verb by their words (PRM-1).
      */

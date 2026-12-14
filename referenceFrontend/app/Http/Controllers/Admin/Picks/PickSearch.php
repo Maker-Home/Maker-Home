@@ -55,8 +55,10 @@ final readonly class PickSearch
      * @param  list<string>  $operations  The list calls the search makes, each of which the person must be allowed.
      * @param  \Closure(string): (list<array{id: string, name: string, type: ?string}>|Refusal)  $find  The things whose name holds the words, empty words for any, at most {@see MOST}.
      * @param  string  $operation  The operation a refusal is read as.
+     * @param  ?string  $within  The record the set is within, carried in the page's address ({@see Pills::WITHIN}); null for a set of its own.
+     * @param  ?string  $none  The words where nothing is found and nothing was typed, for a set that can be empty (a course with no instructors); null for the kit's.
      */
-    public function page(Request $request, string $title, array $operations, \Closure $find, string $operation): Response
+    public function page(Request $request, string $title, array $operations, \Closure $find, string $operation, ?string $within = null, ?string $none = null): Response
     {
         $this->access->token();
         $words = TypedWords::sent($request)->text;
@@ -69,6 +71,8 @@ final readonly class PickSearch
         return new Response($this->views->make('admin.picks.search', [
             'title' => $title,
             'source' => $request->route()?->getName(),
+            'within' => $within,
+            'none' => $words === '' ? $none : null,
             'words' => $words,
             'line' => $back === null ? null : $line,
             'back' => $back,

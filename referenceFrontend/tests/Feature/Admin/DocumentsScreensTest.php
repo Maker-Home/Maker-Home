@@ -320,6 +320,36 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertNull(session('admin.done'));
     }
 
+    public function test_a_new_document_asks_signing_and_create_sets_it_once_the_document_is_made(): void
+    {
+        $this->signInHolding([...self::MANAGER, 'messages.documentSigning.edit']);
+        $this->answerChoices();
+
+        $html = (string) $this->get('/admin/documents/new')->assertOk()->getContent();
+        $card = substr($html, (int) strpos($html, 'data-testid="documentSigning"'));
+        $this->assertStringContainsString('name="signing"', $card);
+        $this->assertStringContainsString('name="requiredForMembership"', $card);
+        $this->assertStringNotContainsString('data-testid="signingNoPermission"', $card, 'Signing is open to the person.');
+        $this->assertStringContainsString('data-mh-shown-when="bodyType:text"', substr($html, (int) strpos($html, 'data-testid="documentSigningNew"') - 200, 400), 'Signing stands while the Type is Text.');
+
+        $previewed = (string) $this->post('/admin/documents', ['title' => 'Rules', 'body' => 'Read it.', 'audience' => 'everyone', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32), 'preview' => '1',
+            'bodyType' => 'text', 'signing' => '1', 'requiredForMembership' => '0', 'requiredForEvents' => '1', 'requiredForAccess' => '0', 'signaturesExpire' => 'no'])->getContent();
+        $this->assertMatchesRegularExpression('#name="signing" value="1"[^>]*checked#', $previewed, 'Preview keeps the Signing ticks as it keeps the rest.');
+        $this->assertMatchesRegularExpression('#name="requiredForEvents" value="1"[^>]*checked#', $previewed);
+        $this->assertDoesNotMatchRegularExpression('#name="requiredForMembership" value="1"[^>]*checked#', $previewed);
+
+        $this->api->respond('POST', '/api/v1/documents', 201, self::document(['version' => 1, 'files' => []]));
+        $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::document(['version' => 1, 'files' => [], 'signing' => ['requiredFor' => ['membership'], 'signatureLifetimeDays' => null, 'holdsMembershipsFrom' => null, 'holding' => true]]));
+        $this->post('/admin/documents', ['title' => 'Sample shop rules', 'body' => 'Read it.', 'audience' => 'everyone', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32),
+            'bodyType' => 'text', 'signing' => '1', 'requiredForMembership' => '1', 'requiredForEvents' => '0', 'requiredForAccess' => '0', 'signaturesExpire' => 'no'])
+            ->assertRedirect('/admin/documents/'.A::id('page'));
+
+        $set = $this->api->callsTo('PUT', '/api/v1/documents/'.A::id('page').'/signing');
+        $this->assertCount(1, $set, 'Signing is set once the document is made.');
+        $this->assertSame(['membership'], $set[0]['body']['requiredFor'] ?? null);
+        $this->assertSame('"rfc7b2ede966456b3d0dbb0385a735411"', $set[0]['headers']['If-Match'] ?? null, 'With the tag the creation answered.');
+    }
+
     public function test_a_document_unticked_is_created_off_the_menu_and_one_for_everyone_with_no_audience(): void
     {
         $this->signInHolding(self::MANAGER);

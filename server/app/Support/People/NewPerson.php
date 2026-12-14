@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\People;
 
+use App\Enums\People\StatedAge;
+
 /**
  * What a new person's record starts with (docs/design.md MEM-1, MEM-13). Only the legal name is required;
  * the display name starts as a copy of it where none is given. The email here is the address messages go to; a sign-in address is given apart (MEM-20, MEM-21).
@@ -20,6 +22,8 @@ final readonly class NewPerson
      * @param  bool  $emailConfirmed  Whether the address counts as confirmed, as one an import brought
      *                                does; one typed here is confirmed by a link sent to it.
      * @param  ?string  $displayName  The name other people see; null for a copy of the legal name.
+     * @param  ?StatedAge  $statedAge  The age saved where no date of birth is known; null for none (AGR-8).
+     * @param  bool  $useGravatar  Whether their Gravatar is looked up and shown where they gave no photo.
      */
     public function __construct(
         public string $legalName,
@@ -30,5 +34,7 @@ final readonly class NewPerson
         public ?EmergencyContact $emergencyContact = null,
         public bool $emailConfirmed = false,
         public ?string $displayName = null,
+        public ?StatedAge $statedAge = null,
+        public bool $useGravatar = true,
     ) {}
 }

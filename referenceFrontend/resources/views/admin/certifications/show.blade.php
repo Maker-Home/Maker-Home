@@ -43,9 +43,11 @@
     organization's time zone. Delete's refusal is drawn above the form, in a part of its own.
 
     A new certification's page has the head with Back alone to the list, Create where Save stands, and no More
-    and no Discard, and only Details and Requirements; its form is sent as a page (data-mh-page) to
-    admin.certifications.add with the idempotency key ($idempotencyKey), and Create can be pressed from the
-    start. Create leads to the new certification's page. The page loads public/assets/recordHead.js,
+    and no Discard, and every section but Holders: Details without its facts, Requirements, Documents with
+    none chosen and without New document, which writes one for a certification that exists, and App
+    permissions granted, which carries nothing yet and has no review, since nobody holds it. Its form is sent
+    as a page (data-mh-page) to admin.certifications.add with the idempotency key ($idempotencyKey), and
+    Create can be pressed from the start. Create leads to the new certification's page. The page loads public/assets/recordHead.js,
     permissions.js, orderRows.js and formFits.js.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -68,9 +70,7 @@
     $refusal = $faults->refusalFor($form);
     $typed = $faults->form === $form;
     $title = $new ? 'New certification' : $certification->name;
-    $sections = $new
-        ? ['certificationDetailsSection' => 'Details', 'certificationRequirementsSection' => 'Requirements']
-        : ['certificationDetailsSection' => 'Details', 'certificationRequirementsSection' => 'Requirements', 'certificationDocumentsSection' => 'Documents', 'certificationGivesSection' => 'App permissions granted'] + ($holders !== null ? ['certificationHoldersSection' => 'Holders'] : []);
+    $sections = ['certificationDetailsSection' => 'Details', 'certificationRequirementsSection' => 'Requirements', 'certificationDocumentsSection' => 'Documents', 'certificationGivesSection' => 'App permissions granted'] + ($holders !== null ? ['certificationHoldersSection' => 'Holders'] : []);
     $groupData = ['form' => $form, 'faults' => $faults, 'certification' => $certification, 'typed' => $typed];
 @endphp
 <x-layouts.admin :title="$title">
@@ -174,28 +174,25 @@
                     <x-record-section id="certificationRequirementsSection" title="Requirements" card testid="sectionRequirements">
                         @include('admin.certifications.requirementsFields', [...$groupData, 'agreements' => $agreements, 'agreementsRefused' => $agreementsRefused])
                     </x-record-section>
-                    @unless ($new)
-                        <x-record-section id="certificationDocumentsSection" title="Documents" card testid="sectionDocuments">
-                            @if (! $deleted)
+                    <x-record-section id="certificationDocumentsSection" title="Documents" card testid="sectionDocuments">
+                            @if (! $new && ! $deleted)
                                 <div class="mb-3">
                                     <x-button :href="route('admin.certifications.documents.create', ['certificationId' => $certification->id])" testid="newCertificationDocument" data-mh-page operation="createCertificationDocument">New document</x-button>
                                 </div>
                             @endif
                             @if ($documentRows !== null)
-                                @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => \App\Http\Controllers\Admin\Documents\CarriedDocuments::carried($certification->documents), 'form' => $form, 'signedInOrder' => false, 'opens' => true])
+                                @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => \App\Http\Controllers\Admin\Documents\CarriedDocuments::carried($new ? [] : $certification->documents), 'form' => $form, 'signedInOrder' => false, 'opens' => true])
                             @else
-                                @include('admin.documents.carriedList', ['documents' => $certification->documents, 'empty' => 'No documents. Documents people get with this certification, such as a tool\'s procedure, are listed here.'])
+                                @include('admin.documents.carriedList', ['documents' => $new ? [] : $certification->documents, 'empty' => 'No documents. Documents people get with this certification, such as a tool\'s procedure, are listed here.'])
                             @endif
-                        </x-record-section>
-                    @endunless
+                    </x-record-section>
                 </fieldset>
-                @unless ($new)
-                    <fieldset @disabled(! $open['grid']) class="mh-record__fields" data-testid="certificationGivesFields">
-                        <x-record-section id="certificationGivesSection" title="App permissions granted" card reviewed testid="sectionGives">
-                            @include('admin.certifications.permissionsFields', [...$groupData, 'grid' => $grid, 'gridRefused' => $gridRefused, 'open' => $open])
-                        </x-record-section>
-                    </fieldset>
-                @endunless
+                <fieldset @disabled(! $open['grid']) class="mh-record__fields" data-testid="certificationGivesFields">
+                    {{-- A new certification has no holders to review, so its Create sends what it carries without the review. --}}
+                    <x-record-section id="certificationGivesSection" title="App permissions granted" card :reviewed="! $new" testid="sectionGives">
+                        @include('admin.certifications.permissionsFields', [...$groupData, 'grid' => $grid, 'gridRefused' => $gridRefused, 'open' => $open])
+                    </x-record-section>
+                </fieldset>
             </form>
         </div>
         @if ($holders !== null)

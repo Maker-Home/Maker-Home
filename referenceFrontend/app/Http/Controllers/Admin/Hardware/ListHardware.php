@@ -34,8 +34,7 @@ use Psr\Clock\ClockInterface;
  * time, up to {@see HardwareReads::MOST_PAGES} pages; the page says so where more were left unread. Each
  * piece's status is the one read as the page was loaded, and the browser's reload shows it as it now is. Each piece's name leads to its page ({@see ShowHardware}), which is
  * its form and holds its acts, carrying the list's address, so that page steps through this list
- * ({@see HardwareList}); a row holds no act. A piece is added here, in a modal whose save redraws the list
- * ({@see LIST}).
+ * ({@see HardwareList}); a row holds no act. New hardware leads to a new piece's page ({@see ShowAddHardware}).
  *
  * The releases hardware takes (HW-15) are read with the pieces, from `listHardwareReleases`, for the card
  * Releases under the list ({@see RELEASES}) and for Update all at the head of the page ({@see HEAD}), which

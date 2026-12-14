@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 /**
  * The pages of tools and areas, and giving a role limited to an area (docs/design.md
  * ACC-29, ACC-12, HW-5, D126, D284, D285), with the client faked: the Tools page with each tool's area and
- * status in plain words; a tool's page with its Hardware card and Add hardware here; the Areas page drawn
+ * status in plain words; a tool's page with its Hardware card and New hardware here; the Areas page drawn
  * as the tree, with each area's address, stewards and status and the lines for what is taken from above;
  * an area's page with what is inside it; the forms that add, edit and take out of service, each sending
  * what the operation takes; Return to service for a mark of the place's own alone, and Retire; the Shops
@@ -246,7 +246,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Laser engraver', 'Status', 'Access stopped', 'Lens cracked', 'Every scan here is refused until access is allowed again.', 'Area', 'None']);
         $page->assertSeeInOrder(['Hardware', 'Name', 'Type', 'Status', 'Laser reader', 'Reader', 'Online']);
-        $page->assertSee('href="http://localhost/admin/hardware/new?location=tool%3A'.$id.'"', false)->assertSee('Add hardware here');
+        $page->assertSee('href="http://localhost/admin/hardware/new?location=tool%3A'.$id.'"', false)->assertSee('New hardware here');
         $page->assertSee('data-testid="returnToService"', false)->assertDontSee('Areas inside');
         self::assertDrawnDisabled($page, 'save');
         $page->assertSee('<a href="http://localhost/admin/hardware/'.A::id('front').'" data-testid="hardwareHereName">Laser reader</a>', false);
@@ -358,6 +358,69 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->respond('PATCH', '/api/v1/areas/'.$id, 200, self::area('wood', 'Woodworking'));
         $this->patch('/admin/areas/'.$id, ['name' => 'Woodworking', 'areaId' => '', 'drawnAreaId' => A::id('main'), 'etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame(['name' => 'Woodworking', 'parentId' => null, 'address' => null], $this->api->callsTo('PATCH', '/api/v1/areas/'.$id)[1]['body']);
+    }
+
+    public function test_a_new_area_asks_its_access_and_certifications_and_create_sets_each_once_made(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.edit', 'certifications.certification.view', 'messages.document.view']);
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/areas/new')->assertOk()->getContent();
+        foreach (['areaRequirementsField', 'placeAgeLinesGroup', 'placeHoursGroup', 'newPlaceCertifications', 'newPlaceRequiredCertifications'] as $group) {
+            $this->assertStringContainsString('data-testid="'.$group.'"', $html, $group.' is asked on the new area\'s page.');
+        }
+        $this->assertStringContainsString('name="drawnAgeLines" value="0:alone 16:alone 18:alone"', $html, 'Each band starts as a place given no line reads.');
+        $this->assertSame(1, preg_match('#name="drawnHours" value="([^"]*)"#', $html, $hours));
+        $this->assertStringNotContainsString('data-testid="placeAgeLinesNoPermission"', $html);
+
+        $this->api->respond('POST', '/api/v1/areas', 201, self::area('bench', 'Bench'));
+        $this->api->respond('PUT', '/api/v1/areas/'.A::id('bench').'/ageLines', 200, ['etag' => '"r11111111111111111111111111111111"'] + self::area('bench', 'Bench'));
+        $this->api->respond('PUT', '/api/v1/areas/'.A::id('bench').'/hours', 200, ['etag' => '"r22222222222222222222222222222222"'] + self::area('bench', 'Bench'));
+        $this->api->respond('PUT', '/api/v1/areas/'.A::id('bench').'/requirements', 200, self::area('bench', 'Bench'));
+        $this->post('/admin/areas', ['name' => 'Bench', 'areaId' => '', 'drawnAreaId' => '', 'idempotencyKey' => str_repeat('c', 32),
+            'drawnAgeLines' => '0:alone 16:alone 18:alone', 'ageLines' => [0 => ['line' => 'notAtAll'], 16 => ['line' => 'withGuardian'], 18 => ['line' => 'alone']],
+            'drawnHours' => html_entity_decode($hours[1] ?? ''), 'hours' => [['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '17:00']],
+            'drawnRequirements' => '[]', 'certificationIds' => [A::id('saw')], 'requiredCertificationIds' => [A::id('safety')]])
+            ->assertRedirect('/admin/areas/'.A::id('bench'));
+
+        $made = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
+        $this->assertSame(['POST /api/v1/areas', 'PUT /api/v1/areas/'.A::id('bench').'/ageLines', 'PUT /api/v1/areas/'.A::id('bench').'/hours', 'PUT /api/v1/areas/'.A::id('bench').'/requirements'], $made);
+        $this->assertSame([['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian'], ['fromAge' => 18, 'line' => 'alone']], $this->api->callsTo('PUT', '/api/v1/areas/'.A::id('bench').'/ageLines')[0]['body']['ageLines'] ?? null);
+        $this->assertSame('"r22222222222222222222222222222222"', $this->api->callsTo('PUT', '/api/v1/areas/'.A::id('bench').'/requirements')[0]['headers']['If-Match'] ?? null, 'Each with the tag the call before answered.');
+        $this->assertSame([['certificationId' => A::id('saw'), 'required' => false], ['certificationId' => A::id('safety'), 'required' => true]], $this->api->callsTo('PUT', '/api/v1/areas/'.A::id('bench').'/requirements')[0]['body']['certifications'] ?? null);
+    }
+
+    public function test_a_new_areas_age_rules_ask_to_confirm_it_is_you_and_the_answer_sends_the_create_again_under_its_key(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.edit']);
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->respond('POST', '/api/v1/areas', 201, self::area('bench', 'Bench'));
+        $this->api->respond('POST', '/api/v1/areas', 201, self::area('bench', 'Bench'));
+
+        $this->sendThroughReauthentication('PUT', '/api/v1/areas/'.A::id('bench').'/ageLines', 200, self::area('bench', 'Bench'), '/admin/areas/new', 'POST', '/admin/areas',
+            ['name' => 'Bench', 'areaId' => '', 'drawnAreaId' => '', 'idempotencyKey' => str_repeat('c', 32), 'drawnAgeLines' => '0:alone 16:alone 18:alone', 'ageLines' => [0 => ['line' => 'notAtAll'], 16 => ['line' => 'alone'], 18 => ['line' => 'alone']]],
+            'setAreaAgeLines', ['areaId' => A::id('bench')])
+            ->assertRedirect('/admin/areas/'.A::id('bench'));
+
+        $this->assertSame([str_repeat('c', 32), str_repeat('c', 32)], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/areas')), 'The create is sent again under its key.');
+        $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/areas/'.A::id('bench').'/ageLines'));
+    }
+
+    public function test_a_new_tool_sets_the_certifications_it_requires_once_made(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.create', 'access.tool.edit', 'access.area.view', 'certifications.certification.view']);
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+        $this->get('/admin/tools/new')->assertOk()->assertSee('data-testid="newPlaceCertifications"', false)->assertDontSee('data-testid="newPlaceRequiredCertifications"', false);
+
+        $this->api->respond('POST', '/api/v1/tools', 201, self::tool('laser', 'Laser engraver'));
+        $this->api->respond('PUT', '/api/v1/tools/'.A::id('laser').'/requirements', 200, self::tool('laser', 'Laser engraver'));
+        $this->post('/admin/tools', ['name' => 'Laser engraver', 'areaId' => '', 'sessionMode' => 'onAndOff', 'sessionMinutes' => '240', 'idempotencyKey' => str_repeat('a', 32),
+            'drawnAgeLines' => '0:alone 16:alone 18:alone', 'ageLines' => [0 => ['line' => 'alone'], 16 => ['line' => 'alone'], 18 => ['line' => 'alone']], 'certificationIds' => [A::id('laserCert')]])
+            ->assertRedirect('/admin/tools/'.A::id('laser'));
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/tools/'.A::id('laser').'/ageLines'), 'Age rules left as drawn are not sent.');
+        $this->assertSame([['certificationIds' => [A::id('laserCert')]]], array_column($this->api->callsTo('PUT', '/api/v1/tools/'.A::id('laser').'/requirements'), 'body'));
     }
 
     public function test_an_area_the_tree_refuses_goes_back_to_its_form_in_the_apis_words(): void

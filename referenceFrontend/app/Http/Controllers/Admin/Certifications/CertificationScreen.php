@@ -27,7 +27,8 @@ use Illuminate\Http\Request;
  * documents to a person who may change a certification (createCertification for a new one), on one not
  * deleted; within them, its area to such a person who may also list the areas, whose choices that list
  * gives; and the app permissions it grants and where they reach, to a person who may set them, the global
- * admin permission's alone, and read the catalogue of permissions, on one not deleted. Its two courses are
+ * admin permission's alone, and read the catalogue of permissions, on one not deleted, and on a new one who
+ * may also make it. Its two courses are
  * set on the course's page and are only shown here. What it grants decides access, so this is the one
  * place it is decided. A group closed is drawn disabled with the kit's sentence and sends
  * nothing, not even the values it was drawn with, so the save has nothing of it to read. The save leaves a
@@ -67,7 +68,8 @@ final readonly class CertificationScreen
     /**
      * Which groups of the form are open to the person: `fields`, its own fields, its requirements and its
      * documents; `areas`, its area; `grid`, the app permissions it grants.
-     * Nothing is open on a deleted certification, and a new one has no grid.
+     * Nothing is open on a deleted certification. On a new one the grid is open to a person who may make it
+     * and set what it carries, since Create sends both.
      *
      * @param  ?Certification  $certification  The certification as read; null for a new one.
      * @return array{fields: bool, areas: bool, grid: bool}
@@ -80,7 +82,7 @@ final readonly class CertificationScreen
         return [
             'fields' => $fields,
             'areas' => $fields && $this->person->mayCall('listAreas'),
-            'grid' => $certification !== null && ! $deleted && $this->person->mayCall('setCertificationPermissions') && $this->person->mayCall('listPermissions'),
+            'grid' => ! $deleted && ($certification !== null || $fields) && $this->person->mayCall('setCertificationPermissions') && $this->person->mayCall('listPermissions'),
         ];
     }
 
@@ -101,8 +103,8 @@ final readonly class CertificationScreen
 
     /**
      * What the form draws: which groups are open, and what each offers or the refusal of what it reads.
-     * Areas are offered as their tree, the agreements a requirement may name, the documents an existing
-     * certification may carry, each but an agreement an area requires, and the grid of permissions; each null where its
+     * Areas are offered as their tree, the agreements a requirement may name, the documents the
+     * certification may carry, none chosen on a new one, each but an agreement an area requires, and the grid of permissions; each null where its
      * group is closed and nothing was read. A list refused closes its group alone, with the refusal.
      * The grid is read wherever the person may read the catalogue, so where the group is closed it is
      * drawn disabled, never left out.
@@ -117,7 +119,7 @@ final readonly class CertificationScreen
         // What the open fields offer, and the grid, asked together and sent in one round.
         $askedAreas = $open['areas'] ? Places::askAreas($this->pool) : null;
         $askedAgreements = $open['fields'] ? $this->pool->listDocuments(signing: true, limit: self::AGREEMENTS_READ) : null;
-        $drawsGrid = $certification !== null && $this->person->mayCall('listPermissions');
+        $drawsGrid = $this->person->mayCall('listPermissions');
         if ($drawsGrid) {
             $this->catalogue->askAll();
         }
@@ -146,7 +148,7 @@ final readonly class CertificationScreen
                 $agreements = RequirementRows::choices($listed->items, $held, $areaAgreements);
             }
         }
-        $documentRows = $certification !== null && $open['fields'] ? $this->documents->rows($certification->documents, $request, leftOut: $areaAgreements) : null;
+        $documentRows = $open['fields'] ? $this->documents->rows($certification === null ? [] : $certification->documents, $request, leftOut: $areaAgreements) : null;
         $grid = null;
         $gridRefused = null;
         if ($drawsGrid) {

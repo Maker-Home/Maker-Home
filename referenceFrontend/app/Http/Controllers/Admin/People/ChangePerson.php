@@ -270,7 +270,7 @@ final readonly class ChangePerson
      * @param  Request  $request  The form's request.
      * @param  PersonInput  $input  What was typed.
      */
-    private static function noteChange(Request $request, PersonInput $input): ?SetPersonNoteRequest
+    public static function noteChange(Request $request, PersonInput $input): ?SetPersonNoteRequest
     {
         if (! array_key_exists(PersonDetailsReader::NOTE, $request->request->all())) {
             return null;
@@ -302,7 +302,7 @@ final readonly class ChangePerson
      * @param  Refusal  $refusal  The API's refusal.
      * @param  list<SetPersonProfileFieldsRequestValues>  $values  The values sent, in the order sent.
      */
-    private static function byField(Refusal $refusal, array $values): Refusal
+    public static function byField(Refusal $refusal, array $values): Refusal
     {
         if ($refusal->error->fields === []) {
             return $refusal;

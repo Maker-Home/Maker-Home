@@ -145,17 +145,17 @@ final readonly class PersonPhotoInput
     public function sendChosen(string $personId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|array|null
     {
         if ($this->lost) {
-            return $this->beside(new ShownRefusal(RefusalCode::InvalidArgument->value, $this->again()));
+            return $this->besideField(new ShownRefusal(RefusalCode::InvalidArgument->value, $this->again()));
         }
         if ($this->bytes !== '' && $this->field === self::PRIVATE_PHOTO_FIELD) {
             $set = $api->setPersonPrivatePhoto($personId, $this->bytes, $etag);
 
-            return $set instanceof Refusal ? $this->beside($refusals->forPerson($set, 'setPersonPrivatePhoto')) : ['words' => 'The private photo was saved.', 'etag' => $set->etag];
+            return $set instanceof Refusal ? $this->besideField($refusals->forPerson($set, 'setPersonPrivatePhoto')) : ['words' => 'The private photo was saved.', 'etag' => $set->etag];
         }
         if ($this->bytes !== '') {
             $set = $api->setPersonPhoto($personId, $this->bytes, $etag);
 
-            return $set instanceof Refusal ? $this->beside($refusals->forPerson($set, 'setPersonPhoto')) : ['words' => 'The photo was saved.', 'etag' => $set->etag];
+            return $set instanceof Refusal ? $this->besideField($refusals->forPerson($set, 'setPersonPhoto')) : ['words' => 'The photo was saved.', 'etag' => $set->etag];
         }
         if (! $this->remove) {
             return null;
@@ -166,7 +166,7 @@ final readonly class PersonPhotoInput
         }
 
         // No photo they gave is found where their picture is their Gravatar: said so beside the field.
-        return $this->beside($removed->error->code === RefusalCode::NotFound->value ? new ShownRefusal(RefusalCode::NotFound->value, self::NO_UPLOAD) : $refusals->forPerson($removed, 'removePersonPhoto'));
+        return $this->besideField($removed->error->code === RefusalCode::NotFound->value ? new ShownRefusal(RefusalCode::NotFound->value, self::NO_UPLOAD) : $refusals->forPerson($removed, 'removePersonPhoto'));
     }
 
     /**
@@ -204,7 +204,7 @@ final readonly class PersonPhotoInput
      *
      * @param  ShownRefusal  $shown  The refusal as a person reads it.
      */
-    private function beside(ShownRefusal $shown): ShownRefusal
+    public function besideField(ShownRefusal $shown): ShownRefusal
     {
         return new ShownRefusal($shown->code, $shown->message, [$this->field => $shown->message], $shown->permission);
     }

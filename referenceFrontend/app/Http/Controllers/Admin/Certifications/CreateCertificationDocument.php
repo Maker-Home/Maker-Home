@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Certifications;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
+use App\Http\Controllers\Admin\Documents\AgreementInput;
 use App\Http\Controllers\Admin\Documents\DocumentForm;
 use App\Http\Controllers\Admin\Documents\DocumentInput;
 use App\Services\Admin\AdminResponses;
@@ -27,7 +28,10 @@ use Illuminate\Http\Response;
  * page, where its files are added. It goes with the idempotency key the form carries, so a second press makes
  * no second document, and with no version tag, since it makes a record. Sent with Preview, nothing is made:
  * the new document's page is drawn again with what was typed, the text shown as members will see it, and
- * the same key. A refusal goes back to that page in the API's words, with what was typed put back.
+ * the same key. A refusal goes back to that page in the API's words, with what was typed put back. Where
+ * the Signing card says it must be signed, signing is set once it is made (setDocumentSigning), with the
+ * version tag the creation answered; a refusal of that leaves the document made and leads to its page with
+ * the refusal and what was typed.
  */
 #[RespondsWith(PageReason::OtherAddress)]
 final readonly class CreateCertificationDocument
@@ -58,6 +62,8 @@ final readonly class CreateCertificationDocument
         $input = DocumentInput::fromRequest($request);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         if (DocumentInput::previewing($request)) {
+            // The page drawn again keeps what was typed of Signing as it keeps the rest.
+            $this->outcome->typedForThisPage($request);
             $certification = $this->api->readCertification($certificationId);
             if ($certification instanceof Refusal) {
                 return $this->pages->refusedPage($certification, 'readCertification', ShowCreateCertificationDocument::TITLE);
@@ -70,11 +76,22 @@ final readonly class CreateCertificationDocument
         if ($document instanceof ShownRefusal) {
             return $this->outcome->refusedShown($request, $document, DocumentForm::FORM, $backTo);
         }
+        $signing = AgreementInput::toSetOnNew($request, true);
+        if ($signing instanceof ShownRefusal) {
+            return $this->outcome->refusedShown($request, $signing, DocumentForm::FORM, $backTo);
+        }
         $made = $this->api->createCertificationDocument($certificationId, $document, $key);
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createCertificationDocument', DocumentForm::FORM, $backTo);
         }
 
-        return $this->outcome->to($this->urls->route('admin.documents.show', ['documentId' => $made->id]));
+        $page = $this->urls->route('admin.documents.show', ['documentId' => $made->id]);
+        $signed = $signing === null ? null : $this->api->setDocumentSigning($made->id, $signing, $made->etag);
+        if ($signed instanceof Refusal) {
+            // The document stands: its page shows the refusal with what was typed, the key it was made with left behind.
+            return $this->outcome->refused($request, $signed, 'setDocumentSigning', DocumentForm::FORM, $page, notKept: [IdempotencyKeys::FIELD]);
+        }
+
+        return $this->outcome->to($page);
     }
 }

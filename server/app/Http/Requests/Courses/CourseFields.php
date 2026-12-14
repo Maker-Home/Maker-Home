@@ -77,7 +77,10 @@ final class CourseFields
     public const string EDITABLE_WORDS = 'The fields of a person its classes\' instructors may set for their students, whole, in the order they are shown, up to 20; empty for none, which a course starts with. Each is a person\'s own field (`privatePhoto`, `dateOfBirth`, `emergencyContact`) or one of the organization\'s fields (`profileField`, with its `profileFieldKey`). A field named twice is refused with invalidArgument, and one of the organization\'s fields not in use with unknownReference. Each field added asks the caller, for every person, the permission that field\'s own set asks (members.privatePhoto.edit; members.dateOfBirth.edit for the date of birth; members.person.edit for the emergency contact and the organization\'s fields), or it is refused with permissionMissing naming it and nothing is changed. Removing one asks nothing more.';
 
     /** What the list of the documents it carries says: in the contract. */
-    public const string DOCUMENTS_WORDS = 'The documents it carries, whole, in the order they are shown, up to 20: a handout of its classes, which a person finds on a class\'s page and on their registration. Empty for none, which a course starts with. One document may also go with a certification. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that the course does not carry already, with unknownReference. Left out, it is unchanged.';
+    /** What the tick that asks for reviews means, on a create and a change alike (EVT-47). */
+    public const string REVIEWS_WORDS = 'Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47).';
+
+    public const string DOCUMENTS_WORDS = 'The documents it carries, whole, in the order they are shown, up to 20: a handout of its classes, which a person finds on a class\'s page and on their registration. Empty for none, which a course starts with. One document may also go with a certification. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that the course does not carry already, with unknownReference.';
 
     /** What an item's field says. */
     public const string EDITABLE_FIELD_WORDS = 'The field.';
@@ -120,8 +123,8 @@ final class CourseFields
             CourseEditableFields::FIELD.'.*' => ['array'],
             CourseEditableFields::FIELD.'.*.field' => ['required', 'string', Rule::enum(InstructorEditableField::class)],
             CourseEditableFields::FIELD.'.*.profileFieldKey' => ['sometimes', 'string', ProfileFieldRules::KEY_PATTERN],
-            // A course is made with no documents: they are chosen by changing it.
-            ...($creating ? [] : AttachedDocumentFields::rules()),
+            ...AttachedDocumentFields::rules(),
+            'classReviewsAsked' => ['sometimes', 'boolean:strict'],
             ...WhoCanComeFields::rules(false),
             ...EventAccessFields::rules(true),
         ];

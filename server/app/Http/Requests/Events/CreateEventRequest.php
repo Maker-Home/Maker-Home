@@ -13,6 +13,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Contract\PartOf;
 use App\Support\Documents\DocumentText;
 use App\Support\EventListings\ListingChoice;
+use App\Support\Events\EventAccessInput;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
@@ -22,7 +23,7 @@ use Illuminate\Validation\Validator;
  * The input of making an event (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-26, EVT-28, EVT-29, R570,
  * R392, R412): its facts, a previous event to start from, its place and its first meetings. A general event
  * states its title, text, categories, who can come, whether the agreements of its place are asked, its pricing levels and its seats; a class names
- * its course and is sent none of those, which are its course's. What is left out is filled from the
+ * its course and is sent none of those, which are its course's. Either may be sent what its registrations open (EVT-34). What is left out is filled from the
  * previous event, else left empty.
  */
 #[Describes('What a general event is called, one line; a general event made with none, and none from a previous event, is refused with invalidArgument. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
@@ -81,6 +82,20 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelFields::CURRENCY_WORDS, field: PricingLevelFields::FIELD.'.*.materialsFee.currency')]
 #[Describes(PricingLevelFields::LIMIT_WORDS, field: PricingLevelFields::FIELD.'.*.limit')]
 #[NamedInput(PricingLevelFields::FIELD.'.*', PricingLevelFields::SCHEMA)]
+#[Describes(EventAccessFields::WORDS.' Left out, a class takes its course\'s, an event started from a previous one takes that event\'s, and any other opens no place, from a quarter of an hour before each meeting to a quarter of an hour after, with an outside door that waits for an instructor.', field: 'access')]
+#[Describes(EventAccessFields::AREAS_WORDS, field: 'access.areaIds')]
+#[Describes(EventAccessFields::AREA_ID_WORDS, field: 'access.areaIds.*')]
+#[Describes(EventAccessFields::TOOLS_WORDS, field: 'access.tools', checkedBeyondRules: true)]
+#[Describes(EventAccessFields::TOOL_ID_WORDS, field: 'access.tools.*.toolId')]
+#[Describes(EventAccessFields::INSTRUCTOR_FIRST_WORDS, field: 'access.tools.*.instructorFirst')]
+#[Describes(EventAccessFields::TOOL_UNLOCK_SECONDS_WORDS, field: 'access.tools.*.unlockSeconds')]
+#[Describes(EventAccessFields::STARTS_BEFORE_WORDS, field: 'access.startsBeforeSeconds')]
+#[Describes(EventAccessFields::ENDS_AFTER_WORDS, field: 'access.endsAfterSeconds')]
+#[Describes(EventAccessFields::OUTSIDE_DOORS_WORDS, field: 'access.instructorFirstAtOutsideDoors')]
+#[Describes(EventAccessFields::UNLOCK_AREAS_WORDS, field: 'access.unlockAreas', checkedBeyondRules: true)]
+#[Describes(EventAccessFields::UNLOCK_AREA_ID_WORDS, field: 'access.unlockAreas.*.areaId')]
+#[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
+#[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 #[PartOf('pricingLevels.*.id', 'eventId')]
 final class CreateEventRequest extends ApiRequest
 {
@@ -100,6 +115,7 @@ final class CreateEventRequest extends ApiRequest
             ...EventFields::meetingRules(false),
             ...EventFields::doubleBookingRules(),
             ...EventFields::listingChoiceRules(),
+            ...EventAccessFields::rules(true),
         ];
     }
 
@@ -120,7 +136,19 @@ final class CreateEventRequest extends ApiRequest
      */
     public function after(): array
     {
-        return EventFields::after($this);
+        return [
+            ...EventFields::after($this),
+            EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true),
+            EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true),
+        ];
+    }
+
+    /**
+     * What its registrations open, as sent; null where it was not sent.
+     */
+    public function access(): ?EventAccessInput
+    {
+        return EventAccessFields::input($this, true);
     }
 
     /**

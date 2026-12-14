@@ -439,6 +439,7 @@ final class CertificationPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::STEWARD);
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $page = $this->get('/admin/certifications/new')->assertOk();
 
@@ -448,10 +449,68 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="more"', $head);
         $this->assertStringNotContainsString('data-mh-modal-body', $html);
         $page->assertSee('action="http://localhost/admin/certifications" data-mh-page', false)->assertSee('name="idempotencyKey"', false);
-        $page->assertSeeInOrder(['Details', 'Requirements'])->assertDontSee('App permissions granted');
+        $page->assertSeeInOrder(['Details', 'Requirements', 'Documents', 'App permissions granted'])->assertDontSee('data-testid="newCertificationDocument"', false);
         $this->api->respond('POST', '/api/v1/certifications', 201, self::certification());
         $this->post('/admin/certifications', ['name' => 'Laser engraver', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/admin/certifications/'.self::id());
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/certifications')[0]['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions'), 'Nothing it carries was typed, so nothing is set.');
+    }
+
+    public function test_a_new_certification_asks_what_it_carries_and_create_sets_it_once_made_without_a_review(): void
+    {
+        $this->signInHolding(self::KEEPER);
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+
+        $html = (string) $this->get('/admin/certifications/new')->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="certificationPermissionsGrid"', $html);
+        $this->assertStringContainsString('name="withinDrawn" value="everywhere"', $html);
+        $this->assertStringNotContainsString('data-testid="certificationPermissionsReviewed"', $html, 'A new certification has nobody to review.');
+
+        $this->api->respond('POST', '/api/v1/certifications', 201, self::certification());
+        $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]));
+        $this->post('/admin/certifications', ['name' => 'Laser engraver', 'idempotencyKey' => str_repeat('a', 32), 'within' => 'everywhere', 'withinDrawn' => 'everywhere', 'permissions' => ['members.identityCheck.view']])
+            ->assertRedirect('/admin/certifications/'.self::id());
+
+        $set = $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions');
+        $this->assertSame([['permissions' => ['members.identityCheck.view'], 'within' => 'everywhere']], array_column($set, 'body'));
+        $this->assertSame(self::TAG, $set[0]['headers']['If-Match'] ?? null, 'Set with the tag the creation answered.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/certifications/'.self::id().'/permissions/preview'));
+    }
+
+    public function test_a_refusal_of_what_a_new_certification_carries_leads_to_its_page_with_the_refusal_and_what_was_typed(): void
+    {
+        $this->signInHolding(self::KEEPER);
+        $this->script(self::certification());
+        $words = 'You can\'t give a certification that permission.';
+        $this->api->respond('POST', '/api/v1/certifications', 201, self::certification());
+        $this->api->respond('PUT', '/api/v1/certifications/'.self::id().'/permissions', 400, A::refusal('invalidArgument', $words));
+
+        $this->post('/admin/certifications', ['name' => 'Laser engraver', 'idempotencyKey' => str_repeat('a', 32), 'within' => 'everywhere', 'withinDrawn' => 'everywhere', 'permissions' => ['members.identityCheck.view']])
+            ->assertRedirect('http://localhost/admin/certifications/'.self::id());
+        $page = $this->get('/admin/certifications/'.self::id())->assertOk();
+
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/certifications'), 'The certification is made once.');
+        $page->assertSee($words);
+        $this->assertMatchesRegularExpression('#value="members.identityCheck.view"[^>]*checked#', (string) $page->getContent(), 'What was typed is drawn again.');
+    }
+
+    public function test_what_a_new_certification_carries_asks_to_confirm_it_is_you_and_the_answer_sends_the_create_again_under_its_key(): void
+    {
+        $this->signInHolding(self::KEEPER);
+        $this->script(self::certification());
+        $this->api->respond('POST', '/api/v1/certifications', 201, self::certification());
+        $this->api->respond('POST', '/api/v1/certifications', 201, self::certification());
+
+        $this->throughDialog('PUT', '/api/v1/certifications/'.self::id().'/permissions', 200, ['etag' => self::SET_TAG] + self::certification(['permissions' => ['members.identityCheck.view']]),
+            '/admin/certifications/new', 'POST', '/admin/certifications', ['name' => 'Laser engraver', 'idempotencyKey' => str_repeat('a', 32), 'within' => 'everywhere', 'withinDrawn' => 'everywhere', 'permissions' => ['members.identityCheck.view']],
+            'setCertificationPermissions', ['certificationId' => self::id()])
+            ->assertRedirect('http://localhost/admin/certifications/'.self::id());
+
+        $made = $this->api->callsTo('POST', '/api/v1/certifications');
+        $this->assertSame([str_repeat('a', 32), str_repeat('a', 32)], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $made), 'The create is sent again under its key, so it answers the one it made.');
+        $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions'), 'What it carries is set once confirmed.');
     }
 
     /**

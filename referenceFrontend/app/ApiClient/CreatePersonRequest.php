@@ -15,6 +15,9 @@ final readonly class CreatePersonRequest
      * @param  string  $legalName  The name as the person's government ID shows it, used on agreements, invoices and receipts. One line.
      * @param  string|Omitted  $displayName  The name other people see. Left out, it is a copy of the legal name.
      * @param  string|null|Omitted  $dateOfBirth  The day the person was born: a day no later than today.
+     * @param  StatedAge|null|Omitted  $statedAge  The age saved where no date of birth is known: `adult`, 18 or older, or `under18`; null removes it. It decides whether a parent or guardian signs an agreement with the person. Changed only by a caller who holds members.dateOfBirth.edit for the person, never on their own record (ownRecord), and refused while the import source is in charge of the person's details. Refused dateOfBirthOnRecord where a date of birth is on record, from which the age is worked out. Left out, none is saved. Refused dateOfBirthOnRecord beside a date of birth.
+     * @param  bool|Omitted  $useGravatar  Whether the person's Gravatar is looked up and shown where they gave no photo. Off removes what was kept at the next lookup run, and the picture stops being given at once; on again looks it up anew. Left out, it is on.
+     * @param  string|null|Omitted  $note  The whole note, as plain text of up to 10,000 characters, in place of the one before. A tab and the end of a line are taken. Set only by a caller who holds members.personNote.edit for the person, or refused with permissionMissing. Left out or null, there is none.
      */
     public function __construct(
         public string $legalName,
@@ -24,6 +27,9 @@ final readonly class CreatePersonRequest
         public PostalAddressInput|null|Omitted $postalAddress = Omitted::Field,
         public EmergencyContactInput|null|Omitted $emergencyContact = Omitted::Field,
         public string|null|Omitted $dateOfBirth = Omitted::Field,
+        public StatedAge|null|Omitted $statedAge = Omitted::Field,
+        public bool|Omitted $useGravatar = Omitted::Field,
+        public string|null|Omitted $note = Omitted::Field,
     ) {}
 
     /**
@@ -43,6 +49,9 @@ final readonly class CreatePersonRequest
             postalAddress: array_key_exists('postalAddress', $data) ? (($data['postalAddress']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['postalAddress']))) : Omitted::Field,
             emergencyContact: array_key_exists('emergencyContact', $data) ? (($data['emergencyContact']) === null ? null : EmergencyContactInput::fromArray(Decode::asObject($data['emergencyContact']))) : Omitted::Field,
             dateOfBirth: array_key_exists('dateOfBirth', $data) ? (($data['dateOfBirth']) === null ? null : Decode::asString($data['dateOfBirth'])) : Omitted::Field,
+            statedAge: array_key_exists('statedAge', $data) ? (($data['statedAge']) === null ? null : Decode::case(StatedAge::class, Decode::asString($data['statedAge']))) : Omitted::Field,
+            useGravatar: array_key_exists('useGravatar', $data) ? (Decode::asBool($data['useGravatar'])) : Omitted::Field,
+            note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,
         );
     }
 
@@ -72,6 +81,15 @@ final readonly class CreatePersonRequest
         }
         if ($this->dateOfBirth !== Omitted::Field) {
             $fields['dateOfBirth'] = $this->dateOfBirth;
+        }
+        if ($this->statedAge !== Omitted::Field) {
+            $fields['statedAge'] = $this->statedAge === null ? null : $this->statedAge->value;
+        }
+        if ($this->useGravatar !== Omitted::Field) {
+            $fields['useGravatar'] = $this->useGravatar;
+        }
+        if ($this->note !== Omitted::Field) {
+            $fields['note'] = $this->note;
         }
 
         return $fields;

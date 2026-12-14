@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Api\Events;
 
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Events\CreateEventRequest;
+use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Services\EventListings\EventListingChoices;
+use App\Services\Events\EventAccessPlaces;
 use App\Services\Events\EventReadResources;
 use App\Services\Events\EventRepository;
 use App\Support\Api\Caller;
@@ -22,7 +24,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * previous event where one is named, else from the course, and is then the event's own. Every meeting holds
  * its area, and one at a time another event holds the area is answered as a double booking, naming that
  * event, and saved only where the caller says to save it anyway. Where it is posted when it is published is
- * written with it, or taken from the previous event where none is sent (EVT-13, EVT-38). The idempotency key
+ * written with it, or taken from the previous event where none is sent (EVT-13, EVT-38). What its registrations
+ * open is sent as a change sends it (EVT-34), each area and tool one the caller may see. The idempotency key
  * is required, so an event sent twice is made once.
  *
  * It answers the event as reading it gives it to the caller.
@@ -34,12 +37,14 @@ final readonly class CreateEvent
      * @param  EventReadResources  $resources  The answer, as reading the event gives it to the caller.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction the event and its choices are written in. Its default connection is asked at each call.
+     * @param  EventAccessPlaces  $places  Finds each place its registrations open and asks whether the caller reaches it.
      */
     public function __construct(
         private EventRepository $repository,
         private EventReadResources $resources,
         private EventListingChoices $choices,
         private ConnectionResolverInterface $connections,
+        private EventAccessPlaces $places,
     ) {}
 
     /**
@@ -51,7 +56,8 @@ final readonly class CreateEvent
      *                               `currencyRefused` naming the price; `ageBandUnknown` naming
      *                               `ageLines`; `invalidArgument` for no category, or a meeting with no end and
      *                               no length to take it from; `areaClash` naming the event that holds the
-     *                               area and its time; `unknownReference` naming the choice of a place
+     *                               area and its time; `unknownReference` naming an area or a tool of
+     *                               `access` not on record, retired or not the caller's to see, or the choice of a place
      *                               that is no option of it; `unavailable` where the previous event's
      *                               picture, which the event begins with a copy of, cannot be read or kept now.
      */
@@ -66,8 +72,13 @@ final readonly class CreateEvent
         if ($request->fromEventId() !== null && $from === null) {
             return ResolveInputIds::unknown('fromEventId');
         }
-        $event = $this->connections->connection()->transaction(function () use ($request, $choices, $from): Event|Refusal {
-            $event = $this->repository->create($request->getDetails(), $from, $request->place(), $request->meetings(), $request->allowDoubleBooking());
+        $sent = $request->access();
+        $access = $sent === null ? null : $this->places->resolve(Caller::of($request), $sent, EventAccessFields::FIELD.'.', null);
+        if ($access instanceof Refusal) {
+            return $access;
+        }
+        $event = $this->connections->connection()->transaction(function () use ($request, $choices, $from, $access): Event|Refusal {
+            $event = $this->repository->create($request->getDetails(), $from, $request->place(), $request->meetings(), $request->allowDoubleBooking(), access: $access);
             if ($event instanceof Event && $choices !== null) {
                 $this->choices->write($event, $choices);
             } elseif ($event instanceof Event && $from !== null) {

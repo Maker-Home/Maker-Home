@@ -19,7 +19,8 @@ use App\Support\Refusal;
  * out is none, and zero is free. A band given no line takes part alone. What a class's registrations open is a usual
  * arrangement too (EVT-34): each area and tool one the caller may see, and left out, no place, a quarter of
  * an hour either side of each meeting, and an outside door that waits for an instructor. What it grants
- * and what it requires before registering are set with it (CERT-1, CERT-5).
+ * and what it requires before registering are set with it (CERT-1, CERT-5), and so are whether its classes ask
+ * for reviews (EVT-47) and the documents it carries (CNT-7).
  */
 final readonly class CreateCourse
 {
@@ -45,7 +46,8 @@ final readonly class CreateCourse
      *                        or of a certification not on record, deleted or not the caller's to reach;
      *                        `permissionMissing` naming `grantedCertificationIds` or `refreshedCertificationIds` for a caller who may not
      *                        manage certifications; `invalidArgument` naming the field where it would require
-     *                        one it grants. Nothing is made where it refuses.
+     *                        one it grants; what the documents' check refuses, as a change refuses it.
+     *                        Nothing is made where it refuses.
      */
     public function __invoke(CreateCourseRequest $request): Course|Refusal
     {
@@ -54,7 +56,7 @@ final readonly class CreateCourse
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->create(Caller::of($request), $request->course(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->itemIds(), $request->refreshedCertificationIds());
+        $course = $this->courses->create(Caller::of($request), $request->course(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds(), $request->editableFields(), $request->itemIds(), $request->refreshedCertificationIds(), $request->documentIds());
 
         return $course instanceof Refusal ? $course : $this->resources->course($course, Caller::of($request));
     }

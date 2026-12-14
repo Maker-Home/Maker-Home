@@ -45,14 +45,17 @@
     (admin.certifications.requiresCard), with Add and Remove, and for a tool the requirements it takes from its
     area, read only; for an area, Inside, the areas directly inside it ($inside) and its tools ($areaTools),
     each name a link to its page; Hardware, each piece located there with its status,
-    its name a link to its page, where the API gave the person the hardware, and Add hardware here, which leads
-    to a page that shows the new hardware's set-up once; for a tool, Sessions (admin.places.sessionsCard, from
+    its name a link to its page, where the API gave the person the hardware, and New hardware here, which leads
+    to the new hardware's page with this place chosen; for a tool, Sessions (admin.places.sessionsCard, from
     $sessions); for an area, Stewards (admin.places.stewardsCard), where $stewards is given, with $stewardRoles, the
     holdings of roles limited to the area, Add steward and Remove. $now is the moment each piece's last seen is
     counted from. Every address of the page that comes back to it keeps the list it was opened from ($kept).
 
     A new one's page has the head with Back alone to the list, Create where Save stands, and no More and no
-    Discard, and Details alone; its form is sent as a page (data-mh-page) to the add route with
+    Discard, and Details, Access, from what a place given nothing reads ($ageLines, each band Alone; for an
+    area no requirements and every hour), and Requires, the certifications it requires as a line of pills,
+    and for an area a second line of those it marks as required, each drawn disabled with the kit's sentence
+    where $accessOpen or $certificationsWhyOff says so, since they are set once it is made; its form is sent as a page (data-mh-page) to the add route with
     $idempotencyKey, and Create can be pressed from the start. Create leads to the new one's page. The page
     loads public/assets/recordHead.js, and for an area formFits.js, which shows each requirement row's
     Agreement for its type.
@@ -100,7 +103,12 @@
     $unlisted = $inArea !== null && $areas !== null && ! in_array($inArea->id, array_map(static fn (array $row): string => $row['area']->id, $areas), true);
     $sentLines = $again ? old(ChangePlace::AGE_LINES) : null;
     $areaLinks = $access->mayCall('readArea');
-    $hasAccess = ! $new && ($tools ? $place->ageLines !== null : ($place->areaRequirements !== null || $place->ageLines !== null || $place->hours !== null));
+    $hasAccess = $new || ($tools ? $place->ageLines !== null : ($place->areaRequirements !== null || $place->ageLines !== null || $place->hours !== null));
+    // A new one's Access and certifications are set once it is made, by the calls its change makes.
+    $groupsOpen = $new ? $accessOpen : $fieldsOpen;
+    $groupsWhyOff = $groupsOpen || $retired ? null : NoPermission::WORDS;
+    $bandsShown = $new ? $ageLines : ($place->ageLines ?? []);
+    $placeName = $place?->name ?? 'it';
     if (! $new) {
         $sections = ['placeDetailsSection' => 'Details']
             + ($hasAccess ? ['placeAccessSection' => 'Access'] : [])
@@ -115,12 +123,13 @@
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
-        {{-- An area's own fields, and on either page the Add hardware form its modal opens, fit their choices. --}}
+        {{-- An area's own fields fit their choices. --}}
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
     @if ($new)
-        <x-record-head :title="$title" :steps="$steps" :form="\App\Http\Controllers\Admin\Places\ShowPlace::FORM_ID" save="Create" :save-why-off="$saveWhyOff" part="placeHead" :changed="$again" />
+        <x-record-head :title="$title" :steps="$steps" :form="\App\Http\Controllers\Admin\Places\ShowPlace::FORM_ID" save="Create" :save-why-off="$saveWhyOff" part="placeHead" :changed="$again"
+                       :sections="['placeDetailsSection' => 'Details', 'placeAccessSection' => 'Access', 'placeRequiresSection' => 'Requires']" />
     @else
         <x-record-head :title="$title" :steps="$steps" part="placeHead" :tone="$tone" :form="$retired ? null : \App\Http\Controllers\Admin\Places\ShowPlace::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
                        :discard="route($routes.'show', ['placeId' => $place->id, ...$kept])" :redraw="\App\Http\Controllers\Admin\Places\ShowPlace::WHOLE" :changed="$again" renews>
@@ -261,22 +270,22 @@
             </x-record-section>
             @if ($hasAccess)
                 <x-record-section id="placeAccessSection" title="Access" testid="sectionAccess">
-                    @if ($fieldsOpen)
-                        <p class="form-hint" data-testid="placeAccessHint">Changing its {{ $tools ? 'age rules' : 'requirements, age rules or hours' }} may ask you to confirm it is you.@unless ($tools) Each holds for every tool and area inside {{ $place->name }}.@endunless</p>
+                    @if ($groupsOpen)
+                        <p class="form-hint" data-testid="placeAccessHint">Changing its {{ $tools ? 'age rules' : 'requirements, age rules or hours' }} may ask you to confirm it is you.@unless ($tools) Each holds for every tool and area inside {{ $placeName }}.@endunless</p>
                     @endif
-                    @if (! $tools && $place->areaRequirements !== null)
+                    @if (! $tools && ($new || $place->areaRequirements !== null))
                         @php
                             $listFault = $faults->fieldFor($form, RequirementRows::FIELD);
                             $sentRows = old(RequirementRows::FIELD);
                             $rows = RequirementRows::rows($ownRequirements, $again && is_array($sentRows), is_array($sentRows) ? $sentRows : []);
-                            $fromAbove = array_values(array_filter($place->areaRequirements, static fn ($requirement): bool => $requirement->from !== null));
+                            $fromAbove = $new ? [] : array_values(array_filter($place->areaRequirements ?? [], static fn ($requirement): bool => $requirement->from !== null));
                         @endphp
                         <x-card title="Requirements" id="placeRequirementsTitle" testid="areaRequirements" :level="3">
-                            <fieldset class="mb-0" @disabled(! $fieldsOpen) data-testid="areaRequirementsField">
+                            <fieldset class="mb-0" @disabled(! $groupsOpen) data-testid="areaRequirementsField">
                                 <legend class="visually-hidden">Requirements</legend>
-                                <p class="form-hint mt-0">What a person must have to be in {{ $place->name }} or to use anything inside it.</p>
-                                @if ($whyOff !== null)
-                                    <div class="form-hint mb-2" data-testid="areaRequirementsNoPermission">{{ $whyOff }}</div>
+                                <p class="form-hint mt-0">What a person must have to be in {{ $placeName }} or to use anything inside it.</p>
+                                @if ($groupsWhyOff !== null)
+                                    <div class="form-hint mb-2" data-testid="areaRequirementsNoPermission">{{ $groupsWhyOff }}</div>
                                 @endif
                                 @if ($agreementsRefused !== null)
                                     <x-refusal :refusal="$agreementsRefused" />
@@ -319,19 +328,19 @@
                     @endif
                     @if ($drawnAgeLines !== null)
                         <x-card title="Age rules" id="placeAgeRulesTitle" testid="placeAgeRules" :level="3">
-                            <fieldset class="mb-0" @disabled(! $fieldsOpen) data-testid="placeAgeLinesGroup">
+                            <fieldset class="mb-0" @disabled(! $groupsOpen) data-testid="placeAgeLinesGroup">
                                 <legend class="visually-hidden">Age rules</legend>
-                                @if ($whyOff !== null)
-                                    <div class="form-hint mb-2" data-testid="placeAgeLinesNoPermission">{{ $whyOff }}</div>
+                                @if ($groupsWhyOff !== null)
+                                    <div class="form-hint mb-2" data-testid="placeAgeLinesNoPermission">{{ $groupsWhyOff }}</div>
                                 @endif
-                                @if (PlaceAgeWords::everyAgeAlone($place->ageLines ?? []))
+                                @if (PlaceAgeWords::everyAgeAlone($bandsShown))
                                     <p class="form-hint mt-0" data-testid="everyAgeAlone">Every age is let in by themselves.</p>
                                 @endif
                                 <input type="hidden" name="{{ ChangePlace::DRAWN_AGE_LINES }}" value="{{ $drawnAgeLines }}">
                                 @if ($refused?->knownCode() === RefusalCode::ChangedSinceRead)
-                                    <p data-testid="ageLinesNow">Current age rules: {{ implode('; ', array_map(static fn ($band): string => CourseWords::band($band->fromAge, $band->untilAge).': '.PlaceAgeWords::inForce($band->line), $place->ageLines ?? [])) }}.</p>
+                                    <p data-testid="ageLinesNow">Current age rules: {{ implode('; ', array_map(static fn ($band): string => CourseWords::band($band->fromAge, $band->untilAge).': '.PlaceAgeWords::inForce($band->line), $bandsShown)) }}.</p>
                                 @endif
-                                @foreach ($place->ageLines ?? [] as $band)
+                                @foreach ($bandsShown as $band)
                                     @php
                                         $at = $band->fromAge;
                                         $chosen = is_array($sentLines) && is_string($sentLines[$at][ChangePlace::LINE] ?? null) ? $sentLines[$at][ChangePlace::LINE] : PlaceAgeWords::value($band->line);
@@ -360,17 +369,17 @@
                     @endif
                     @if (! $tools && $drawnHours !== null)
                         <x-card title="Hours" id="placeHoursTitle" testid="placeHours" :level="3">
-                            <fieldset class="mb-0" @disabled(! $fieldsOpen) data-testid="placeHoursGroup">
+                            <fieldset class="mb-0" @disabled(! $groupsOpen) data-testid="placeHoursGroup">
                                 <legend class="visually-hidden">Hours</legend>
-                                @if ($whyOff !== null)
-                                    <div class="form-hint mb-2" data-testid="placeHoursNoPermission">{{ $whyOff }}</div>
+                                @if ($groupsWhyOff !== null)
+                                    <div class="form-hint mb-2" data-testid="placeHoursNoPermission">{{ $groupsWhyOff }}</div>
                                 @endif
                                 <input type="hidden" name="{{ ChangePlace::DRAWN_HOURS }}" value="{{ $drawnHours }}">
                                 @if ($refused?->knownCode() === RefusalCode::ChangedSinceRead)
-                                    <p data-testid="hoursNow">Current hours: {{ $place->hours === [] || $place->hours === null ? 'every hour' : implode('; ', array_map(HoursWords::period(...), $place->hours)) }}.</p>
+                                    <p data-testid="hoursNow">Current hours: {{ ($place?->hours ?? []) === [] ? 'every hour' : implode('; ', array_map(HoursWords::period(...), $place->hours)) }}.</p>
                                 @endif
-                                @include('admin.shared.hoursRows', ['form' => $form, 'periods' => $place->hours ?? []])
-                                @foreach ($place->hoursAbove ?? [] as $above)
+                                @include('admin.shared.hoursRows', ['form' => $form, 'periods' => $place?->hours ?? []])
+                                @foreach ($place?->hoursAbove ?? [] as $above)
                                     <div class="mt-3" data-testid="hoursAbove">
                                         <div class="fw-bold">Also limited by
                                             @if ($areaLinks)
@@ -390,6 +399,20 @@
                             </fieldset>
                         </x-card>
                     @endif
+                </x-record-section>
+            @endif
+            @if ($new)
+                {{-- The certifications it requires, a card of its own on its page, set once it is made. --}}
+                <x-record-section id="placeRequiresSection" title="Requires" card testid="sectionRequires">
+                    <fieldset class="mb-0" @disabled(! $groupsOpen) data-testid="newPlaceRequires">
+                        <legend class="visually-hidden">Requires</legend>
+                        <x-pills-field :form="$form" :faults="$faults" :field="SavePlace::CERTIFICATIONS" :name="SavePlace::CERTIFICATIONS" :label="$tools ? 'Certifications' : 'Certifications that let a person in'" :search="route('admin.picks.certifications')" add-label="+ Add a certification"
+                                       :no-permission="$certificationsWhyOff !== null" :hint="$tools ? 'A person must hold each one to use it.' : 'A person who holds one, or one attached to a tool or an area inside it, may come in.'" testid="newPlaceCertifications" />
+                        @unless ($tools)
+                            <x-pills-field :form="$form" :faults="$faults" :field="SavePlace::REQUIRED_CERTIFICATIONS" :name="SavePlace::REQUIRED_CERTIFICATIONS" label="Required certifications" :search="route('admin.picks.certifications')" add-label="+ Add a certification"
+                                           :no-permission="$certificationsWhyOff !== null" hint="Nobody enters it or uses anything inside it without each one. Meant for the building." testid="newPlaceRequiredCertifications" />
+                        @endunless
+                    </fieldset>
                 </x-record-section>
             @endif
         </form>
@@ -466,7 +489,7 @@
                     @endif
                     @if (! $retired)
                         <div class="card-footer">
-                            <x-button variant="primary" :href="route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)])" modal testid="addHardwareHere" data-mh-page operation="addHardware">Add hardware here</x-button>
+                            <x-button variant="primary" :href="route('admin.hardware.new', ['location' => LocationChoice::value($place->type, $place->id)])" testid="addHardwareHere" operation="addHardware">New hardware here</x-button>
                         </div>
                     @endif
                 </x-card>

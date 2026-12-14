@@ -29,6 +29,8 @@ final readonly class CreateCourseRequest
      * @param  list<string>|Omitted  $refreshedCertificationIds  The certifications completing a class of it refreshes, whole: each one named becomes refreshed by this course and leaves the course that refreshed it before, and one this course refreshed that is not named is refreshed by no course. Up to 25. Sending it needs the permission certifications.certification.edit too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller's to manage, is refused with unknownReference. One the caller may not manage that the course refreshes is kept as it is.
      * @param  list<string>|Omitted  $requiredCertificationIds  The certifications a person must hold, current or due for renewal, before registering for a class of it, whole, none to eight. A course does not require one it grants itself, which is refused with invalidArgument. A certification not on record, deleted, or not the caller's to see, is refused with unknownReference. One the caller may not see that the course requires is kept as it is.
      * @param  list<CreateCourseRequestInstructorEditableFields>|Omitted  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, whole, in the order they are shown, up to 20; empty for none, which a course starts with. Each is a person's own field (`privatePhoto`, `dateOfBirth`, `emergencyContact`) or one of the organization's fields (`profileField`, with its `profileFieldKey`). A field named twice is refused with invalidArgument, and one of the organization's fields not in use with unknownReference. Each field added asks the caller, for every person, the permission that field's own set asks (members.privatePhoto.edit; members.dateOfBirth.edit for the date of birth; members.person.edit for the emergency contact and the organization's fields), or it is refused with permissionMissing naming it and nothing is changed. Removing one asks nothing more. Left out, it lists none.
+     * @param  list<string>|Omitted  $documentIds  The documents it carries, whole, in the order they are shown, up to 20: a handout of its classes, which a person finds on a class's page and on their registration. Empty for none, which a course starts with. One document may also go with a certification. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that the course does not carry already, with unknownReference. Left out, it carries none.
+     * @param  bool|Omitted  $classReviewsAsked  Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47).
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band, at most one for a band. A band left out of ageLines starts from its default line, the setting ageBandDefaultLines, and not alone; left out entirely, every band starts from its default. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.
      * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, a class's registrations open no place, from a quarter of an hour before each meeting to a quarter of an hour after, and an outside door waits for an instructor.
      * @param  list<string>|Omitted  $itemIds  The ids of the Store items that go with it, such as spare blades or the tool used in the class, in the order they are shown, each once, up to 20. Any item can be listed, one the Store shows or one it does not, and listItems kept to it answers them. Listing an item sells nothing and holds nothing. An id that names no item is refused with unknownReference. Every class of it answers them as its own. Left out, it lists none.
@@ -51,6 +53,8 @@ final readonly class CreateCourseRequest
         public array|Omitted $refreshedCertificationIds = Omitted::Field,
         public array|Omitted $requiredCertificationIds = Omitted::Field,
         public array|Omitted $instructorEditableFields = Omitted::Field,
+        public array|Omitted $documentIds = Omitted::Field,
+        public bool|Omitted $classReviewsAsked = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public EventAccessInput|Omitted $access = Omitted::Field,
         public array|Omitted $itemIds = Omitted::Field,
@@ -83,6 +87,8 @@ final readonly class CreateCourseRequest
             refreshedCertificationIds: array_key_exists('refreshedCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['refreshedCertificationIds']))) : Omitted::Field,
             requiredCertificationIds: array_key_exists('requiredCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['requiredCertificationIds']))) : Omitted::Field,
             instructorEditableFields: array_key_exists('instructorEditableFields', $data) ? (array_map(static fn (mixed $item): CreateCourseRequestInstructorEditableFields => CreateCourseRequestInstructorEditableFields::fromArray(Decode::asObject($item)), Decode::asList($data['instructorEditableFields']))) : Omitted::Field,
+            documentIds: array_key_exists('documentIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['documentIds']))) : Omitted::Field,
+            classReviewsAsked: array_key_exists('classReviewsAsked', $data) ? (Decode::asBool($data['classReviewsAsked'])) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             access: array_key_exists('access', $data) ? (EventAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
             itemIds: array_key_exists('itemIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds']))) : Omitted::Field,
@@ -145,6 +151,12 @@ final readonly class CreateCourseRequest
         }
         if ($this->instructorEditableFields !== Omitted::Field) {
             $fields['instructorEditableFields'] = array_map(static fn (CreateCourseRequestInstructorEditableFields $item): array => $item->toArray(), $this->instructorEditableFields);
+        }
+        if ($this->documentIds !== Omitted::Field) {
+            $fields['documentIds'] = $this->documentIds;
+        }
+        if ($this->classReviewsAsked !== Omitted::Field) {
+            $fields['classReviewsAsked'] = $this->classReviewsAsked;
         }
         if ($this->whoCanCome !== Omitted::Field) {
             $fields['whoCanCome'] = $this->whoCanCome->toArray();

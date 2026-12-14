@@ -293,7 +293,7 @@ final readonly class ChangePlace
      * @param  Request  $request  The form.
      * @return ?list<array{type: string, documentId: string, accepts: string}>
      */
-    private static function requirementsToSet(Request $request): ?array
+    public static function requirementsToSet(Request $request): ?array
     {
         $drawn = $request->input(self::DRAWN_REQUIREMENTS);
         if (! is_string($drawn)) {
@@ -333,7 +333,7 @@ final readonly class ChangePlace
      * @param  Request  $request  The form.
      * @return array<int, AgeLine>|ShownRefusal|null Null where there is nothing to send.
      */
-    private static function ageLinesToSet(Request $request): array|ShownRefusal|null
+    public static function ageLinesToSet(Request $request): array|ShownRefusal|null
     {
         $drawn = $request->input(self::DRAWN_AGE_LINES);
         if (! is_string($drawn)) {
@@ -370,7 +370,7 @@ final readonly class ChangePlace
      *
      * @param  array<int, string>  $lines  Each band's line, by the age it starts at, in order.
      */
-    private static function ageLinesSignature(array $lines): string
+    public static function ageLinesSignature(array $lines): string
     {
         return implode(' ', array_map(static fn (int $fromAge, string $line): string => $fromAge.':'.$line, array_keys($lines), array_values($lines)));
     }
@@ -382,7 +382,7 @@ final readonly class ChangePlace
      * @param  Refusal  $refusal  The API's refusal.
      * @param  list<int>  $ages  The age each band sent starts at, in the order sent.
      */
-    private static function byAge(Refusal $refusal, array $ages): Refusal
+    public static function byAge(Refusal $refusal, array $ages): Refusal
     {
         $error = $refusal->error;
         $fields = [];
@@ -419,7 +419,7 @@ final readonly class ChangePlace
      *
      * @param  PlaceShown|AccessArea|Tool|Refusal  $result  The API's answer.
      */
-    private static function tagOf(PlaceShown|AccessArea|Tool|Refusal $result): Refusal|string
+    public static function tagOf(PlaceShown|AccessArea|Tool|Refusal $result): Refusal|string
     {
         return $result instanceof Refusal ? $result : ($result->etag ?? '');
     }

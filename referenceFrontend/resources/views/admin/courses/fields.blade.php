@@ -43,7 +43,7 @@
 
     `$only` draws one part of them, where the course's page lays them out in its sections
     (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the four
-    lines), `attend` (who can come and, on a course that exists, whether they ask attendees for a review), `roster` (the
+    lines), `attend` (who can come and whether they ask attendees for a review, on for a new course), `roster` (the
     roster type, its scope and the fields its instructors can edit), `prices` (the seat limit and the
     pricing levels to the length) and `access`. Unset or null, it draws them all, in the order above.
 --}}
@@ -125,10 +125,10 @@
 </div>
 @include('admin.courses.rosterScopeFields')
 @endif
-@if ($shows('attend') && $course !== null)
+@if ($shows('attend'))
 <div class="mb-3">
     <input type="hidden" name="{{ CourseInput::CLASS_REVIEWS }}" value="0">
-    <x-field :form="$form" :faults="$faults" :field="CourseInput::CLASS_REVIEWS" label="Ask attendees for a review" type="switch" value="1" :checked="$course->classReviewsAsked === true"
+    <x-field :form="$form" :faults="$faults" :field="CourseInput::CLASS_REVIEWS" label="Ask attendees for a review" type="switch" value="1" :checked="$course === null || $course->classReviewsAsked === true"
              hint="When attendance is handed in, each person checked in is asked for a review by their chosen channels." testid="courseClassReviewsAsked" />
 </div>
 @endif

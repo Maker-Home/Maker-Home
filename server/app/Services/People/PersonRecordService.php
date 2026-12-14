@@ -85,7 +85,10 @@ final readonly class PersonRecordService implements PersonRepository
     {
         return $this->connections->connection()->transaction(function () use ($details): Person {
             $person = new Person(['date_of_birth' => $details->dateOfBirth?->format('Y-m-d')]);
-            $person->setAttribute('use_gravatar', true);
+            $person->setAttribute('use_gravatar', $details->useGravatar);
+            if ($details->statedAge !== null) {
+                $person->setAttribute('stated_age', $details->statedAge->value);
+            }
             $this->fillNames($person, $details->legalName, $details->displayName, null);
             $this->fillPostalAddress($person, $details->postalAddress);
             $this->fillEmergencyContact($person, $details->emergencyContact);

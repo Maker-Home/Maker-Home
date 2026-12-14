@@ -57,13 +57,13 @@ use Illuminate\Validation\Validator;
 #[Describes(EventTermsFields::CANCEL_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CANCEL_HOURS)]
 #[Describes(EventTermsFields::CANCELLATION_FEE_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CANCELLATION_FEE)]
 #[Describes(EventTermsFields::CLOSES_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CLOSES_HOURS)]
-#[Describes('Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47). A class whose attendance was handed in already asks nothing more. Left out, it is unchanged.', field: 'classReviewsAsked')]
+#[Describes(CourseFields::REVIEWS_WORDS.' A class whose attendance was handed in already asks nothing more. Left out, it is unchanged.', field: 'classReviewsAsked')]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
 #[Describes(CourseFields::EDITABLE_WORDS.' Left out, it is unchanged.', field: 'instructorEditableFields', checkedBeyondRules: true)]
 #[Describes(CourseFields::EDITABLE_FIELD_WORDS, field: 'instructorEditableFields.*.field')]
 #[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
-#[Describes(CourseFields::DOCUMENTS_WORDS, field: 'documentIds')]
+#[Describes(CourseFields::DOCUMENTS_WORDS.' Left out, it is unchanged.', field: 'documentIds')]
 #[Describes(CourseFields::GRANTED_WORDS.' Left out, it is unchanged.', field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REFRESHED_WORDS.' Left out, it is unchanged.', field: 'refreshedCertificationIds')]
 #[Describes(CourseFields::REQUIRED_WORDS.' Left out, it is unchanged.', field: 'requiredCertificationIds')]
@@ -99,7 +99,7 @@ final class ChangeCourseRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [...CourseFields::rules(false), ...ListedItemFields::rules(), 'classReviewsAsked' => ['sometimes', 'boolean:strict']];
+        return [...CourseFields::rules(false), ...ListedItemFields::rules()];
     }
 
     /**

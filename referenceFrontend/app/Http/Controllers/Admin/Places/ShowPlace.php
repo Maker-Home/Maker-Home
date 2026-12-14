@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Places;
 
+use App\ApiClient\AgeLine;
 use App\ApiClient\ApiPool;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\PlaceAgeLine;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Certifications\RequirementRows;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\AreaStewardRoles;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Admin\PlaceRequirements;
 use App\Services\Admin\Places;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\AreaTree;
@@ -51,14 +55,19 @@ use Psr\Clock\ClockInterface;
  * the kit's sentence for a person who may not call the place's change operation; a deleted place has no
  * Save, no More and every field disabled. After the form stand the cards of other records: the
  * certifications it requires, with Add and Remove; an area's areas inside and its tools, each a link to its
- * page; the hardware located there, each a link to its page, with Add hardware here; a tool's sessions; and
+ * page; the hardware located there, each a link to its page, with New hardware here; a tool's sessions; and
  * an area's stewards, where the person may see who holds roles: the holdings of roles limited to the area,
  * each with Remove, Add steward, and what each role held there lets a steward do, in the Roles page's words
  * ({@see AreaStewardRoles}); where none is held here, who looks after it from above. An area's Delete is drawn disabled, saying
  * what the person lacks, where moving what is inside asks a permission they do not hold (ACC-29, PRM-7).
  *
- * A new one's page has the head with Back alone to the list, Create, no More and no Discard, and its Details
- * alone, with an idempotency key, so a second press adds nothing more ({@see SavePlace}).
+ * A new one's page has the head with Back alone to the list, Create, no More and no Discard, with an
+ * idempotency key, so a second press adds nothing more ({@see SavePlace}). It asks what the page asks: its
+ * Details; Access, each of the organization's age bands at Alone, and for an area its Requirements, none, and
+ * its Hours, every hour; and the certifications it requires, as a line of pills, for an area a second line
+ * of those it marks as required. Access and the certifications are drawn disabled with the kit's sentence
+ * where the person may not change one, since Create sets them once it is made. Its areas inside, tools,
+ * hardware, sessions and stewards wait until it exists.
  */
 final readonly class ShowPlace
 {
@@ -102,6 +111,7 @@ final readonly class ShowPlace
      * @param  UrlGenerator  $urls  The list, which Back leads to.
      * @param  Factory  $views  Blade.
      * @param  AreaStewardRoles  $stewardRoles  An area's stewards as holdings of roles limited to it.
+     * @param  OrganizationTime  $organization  The organization's age bands, which a new one's Age rules draws.
      */
     public function __construct(
         private ApiPool $pool,
@@ -117,6 +127,7 @@ final readonly class ShowPlace
         private UrlGenerator $urls,
         private Factory $views,
         private AreaStewardRoles $stewardRoles,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -247,6 +258,24 @@ final readonly class ShowPlace
             return $this->pages->refusedPage($areas, 'listAreas', $title);
         }
         $createOpen = $this->access->mayCall(Places::operation('create', $type));
+        $area = $type === HardwareLocationType::Area;
+        // The Access group and its certifications are set once it is made, by the calls a change makes.
+        $accessOpen = $createOpen && $this->access->mayCall(Places::operation('change', $type));
+        $agreements = [];
+        $agreementsRefused = null;
+        if ($area && $accessOpen) {
+            $read = $this->pool->listDocuments(signing: true, limit: self::AGREEMENTS_READ)->answer();
+            if ($read instanceof Refusal) {
+                $agreementsRefused = $this->refusals->forPerson($read, 'listDocuments');
+            } else {
+                $agreements = $read->items;
+            }
+        }
+        $ageLines = self::newAgeLines($this->organization->organization()->ageBands ?? [0]);
+        $lines = [];
+        foreach ($ageLines as $band) {
+            $lines[$band->fromAge] = AgeLine::Alone->value;
+        }
 
         return new Response($this->views->make('admin.places.show', [
             'type' => $type,
@@ -258,8 +287,34 @@ final readonly class ShowPlace
             'etag' => null,
             'othersSaved' => null,
             'fieldsOpen' => $createOpen,
+            'accessOpen' => $accessOpen,
             'saveWhyOff' => $createOpen ? null : NoPermission::WORDS,
             'drawnFacts' => null,
+            'ageLines' => $ageLines,
+            'drawnAgeLines' => ChangePlace::ageLinesSignature($lines),
+            'drawnHours' => $area ? HoursInput::drawn([]) : null,
+            'drawnRequirements' => $area && $agreementsRefused === null ? json_encode([], JSON_THROW_ON_ERROR) : null,
+            'ownRequirements' => [],
+            'agreements' => RequirementRows::choices($agreements, []),
+            'agreementsRefused' => $agreementsRefused,
+            'certificationsWhyOff' => $accessOpen && $this->access->mayCall(PlaceRequirements::operation($type)) && $this->access->mayCall('listCertifications') ? null : NoPermission::WORDS,
         ])->render());
+    }
+
+    /**
+     * A new place's line for each of the organization's age bands, each alone, as a place given no line reads.
+     *
+     * @param  list<int>  $bands  The age each band starts at, youngest first.
+     * @return list<PlaceAgeLine>
+     */
+    private static function newAgeLines(array $bands): array
+    {
+        $lines = [];
+        foreach ($bands as $place => $fromAge) {
+            $next = $bands[$place + 1] ?? null;
+            $lines[] = new PlaceAgeLine($fromAge, $next === null ? null : $next - 1, AgeLine::Alone, AgeLine::Alone, null);
+        }
+
+        return $lines;
     }
 }

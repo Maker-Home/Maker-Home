@@ -135,7 +135,7 @@ final readonly class FormOutcome
      * @param  Request  $request  The form's request.
      * @param  string  $form  The form's name on its page.
      * @param  string  $backTo  The form's own page.
-     * @param  array{act: 'add'|'remove', line: string, of: string}  $pill  What was pressed.
+     * @param  array{act: 'add'|'remove', line: string, of: string, within: ?string}  $pill  What was pressed.
      */
     private function pillPressed(Request $request, string $form, string $backTo, array $pill): RedirectResponse
     {
@@ -149,7 +149,7 @@ final readonly class FormOutcome
         $request->session()->flash(Pills::BACK, ['page' => $backTo, 'form' => $form, 'line' => $pill['line']]);
         $this->feedback->sentBack($form);
 
-        return new RedirectResponse(Pills::SEARCHES[$pill['of']].'?'.http_build_query([Pills::FOR => $pill['line']]), 303);
+        return new RedirectResponse(Pills::SEARCHES[$pill['of']].'?'.http_build_query([Pills::FOR => $pill['line'], Pills::WITHIN => $pill['within']]), 303);
     }
 
     /**
@@ -195,6 +195,17 @@ final readonly class FormOutcome
         $this->feedback->sentBack($back['form']);
 
         return new RedirectResponse($back['page'], 303);
+    }
+
+    /**
+     * What was typed, kept for the page this request draws itself, as a preview drawn in its answer: a field
+     * drawn from what was sent reads it as it reads a form sent back.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    public function typedForThisPage(Request $request): void
+    {
+        $request->flashExcept(['_token']);
     }
 
     /**
