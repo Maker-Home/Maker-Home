@@ -43,7 +43,7 @@
                 <x-record-tag :etag="RecordTags::forForm(request(), $form, $settings[$field]->etag, $key)" :of="$key" />
                 <input type="hidden" name="{{ SaveEventTerms::DRAWN }}[{{ $field }}]" value="{{ $values[$field] === null ? '' : (string) $values[$field] }}">
             @endforeach
-            <x-field-table label="Registration and cancellation" :headings="['Before the class starts', 'Until']"
+            <x-field-table label="Registration and cancellation" hide-label :headings="['Before the class starts', 'Until']"
                            :no-permission="! $maySet" testid="eventTermsFields">
                 <x-field-table.row label="Registration closes" testid="eventTermsClosesRow">
                     <x-time-before :form="$form" :faults="$faults" :field="TermsForm::CLOSES" label="Registration closes" :hours="$values[TermsForm::CLOSES]" after="before" hide-label testid="eventTermsCloses" />

@@ -2,7 +2,7 @@
     A group of fields read as the rows of a table (docs/codingStandards.md, Pages): a legend heads it, one
     line of words stands under the legend, and a table (<x-table>) names each row in its first column and
     holds the row's field in its second, as the deadlines before a start each stand on a row of their own.
-    `label` is the legend, `line` the words under it, and `headings` the two columns' headings. The slot
+    `label` is the legend, read to a screen reader alone with `hideLabel`, as where the card's title says the same words; `line` the words under it, and `headings` the two columns' headings. The slot
     holds the rows (<x-field-table.row>), each with one field drawn with `hideLabel`, since its row's
     heading says it, and where the row has one, a tick that belongs to it beside the field; a refusal of a
     field stands under it in its row. The `top` slot, where given, stands under the line and above the
@@ -20,9 +20,9 @@
 
     Classes: .mh-field-table.
 --}}
-@props(['label', 'headings', 'line' => null, 'noPermission' => false, 'disabled' => false, 'shownWhen' => null, 'current' => null, 'testid' => null])
+@props(['label', 'headings', 'hideLabel' => false, 'line' => null, 'noPermission' => false, 'disabled' => false, 'shownWhen' => null, 'current' => null, 'testid' => null])
 <x-fits as="fieldset" :when="$shownWhen" :current="$current" :disabled="$noPermission || $disabled" class="mh-field-table mb-3" :data-testid="$testid">
-    <legend class="form-label">{{ $label }}</legend>
+    <legend @class(['form-label', 'visually-hidden' => $hideLabel])>{{ $label }}</legend>
     @if ($line !== null)
         <p class="form-hint mt-0 mb-2"@if ($testid !== null) data-testid="{{ $testid }}-line"@endif>{{ $line }}</p>
     @endif
