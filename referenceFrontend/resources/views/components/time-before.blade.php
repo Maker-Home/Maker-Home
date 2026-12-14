@@ -5,22 +5,16 @@
     is a whole number of days of one or more, else in hours, and empty where it is null. A form drawn again
     after a refusal shows what was typed. `field` is the field as the operation names it, which a refusal
     marks; `form`, `faults`, `label`, `hint`, `noPermission`, `disabled`, `hideLabel` and `testid` are
-    <x-field>'s. The unit is named to a screen reader with the label's words. `placeholderHours` is what an
-    empty field follows, as an organization's setting: drawn grey in the amount, in its own unit, which the
-    unit of an empty field is drawn at; `placeholder` is the amount's grey words where no hours are given.
+    <x-field>'s. The unit is named to a screen reader with the label's words. `placeholder` is the amount's
+    grey words where no hours are given.
     `after` is a word drawn after the unit, as "before".
 
         <x-time-before :form="$form" :faults="$faults" field="cancelHoursBefore" label="Cancel for a full refund until" :hours="48" />
 --}}
-@props(['form' => null, 'field', 'label', 'hours' => null, 'hint' => null, 'faults' => null, 'noPermission' => false, 'disabled' => false, 'testid' => null, 'hideLabel' => false, 'placeholderHours' => null, 'placeholder' => null, 'after' => null])
+@props(['form' => null, 'field', 'label', 'hours' => null, 'hint' => null, 'faults' => null, 'noPermission' => false, 'disabled' => false, 'testid' => null, 'hideLabel' => false, 'placeholder' => null, 'after' => null])
 @php
     $faults ??= \App\Support\Admin\FormFaults::fromSession(app(\Illuminate\Contracts\Session\Session::class));
     $drawn = \App\Support\Kit\TimeBefore::drawn($hours);
-    $followed = $placeholderHours === null ? null : \App\Support\Kit\TimeBefore::drawn((int) $placeholderHours);
-    if ($hours === null && $followed !== null) {
-        $drawn[\App\Support\Kit\TimeBefore::UNIT] = $followed[\App\Support\Kit\TimeBefore::UNIT];
-    }
-    $placeholder = $followed !== null ? $followed[\App\Support\Kit\TimeBefore::AMOUNT] : $placeholder;
     $redrawn = $form !== null && $faults->form === $form;
     $typedUnit = $redrawn ? old($field.'.'.\App\Support\Kit\TimeBefore::UNIT) : null;
     $unit = is_string($typedUnit) && isset(\App\Support\Kit\TimeBefore::UNITS[$typedUnit]) ? $typedUnit : $drawn[\App\Support\Kit\TimeBefore::UNIT];

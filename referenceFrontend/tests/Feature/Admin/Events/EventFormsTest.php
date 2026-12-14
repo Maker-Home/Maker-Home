@@ -332,7 +332,7 @@ final class EventFormsTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
-        $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']);
+        $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'registrationClosesHoursBefore' => 0, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100]);
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $general);
         $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',

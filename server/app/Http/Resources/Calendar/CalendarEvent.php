@@ -212,6 +212,12 @@ final readonly class CalendarEvent
         #[MayBeLeftOut, ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit, countsAsUse: false)] public ?array $taxClasses = null,
         /** @var ?int Until how many hours before its first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for: its course's for a class, its own for a general event; null where a person may not (EVT-44). Left out of the short answer. */
         #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
+        /** @var ?int How many hours before its first meeting registration closes, as the event states it (EVT-7); left out where it states none, for the setting eventRegistrationClosesHoursBefore, and of the short answer. `terms` gives the hours in force. */
+        #[MayBeLeftOut] public ?int $registrationClosesHoursBefore = null,
+        /** @var ?int The hours before its first meeting until which a cancel gives back everything, as the event states them (EVT-7); left out where it states none, for the setting eventCancelHoursBefore, and of the short answer. */
+        #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
+        /** @var ?int The cancellation fee after that, in whole percent of what was paid, as the event states it (EVT-7); left out where it states none, for the setting eventCancellationFeePercent, and of the short answer. */
+        #[MayBeLeftOut] public ?int $cancellationFeePercent = null,
         /** @var ?list<string> The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its course's for a class, its own for a general event; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the event and by the list kept to the caller's own events (`mine`), which My registrations reads; left out of every other list and of the short answer. */
         #[MayBeLeftOut] public ?array $itemIds = null,
         /** @var ?bool Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee: its course's for a class, its own for a general event (EVT-7). Left out of the short answer. */

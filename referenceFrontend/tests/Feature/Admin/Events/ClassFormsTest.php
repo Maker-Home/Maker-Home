@@ -165,6 +165,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->post('/admin/events', [
             'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here',
             'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercent' => '75',
+            'followsOrganizationSettings' => '0',
         ])->assertRedirect();
 
         $page->assertSeeInOrder(['Registration and cancellation', 'Starts as the course&#039;s; this class keeps its own.', 'Before the class starts', 'Registration closes', 'Cancel for a full refund', 'Cancellation fee after deadline'], false);
@@ -173,9 +174,47 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
         $this->assertMatchesRegularExpression('#<option value="days" selected(="")?>days</option>#', $html);
+        $this->assertDoesNotMatchRegularExpression('#name="followsOrganizationSettings"[^>]*checked#', $html, 'A course that states its own starts its class off the settings.');
         $body = $this->api->callsTo('POST', '/api/v1/events')[0]['body'];
         $this->assertIsArray($body);
         $this->assertSame([5, 72, 75], [$body['registrationClosesHoursBefore'] ?? null, $body['cancelHoursBefore'] ?? null, $body['cancellationFeePercent'] ?? null]);
+    }
+
+    public function test_a_new_class_of_a_course_that_follows_the_settings_follows_them_and_sends_each_of_the_three_as_null(): void
+    {
+        $this->holding(PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventAreaView, PermissionKey::SystemSettingView);
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course')]);
+        $this->scriptChoices();
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
+
+        $html = (string) $this->get('/admin/events/new?course='.self::COURSE)->getContent();
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here', 'followsOrganizationSettings' => '1'])->assertRedirect();
+
+        $this->assertMatchesRegularExpression('#name="followsOrganizationSettings"[^>]*checked#', $html);
+        $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="1"#', $html, 'The setting, a day, is shown in its row.');
+        $this->assertSame(3, substr_count($html, 'data-mh-enabled-when="followsOrganizationSettings:" disabled'), 'The three rows are disabled while it follows.');
+        $body = $this->api->callsTo('POST', '/api/v1/events')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertEqualsCanonicalizing(['registrationClosesHoursBefore' => null, 'cancelHoursBefore' => null, 'cancellationFeePercent' => null], array_intersect_key($body, array_flip(['registrationClosesHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent'])), 'Each is sent as null, so the class follows the settings and takes none as its own.');
+    }
+
+    public function test_a_classs_form_follows_the_settings_where_its_read_leaves_its_terms_out_and_is_its_own_where_it_states_them(): void
+    {
+        $this->holding(PermissionKey::EventsEventEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::SystemSettingView);
+        $this->scriptChoices();
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course')]);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['cancelHoursBefore' => 48, 'terms' => ['cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => null, 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]));
+
+        $follows = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+        $own = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#name="followsOrganizationSettings"[^>]*checked#', $follows, 'A read that leaves the three out is a class that follows the settings.');
+        $this->assertSame(3, substr_count($follows, 'data-mh-enabled-when="followsOrganizationSettings:" disabled'));
+        $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="1"#', $follows, 'The setting, a day, is shown in its row.');
+        $this->assertDoesNotMatchRegularExpression('#name="followsOrganizationSettings"[^>]*checked#', $own);
+        $this->assertSame(0, substr_count($own, 'data-mh-enabled-when="followsOrganizationSettings:" disabled'));
+        $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $own);
     }
 
     public function test_a_general_event_is_still_sent_its_own_facts(): void

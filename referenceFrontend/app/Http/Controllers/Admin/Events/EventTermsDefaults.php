@@ -16,8 +16,9 @@ use Illuminate\Container\Attributes\Scoped;
  * The organization's terms for registering and canceling, which a course or an event that states none
  * follows (docs/design.md EVT-7): the settings `eventRegistrationClosesHoursBefore`, `eventCancelHoursBefore`
  * and `eventCancellationFeePercent`, read together (readSetting) where the person may read the settings, so
- * the group Registration and cancellation can name each in its hint. For a person who may not read them,
- * or where a read fails, the hint names the setting without its value.
+ * the group Registration and cancellation draws each as the value of its row while the form follows them.
+ * For a person who may not read them, or where a read fails, the row is drawn empty. The Event settings page
+ * (App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings) sets them.
  *
  * It is bound for the request, and asking it twice asks once.
  */
@@ -60,6 +61,14 @@ final class EventTermsDefaults
                 $this->asked[$field] = $this->pool->readSetting($key);
             }
         }
+    }
+
+    /**
+     * Whether the person may read the settings, so the rows can show them.
+     */
+    public function readable(): bool
+    {
+        return $this->access->mayCall('readSetting');
     }
 
     /**

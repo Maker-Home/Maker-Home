@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings;
+use App\Http\Middleware\RespondToModal;
+use App\Support\Kit\NoPermission;
+use Dom\HTMLDocument;
+use Tests\Feature\Admin\AdminScreenTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\ViolationAnswers;
+use Tests\Support\InPlace;
+
+/**
+ * The Event settings page (docs/design.md ADM-21, EVT-7), with the client faked: its card Registration and
+ * cancellation drawn with the three settings and each one's tag, last in the menu's events group; its Save
+ * sending each setting typed otherwise, by setSetting with that setting's tag, in place, after a
+ * reauthentication where the server asks one; a field left empty refused with nothing sent; a refusal drawn
+ * in the card in the server's words with what was typed kept; and every control drawn disabled without the
+ * permission to change settings.
+ */
+final class EventSettingsPageTest extends AdminScreenTestCase
+{
+    /** An admin who may change settings. */
+    private const array MANAGER = ['system.setting.view', 'system.setting.edit'];
+
+    /** The page. */
+    private const string PAGE = 'http://localhost/admin/eventSettings';
+
+    /** The settings as the card reads them. */
+    private const array VALUES = ['eventRegistrationClosesHoursBefore' => 2, 'eventCancelHoursBefore' => 48, 'eventCancellationFeePercent' => 75];
+
+    public function test_the_card_is_drawn_with_each_setting_and_its_tag(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptSettings();
+
+        $page = $this->get('/admin/eventSettings');
+
+        self::assertAdminPage($page);
+        self::assertMenuEntryIn($page, 'Event settings', 'Events');
+        $page->assertSee('What every course and event follows unless its own page sets otherwise.');
+        $page->assertSeeInOrder(['Registration and cancellation', 'Before the class starts', 'Until', 'Registration closes', 'Cancel for a full refund', 'Cancellation fee after deadline', 'Save']);
+        $card = InPlace::part((string) $page->getContent(), ShowEventSettings::TERMS);
+        $document = HTMLDocument::createFromString('<!doctype html><body>'.$card, LIBXML_NOERROR);
+        $value = static fn (string $name): string => (string) $document->querySelector('[name="'.$name.'"]')?->getAttribute('value');
+        $this->assertSame(['2', '2', '75'], [$value('registrationClosesHoursBefore[amount]'), $value('cancelHoursBefore[amount]'), $value('cancellationFeePercent')]);
+        $this->assertSame('days', $document->querySelector('[name="cancelHoursBefore[unit]"] option[selected]')?->getAttribute('value'), 'Two days are drawn in days.');
+        foreach (array_keys(self::VALUES) as $key) {
+            $this->assertSame(ViolationAnswers::setting($key, 0)['etag'], $value('etag['.$key.']'), 'Each setting carries its own tag.');
+        }
+        $this->assertSame(['2', '48', '75'], [$value('drawn[registrationClosesHoursBefore]'), $value('drawn[cancelHoursBefore]'), $value('drawn[cancellationFeePercent]')]);
+    }
+
+    public function test_save_sends_each_setting_changed_with_its_tag_and_redraws_the_card_in_place(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('PUT', '/api/v1/settings/eventCancelHoursBefore', 200, ViolationAnswers::setting('eventCancelHoursBefore', 72));
+        $this->api->respond('PUT', '/api/v1/settings/eventCancellationFeePercent', 200, ViolationAnswers::setting('eventCancellationFeePercent', 50));
+        $this->scriptSettings();
+
+        $this->call('POST', '/admin/eventSettings/terms', [...self::form(), 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercent' => '50'], [], [], InPlace::pressed(ShowEventSettings::TERMS, self::PAGE))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowEventSettings::TERMS))->assertOk()->getContent();
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/eventRegistrationClosesHoursBefore'), 'A setting typed as drawn is not sent.');
+        $cancel = $this->api->callsTo('PUT', '/api/v1/settings/eventCancelHoursBefore');
+        $fee = $this->api->callsTo('PUT', '/api/v1/settings/eventCancellationFeePercent');
+        $this->assertSame([['value' => 72]], array_map(static fn (array $call): mixed => json_decode((string) json_encode($call['body']), true), $cancel));
+        $this->assertSame([['value' => 50]], array_map(static fn (array $call): mixed => json_decode((string) json_encode($call['body']), true), $fee));
+        $this->assertSame(ViolationAnswers::setting('eventCancelHoursBefore', 0)['etag'], $cancel[0]['headers']['If-Match']);
+        $this->assertSame(ViolationAnswers::setting('eventCancellationFeePercent', 0)['etag'], $fee[0]['headers']['If-Match']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Event settings saved</div>', $html);
+    }
+
+    public function test_a_field_left_empty_is_refused_beside_it_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptSettings();
+
+        $this->from(self::PAGE)->post('/admin/eventSettings/terms', [...self::form(), 'cancelHoursBefore' => ['amount' => '', 'unit' => 'hours'], 'cancellationFeePercent' => '50'])->assertRedirect(self::PAGE);
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/eventCancellationFeePercent'));
+        $this->get(self::PAGE)->assertSee('Enter a number.');
+    }
+
+    public function test_a_refusal_is_drawn_in_the_card_in_the_servers_words(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('PUT', '/api/v1/settings/eventCancellationFeePercent', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->scriptSettings(['eventCancellationFeePercent' => 60]);
+
+        $this->call('POST', '/admin/eventSettings/terms', [...self::form(), 'cancellationFeePercent' => '50'], [], [], InPlace::pressed(ShowEventSettings::TERMS, self::PAGE))
+            ->assertRedirect(self::PAGE);
+        $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowEventSettings::TERMS))->assertOk()->getContent(), ShowEventSettings::TERMS);
+
+        $this->assertMatchesRegularExpression('#data-code="changedSinceRead".*Someone changed this since you opened it\..*data-testid="eventTermsFields"#s', $card, 'The refusal stands above the table.');
+        $this->assertMatchesRegularExpression('#name="cancellationFeePercent"\s+value="50"#', $card, 'What was typed is kept, as every form keeps it after a refusal.');
+    }
+
+    public function test_a_save_the_server_asks_a_reauthentication_of_is_sent_again_after_it(): void
+    {
+        $this->signInHolding(self::MANAGER);
+
+        $again = $this->sendThroughReauthentication('PUT', '/api/v1/settings/eventRegistrationClosesHoursBefore', 200, ViolationAnswers::setting('eventRegistrationClosesHoursBefore', 5), '/admin/eventSettings', 'POST', '/admin/eventSettings/terms',
+            [...self::form(), 'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours']], 'setSetting', ['settingKey' => 'eventRegistrationClosesHoursBefore']);
+
+        $again->assertRedirect(self::PAGE);
+        $this->assertSame('Event settings saved', session('admin.done'));
+    }
+
+    public function test_without_the_permission_to_change_settings_every_control_is_drawn_disabled(): void
+    {
+        $this->signInHolding(['system.setting.view']);
+        $this->scriptSettings();
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEventSettings::TERMS);
+
+        InPlace::assertDisabledIn($card, 'saveEventTerms', ShowEventSettings::NO_PERMISSION);
+        $this->assertMatchesRegularExpression('#<fieldset[^>]*\bdisabled\b[^>]*data-testid="eventTermsFields"|<fieldset[^>]*data-testid="eventTermsFields"[^>]*\bdisabled\b#', $card, 'The fields are drawn disabled, never left out.');
+        $this->assertStringContainsString('data-testid="eventTermsFields-noPermission">'.NoPermission::WORDS.'</p>', $card);
+        $this->assertStringNotContainsString('type="submit"', $card);
+        $this->assertControlsDisabledNotLeftOut('/admin/eventSettings', [PermissionKey::SystemSettingView], function (): void {
+            $this->scriptSettings();
+        });
+    }
+
+    /**
+     * Answer each read of the three settings.
+     *
+     * @param  array<string, int>  $values  The values that differ from {@see VALUES}.
+     */
+    private function scriptSettings(array $values = []): void
+    {
+        foreach ([...self::VALUES, ...$values] as $key => $value) {
+            $this->api->fallback('GET', '/api/v1/settings/'.$key, 200, ViolationAnswers::setting($key, $value));
+        }
+    }
+
+    /**
+     * The card's form as drawn, each setting's tag and value as the read gave them.
+     *
+     * @return array<string, mixed>
+     */
+    private static function form(): array
+    {
+        $etags = [];
+        foreach (array_keys(self::VALUES) as $key) {
+            $etags[$key] = ViolationAnswers::setting($key, 0)['etag'];
+        }
+
+        return [
+            'etag' => $etags,
+            'drawn' => ['registrationClosesHoursBefore' => '2', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75'],
+            'registrationClosesHoursBefore' => ['amount' => '2', 'unit' => 'hours'],
+            'cancelHoursBefore' => ['amount' => '2', 'unit' => 'days'],
+            'cancellationFeePercent' => '75',
+        ];
+    }
+}

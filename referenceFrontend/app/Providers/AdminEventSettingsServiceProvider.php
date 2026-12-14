@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings;
+use App\Support\Admin\AdminMenu;
+use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
+use App\Support\Admin\FormFaults;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View as BladeView;
+
+/**
+ * The admin's Event settings page (docs/design.md ADM-21), in routes/web/adminEventSettings.php. The menu
+ * offers it last in the events group, to a person who may read settings. The page is given what its last
+ * form left ({@see FormFaults}).
+ */
+final class AdminEventSettingsServiceProvider extends ServiceProvider
+{
+    /** Where the entry stands in the events group: last, after the class reviews. */
+    public const int POSITION = 90;
+
+    /**
+     * Add the entry to the menu.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
+            $menu->add((new AdminMenuEntry(ShowEventSettings::TITLE, 'admin.eventSettings.index', self::POSITION, 'readSetting'))->in(AdminMenuGroup::Events));
+        });
+    }
+
+    /**
+     * Give the page what its last form left.
+     */
+    public function boot(): void
+    {
+        View::composer('admin.events.eventSettings.*', static function (BladeView $view): void {
+            $view->with('faults', FormFaults::fromSession(app(Session::class)));
+        });
+    }
+}

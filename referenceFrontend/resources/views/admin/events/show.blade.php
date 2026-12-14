@@ -200,8 +200,9 @@
             'agreementsAsked' => $event->agreementsAsked ? '1' : '0',
             'note' => $event->note ?? '',
         ];
-        // The event's terms, as its read gives them, settings filled in (EVT-7).
-        $termsDrawn = ['closes' => $event->terms?->registrationClosesHoursBefore, 'cancel' => $event->terms?->cancelHoursBefore, 'refund' => $event->terms?->cancellationFeePercent];
+        // The terms the event states, each left out of its read where it follows the organization's setting (EVT-7),
+        // so the switch Use the organization's settings starts on where it states none.
+        $termsDrawn = ['closes' => $event->registrationClosesHoursBefore, 'cancel' => $event->cancelHoursBefore, 'refund' => $event->cancellationFeePercent];
         $values += TermsForm::drawn($termsDrawn['closes'], $termsDrawn['cancel'], $termsDrawn['refund']);
         if (! $isClass) {
             $values += [

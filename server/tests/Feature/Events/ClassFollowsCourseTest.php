@@ -92,13 +92,17 @@ final class ClassFollowsCourseTest extends EventsTestCase
             ->assertJsonPath('cancelHoursBefore', 24)->assertJsonMissingPath('registrationClosesHoursBefore');
 
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)
-            ->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.cancellationFeePercent', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
+            ->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.cancellationFeePercent', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5)
+            ->assertJsonPath('cancelHoursBefore', 72)->assertJsonPath('cancellationFeePercent', 25)->assertJsonPath('registrationClosesHoursBefore', 5);
         $stored = $this->fresh($class);
         $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->cancellation_fee_percent, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
 
         [, $as] = $this->admin();
         $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'courseId' => $course->id, 'meetings' => [['startsAt' => self::iso($this->at(12, 10))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.cancellationFeePercent', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$class->public_id, ['cancelHoursBefore' => null, 'cancellationFeePercent' => null, 'registrationClosesHoursBefore' => null], $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)->assertJsonPath('terms.cancelHoursBefore', 24)
+            ->assertJsonMissingPath('cancelHoursBefore')->assertJsonMissingPath('cancellationFeePercent')->assertJsonMissingPath('registrationClosesHoursBefore');
     }
 
     public function test_a_meeting_sent_with_no_end_takes_the_courses_length_at_that_moment_and_a_later_change_moves_no_meeting(): void

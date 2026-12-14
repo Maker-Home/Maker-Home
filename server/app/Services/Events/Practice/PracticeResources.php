@@ -157,6 +157,9 @@ final readonly class PracticeResources
             over: $now >= $starts->modify('+'.self::LENGTH.' seconds'),
             started: $now >= $starts,
             terms: new CalendarTerms(24, 0, $starts->modify('-24 hours'), $starts, 0),
+            registrationClosesHoursBefore: 0,
+            cancelHoursBefore: 24,
+            cancellationFeePercent: 0,
             yours: new CalendarYours(
                 registration: null,
                 mayRegister: false,

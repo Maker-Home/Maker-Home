@@ -765,7 +765,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertFalse($empty?->hasAttribute('hidden'), 'An empty deadline follows the setting, so the row stands.');
     }
 
-    public function test_the_course_form_draws_its_deadlines_as_one_table_of_four_rows_with_the_organizations_settings_grey(): void
+    public function test_a_new_course_follows_the_organizations_settings_with_its_three_rows_disabled_showing_their_values(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
         EventTermsAnswers::script($this->api);
@@ -776,20 +776,87 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertNotNull($table);
         $this->assertSame('Registration and cancellation', trim((string) $table->querySelector('legend')?->textContent));
         $this->assertSame(['Before the class starts', 'Until'], array_map(static fn (Element $heading): string => trim((string) $heading->textContent), iterator_to_array($table->querySelectorAll('thead th'))));
+        $switch = $table->querySelector('input[type="checkbox"][name="followsOrganizationSettings"]');
+        $this->assertNotNull($switch, 'The switch heads the table.');
+        $this->assertSame(['1', true], [$switch->getAttribute('value'), $switch->hasAttribute('checked')], 'A new course starts following the settings.');
         $rows = [];
         foreach ($table->querySelectorAll('tbody tr') as $row) {
             $amount = $row->querySelector('input[type="number"]');
-            $rows[] = [trim((string) $row->querySelector('th')?->textContent), $amount?->getAttribute('placeholder'), $row->querySelector('option[selected]')?->getAttribute('value')];
+            $rows[] = [trim((string) $row->querySelector('th')?->textContent), $amount?->getAttribute('value'), $row->querySelector('option[selected]')?->getAttribute('value'), $row->querySelector('fieldset[disabled]') !== null];
         }
         $this->assertSame([
-            ['Registration closes', '0', 'hours'],
-            ['Switch pricing level', '—', 'hours'],
-            ['Cancel for a full refund', '1', 'days'],
-            ['Cancellation fee after deadline', '100', null],
-        ], $rows, 'The four rows in order, each left empty showing the organization\'s setting grey in its own unit.');
-        $this->assertStringContainsString('Each new class of it starts with these as its own. A row left empty follows the organization&#039;s setting, shown grey.', $html);
+            ['Registration closes', '0', 'hours', true],
+            ['Switch pricing level', '', 'hours', false],
+            ['Cancel for a full refund', '1', 'days', true],
+            ['Cancellation fee after deadline', '100', null, true],
+        ], $rows, 'The three rows with a setting are disabled, each showing the setting in its own unit; Switch pricing level stays the course\'s own.');
+        $this->assertSame(3, $table->querySelectorAll('fieldset[data-mh-enabled-when="followsOrganizationSettings:"]')->length, 'The script enables the three while the switch is off.');
+        $this->assertStringContainsString('Each new class of it starts with these as its own. Set on the Event settings page; switch it off to set this course&#039;s own. Switch pricing level and the materials fee are always this course&#039;s own.', $html);
         $this->assertNotNull($table->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands in the row Cancel for a full refund.');
         $this->assertNull($table->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"]'), 'The row Switch pricing level carries no tick.');
+        $this->assertStringNotContainsString('placeholder="0"', $html);
+    }
+
+    public function test_a_course_with_terms_of_its_own_draws_the_switch_off_and_its_rows_enabled(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
+        EventTermsAnswers::script($this->api);
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['cancelHoursBefore' => 48]));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
+
+        $table = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFields"]');
+        $this->assertNotNull($table);
+        $this->assertFalse($table->querySelector('input[name="followsOrganizationSettings"][type="checkbox"]')?->hasAttribute('checked'));
+        $this->assertNull($table->querySelector('fieldset[disabled]'), 'Its rows can be typed in.');
+        $this->assertSame(['0', '2', '100'], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']), 'Its own value, and the setting\'s where it holds none.');
+    }
+
+    public function test_the_switch_off_sends_the_three_typed_and_refuses_one_left_empty_and_on_sends_each_as_null(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
+        $typed = ['name' => 'Safety class one', 'description' => '', 'currency' => 'USD', 'pricingLevels' => [['memberPrice' => '0']], 'lengthMinutes' => '', 'seats' => ''];
+        $deadlines = ['registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '2', 'unit' => 'days'], 'cancellationFeePercent' => '50'];
+
+        $this->post('/admin/courses', [...$typed, ...$deadlines, 'followsOrganizationSettings' => '0', 'idempotencyKey' => str_repeat('k', 20)])->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
+        $this->post('/admin/courses', [...$typed, ...$deadlines, 'followsOrganizationSettings' => '1', 'idempotencyKey' => str_repeat('m', 20)])->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
+        $empty = $this->from('/admin/courses/new')->post('/admin/courses', [...$typed, ...$deadlines, 'cancellationFeePercent' => '', 'followsOrganizationSettings' => '0', 'idempotencyKey' => str_repeat('n', 20)]);
+
+        $bodies = array_column($this->api->callsTo('POST', '/api/v1/courses'), 'body');
+        $this->assertCount(2, $bodies, 'A row left empty with the switch off sends nothing.');
+        $this->assertSame([5, 48, 50], [$bodies[0]['registrationClosesHoursBefore'] ?? null, $bodies[0]['cancelHoursBefore'] ?? null, $bodies[0]['cancellationFeePercent'] ?? null]);
+        $this->assertEqualsCanonicalizing(['registrationClosesHoursBefore' => null, 'cancelHoursBefore' => null, 'cancellationFeePercent' => null], array_intersect_key((array) $bodies[1], array_flip(['registrationClosesHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent'])), 'On, each is sent as null, so the course follows the settings.');
+        $empty->assertRedirect('http://localhost/admin/courses/new');
+        $again = $this->get('/admin/courses/new');
+        $again->assertSee('Enter a number, or use the organization&#039;s settings.', false);
+        $this->assertFalse(HTMLDocument::createFromString((string) $again->getContent(), LIBXML_NOERROR)->querySelector('input[name="followsOrganizationSettings"][type="checkbox"]')?->hasAttribute('checked'), 'The switch is drawn as it was sent.');
+    }
+
+    public function test_switching_a_course_with_terms_of_its_own_to_the_settings_sends_each_as_null(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $edited = self::edited(['followsOrganizationSettings' => '1']);
+
+        $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'drawn' => [...$edited['drawn'], 'registrationClosesHoursBefore' => '', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75']]);
+
+        $this->assertSame([['cancelHoursBefore' => null, 'cancellationFeePercent' => null]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'Only what the course held is cleared.');
+    }
+
+    public function test_a_person_who_may_not_read_the_settings_sees_the_followed_rows_empty_and_where_they_are_set(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+
+        $html = (string) $this->get('/admin/courses/new')->getContent();
+
+        $table = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFields"]');
+        $this->assertNotNull($table);
+        $this->assertSame(['', '', ''], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']));
+        $this->assertSame(3, $table->querySelectorAll('fieldset[disabled]')->length);
+        $this->assertStringContainsString('Set on the Event settings page.', (string) $table->querySelector('[data-testid="termsFollows"]')?->closest('.mb-2')?->textContent, 'The switch says where they are set.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/eventCancelHoursBefore'), 'Nothing is read that the person may not read.');
     }
 
     public function test_the_deadlines_table_is_drawn_disabled_whole_with_the_kits_words_for_a_person_who_may_not_change_the_course(): void

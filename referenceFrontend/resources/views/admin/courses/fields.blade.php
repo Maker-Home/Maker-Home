@@ -137,7 +137,7 @@
     'seats' => $drawn['seats'] ?? ''])
 @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $course?->registrationClosesHoursBefore, 'cancel' => $course?->cancelHoursBefore, 'refund' => $course?->cancellationFeePercent,
     'optionChange' => ['hours' => $course?->pricingLevelChangeHoursBefore], 'materialsFee' => ['keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
-    'classLine' => 'Each new class of it starts with these as its own.'])
+    'classLine' => 'Each new class of it starts with these as its own.', 'recordWord' => 'course'])
 @include('admin.courses.taxClassFields')
 <x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Length of course" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''"
          hint="Empty is not set. Where a class has several meetings, it is each meeting's length." :api-field="CourseInput::LENGTH_SENT">
