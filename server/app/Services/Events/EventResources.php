@@ -369,7 +369,7 @@ final readonly class EventResources
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, $events, $everyEvent, $caller);
         $links = $this->links->of($linked);
         // What each event asks to be signed, read for the page at once by the one function that decides it.
-        $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): CalendarToSign => CalendarToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($events));
+        $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): CalendarToSign => CalendarToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($events, $rules));
 
         return array_map(function (Event $event) use ($agreements, $meetings, $meetingAreas, $rules, $seats, $soldOut, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others, $items, $withItems): CalendarEvent {
             $own = $meetings[$event->id] ?? [];

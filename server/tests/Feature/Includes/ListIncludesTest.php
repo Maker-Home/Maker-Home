@@ -137,6 +137,8 @@ final class ListIncludesTest extends ApiTestCase
             $include = $this->includeOf($includes, $name);
             $value = (string) $name->value;
             $read = $path.$record->getAttribute('public_id');
+            // Read once before it is counted, as the read's own permission check reads the caller's session before any include runs: the count is the include's own, whatever the tests before it left read or unread.
+            $include->resolve($record, $caller);
             $statements = $this->statementsOf(fn (): object => $include->resolve($record, $caller));
             $response = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
             $list = $this->callOperation('GET', $read.'/'.$value.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);

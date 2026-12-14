@@ -109,9 +109,8 @@ final class TwoReleaseActsAtOnceTest extends HardwareTestCase
                 [ConcurrentReleaseAct::UPLOAD, ['version' => $version, 'programFile' => $this->programFile($this->program()), 'personId' => $admin['personId']]],
             ]);
 
-            sort($outcomes);
             $made = $this->stored(HardwareRelease::class)->where('hardware_type', 'reader')->where('version', $version)->sole();
-            $this->assertSame(['made '.$made->public_id, 'invalidArgument'], $outcomes, 'One program is kept, round '.$round.'.');
+            $this->assertEqualsCanonicalizing(['made '.$made->public_id, 'invalidArgument'], $outcomes, 'One program is kept, round '.$round.'.');
         }
     }
 

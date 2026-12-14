@@ -281,7 +281,7 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $viewer = $this->admin(self::everyPermissionOf([Area::Access]));
         $seen = $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $viewer['headers'])->assertStatus(200);
         $this->assertSame([3, [$sooner->public_id, $later->public_id]], [$seen->json('comingEvents.total'), array_column((array) $seen->json('comingEvents.items'), 'id')], 'A draft is counted, not named, to one who does not read every event.');
-        $this->assertSame([1, [], 1, [], 1, []], [$seen->json('courseAccess.total'), $seen->json('courseAccess.items'), $seen->json('certifications.total'), $seen->json('certifications.items'), $seen->json('courseUnlocksTurnedOff.total'), $seen->json('courseUnlocksTurnedOff.items')]);
+        $this->assertSame([1, [$course->public_id], 1, [], 1, [$course->public_id]], [$seen->json('courseAccess.total'), array_column((array) $seen->json('courseAccess.items'), 'id'), $seen->json('certifications.total'), $seen->json('certifications.items'), $seen->json('courseUnlocksTurnedOff.total'), array_column((array) $seen->json('courseUnlocksTurnedOff.items'), 'id')], 'A course not retired is named to anyone, as reading one answers it; a certification is counted, not named.');
         $this->assertNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'), 'Nothing is written.');
 
         $empty = $this->area($admin['headers']);

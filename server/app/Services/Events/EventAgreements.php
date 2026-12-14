@@ -14,6 +14,7 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Documents\AttachedDocuments;
 use App\Support\Areas\AreaChain;
+use App\Support\Events\EventRuleSet;
 
 /**
  * What an event asks to be signed, decided here alone (docs/design.md ACC-30, AGR-4, AGR-5, CNT-7, EVT-1), each
@@ -47,14 +48,15 @@ final readonly class EventAgreements
      * What each of some events asks to be signed, each document with the version it stands at.
      *
      * @param  list<Event>  $events  The events.
+     * @param  ?array<int, EventRuleSet>  $rules  What each is, as read already; null to read it here.
      * @return array<int, list<array{document: Document, version: DocumentVersion}>> By the events' row keys, each in order; empty for an event that asks nothing.
      */
-    public function ofEach(array $events): array
+    public function ofEach(array $events, ?array $rules = null): array
     {
         if ($events === []) {
             return [];
         }
-        $rules = $this->rules->of($events);
+        $rules ??= $this->rules->of($events);
         $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
         $carried = $courseKeys === [] ? [] : $this->attached->ofCourses($courseKeys);
         $chainOf = $this->chainsOf(array_values(array_filter($events, static fn (Event $event): bool => $rules[$event->id]->agreementsAsked)));
