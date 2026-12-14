@@ -94,6 +94,7 @@ You cannot turn that mode off here, and a real server never uses it. The import 
 | `serverEntrypoint.sh` | `mh-server`: installs both `vendor/` folders on a fresh checkout, then runs PHP-FPM |
 | `schedulerEntrypoint.sh` | `mh-scheduler`: runs Laravel's scheduler, `artisan schedule:work` |
 | `workerEntrypoint.sh` | The copies of the worker, on the default connection's three queues, and the long worker: runs `artisan queue:work` with the arguments it is given |
+| `nightlyTests.sh` | The nightly run of every test set on the development host, each set logged to a file and summed up in one line (`docs/codingStandards.md`, How tests are run). A scheduler on the host runs it |
 | `waitForServer.sh` | The scheduler and the workers: wait, saying so once, for `server/vendor/` and the tables they need |
 | `site.conf` | The web server's site file: each app on an HTTPS port of its own, both by name over HTTP, and the listeners of the tunnel's connector |
 | `clearTunnelSockets.sh` | `mh-web`: removes the connector's sockets that an unclean stop left behind, before nginx starts |

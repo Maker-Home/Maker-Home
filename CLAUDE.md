@@ -39,7 +39,7 @@ The system runs in containers. These are the commands and ports a session needs 
 docker compose up -d                Start the containers
 ./mh db install --load-samples      Install the database with the sample data, on a fresh checkout
 ./mh lint                           The formatter, the code checker, the standards test and the check of the dependencies
-./mh test rules                     The tests that hold a rule over every operation, list, route or view, one line each; the landing's suites run them, so a change runs it only when it changes the API's shape, a kit component or a permission
+./mh test rules                     The tests that hold a rule over every operation, list, route or view, one line each; the nightly runs them, so a change runs it only when it adds an operation, a kit component or a permission
 ./mh test phpunit unit              The unit tests
 ./mh test phpunit integration       The integration tests
 ```
