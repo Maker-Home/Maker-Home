@@ -16,7 +16,7 @@ use App\Support\SecondFactorPages\QrCodeSvg;
 final readonly class MadeIntegrationKey
 {
     /** What the QR code is, for a person who cannot see it. */
-    public const string QR_LABEL = 'This key and the server\'s address, to hold up to the device';
+    public const string QR_LABEL = 'This key and the server\'s address, with the certificate fingerprint where there is one, to hold up to the device';
 
     /**
      * @param  IntegrationKey  $integrationKey  The key.

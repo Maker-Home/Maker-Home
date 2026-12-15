@@ -48,7 +48,7 @@
                 <p class="mb-3" data-testid="keyWay">{{ \App\Support\Admin\HardwareWords::keyWay($type, $made->serverCertificateFingerprint !== null) }}</p>
             @else
                 <p class="mb-2" data-testid="keyWay">{{ \App\Support\Admin\HardwareWords::keyWay($type, $made->serverCertificateFingerprint !== null) }}</p>
-                <p><img class="mh-set-up-qr" src="data:image/svg+xml;base64,{{ base64_encode($made->qrCode) }}" alt="The key and the server's address as a QR code, to hold up to the device's scanner" data-testid="keyQr"></p>
+                <p><img class="mh-set-up-qr" src="data:image/svg+xml;base64,{{ base64_encode($made->qrCode) }}" alt="The key and the server's address, with the certificate fingerprint where there is one, as a QR code to hold up to the device's scanner" data-testid="keyQr"></p>
             @endif
             @if ($command !== null)
                 <div class="mb-3">
