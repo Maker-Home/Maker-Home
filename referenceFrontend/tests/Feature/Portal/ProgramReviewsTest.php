@@ -42,6 +42,15 @@ final class ProgramReviewsTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="programReviewPictureMark">On the website</span>', $newer);
     }
 
+    public function test_a_program_with_no_review_yet_says_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->respond('GET', self::API_PROGRAM, 200, ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
+        $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, [...R::summary(), 'answered' => 0, 'figures' => [], 'sessions' => []]);
+
+        $this->get('/portal/classes/'.A::id('laserProgram'))->assertOk()->assertSee('data-testid="noProgramReviews"', false)->assertSeeText('No reviews yet.');
+    }
+
     public function test_a_person_who_does_not_teach_the_program_asks_for_no_summary_and_sees_no_card(): void
     {
         $this->signInAsMember();

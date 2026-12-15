@@ -12,7 +12,7 @@
 @use('App\Support\Portal\SessionReviewSummaryWords')
 @inject('reviewsTime', 'App\Services\Admin\OrganizationTime')
 <x-card title="Reviews" id="programReviewsTitle" testid="programReviews" class="mb-3">
-    @if (SessionReviewSummaryWords::shown($summary->figures) === [] && $summary->classes === [])
+    @if (SessionReviewSummaryWords::shown($summary->figures) === [] && $summary->sessions === [])
         <x-empty testid="noProgramReviews">No reviews yet.</x-empty>
     @else
         @if (SessionReviewSummaryWords::shown($summary->figures) !== [])
