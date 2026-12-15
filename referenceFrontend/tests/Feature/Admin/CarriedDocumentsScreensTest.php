@@ -153,7 +153,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame([['itemIds' => [A::id('blades'), A::id('gloves')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
     }
 
-    public function test_a_new_course_asks_for_reviews_and_its_documents_and_store_items_and_create_sends_them(): void
+    public function test_a_new_course_follows_the_setting_of_reviews_and_its_documents_and_store_items_and_create_sends_them(): void
     {
         $this->signInHolding([...self::COURSES, 'members.item.create', 'members.item.edit']);
         $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
@@ -161,7 +161,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('kit', 'Starter kit')]));
 
         $html = (string) $this->get('/admin/courses/new')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#name="classReviewsAsked" value="1"\s+checked#', $html, 'A new course asks for reviews to start with.');
+        $this->assertMatchesRegularExpression('#name="reviewsFollowOrganizationSettings" value="1"\s+checked#', $html, 'A new course follows the setting of reviews to start with.');
         $card = substr($html, (int) strpos($html, 'data-testid="courseDocuments"'));
         $this->assertStringContainsString('data-testid="carriedDocumentsField"', $card);
         $this->assertStringContainsString('name="documentIdsCarried" value=""', $card, 'It carries none yet.');
@@ -169,7 +169,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('>Handout<', $card);
 
         $this->api->respond('POST', '/api/v1/courses', 201, CourseAnswers::course('made'));
-        $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'classReviewsAsked' => '0', 'idempotencyKey' => str_repeat('k', 20),
+        $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'reviewsFollowOrganizationSettings' => '0', 'classReviewsAsked' => '0', 'idempotencyKey' => str_repeat('k', 20),
             'documentIdsDrawn' => '1', 'documentIdsCarried' => '', 'documentIds' => [A::id('alpha'), A::id('handout')], 'documentPositions' => [A::id('handout') => '1', A::id('alpha') => '2'],
             'itemIdsDrawn' => '1', 'itemIdsListed' => '', 'itemIds' => [A::id('kit')]])->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
 

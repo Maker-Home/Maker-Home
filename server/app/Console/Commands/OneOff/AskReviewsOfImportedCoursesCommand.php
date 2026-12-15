@@ -21,7 +21,8 @@ use Illuminate\Contracts\Container\Container;
  * is run. It is run by a person, once, after the import.
  *
  * Which courses: each in use that a live link of type `course` from any source leads to
- * ({@see ImportedCourseReviews}). One that asks already is listed as unchanged. Each other is turned on
+ * ({@see ImportedCourseReviews}). One that asks already, or follows the organization's setting, is listed as
+ * unchanged. Each other is turned on
  * through the ordinary change of a course, which records and announces it as any change does. Nothing is
  * read from a source.
  *
@@ -60,7 +61,7 @@ final class AskReviewsOfImportedCoursesCommand extends OneOffCommand
         $unchanged = 0;
         $writes = [];
         foreach ($this->container->make(ImportedCourseReviews::class)->of() as $course) {
-            if ($course->class_reviews_asked) {
+            if ($course->class_reviews_asked !== false) {
                 $unchanged++;
                 $this->line("{$course->name} ({$course->public_id}): unchanged, it asks for reviews already.");
             } else {
@@ -78,7 +79,7 @@ final class AskReviewsOfImportedCoursesCommand extends OneOffCommand
         $courses = $this->container->make(Courses::class);
         $written = 0;
         foreach ($writes as $course) {
-            $changed = $courses->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: true));
+            $changed = $courses->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: true, classReviewsAskedSent: true));
             if ($changed instanceof Refusal) {
                 $this->error("Stopped at {$course->name} ({$course->public_id}): ".$changed->message);
                 $this->countLine($written, $unchanged, false);

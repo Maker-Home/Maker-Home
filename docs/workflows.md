@@ -1138,7 +1138,7 @@ The marks, the Submit attendance button and what submitting grants are W-95. The
 **Needs:** EVT-10, EVT-11, EVT-24, CERT-3, QUE-3.
 
 ### W-143 A person reviews a class they came to
-**Who:** a person who came to a class whose course asks for reviews; its instructors; an admin who reads reviews. **Starts when:** the class's attendance is handed in (W-46).
+**Who:** a person who came to a class whose course asks for reviews, as the course states or, where it states nothing, as the Event settings page sets for every course (`design.md` ADM-21); its instructors; an admin who reads reviews. **Starts when:** the class's attendance is handed in (W-46).
 1. Each person checked in at a meeting of the class, one marked Did not complete among them, is sent the ask on the channels they chose, with a link to their one review. A no-show is sent nothing.
 2. They open the link, with no sign-in, or open their registration in the portal. The page names the class and its day, says under its title that the review is confidential, and asks the organization's questions, then whether their comments may be quoted. Every question may be left blank.
 3. They send it once. It cannot be changed afterwards, and the link opens nothing more.

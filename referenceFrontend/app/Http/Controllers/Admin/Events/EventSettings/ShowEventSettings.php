@@ -15,17 +15,22 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/eventSettings`: the Event settings page (docs/design.md ADM-21, EVT-7, readSetting), what every
- * course and event follows unless its own form sets otherwise. Its one card, Registration and cancellation,
+ * course and event follows unless its own form sets otherwise. Its first card, Registration and cancellation,
  * draws the four settings of the terms ({@see EventTermsDefaults::SETTINGS}) as the forms' table does: when
  * registration closes, until when a person can switch pricing level and until when a cancel gives back
  * everything, each a time before the start, and the cancellation fee after that deadline, a percent. Its Save
- * sends each setting changed (SaveEventTerms) and redraws the card in place. Every field and Save is drawn
- * disabled for a person who may not change settings. It reads the four settings together.
+ * sends each setting changed (SaveEventTerms) and redraws the card in place. Its second card, Reviews, draws
+ * the setting whether a course's classes ask their attendees for a review ({@see EventTermsDefaults::REVIEWS}),
+ * with a Save of its own (SaveEventReviews). Every field and Save is drawn disabled for a person who may not
+ * change settings. It reads the five settings together.
  */
 final readonly class ShowEventSettings
 {
     /** The card of the terms, which its Save redraws. */
     public const string TERMS = 'eventTerms';
+
+    /** The card of reviews, which its Save redraws. */
+    public const string REVIEWS = 'eventReviews';
 
     /** The page's title. */
     public const string TITLE = 'Event settings';
@@ -56,6 +61,7 @@ final readonly class ShowEventSettings
         foreach (EventTermsDefaults::SETTINGS as $field => $key) {
             $asked[$field] = $this->pool->readSetting($key);
         }
+        $reviewsCall = $this->pool->readSetting(EventTermsDefaults::REVIEWS);
         $settings = [];
         foreach ($asked as $field => $call) {
             $setting = $call->answer();
@@ -64,10 +70,15 @@ final readonly class ShowEventSettings
             }
             $settings[$field] = $setting;
         }
+        $reviews = $reviewsCall->answer();
+        if ($reviews instanceof Refusal) {
+            return $this->pages->refusedPage($reviews, 'readSetting', self::TITLE);
+        }
 
         return new Response($this->views->make('admin.events.eventSettings.index', [
             'settings' => $settings,
             'values' => array_map(static fn (Setting $setting): ?int => is_int($setting->value) ? $setting->value : null, $settings),
+            'reviews' => $reviews,
             'maySet' => $this->access->mayCall('setSetting'),
         ])->render());
     }

@@ -43,7 +43,7 @@ final class AskReviewsOfImportedCoursesTest extends ImportsTestCase
         $this->importFrom($source);
         $latheCourse = $this->madeCourse($source, $lathe);
         $weldingCourse = $this->madeCourse($source, $welding);
-        $this->assertInstanceOf(Course::class, $this->app->make(Courses::class)->change($latheCourse, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: false)));
+        $this->assertInstanceOf(Course::class, $this->app->make(Courses::class)->change($latheCourse, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: false, classReviewsAskedSent: true)));
 
         [$dryExit, $dryOutput] = $this->runCommand(self::COMMAND);
 

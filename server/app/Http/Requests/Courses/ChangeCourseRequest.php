@@ -152,6 +152,7 @@ final class ChangeCourseRequest extends ApiRequest
             keepsMaterialsFeeSent: KeepsMaterialsFeeFields::sent($this->validated()),
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
             terms: EventTermsFields::of($this->validated()),
+            classReviewsAskedSent: array_key_exists('classReviewsAsked', $this->validated()),
             classReviewsAsked: is_bool($this->validated('classReviewsAsked')) ? (bool) $this->validated('classReviewsAsked') : null,
         );
     }

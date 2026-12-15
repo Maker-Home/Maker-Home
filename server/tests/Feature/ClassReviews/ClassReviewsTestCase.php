@@ -89,7 +89,7 @@ abstract class ClassReviewsTestCase extends AttendanceTestCase
         $class = $this->aClass($days);
         if (! $asks) {
             $course = $this->courseOf($class);
-            $changed = DB::transaction(fn (): Course|\App\Support\Refusal => $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: false)));
+            $changed = DB::transaction(fn (): Course|\App\Support\Refusal => $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: false, classReviewsAskedSent: true)));
             $this->assertInstanceOf(Course::class, $changed);
         }
 

@@ -78,7 +78,7 @@ final class CourseFields
 
     /** What the list of the documents it carries says: in the contract. */
     /** What the tick that asks for reviews means, on a create and a change alike (EVT-47). */
-    public const string REVIEWS_WORDS = 'Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47).';
+    public const string REVIEWS_WORDS = 'Whether each class of the course asks the people checked in at it for a review once its attendance is handed in (EVT-47); null for the setting classReviewsAsked.';
 
     public const string DOCUMENTS_WORDS = 'The documents it carries, whole, in the order they are shown, up to 20: a handout of its classes, which a person finds on a class\'s page and on their registration. Empty for none, which a course starts with. One document may also go with a certification. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that the course does not carry already, with unknownReference.';
 
@@ -124,7 +124,7 @@ final class CourseFields
             CourseEditableFields::FIELD.'.*.field' => ['required', 'string', Rule::enum(InstructorEditableField::class)],
             CourseEditableFields::FIELD.'.*.profileFieldKey' => ['sometimes', 'string', ProfileFieldRules::KEY_PATTERN],
             ...AttachedDocumentFields::rules(),
-            'classReviewsAsked' => ['sometimes', 'boolean:strict'],
+            'classReviewsAsked' => ['sometimes', 'nullable', 'boolean:strict'],
             ...WhoCanComeFields::rules(false),
             ...EventAccessFields::rules(true),
         ];

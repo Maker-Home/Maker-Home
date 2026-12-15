@@ -19,8 +19,10 @@ use Illuminate\Container\Attributes\Scoped;
  * forms' order, read together (readSetting) where the person may read the settings, so the group
  * Registration and cancellation draws each as the value of its row while the form follows them. The setting
  * of switching pricing level holds -1 ({@see NO_CHANGE}) where no switching is allowed, read here as none.
- * For a person who may not read them, or where a read fails, the row is drawn empty. The Event settings page
- * (App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings) sets them.
+ * For a person who may not read them, or where a read fails, the row is drawn empty. Beside them it reads
+ * the setting `classReviewsAsked` ({@see REVIEWS}), whether a course's classes ask their attendees for a
+ * review (EVT-47), which the course form's group Reviews shows while the course follows it. The Event
+ * settings page (App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings) sets them all.
  *
  * It is bound for the request, and asking it twice asks once.
  */
@@ -35,11 +37,17 @@ final class EventTermsDefaults
         TermsForm::FEE => 'eventCancellationFeePercent',
     ];
 
+    /** The setting of whether a course's classes ask their attendees for a review. */
+    public const string REVIEWS = 'classReviewsAsked';
+
     /** The value of the setting of switching pricing level that allows no switching: a setting holds no null. */
     public const int NO_CHANGE = -1;
 
     /** @var array<string, PendingCall<Setting>> Each setting asked, by its field; empty until asked, or where the person may not read them. */
     private array $asked = [];
+
+    /** @var ?PendingCall<Setting> The setting of reviews asked; null until asked, or where the person may not read it. */
+    private ?PendingCall $reviewsAsked = null;
 
     /** Whether the reads have been asked in this request. */
     private bool $askedOnce = false;
@@ -54,7 +62,7 @@ final class EventTermsDefaults
     ) {}
 
     /**
-     * Ask for the four settings in the request's pool, once, where the person may read them.
+     * Ask for the five settings in the request's pool, once, where the person may read them.
      */
     public function ask(): void
     {
@@ -66,6 +74,7 @@ final class EventTermsDefaults
             foreach (self::SETTINGS as $field => $key) {
                 $this->asked[$field] = $this->pool->readSetting($key);
             }
+            $this->reviewsAsked = $this->pool->readSetting(self::REVIEWS);
         }
     }
 
@@ -97,5 +106,24 @@ final class EventTermsDefaults
         }
 
         return $values;
+    }
+
+    /**
+     * Whether a course's classes ask their attendees for a review, as the setting says; null where it was not
+     * read.
+     */
+    public function reviews(): ?bool
+    {
+        $this->ask();
+        if ($this->reviewsAsked === null) {
+            return null;
+        }
+        try {
+            $answer = $this->reviewsAsked->answer();
+        } catch (UnexpectedAnswer) {
+            return null;
+        }
+
+        return $answer instanceof Setting && is_bool($answer->value) ? $answer->value : null;
     }
 }

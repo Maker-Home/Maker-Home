@@ -9,13 +9,20 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of class reviews (docs/design.md EVT-47): the organization's questions, in order, each a key,
+ * The settings of class reviews (docs/design.md EVT-47): whether a course's classes ask their attendees for a
+ * review, where the course states nothing of its own; the organization's questions, in order, each a key,
  * its words and its type; how many days a review may be answered after it is asked; and the fewest answered
  * reviews a class needs before its course's instructors read its figures and words. When the one reminder
  * goes is the second step of the notification's sequence, whose steps are a setting of their own (NTF-4).
  */
 final readonly class ClassReviewSettings
 {
+    /** Whether a course's classes ask their attendees for a review, where the course states nothing of its own. */
+    public const string ASKED = 'classReviewsAsked';
+
+    /** Whether reviews are asked until an admin changes it: yes. */
+    public const bool DEFAULT_ASKED = true;
+
     /** The questions: a list of objects of `key`, `text` and `type`. */
     public const string QUESTIONS = 'classReviewQuestions';
 
@@ -65,6 +72,7 @@ final readonly class ClassReviewSettings
     public static function declarations(): array
     {
         return [
+            new SettingDeclaration(self::ASKED, SettingType::Boolean, self::DEFAULT_ASKED),
             new SettingDeclaration(self::QUESTIONS, SettingType::Structured, self::DEFAULT_QUESTIONS),
             new SettingDeclaration(self::OPEN_DAYS, SettingType::Integer, self::DEFAULT_OPEN_DAYS),
             new SettingDeclaration(self::INSTRUCTOR_MINIMUM, SettingType::Integer, self::DEFAULT_INSTRUCTOR_MINIMUM),

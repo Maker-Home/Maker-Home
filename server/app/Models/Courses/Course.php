@@ -51,7 +51,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $cancellation_fee_percent The cancellation fee after that, in whole percent of what was paid, which a new class of it starts with; null for the setting.
  * @property ?int $registration_closes_hours_before The hours before a class's first meeting at which registration closes, which a new class of it starts with; null for the setting.
  * @property bool $keeps_materials_fee Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
- * @property bool $class_reviews_asked Whether its classes ask their attendees for a review once attendance is handed in (EVT-47).
+ * @property ?bool $class_reviews_asked Whether its classes ask their attendees for a review once attendance is handed in (EVT-47); null where it follows the setting classReviewsAsked.
  * @property EventAudience $audience Who every class of it is for.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
  * @property int $access_starts_before_seconds How long before each meeting starts a class's registrations open its places, as a usual arrangement (EVT-34).

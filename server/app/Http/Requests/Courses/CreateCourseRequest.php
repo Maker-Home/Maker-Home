@@ -70,8 +70,7 @@ use Illuminate\Validation\Validator;
 #[Describes(CourseFields::EDITABLE_WORDS.' Left out, it lists none.', field: 'instructorEditableFields', checkedBeyondRules: true)]
 #[Describes(CourseFields::EDITABLE_FIELD_WORDS, field: 'instructorEditableFields.*.field')]
 #[Describes(CourseFields::EDITABLE_KEY_WORDS, field: 'instructorEditableFields.*.profileFieldKey')]
-#[Describes(CourseFields::REVIEWS_WORDS, field: 'classReviewsAsked')]
-#[InputDefault('classReviewsAsked', true)]
+#[Describes(CourseFields::REVIEWS_WORDS.' Left out, it is null.', field: 'classReviewsAsked')]
 #[Describes(CourseFields::DOCUMENTS_WORDS.' Left out, it carries none.', field: 'documentIds')]
 #[Describes(CourseFields::GRANTED_WORDS, field: 'grantedCertificationIds')]
 #[Describes(CourseFields::REFRESHED_WORDS, field: 'refreshedCertificationIds')]
@@ -146,7 +145,7 @@ final class CreateCourseRequest extends ApiRequest
             pricingLevelChangeAllowed: PricingLevelChangeFields::allowed($this->validated()) ?? true,
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
             terms: EventTermsFields::of($this->validated()),
-            classReviewsAsked: (bool) $this->validated('classReviewsAsked', InputDefault::of(self::class, 'classReviewsAsked')),
+            classReviewsAsked: is_bool($this->validated('classReviewsAsked')) ? (bool) $this->validated('classReviewsAsked') : null,
         );
     }
 

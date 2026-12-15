@@ -29,7 +29,8 @@
     picture's alone and the line that the other changes were saved ($othersSaved):
     1. Details: About it (name, description, and its lines of pills, Categories, Prerequisites, Grants
        certifications and Refreshes certifications, then when it was created, last updated and deleted), then Picture
-       and Who can attend, one column (its Audience, the age bands, and whether they ask attendees for a review).
+       and Who can attend, one column (its Audience and the age bands), then Reviews (whether they ask
+       attendees for a review, or the organization's setting).
     2. Prices and seats, the whole width: its pricing levels and seats, each level's Seats a switch No
        limit or a number, and with several a total for the course, one or the other (EVT-43), the time
        for changing one, the materials fee kept, the tax classes of its lines ($taxChoices) and its
@@ -198,6 +199,9 @@
                         </x-card>
                         <x-card title="Who can attend" id="attendTitle" testid="attend" :level="3">
                             @include('admin.courses.fields', ['only' => 'attend'])
+                        </x-card>
+                        <x-card title="Reviews" id="reviewsTitle" testid="reviewsCard" :level="3">
+                            @include('admin.courses.fields', ['only' => 'reviews'])
                         </x-card>
                 </x-record-section>
                 <x-record-section id="coursePrices" title="Prices and seats" card testid="defaults">

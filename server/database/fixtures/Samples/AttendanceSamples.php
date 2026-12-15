@@ -182,8 +182,8 @@ final readonly class AttendanceSamples implements SampleChapter
             }
         }
         $course = $class->course_id === null ? null : (new Course)->newQuery()->whereKey($class->course_id)->first();
-        if ($course !== null && ! $course->class_reviews_asked && $course->retired_at === null) {
-            $asks = $this->courses->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: true));
+        if ($course !== null && $course->class_reviews_asked === false && $course->retired_at === null) {
+            $asks = $this->courses->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: true, classReviewsAskedSent: true));
             if ($asks instanceof Refusal) {
                 throw new \LogicException('A sample course refused to ask for reviews: '.$asks->devMessage);
             }

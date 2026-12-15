@@ -1228,21 +1228,83 @@ final class CoursesScreensTest extends AdminScreenTestCase
         ]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
     }
 
-    public function test_ask_attendees_for_a_review_is_drawn_as_the_course_holds_it_and_sends_class_reviews_asked_where_changed(): void
+    public function test_the_group_reviews_follows_the_setting_where_the_course_states_none_showing_its_value_disabled(): void
     {
-        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
+        EventTermsAnswers::script($this->api);
+        $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $page = $this->get('/admin/courses/'.A::id('members'));
+        $html = (string) $page->getContent();
+
+        $group = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="courseReviews"]');
+        $this->assertNotNull($group);
+        $this->assertSame('Reviews', trim((string) $group->querySelector('legend')?->textContent));
+        $page->assertSeeInOrder(['Who can attend', 'Reviews', 'Set on the Event settings page; switch it off to set this course\'s own.', 'Use the organization\'s settings', 'Ask attendees for a review']);
+        $this->assertTrue($group->querySelector('#course-reviewsFollowOrganizationSettings')?->hasAttribute('checked'), 'A course whose read leaves it out follows the setting.');
+        $this->assertNotNull($group->querySelector('fieldset[disabled][data-mh-enabled-when="reviewsFollowOrganizationSettings:"]'), 'The switch below is disabled while it follows, and the script enables it when it is turned off.');
+        $this->assertTrue($group->querySelector('input[type="checkbox"][name="classReviewsAsked"]')?->hasAttribute('checked'), 'It shows the setting\'s value.');
+        $this->assertStringContainsString('<input type="hidden" name="drawn[classReviewsAsked]" value="">', $html);
+    }
+
+    public function test_a_course_that_states_its_own_draws_the_switch_off_and_its_own_answer_enabled(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
+        EventTermsAnswers::script($this->api);
         $this->api->respond('GET', $this->coursePath('members'), 200, self::course('members', ['classReviewsAsked' => false]));
-        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
 
         $html = (string) $this->get('/admin/courses/'.A::id('members'))->getContent();
-        $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'classReviewsAsked' => '0', 'drawn' => [...self::edited([])['drawn'], 'classReviewsAsked' => '0']])->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
-        $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'classReviewsAsked' => '1', 'drawn' => [...self::edited([])['drawn'], 'classReviewsAsked' => '0']]);
 
-        $this->assertMatchesRegularExpression('#<input type="hidden" name="classReviewsAsked" value="0">\s*<div class="">\s*<label class="form-check form-switch" for="course-classReviewsAsked">\s*<input type="checkbox" class="form-check-input" id="course-classReviewsAsked" name="classReviewsAsked" value="1"\s+data-testid="courseClassReviewsAsked"#', $html);
-        $this->assertStringContainsString('Ask attendees for a review', $html);
-        $this->assertStringContainsString('When attendance is handed in, each person checked in is asked for a review by their chosen channels.', $html);
+        $group = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="courseReviews"]');
+        $this->assertNotNull($group);
+        $this->assertFalse($group->querySelector('#course-reviewsFollowOrganizationSettings')?->hasAttribute('checked'));
+        $this->assertNull($group->querySelector('fieldset[disabled]'), 'Its own answer can be switched.');
+        $this->assertFalse($group->querySelector('input[type="checkbox"][name="classReviewsAsked"]')?->hasAttribute('checked'));
         $this->assertStringContainsString('<input type="hidden" name="drawn[classReviewsAsked]" value="0">', $html);
-        $this->assertSame([['classReviewsAsked' => true]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
+    public function test_a_new_course_following_leaves_reviews_out_and_one_switched_off_sends_its_own(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
+        $this->api->respond('POST', '/api/v1/courses', 201, self::course('made'));
+        $typed = ['name' => 'Safety class one', 'description' => '', 'currency' => 'USD', 'pricingLevels' => [['memberPrice' => '0']], 'lengthMinutes' => '', 'seats' => ''];
+
+        $this->post('/admin/courses', [...$typed, 'reviewsFollowOrganizationSettings' => '1', 'classReviewsAsked' => '0', 'idempotencyKey' => str_repeat('k', 20)]);
+        $this->post('/admin/courses', [...$typed, 'reviewsFollowOrganizationSettings' => '0', 'classReviewsAsked' => '0', 'idempotencyKey' => str_repeat('m', 20)]);
+
+        $bodies = array_column($this->api->callsTo('POST', '/api/v1/courses'), 'body');
+        $this->assertCount(2, $bodies);
+        $this->assertArrayNotHasKey('classReviewsAsked', (array) $bodies[0], 'Following, it is left out, so the course follows the setting.');
+        $this->assertFalse($bodies[1]['classReviewsAsked'] ?? null);
+    }
+
+    public function test_a_change_switched_to_the_setting_sends_null_and_one_of_its_own_sends_it_where_changed(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $drawn = [...self::edited([])['drawn'], 'classReviewsAsked' => '0'];
+
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'reviewsFollowOrganizationSettings' => '0', 'classReviewsAsked' => '0', 'drawn' => $drawn])->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'reviewsFollowOrganizationSettings' => '0', 'classReviewsAsked' => '1', 'drawn' => $drawn]);
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited([]), 'reviewsFollowOrganizationSettings' => '1', 'drawn' => $drawn]);
+
+        $this->assertSame([['classReviewsAsked' => true], ['classReviewsAsked' => null]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
+    public function test_a_person_who_may_not_read_the_settings_sees_the_review_switch_off_and_where_it_is_set(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+
+        $html = (string) $this->get('/admin/courses/new')->getContent();
+
+        $group = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="courseReviews"]');
+        $this->assertNotNull($group);
+        $this->assertFalse($group->querySelector('input[type="checkbox"][name="classReviewsAsked"]')?->hasAttribute('checked'));
+        $this->assertNotNull($group->querySelector('fieldset[disabled]'));
+        $this->assertStringContainsString('Set on the Event settings page.', (string) $group->querySelector('#course-reviewsFollowOrganizationSettings-hint')?->textContent);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/classReviewsAsked'), 'Nothing is read that the person may not read.');
     }
 
     public function test_a_line_for_an_age_that_starts_no_band_is_refused_on_its_own_row_of_the_edit_form_in_the_servers_words(): void

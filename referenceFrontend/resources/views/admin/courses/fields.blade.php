@@ -43,13 +43,23 @@
 
     `$only` draws one part of them, where the course's page lays them out in its sections
     (admin/courses/show.blade.php): `about` (the hidden fields, the name, the description and the four
-    lines), `attend` (who can come and whether they ask attendees for a review, on for a new course), `roster` (the
-    roster type, its scope and the fields its instructors can edit), `prices` (the pricing levels and
-    seats to the length) and `access`. Unset or null, it draws them all, in the order above.
+    lines), `attend` (who can come), `roster` (the roster type, its scope and the fields its instructors can
+    edit), `reviews`, `prices` (the pricing levels and seats to the length) and `access`. Unset or null, it
+    draws them all, in the order above.
+
+    The group Reviews (`reviews`) says whether its classes ask their attendees for a review (EVT-47), behind
+    its own switch Use the organization's settings (CourseInput::REVIEWS_FOLLOWS), after a hidden `0`: on
+    where the course's read leaves `classReviewsAsked` out, as a new course's, and as it was sent where the
+    form is drawn again. On, the switch Ask attendees for a review is drawn disabled showing the setting
+    `classReviewsAsked` (App\Http\Controllers\Admin\Events\EventTermsDefaults), and the kit's rule
+    (<x-fits> enabledWhen) enables it while the switch is turned off, keeping the setting's value as a
+    start. A person who may not read the settings sees it off, with the words that it is set on the Event
+    settings page. Off, it is the course's own.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Events\RosterTypeWords')
 @inject('fieldsPerson', 'App\Services\Admin\CurrentPerson')
+@inject('reviewsDefaults', 'App\Http\Controllers\Admin\Events\EventTermsDefaults')
 @php
     $form = 'course';
     $only ??= null;
@@ -63,7 +73,7 @@
         \App\Support\Admin\Events\TermsForm::CHANGE => \App\Support\Admin\Events\TermsForm::changeDrawn($course->pricingLevelChangeHoursBefore, $course->pricingLevelChangeAllowed),
         \App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE => $course->keepsMaterialsFee ? '1' : '0',
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
-        CourseInput::CLASS_REVIEWS => $course->classReviewsAsked === true ? '1' : '0',
+        CourseInput::CLASS_REVIEWS => $course->classReviewsAsked === null ? '' : ($course->classReviewsAsked ? '1' : '0'),
         CourseInput::ROSTER_TYPE => $course->rosterType,
         ...\App\Support\Admin\Events\TermsForm::drawn($course->registrationClosesHoursBefore, $course->cancelHoursBefore, $course->cancellationFeePercent),
     ];
@@ -86,6 +96,9 @@
     }
     $rosterChosen = $refused && is_string(old(CourseInput::ROSTER_TYPE)) ? old(CourseInput::ROSTER_TYPE) : ($course?->rosterType ?? RosterTypeWords::STANDARD);
     $rosterFault = $faults->fieldFor($form, CourseInput::ROSTER_TYPE);
+    $reviewsSent = $refused ? old(CourseInput::REVIEWS_FOLLOWS) : null;
+    $reviewsFollow = is_string($reviewsSent) ? $reviewsSent === '1' : $course?->classReviewsAsked === null;
+    $reviewsChecked = $reviewsFollow ? $reviewsDefaults->reviews() === true : $course?->classReviewsAsked ?? $reviewsDefaults->reviews() === true;
 @endphp
 @if ($shows('about'))
 <input type="hidden" name="{{ CourseInput::CURRENCY }}" value="{{ $currency }}">
@@ -125,12 +138,20 @@
 </div>
 @include('admin.courses.rosterScopeFields')
 @endif
-@if ($shows('attend'))
-<div class="mb-3">
-    <input type="hidden" name="{{ CourseInput::CLASS_REVIEWS }}" value="0">
-    <x-field :form="$form" :faults="$faults" :field="CourseInput::CLASS_REVIEWS" label="Ask attendees for a review" type="switch" value="1" :checked="$course === null || $course->classReviewsAsked === true"
-             hint="When attendance is handed in, each person checked in is asked for a review by their chosen channels." testid="courseClassReviewsAsked" />
-</div>
+@if ($shows('reviews'))
+<fieldset class="mb-3" data-testid="courseReviews">
+    <legend class="visually-hidden">Reviews</legend>
+    <div class="form-hint mb-2" data-testid="courseReviewsLine">Set on the Event settings page; switch it off to set this course's own.</div>
+    <input type="hidden" name="{{ CourseInput::REVIEWS_FOLLOWS }}" value="0">
+    <x-field :form="$form" :faults="$faults" :field="CourseInput::REVIEWS_FOLLOWS" label="Use the organization's settings" type="switch" value="1" :checked="$reviewsFollow"
+             :hint="$reviewsDefaults->readable() ? null : 'Set on the Event settings page.'" testid="courseReviewsFollows" />
+    <x-fits as="fieldset" :enabled-when="CourseInput::REVIEWS_FOLLOWS.':'" :current="$reviewsFollow ? '1' : ''" data-testid="courseReviewsFollowed">
+        <input type="hidden" name="{{ CourseInput::CLASS_REVIEWS }}" value="0">
+        {{-- While it follows, it is drawn from the setting and not from what was sent, since a disabled switch sends nothing. --}}
+        <x-field :form="$reviewsFollow ? null : $form" :faults="$reviewsFollow ? null : $faults" :field="CourseInput::CLASS_REVIEWS" label="Ask attendees for a review" type="switch" value="1" :checked="$reviewsChecked"
+                 hint="When attendance is handed in, each person checked in is asked for a review by their chosen channels." testid="courseClassReviewsAsked" />
+    </x-fits>
+</fieldset>
 @endif
 @if ($shows('prices'))
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,

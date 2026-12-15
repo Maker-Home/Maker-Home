@@ -38,7 +38,7 @@ final readonly class ClassReviews
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transactions it writes in. Its default connection is asked at each call.
-     * @param  SettingsReader  $settings  The questions and the days a review stays open.
+     * @param  SettingsReader  $settings  Whether reviews are asked, the questions and the days a review stays open.
      * @param  Sequences  $sequences  Starts the notice that asks for each review.
      * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
      * @param  ClockInterface  $clock  The moment now.
@@ -52,8 +52,8 @@ final readonly class ClassReviews
     ) {}
 
     /**
-     * Ask the people checked in at a class for a review, where its course asks for reviews and its
-     * attendance was handed in: one review for each registration confirmed and checked in at a meeting that
+     * Ask the people checked in at a class for a review, where its course asks for reviews (its own yes or
+     * no, or the organization's setting where it states none) and its attendance was handed in: one review for each registration confirmed and checked in at a meeting that
      * has none yet, each asked by the start of the notice's sequence.
      *
      * @param  Event  $event  The class.
@@ -68,7 +68,8 @@ final readonly class ClassReviews
                 return 0;
             }
             $course = Course::query()->whereKey($locked->course_id)->first();
-            if ($course === null || ! $course->class_reviews_asked) {
+            // A course that states nothing of its own follows the organization's setting (P6: derived here).
+            if ($course === null || ! ($course->class_reviews_asked ?? $this->settings->boolean(ClassReviewSettings::ASKED))) {
                 return 0;
             }
             $questions = ClassReviewSettings::questions($this->settings->structured(ClassReviewSettings::QUESTIONS));

@@ -270,7 +270,7 @@ final readonly class Courses implements CourseRepository
             if ($change->audience !== null) {
                 $columns['audience'] = $change->audience;
             }
-            if ($change->classReviewsAsked !== null) {
+            if ($change->classReviewsAskedSent) {
                 $columns['class_reviews_asked'] = $change->classReviewsAsked;
             }
             if ($change->rosterType !== null && $this->rosterTypeColumn->isThere()) {

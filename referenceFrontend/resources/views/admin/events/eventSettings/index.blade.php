@@ -1,10 +1,11 @@
 {{--
-    The Event settings page (App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings, ADM-21, EVT-7):
-    $settings the four settings of the terms as readSetting answered them, by the form's field
+    The Event settings page (App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings, ADM-21, EVT-7,
+    EVT-47): $settings the four settings of the terms as readSetting answered them, by the form's field
     (App\Http\Controllers\Admin\Events\EventTermsDefaults::SETTINGS), $values each one's whole number, null
-    where it holds none, and $maySet whether the person may change settings (setSetting).
+    where it holds none, $reviews the setting whether a course's classes ask their attendees for a review
+    (EventTermsDefaults::REVIEWS), and $maySet whether the person may change settings (setSetting).
 
-    Its one card, Registration and cancellation, is the table the forms of a course, a class and an event draw
+    Its first card, Registration and cancellation, is the table the forms of a course, a class and an event draw
     (<x-field-table>), headed Before the class starts and Until: Registration closes, Switch pricing level and
     Cancel for a full refund, each a time before the start (<x-time-before>), and Cancellation fee after
     deadline, a percent. Each is required but Switch pricing level, drawn empty with "Not allowed" while its
@@ -12,9 +13,17 @@
     Save (App\Http\Controllers\Admin\Events\EventSettings\SaveEventTerms) sends only the settings typed
     otherwise, and redraws this card (#eventTerms). A save refused is drawn above the card's table in the
     server's words, with what was typed kept, and after a later setting was refused where an
-    earlier one saved, the line that says so. Without the permission to change settings every field and Save
-    is drawn disabled, the fields with the kit's sentence and Save with the words of the settings' pages.
+    earlier one saved, the line that says so.
+
+    Its second card, Reviews, holds the switch Ask attendees for a review, after a hidden `0`, with the
+    setting's tag and the value it was drawn with, and a Save of its own
+    (App\Http\Controllers\Admin\Events\EventSettings\SaveEventReviews) that sends it where it was switched
+    otherwise and redraws this card (#eventReviews), a refusal drawn above it in the server's words.
+
+    Without the permission to change settings every field and Save is drawn disabled, the fields with the
+    kit's sentence and Save with the words of the settings' pages.
 --}}
+@use('App\Http\Controllers\Admin\Events\EventSettings\SaveEventReviews')
 @use('App\Http\Controllers\Admin\Events\EventSettings\SaveEventTerms')
 @use('App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings')
 @use('App\Http\Controllers\Admin\Events\EventTermsDefaults')
@@ -26,6 +35,8 @@
     $denied = ShowEventSettings::NO_PERMISSION;
     $othersSaved = SeveralCallSave::othersSaved(app(\App\Services\Admin\AdminFeedback::class));
     $fee = $values[TermsForm::FEE];
+    $reviewsForm = SaveEventReviews::FORM;
+    $reviewsAsked = $reviews->value === true;
     $change = $values[TermsForm::CHANGE] !== null && $values[TermsForm::CHANGE] > EventTermsDefaults::NO_CHANGE ? $values[TermsForm::CHANGE] : null;
 @endphp
 <x-layouts.admin :title="ShowEventSettings::TITLE">
@@ -65,6 +76,22 @@
             </x-field-table>
             <x-permitted-action operation="setSetting" label="Save" testid="saveEventTerms" :words="$denied">
                 <x-button variant="primary" testid="saveEventTerms">Save</x-button>
+            </x-permitted-action>
+        </form>
+    </x-card>
+    <x-card title="Reviews" id="eventReviewsTitle" part="eventReviews" testid="eventReviews">
+        @if ($faults->refusalFor($reviewsForm) !== null)
+            <x-refusal :refusal="$faults->refusalFor($reviewsForm)" />
+        @endif
+        <form method="post" action="{{ route('admin.eventSettings.reviews') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings::REVIEWS }}">
+            @csrf
+            <x-record-tag :etag="RecordTags::forForm(request(), $reviewsForm, $reviews->etag)" />
+            <input type="hidden" name="{{ SaveEventReviews::DRAWN }}" value="{{ $reviewsAsked ? '1' : '0' }}">
+            <input type="hidden" name="{{ SaveEventReviews::ASKED }}" value="0">
+            <x-field :form="$reviewsForm" :faults="$faults" :field="SaveEventReviews::ASKED" label="Ask attendees for a review" type="switch" value="1" :checked="$reviewsAsked"
+                     hint="When attendance is handed in, each person checked in is asked for a review by their chosen channels." :no-permission="! $maySet" testid="eventReviewsAsked" />
+            <x-permitted-action operation="setSetting" label="Save" testid="saveEventReviews" :words="$denied">
+                <x-button variant="primary" testid="saveEventReviews">Save</x-button>
             </x-permitted-action>
         </form>
     </x-card>

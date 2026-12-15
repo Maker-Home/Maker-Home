@@ -11,6 +11,7 @@ use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\EventTermsAnswers;
 use Tests\Support\Admin\ViolationAnswers;
 use Tests\Support\InPlace;
 
@@ -21,7 +22,8 @@ use Tests\Support\InPlace;
  * sending each setting typed otherwise, by setSetting with that setting's tag, in place, after a
  * reauthentication where the server asks one; a field left empty refused with nothing sent; a refusal drawn
  * in the card in the server's words with what was typed kept; and every control drawn disabled without the
- * permission to change settings.
+ * permission to change settings; and its second card, Reviews, drawn with the setting whether a course's
+ * classes ask their attendees for a review and saved by setSetting with its tag, in place.
  */
 final class EventSettingsPageTest extends AdminScreenTestCase
 {
@@ -128,6 +130,28 @@ final class EventSettingsPageTest extends AdminScreenTestCase
         $this->assertSame('Event settings saved', session('admin.done'));
     }
 
+    public function test_the_reviews_card_is_drawn_with_its_setting_and_its_save_sends_it_with_its_tag_in_place(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('PUT', '/api/v1/settings/classReviewsAsked', 200, EventTermsAnswers::reviews(false));
+        $this->scriptSettings();
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEventSettings::REVIEWS);
+        $document = HTMLDocument::createFromString('<!doctype html><body>'.$card, LIBXML_NOERROR);
+        $this->assertStringContainsString('Ask attendees for a review', $card);
+        $this->assertTrue($document->querySelector('#eventReviews-classReviewsAsked')?->hasAttribute('checked'), 'The switch is drawn as the setting holds it.');
+        $this->assertSame(EventTermsAnswers::reviews(true)['etag'], $document->querySelector('[name="etag"]')?->getAttribute('value'));
+        $this->assertSame('1', $document->querySelector('[name="drawn"]')?->getAttribute('value'));
+
+        $this->call('POST', '/admin/eventSettings/reviews', ['etag' => EventTermsAnswers::reviews(true)['etag'], 'drawn' => '1', 'classReviewsAsked' => '0'], [], [], InPlace::pressed(ShowEventSettings::REVIEWS, self::PAGE))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
+
+        $sent = $this->api->callsTo('PUT', '/api/v1/settings/classReviewsAsked');
+        $this->assertSame([['value' => false]], array_map(static fn (array $call): mixed => json_decode((string) json_encode($call['body']), true), $sent));
+        $this->assertSame(EventTermsAnswers::reviews(true)['etag'], $sent[0]['headers']['If-Match']);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/eventCancelHoursBefore'), 'The card saves its own setting alone.');
+    }
+
     public function test_without_the_permission_to_change_settings_every_control_is_drawn_disabled(): void
     {
         $this->signInHolding(['system.setting.view']);
@@ -139,13 +163,16 @@ final class EventSettingsPageTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<fieldset[^>]*\bdisabled\b[^>]*data-testid="eventTermsFields"|<fieldset[^>]*data-testid="eventTermsFields"[^>]*\bdisabled\b#', $card, 'The fields are drawn disabled, never left out.');
         $this->assertStringContainsString('data-testid="eventTermsFields-noPermission">'.NoPermission::WORDS.'</p>', $card);
         $this->assertStringNotContainsString('type="submit"', $card);
+        $reviews = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEventSettings::REVIEWS);
+        InPlace::assertDisabledIn($reviews, 'saveEventReviews', ShowEventSettings::NO_PERMISSION);
+        $this->assertTrue(HTMLDocument::createFromString('<!doctype html><body>'.$reviews, LIBXML_NOERROR)->querySelector('#eventReviews-classReviewsAsked')?->hasAttribute('disabled'), 'The switch is drawn disabled, never left out.');
         $this->assertControlsDisabledNotLeftOut('/admin/eventSettings', [PermissionKey::SystemSettingView], function (): void {
             $this->scriptSettings();
         });
     }
 
     /**
-     * Answer each read of the four settings.
+     * Answer each read of the four settings of the terms, and the setting of reviews, on.
      *
      * @param  array<string, int>  $values  The values that differ from {@see VALUES}.
      */
@@ -154,6 +181,7 @@ final class EventSettingsPageTest extends AdminScreenTestCase
         foreach ([...self::VALUES, ...$values] as $key => $value) {
             $this->api->fallback('GET', '/api/v1/settings/'.$key, 200, ViolationAnswers::setting($key, $value));
         }
+        $this->api->fallback('GET', '/api/v1/settings/'.EventTermsAnswers::REVIEWS, 200, EventTermsAnswers::reviews(true));
     }
 
     /**

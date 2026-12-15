@@ -13,11 +13,13 @@ use App\Models\ClassReviews\ClassReviewQuestion;
 use App\Models\Courses\Course;
 use App\Models\Registrations\Registration;
 use App\Services\ClassReviews\ClassReviewNotices;
+use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\SequenceStepSends;
 use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
 use App\Support\ClassReviews\ClassReviewSettings;
+use App\Support\Courses\CourseChange;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
@@ -29,17 +31,37 @@ use Illuminate\Support\Facades\DB;
  */
 final class ClassReviewsTest extends ClassReviewsTestCase
 {
-    public function test_a_new_course_asks_for_reviews_until_its_general_change_turns_it_off_and_a_visitor_is_not_told_so(): void
+    public function test_a_new_course_follows_the_setting_until_its_general_change_states_its_own_and_a_visitor_is_not_told_so(): void
     {
         $class = $this->aClass();
         $course = $this->courseOf($class);
         [, $manager] = $this->signedIn([Permission::EventsCourseEdit, Permission::EventsCourseView]);
-        $this->assertTrue($course->class_reviews_asked);
+        $this->assertNull($course->class_reviews_asked);
 
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['classReviewsAsked' => false], $manager)->assertStatus(200)->assertJsonPath('classReviewsAsked', false);
 
         $this->assertFalse($this->stored(Course::class)->whereKey($course->id)->sole()->class_reviews_asked);
         $this->callOperation('GET', '/api/v1/courses/'.$course->public_id)->assertJsonMissingPath('classReviewsAsked');
+
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->public_id, ['classReviewsAsked' => null], $manager)->assertStatus(200)->assertJsonMissingPath('classReviewsAsked');
+        $this->assertNull($this->stored(Course::class)->whereKey($course->id)->sole()->class_reviews_asked);
+    }
+
+    public function test_a_course_that_states_nothing_asks_as_the_setting_says_and_one_that_states_its_own_asks_as_it_says(): void
+    {
+        $this->settings->set(ClassReviewSettings::ASKED, false);
+        $following = $this->reviewedClass();
+        $this->handedIn($following, 1);
+        $this->deliver($following);
+        $this->assertSame(0, $this->stored(ClassReview::class)->where('event_id', $following->id)->count(), 'A course that states nothing follows the setting.');
+
+        $stating = $this->aClass();
+        $course = $this->courseOf($stating);
+        $changed = DB::transaction(fn (): Course|Refusal => $this->app->make(Courses::class)->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: true, classReviewsAskedSent: true)));
+        $this->assertInstanceOf(Course::class, $changed);
+        $this->handedIn($stating, 1);
+        $this->deliver($stating);
+        $this->assertSame(1, $this->stored(ClassReview::class)->where('event_id', $stating->id)->count(), 'A course that states its own yes asks, whatever the setting says.');
     }
 
     public function test_handing_in_attendance_announces_once_and_asks_each_person_checked_in_once_and_no_no_show(): void

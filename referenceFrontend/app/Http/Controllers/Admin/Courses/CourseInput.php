@@ -45,8 +45,10 @@ use Illuminate\Http\Request;
  * on a change, only where it differs from what the page drew. The documents it carries are sent whole, in
  * their order, where the form drew them and they differ from what it drew, which on a new course is none
  * ({@see CarriedDocuments}), and so are the Store items it lists ({@see ListedItemsChoice}). Whether its
- * classes ask for a review is sent where the form drew it: on a new course as it stands, on a change where
- * it differs from what the page drew. The terms each new class of it starts with
+ * classes ask for a review is the group Reviews, headed by its own Use the organization's settings
+ * ({@see REVIEWS_FOLLOWS}): on, a new course leaves it out and a change sends null where the record stated its
+ * own; off, the switch's yes or no is sent, on a new course always and on a change where it differs from
+ * what the page drew. The terms each new class of it starts with
  * are read by {@see TermsForm}, the switch of pricing level among them: on a new course those typed, on a
  * change those typed otherwise, each that follows the organization's settings as null.
  *
@@ -100,9 +102,17 @@ final readonly class CourseInput
     /**
      * The field that says whether every class of the course asks the people checked in for a review once its
      * attendance is handed in (EVT-47), `1` or `0`: a switch, after a hidden `0`, so one left off sends `0`.
-     * A new course draws it on.
+     * It is read only while {@see REVIEWS_FOLLOWS} is off. The page draws it with `''` where the course
+     * follows the setting.
      */
     public const string CLASS_REVIEWS = 'classReviewsAsked';
+
+    /**
+     * The switch Use the organization's settings of the group Reviews, `1` or `0` after a hidden `0`: on, the
+     * course follows the setting `classReviewsAsked`. The group Registration and cancellation's own switch
+     * takes {@see TermsForm::FOLLOWS} on the same form.
+     */
+    public const string REVIEWS_FOLLOWS = 'reviewsFollowOrganizationSettings';
 
     /** Seconds in a minute: the length is typed in minutes. */
     public const int MINUTE = 60;
@@ -145,6 +155,7 @@ final readonly class CourseInput
         if ($editable instanceof Refusal) {
             return $editable;
         }
+        $reviewsFollow = FormInput::text($this->request, self::REVIEWS_FOLLOWS);
         $reviews = FormInput::text($this->request, self::CLASS_REVIEWS);
 
         return new CreateCourseRequest(
@@ -170,7 +181,7 @@ final readonly class CourseInput
             access: $access,
             documentIds: CarriedDocuments::toSend($this->request) ?? Omitted::Field,
             itemIds: ListedItemsChoice::toSend($this->request) ?? Omitted::Field,
-            classReviewsAsked: $reviews === '' ? Omitted::Field : $reviews === '1',
+            classReviewsAsked: $reviewsFollow !== '0' || $reviews === '' ? Omitted::Field : $reviews === '1',
         );
     }
 
@@ -208,7 +219,7 @@ final readonly class CourseInput
             return $access;
         }
         $categories = FormInput::values($this->request, self::CATEGORIES);
-        $reviews = FormInput::text($this->request, self::CLASS_REVIEWS);
+        $reviews = $this->reviewsChange($changed);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
         $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
         $editable = $this->editableFields();
@@ -240,10 +251,30 @@ final readonly class CourseInput
             access: $access,
             documentIds: CarriedDocuments::toSend($this->request) ?? Omitted::Field,
             itemIds: ListedItemsChoice::toSend($this->request) ?? Omitted::Field,
-            classReviewsAsked: $reviews !== '' && $changed(self::CLASS_REVIEWS) ? $reviews === '1' : Omitted::Field,
+            classReviewsAsked: $reviews,
         );
 
         return $change->toArray() === [] ? null : $change;
+    }
+
+    /**
+     * Whether its classes ask for a review, as the group Reviews sends it on a change: null where the switch
+     * Use the organization's settings is on and the page drew the course's own yes or no; the switch's yes
+     * or no where it is off and differs from what the page drew; left out otherwise, and where the group was
+     * not drawn to be sent.
+     *
+     * @param  \Closure(string): bool  $changed  Whether a field was typed otherwise than the page drew it.
+     */
+    private function reviewsChange(\Closure $changed): bool|Omitted|null
+    {
+        $follows = FormInput::text($this->request, self::REVIEWS_FOLLOWS);
+        $reviews = FormInput::text($this->request, self::CLASS_REVIEWS);
+        $drawn = FormInput::group($this->request, self::DRAWN)[self::CLASS_REVIEWS] ?? null;
+        if ($follows === '1') {
+            return is_string($drawn) && $drawn !== '' ? null : Omitted::Field;
+        }
+
+        return $follows === '0' && $reviews !== '' && $changed(self::CLASS_REVIEWS) ? $reviews === '1' : Omitted::Field;
     }
 
     /**
