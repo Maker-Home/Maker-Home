@@ -32,7 +32,7 @@ final class ClosuresAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Closures', 'admin.closures.index', 'listClosures'))->in(AdminMenuGroup::Programs));
+            $menu->add((new AdminMenuEntry('Closures', 'admin.closures.index', 'listClosures'))->in(AdminMenuGroup::Access));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(ClosureList::declaration());
