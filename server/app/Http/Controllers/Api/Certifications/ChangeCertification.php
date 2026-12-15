@@ -29,7 +29,8 @@ use App\Support\Refusal;
  * earned: its validity, its renewal, the programs that grant and refresh it, and its area (PRM-7). A change
  * of any of them asks a reauthentication, as every change does, since one can lengthen what it gives. The
  * documents it carries, where sent, replace its whole; a steward names only those it carries already and those
- * they write (CNT-7). Its requirements, where sent, replace its whole, and any agreement in use may be named (CERT-15).
+ * they write (CNT-7). The area of one a program names for its teachers follows the certifications the program grants, and
+ * is not set here (CERT-11). Its requirements, where sent, replace its whole, and any agreement in use may be named (CERT-15).
  */
 final readonly class ChangeCertification
 {
@@ -63,7 +64,9 @@ final readonly class ChangeCertification
      *                               that carries permissions lasts or how it is earned from a caller who
      *                               does not hold the global admin permission, `notFound` for one deleted,
      *                               `limitNotAllowed` for no area on one whose permissions reach its area,
-     *                               or `invalidArgument` naming `programId` for a program that requires it; what
+     *                               `invalidArgument` naming `programId` for a program that requires it, or naming
+     *                               `areaId` for an area other than its own on one a program names for its teachers,
+     *                               whose area follows what the program grants (CERT-11); what
      *                               {@see AttachedDocuments::checked()} refuses of the documents it is to carry,
      *                               and what {@see Requirements::checked()} refuses of what it is to require.
      */
@@ -76,6 +79,10 @@ final readonly class ChangeCertification
         $area = $request->sends('areaId') ? $this->places->areaOrNone(Caller::of($request), Permission::CertificationsCertificationEdit, $request->text('areaId'), 'areaId') : null;
         if ($area instanceof Refusal) {
             return $area;
+        }
+        $forTeachers = $this->certifications->refusalOfAreaForTeachers($certificationId, $request->sends('areaId'), $area);
+        if ($forTeachers !== null) {
+            return $forTeachers;
         }
         $program = $this->references->programOrNone($request->text('programId'), 'programId');
         if ($program instanceof Refusal) {

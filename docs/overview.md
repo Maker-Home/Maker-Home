@@ -180,7 +180,7 @@ Built: 12 of 14.
 | Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | ✓ |
 | Warning before expiry, feeding demand | Launch | Asked | CERT-8 | ✓ |
 | Revocation | Launch | Useful | CERT-9 | ✓ |
-| Who may teach a class | Launch | Hand | CERT-11 | ✓ |
+| Who may teach a class; the instructor certification's area follows the certifications the class grants | Launch | Hand | CERT-11 | ✓ |
 | Existing sign-offs brought in, from the member groups that record them in Wild Apricot today. The import makes a certification for each group that has none here, named as the group and in the area its name holds, and an admin marks the groups that stand for no certification and maps by hand those that stand for one already here | Launch | Asked | CERT-12, MIG-21 | ✓ |
 | Granted by completing an online class: one that MakerHome plays itself, or one kept at an outside online learning site, which reports the pass | Next | Asked | CERT-14, ONL-5 | |
 | Regular use counts as a refresher | Later | Useful | question 24 | |

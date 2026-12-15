@@ -16,7 +16,7 @@ final readonly class ChangeCertificationRequest
      *
      * @param  string|Omitted  $name  What the organization calls the certification, as its members know it. A certification always has a name.
      * @param  string|Omitted  $description  What it is, as plain text. Empty for none.
-     * @param  string|null|Omitted  $areaId  The area it belongs to, by its id, which the caller must reach: that area's steward defines, grants and revokes it. Null for none, which makes it the organization's as a whole and a system admin's alone. It says nothing of what the certification opens. The caller must reach the new area too.
+     * @param  string|null|Omitted  $areaId  The area it belongs to, by its id, which the caller must reach: that area's steward defines, grants and revokes it. Null for none, which makes it the organization's as a whole and a system admin's alone. It says nothing of what the certification opens. The caller must reach the new area too. On a certification a program names for its teachers, an area other than its own is refused: its area follows the certifications the program grants.
      * @param  int|null|Omitted  $validityDays  How many days a period lasts, the first and the last included. Null for one that never expires. A new figure takes effect today: no holder's period counts its days from before today, so nobody's runs out at once.
      * @param  int|Omitted  $renewalOpensDays  How many days before a period's last day renewal opens, when a holding is due for renewal.
      * @param  int|Omitted  $renewableDaysAfterExpiry  How many days after a period's last day an expired holding can still be renewed, before it lapses and is earned again from the start.
