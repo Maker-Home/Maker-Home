@@ -7,6 +7,7 @@ namespace App\Services\SignIn;
 use App\Contracts\AuthorizationServer;
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
+use App\Services\Api\ApiCallLog;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RequestDeadline;
@@ -45,6 +46,12 @@ use Psr\Log\LoggerInterface;
  * it is answered with the tokens or with the server's rollback, and never cut off after the server has
  * spent the renewal value. It is made only while the request's deadline leaves that whole wait
  * ({@see RequestDeadline}); with less left it is not made and is Unavailable, which ends nothing.
+ *
+ * A renewal is a call of the development bar's (docs/design.md section 5.4), written to the request's log
+ * of calls as a call sent alone is ({@see ApiCallLog::recordAlone()}): the operation `renewToken`, its
+ * status, time and the server's account of it, and what the bar opens of it, masked. A renewal that was not
+ * asked or not answered is written with status 0, failed. The sign-in's own exchange of a code is not
+ * written.
  */
 final readonly class OAuthAuthorizationServer implements AuthorizationServer
 {
@@ -57,6 +64,12 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     /** OAuth's refusal of the client's own credentials (RFC 6749 section 5.2). */
     private const string INVALID_CLIENT = 'invalid_client';
 
+    /** OAuth's grant that renews a token. */
+    private const string RENEWAL_GRANT = 'refresh_token';
+
+    /** The name the development bar gives a renewal of the token. */
+    public const string RENEWAL_OPERATION = 'renewToken';
+
     /**
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  FrontendWiring  $wiring  The server's addresses, the client's id and secret, and the frontend's key.
@@ -67,6 +80,7 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
      * @param  Request  $request  The browser's request to the frontend that the call serves.
      * @param  RequestDeadline  $deadline  The deadline of the request's calls.
      * @param  int  $waitSeconds  How long a call to the token address may wait, in seconds.
+     * @param  ApiCallLog  $calls  The request's log of calls, where a renewal is written.
      */
     public function __construct(
         private Factory $http,
@@ -78,6 +92,7 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
         private Request $request,
         private RequestDeadline $deadline,
         private int $waitSeconds,
+        private ApiCallLog $calls,
     ) {}
 
     /**
@@ -109,7 +124,7 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     #[\Override]
     public function renew(#[\SensitiveParameter] string $refreshToken): TokenGrant|SignInRefusal
     {
-        return $this->askForToken('refresh_token', ['refresh_token' => $refreshToken]);
+        return $this->askForToken(self::RENEWAL_GRANT, ['refresh_token' => $refreshToken]);
     }
 
     /**
@@ -130,29 +145,42 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
         if (is_string($requestId)) {
             $headers[TraceRequest::HEADER] = $requestId;
         }
+        $madeBefore = $this->calls->madeCount();
+        $startedAt = microtime(true);
+        $started = hrtime(true);
+        $form = [
+            'grant_type' => $grantType,
+            ...$fields,
+            'client_id' => $this->wiring->clientId(),
+            'client_secret' => $this->wiring->clientSecret(),
+        ];
+        $record = function (?Response $response) use ($grantType, $form, $headers, $startedAt, $started, $madeBefore): void {
+            if ($grantType === self::RENEWAL_GRANT) {
+                $this->calls->recordAlone(self::RENEWAL_OPERATION, 'POST', self::TOKEN_PATH, [], http_build_query($form), [...$headers, 'Content-Type' => 'application/x-www-form-urlencoded'], $response, $startedAt, $started, $madeBefore);
+            }
+        };
         if (! $this->deadline->hasRoomFor($this->waitSeconds)) {
             $this->log->warning('The request has too little time left to wait for the token address, so it is not asked', ['grantType' => $grantType]);
+            $record(null);
 
             return SignInRefusal::Unavailable;
         }
         try {
             $response = $this->http->timeout($this->waitSeconds)->withoutRedirecting()->acceptJson()->asForm()->withHeaders($headers)
-                ->post($this->wiring->apiUrl().self::TOKEN_PATH, [
-                    'grant_type' => $grantType,
-                    ...$fields,
-                    'client_id' => $this->wiring->clientId(),
-                    'client_secret' => $this->wiring->clientSecret(),
-                ]);
+                ->post($this->wiring->apiUrl().self::TOKEN_PATH, $form);
         } catch (ConnectionException $failure) {
             $this->log->warning('The token address could not be reached', ['grantType' => $grantType, 'reason' => $failure->getMessage()]);
+            $record(null);
 
             return SignInRefusal::Unavailable;
         } catch (RequestException $failure) {
             // An error status whose body was cut off: read by its status alone, which ends nothing.
             $this->log->warning('The token address failed', ['grantType' => $grantType, 'status' => $failure->response->status()]);
+            $record($failure->response);
 
             return SignInRefusal::Unavailable;
         }
+        $record($response);
 
         return $this->read($response, $grantType);
     }

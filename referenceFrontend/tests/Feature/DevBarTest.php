@@ -9,6 +9,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\MailingListViewList;
 use App\ApiClient\Organization;
+use App\Contracts\AccessTokens;
 use App\Enums\EnvironmentName;
 use App\Http\Middleware\CarryApiCalls;
 use App\Services\Api\ApiCallLog;
@@ -21,6 +22,7 @@ use App\Support\FrontendWiring;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ScriptedApi;
@@ -36,7 +38,8 @@ use Tests\TestCase;
  * round once; each bar's hover gives the server's account of its time, the Page row adds them up, and a
  * legend names the colours. It is on from the start on a development
  * site and off on a production one, and drawn on either for a person who turned it on, and on neither for
- * one who turned it off; on either, each line opens its call. A page for nobody signed in draws
+ * one who turned it off; on either, each line opens its call, by its operation or its request. A renewal
+ * of the person's token is a line of its own, before the call that waited on it. A page for nobody signed in draws
  * none, and keeps nothing for the next page.
  */
 final class DevBarTest extends TestCase
@@ -70,6 +73,12 @@ final class DevBarTest extends TestCase
 
             return Blade::render('<x-layouts.page title="A page">A page</x-layouts.page>');
         });
+        Route::middleware('web')->get('/aPageThatRenews', function (): string {
+            $this->app->make(AccessTokens::class)->current();
+            $this->app->make(ApiClient::class)->readOrganization();
+
+            return Blade::render('<x-layouts.page title="A page">A page</x-layouts.page>');
+        });
     }
 
     public function test_a_page_on_a_development_site_ends_with_each_call_it_made_and_no_query_value(): void
@@ -86,7 +95,7 @@ final class DevBarTest extends TestCase
         $this->assertSame($made, substr_count($bar, 'data-testid="devBarCallBar"'), 'One bar for each call.');
         $this->assertMatchesRegularExpression('#<span class="mh-devbar__page">Page [\d,]+ ms</span> <span class="mh-devbar__sep" aria-hidden="true">·</span> <span>'.$made.' API calls, [\d,]+ ms</span>#', $bar);
         $this->assertMatchesRegularExpression('#scope="col"></th>\s*<th[^>]*>Operation</th>\s*<th[^>]*>Request</th>\s*<th[^>]*>Status</th>\s*<th[^>]*>Time</th>\s*<th[^>]*><span class="visually-hidden">Timeline</span>.*?</th>\s*<th[^>]*>Request id</th>#s', $bar, 'The columns, in order.');
-        $this->assertMatchesRegularExpression('#<td class="mh-devbar__operation">(<a [^>]*>)?readOrganization(</a>)?</td>\s*<td class="mh-devbar__request mh-devbar__wide"><code>GET /api/v1/organization</code></td>\s*<td class="mh-devbar__status">200</td>\s*<td class="mh-devbar__time">[\d,]+ ms</td>#', $bar);
+        $this->assertMatchesRegularExpression('#<td class="mh-devbar__operation">(<a [^>]*>)?readOrganization(</a>)?</td>\s*<td class="mh-devbar__request mh-devbar__wide">(<a [^>]*>)?<code>GET /api/v1/organization</code>(</a>)?</td>\s*<td class="mh-devbar__status">200</td>\s*<td class="mh-devbar__time">[\d,]+ ms</td>#', $bar);
         $sessions = $this->api->callsTo('GET', '/api/v1/sessions')[0];
         $this->assertNotSame([], $sessions['query'], 'The calendar\'s call carries a query.');
         $this->assertStringContainsString('GET /api/v1/sessions?'.implode('&amp;', array_keys($sessions['query'])), $bar, 'A query is shown by its names.');
@@ -234,6 +243,34 @@ final class DevBarTest extends TestCase
         $this->assertNull(session(CarryApiCalls::SESSION_KEY));
     }
 
+    public function test_a_renewal_of_the_token_is_a_call_of_its_own_before_the_call_that_waited_on_it(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        Http::fake(['*/oauth/token' => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'renewedAccess', 'refresh_token' => 'renewedRefresh'])]);
+        $this->signIn(TokenGrant::RENEW_BEFORE - 1);
+
+        $bar = self::bar((string) $this->get('/aPageThatRenews')->assertOk()->getContent());
+
+        Http::assertSentCount(1);
+        $this->assertMatchesRegularExpression('#<td class="mh-devbar__number">1</td>\s*<td class="mh-devbar__operation">(<a [^>]*>)?renewToken(</a>)?</td>\s*<td class="mh-devbar__request mh-devbar__wide">(<a [^>]*>)?<code>POST /oauth/token</code>(</a>)?</td>\s*<td class="mh-devbar__status">200</td>.*?<td class="mh-devbar__number">2</td>\s*<td class="mh-devbar__operation">(<a [^>]*>)?readOrganization#s', $bar, 'The renewal is listed first, then the call that waited on it.');
+        $this->assertStringNotContainsString('renewedAccess', $bar);
+        $this->assertStringNotContainsString('renewedRefresh', $bar);
+    }
+
+    public function test_a_kept_call_s_request_opens_the_call_as_its_operation_does(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $this->signIn();
+
+        $bar = self::bar((string) $this->get('/aSignedInPage')->assertOk()->getContent());
+
+        preg_match_all('#<a class="mh-devbar__open" href="([^"]+)" data-mh-modal data-mh-page data-testid="devBarCallOpen">#', $bar, $operations);
+        preg_match_all('#<a class="mh-devbar__open" href="([^"]+)" data-mh-modal data-mh-page data-testid="devBarCallOpenRequest"><code>#', $bar, $requests);
+        $this->assertNotSame([], $operations[1]);
+        $this->assertSame($operations[1], $requests[1], 'The operation and the request of each line open the same call.');
+        $this->get($requests[1][0])->assertOk()->assertSee('data-testid="devCall"', false);
+    }
+
     public function test_a_production_site_draws_no_bar_from_the_start_nor_keeps_calls_for_the_next_page(): void
     {
         $this->onProduction();
@@ -290,10 +327,12 @@ final class DevBarTest extends TestCase
 
     /**
      * Sign a person in, whose read of who is calling the API answers on every page.
+     *
+     * @param  int  $secondsLeft  How long the person's token lasts from now.
      */
-    private function signIn(): void
+    private function signIn(int $secondsLeft = 600): void
     {
-        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + $secondsLeft))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 200, A::currentToken('PersonId00000000000001', 'SessionId0000000000001'));
     }
 

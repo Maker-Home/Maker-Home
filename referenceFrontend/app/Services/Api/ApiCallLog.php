@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Api;
 
 use App\Http\Middleware\CarryApiCalls;
+use App\Http\Middleware\TraceRequest;
 use App\Support\Api\ApiCallDetail;
 use App\Support\Api\ApiCallMasking;
 use App\Support\Api\ApiCallRecord;
+use App\Support\Api\ServerTiming;
+use Illuminate\Http\Client\Response;
 
 /**
  * The calls to the API that one request of the frontend made, for the development bar (docs/design.md
@@ -23,6 +26,11 @@ use App\Support\Api\ApiCallRecord;
  * It holds when the request started, so a call is placed on the request's timeline from the moment it went
  * out, and the length of the request that redirected here, whose calls it carries, so they are placed on
  * that request's own.
+ *
+ * A call sent alone is recorded here whole ({@see recordAlone()}), by the recorder of the client's calls
+ * and by the renewal of the person's token, so its start, its time, its id and the server's account of its
+ * time are worked out in one place. A renewal made while a call waits to go out is a call of its own: the
+ * call that waited on it is placed after it and given only its own time, so no time is counted twice.
  */
 final class ApiCallLog
 {
@@ -109,6 +117,97 @@ final class ApiCallLog
             $call = $call->keptAs($id);
         }
         $this->made[] = $call;
+    }
+
+    /**
+     * Add one call sent alone, worked out from the moment it was handed on and its answer: its start on the
+     * request's timeline, its time, the server's id for it, the server's account of its time, and what the
+     * bar opens of it where the request keeps that. A call made while this one waited (a renewal of the
+     * token) was recorded before it: this one is placed after it and its time is its own, without it.
+     *
+     * @param  string  $operation  The operation's id; empty where it is not known.
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  array<string, string>  $query  The query's fields.
+     * @param  array<string, mixed>|string|null  $body  A JSON body as its fields, an opaque body, or null for none.
+     * @param  array<string, string>  $headers  The headers it was sent with, as far as they are known.
+     * @param  ?Response  $response  The answer; null where the call was not made or not answered, which is
+     *                               recorded with status 0 as failed, and kept for nobody to open.
+     * @param  float  $startedAt  When it was handed on, in seconds since the Unix epoch.
+     * @param  int  $startedNanoseconds  The same moment on the system's monotonic clock, in nanoseconds.
+     * @param  int  $madeBefore  How many calls this request had made when it was handed on ({@see madeCount()}).
+     */
+    public function recordAlone(
+        string $operation,
+        string $method,
+        string $path,
+        array $query,
+        #[\SensitiveParameter] array|string|null $body,
+        #[\SensitiveParameter] array $headers,
+        ?Response $response,
+        float $startedAt,
+        int $startedNanoseconds,
+        int $madeBefore,
+    ): void {
+        $nested = $this->nestedMilliseconds($madeBefore);
+        $milliseconds = max(0, intdiv(hrtime(true) - $startedNanoseconds, 1_000_000) - $nested);
+        $started = $this->since($startedAt);
+        $requestId = $response?->header(TraceRequest::HEADER) ?? '';
+        $call = new ApiCallRecord(
+            $operation,
+            $method,
+            $path,
+            array_map(strval(...), array_keys($query)),
+            $response?->status() ?? 0,
+            $response === null ? null : self::refusalCode($response),
+            $milliseconds,
+            $requestId === '' ? null : $requestId,
+            startedMilliseconds: $started === null ? null : $started + $nested,
+        );
+        if ($response === null) {
+            $this->record($call);
+
+            return;
+        }
+        $this->record($call->timedBy(ServerTiming::read($response->header(ServerTiming::HEADER))), $this->keeping
+            ? ApiCallMasking::detail($operation, $method, $path, $query, $body, $headers, $response, $milliseconds, $this->bodyMostBytes)
+            : null);
+    }
+
+    /**
+     * How many calls this request has made until now, to tell later which were made while one waited.
+     */
+    public function madeCount(): int
+    {
+        return count($this->made);
+    }
+
+    /**
+     * The time of the calls made since this request had made some number of them, in whole milliseconds:
+     * the time a call or a round waited on calls of their own (a renewal of the token).
+     *
+     * @param  int  $madeBefore  How many calls it had made ({@see madeCount()}).
+     */
+    public function nestedMilliseconds(int $madeBefore): int
+    {
+        return self::waited(array_slice($this->made, $madeBefore));
+    }
+
+    /**
+     * The refusal's code of an answer in the API's envelope.
+     *
+     * @param  Response  $response  The answer.
+     * @return ?string Null for a success, or an answer that is not the envelope (as OAuth's own refusal).
+     */
+    public static function refusalCode(Response $response): ?string
+    {
+        if ($response->successful()) {
+            return null;
+        }
+        $body = json_decode($response->body(), true);
+        $code = is_array($body) && is_array($body['error'] ?? null) ? ($body['error']['code'] ?? null) : null;
+
+        return is_string($code) ? $code : null;
     }
 
     /**

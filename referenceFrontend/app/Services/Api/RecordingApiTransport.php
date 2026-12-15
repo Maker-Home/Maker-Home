@@ -39,6 +39,10 @@ use Illuminate\Http\Client\Response;
  * Each call is recorded with when it went out, from the request's start: a call sent alone when it is
  * handed to the transport, and a call of a round when the pool sent it, as the transport noted it
  * ({@see ApiCallStarts}); a call of a round that was not sent has none.
+ *
+ * A call sent alone is written by the log's own {@see ApiCallLog::recordAlone()}, which the renewal of the
+ * person's token writes through too. A renewal made while a call or a round waited is recorded before it
+ * as a call of its own, and its time is taken out of the call's or the round's, so it is counted once.
  */
 final readonly class RecordingApiTransport implements ApiTransport
 {
@@ -65,25 +69,11 @@ final readonly class RecordingApiTransport implements ApiTransport
     #[\Override]
     public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
     {
+        $madeBefore = $this->log->madeCount();
         $startedAt = microtime(true);
         $started = hrtime(true);
         $response = $this->inner->send($method, $path, $query, $body, $headers);
-        $milliseconds = intdiv(hrtime(true) - $started, 1_000_000);
-        $requestId = $response->header(TraceRequest::HEADER);
-        $operation = self::operation();
-        $this->log->record(new ApiCallRecord(
-            $operation,
-            $method,
-            $path,
-            array_map(strval(...), array_keys($query)),
-            $response->status(),
-            self::refusalCode($response),
-            $milliseconds,
-            $requestId === '' ? null : $requestId,
-            startedMilliseconds: $this->log->since($startedAt),
-        )->timedBy(ServerTiming::read($response->header(ServerTiming::HEADER))), $this->log->keeping()
-            ? ApiCallMasking::detail($operation, $method, $path, $query, $body, $headers, $response, $milliseconds, $this->log->bodyMostBytes())
-            : null);
+        $this->log->recordAlone(self::operation(), $method, $path, $query, $body, $headers, $response, $startedAt, $started, $madeBefore);
 
         return $response;
     }
@@ -99,9 +89,10 @@ final readonly class RecordingApiTransport implements ApiTransport
     #[\Override]
     public function sendTogether(array $calls): array
     {
+        $madeBefore = $this->log->madeCount();
         $started = hrtime(true);
         $responses = $this->inner->sendTogether($calls);
-        $waited = intdiv(hrtime(true) - $started, 1_000_000);
+        $waited = max(0, intdiv(hrtime(true) - $started, 1_000_000) - $this->log->nestedMilliseconds($madeBefore));
         $round = $this->log->nextRound();
         foreach ($calls as $key => $call) {
             $response = $responses[$key] ?? throw new \LogicException("The transport gave no answer for the call {$call->operationId}.");
@@ -114,7 +105,7 @@ final readonly class RecordingApiTransport implements ApiTransport
                 $call->path,
                 array_map(strval(...), array_keys($call->query)),
                 $response->status(),
-                self::refusalCode($response),
+                ApiCallLog::refusalCode($response),
                 $milliseconds,
                 $requestId === '' ? null : $requestId,
                 round: $round,
@@ -150,22 +141,5 @@ final readonly class RecordingApiTransport implements ApiTransport
         }
 
         return '';
-    }
-
-    /**
-     * The refusal's code of an answer in the API's envelope.
-     *
-     * @param  Response  $response  The answer.
-     * @return ?string Null for a success, or an answer that is not the envelope.
-     */
-    private static function refusalCode(Response $response): ?string
-    {
-        if ($response->successful()) {
-            return null;
-        }
-        $body = json_decode($response->body(), true);
-        $code = is_array($body) && is_array($body['error'] ?? null) ? ($body['error']['code'] ?? null) : null;
-
-        return is_string($code) ? $code : null;
     }
 }

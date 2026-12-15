@@ -513,3 +513,8 @@ body.mh-devbar-on .mh-feedback-button {
 .mh-devbar__open:focus-visible {
     text-decoration: underline;
 }
+
+.mh-devbar__open:hover code,
+.mh-devbar__open:focus-visible code {
+    text-decoration: underline;
+}

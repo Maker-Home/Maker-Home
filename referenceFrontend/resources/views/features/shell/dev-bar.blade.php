@@ -5,7 +5,8 @@
     (App\Services\Api\RecordingApiTransport), on one timeline (App\Services\DevBar\DevBarTimeline): the
     number, the operation, the request (method and path, a query by its names alone), the status and a
     refusal's code, the time, the call's bar on the timeline, and the server's id for the call, which its
-    log lines carry. No header, token, key or body is ever here.
+    log lines carry. A renewal of the person's token is a call of its own, `renewToken`, where it ran. No
+    header, token, key or body is ever here.
 
     The timeline's head is its axis, the page's time. Each call's bar stands where the call went out: the
     server's boot, the server's work with the database's time as a strip along it, and the wire, as the
@@ -20,8 +21,8 @@
     the element, inside the content security policy: with script off the bars draw nothing and the table
     stands without them, the times in the Time column and each bar's hover in its row.
 
-    Where the call is kept for this browser's session (docs/design.md section 5.4), its operation is a link
-    to the page that opens it, App\Http\Controllers\DevBar\ShowApiCall: its request and its response whole,
+    Where the call is kept for this browser's session (docs/design.md section 5.4), its operation and its
+    request are each a link to the page that opens it, App\Http\Controllers\DevBar\ShowApiCall: its request and its response whole,
     masked. With script off the link opens that page; with script (assets/modal.js) the page is shown in the
     modal, over this one. The link carries the call's id and nothing else. The call's page changes nothing,
     so the link is marked a page of its own (data-mh-page) and names no part of the page under it.
@@ -67,7 +68,7 @@
                             <tr @class(['mh-devbar__call', 'mh-devbar__call--failed' => $call->failed()]) data-testid="devBarCall">
                                 <td class="mh-devbar__number">{{ $row['number'] }}</td>
                                 <td class="mh-devbar__operation">@if ($call->keptId !== null)<a class="mh-devbar__open" href="{{ route('devBar.call', ['callId' => $call->keptId]) }}" data-mh-modal data-mh-page data-testid="devBarCallOpen">{{ \App\Services\DevBar\DevBarTimeline::operation($call) }}</a>@else{{ \App\Services\DevBar\DevBarTimeline::operation($call) }}@endif</td>
-                                <td class="mh-devbar__request mh-devbar__wide"><code>{{ $call->method }} {{ $call->path }}@if ($call->queryNames !== [])?{{ implode('&', $call->queryNames) }}@endif</code></td>
+                                <td class="mh-devbar__request mh-devbar__wide">@if ($call->keptId !== null)<a class="mh-devbar__open" href="{{ route('devBar.call', ['callId' => $call->keptId]) }}" data-mh-modal data-mh-page data-testid="devBarCallOpenRequest">@endif<code>{{ $call->method }} {{ $call->path }}@if ($call->queryNames !== [])?{{ implode('&', $call->queryNames) }}@endif</code>@if ($call->keptId !== null)</a>@endif</td>
                                 <td class="mh-devbar__status">{{ $call->status }}@if ($call->refusalCode !== null) <code>{{ $call->refusalCode }}</code>@endif</td>
                                 <td class="mh-devbar__time">{{ \App\Support\Admin\SystemWords::number($call->milliseconds) }} ms</td>
                                 <td class="mh-devbar__timeline"><span class="mh-devbar__track" title="{{ $row['title'] }}" data-testid="devBarCallBar">@foreach ($row['segments'] as $segment)<i class="mh-devbar__seg mh-devbar__seg--{{ $segment['phase'] }}" data-mh-start="{{ $segment['start'] }}" data-mh-width="{{ $segment['width'] }}"></i>@endforeach</span></td>

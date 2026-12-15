@@ -115,11 +115,12 @@ final readonly class ApiCallRecord
     }
 
     /**
-     * Whether the call was refused or failed.
+     * Whether the call was refused or failed: an answer of status 400 or above, or no answer at all
+     * (status 0, a call that was not made or not answered).
      */
     public function failed(): bool
     {
-        return $this->status >= 400;
+        return $this->status === 0 || $this->status >= 400;
     }
 
     /**

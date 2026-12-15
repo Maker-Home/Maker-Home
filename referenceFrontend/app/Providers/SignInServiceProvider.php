@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\AccessTokens;
 use App\Contracts\AuthorizationServer;
 use App\Contracts\SignInStore;
+use App\Services\Api\ApiCallLog;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\RequestDeadline;
 use App\Services\SignIn\OAuthAuthorizationServer;
@@ -45,6 +46,7 @@ final class SignInServiceProvider extends ServiceProvider
             $app->make(Request::class),
             $app->make(RequestDeadline::class),
             ApiServiceProvider::seconds('frontend.token_address_wait_seconds'),
+            $app->make(ApiCallLog::class),
         ));
         $this->app->bind(AccessTokens::class, SignedInSession::class);
     }

@@ -6,6 +6,7 @@ namespace Tests\Unit\Services\SignIn;
 
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
+use App\Services\Api\ApiCallLog;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\RequestDeadline;
 use App\Services\SignIn\OAuthAuthorizationServer;
@@ -35,6 +36,8 @@ final class OAuthAuthorizationServerTest extends TestCase
     private FixedClock $clock;
 
     private RequestDeadline $deadline;
+
+    private ApiCallLog $calls;
 
     /** How long the request's calls may take, in seconds. */
     private const int DEADLINE_SECONDS = 50;
@@ -79,6 +82,56 @@ final class OAuthAuthorizationServerTest extends TestCase
         $this->assertSame(['grant_type' => 'refresh_token', 'refresh_token' => 'refresh1', 'client_id' => 'frontendClient', 'client_secret' => 'clientSecret'], $sent->data());
         $this->assertSame(['mhk_frontKeyId0001_'.str_repeat('s', 32)], $sent->header('MH-Integration-Key'));
         $this->assertSame(['203.0.113.7'], $sent->header('MH-Caller-Address'));
+    }
+
+    public function test_a_renewal_is_recorded_as_a_call_of_its_own_and_the_exchange_of_a_code_is_not(): void
+    {
+        $this->http->fake(['*' => Factory::response(
+            ['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'accessTokenValue', 'refresh_token' => 'newRefreshValue'],
+            200,
+            ['MH-Request-Id' => 'requestId123', 'Server-Timing' => 'boot;dur=4.0, app;dur=6.0, db;dur=1.5;desc="3 statements"'],
+        )]);
+
+        $this->server()->exchange('theCode', 'theVerifier', 'https://frontend.example/signIn/return');
+        $this->assertSame(0, $this->calls->madeCount(), 'The sign-in\'s own fetch of a token is not listed.');
+
+        $this->server()->renew('oldRefreshValue');
+
+        $made = $this->calls->made();
+        $this->assertCount(1, $made);
+        $call = $made[0];
+        $this->assertSame('renewToken', $call->operation);
+        $this->assertSame('POST', $call->method);
+        $this->assertSame('/oauth/token', $call->path);
+        $this->assertSame([], $call->queryNames);
+        $this->assertSame(200, $call->status);
+        $this->assertNull($call->refusalCode);
+        $this->assertSame('requestId123', $call->requestId);
+        $this->assertSame(10.0, $call->serverMilliseconds);
+        $this->assertNotNull($call->startedMilliseconds);
+        $this->assertNotNull($call->keptId);
+        $kept = (string) json_encode($this->calls->kept());
+        foreach (['oldRefreshValue', 'clientSecret', 'accessTokenValue', 'newRefreshValue'] as $secret) {
+            $this->assertStringNotContainsString($secret, $kept, 'Nothing secret of the renewal is kept to be opened.');
+        }
+        $this->assertStringContainsString('refresh_token=hidden', $kept);
+        $this->assertStringContainsString('client_secret=hidden', $kept);
+    }
+
+    public function test_a_renewal_that_is_not_answered_is_recorded_as_failed(): void
+    {
+        $this->http->fake(static function (): never {
+            throw new ConnectionException('Connection refused');
+        });
+
+        $this->server()->renew('refresh1');
+
+        $made = $this->calls->made();
+        $this->assertCount(1, $made);
+        $this->assertSame(0, $made[0]->status);
+        $this->assertTrue($made[0]->failed());
+        $this->assertNull($made[0]->serverMilliseconds);
+        $this->assertNull($made[0]->keptId);
     }
 
     public function test_a_browser_whose_address_is_no_network_address_is_stated_by_nobody(): void
@@ -212,6 +265,8 @@ final class OAuthAuthorizationServerTest extends TestCase
         $this->log = new MemoryLogger;
         $this->clock = new FixedClock(CarbonImmutable::now('UTC'));
         $this->deadline = new RequestDeadline($this->clock, new Repository(new Dispatcher), self::DEADLINE_SECONDS);
+        $this->calls = new ApiCallLog;
+        $this->calls->begin([], true, microtime(true));
     }
 
     /**
@@ -234,6 +289,7 @@ final class OAuthAuthorizationServerTest extends TestCase
             Request::create('/signIn/return', 'GET', [], [], [], ['REMOTE_ADDR' => $browserAddress]),
             $this->deadline,
             self::WAIT_SECONDS,
+            $this->calls,
         );
     }
 

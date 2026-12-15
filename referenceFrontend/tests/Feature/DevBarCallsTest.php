@@ -313,7 +313,7 @@ final class DevBarCallsTest extends TestCase
      */
     private function opened(string $bar): array
     {
-        preg_match_all('#href="(http://localhost/development/calls/[0-9a-f]{32})" data-mh-modal#', $bar, $found);
+        preg_match_all('#href="(http://localhost/development/calls/[0-9a-f]{32})" data-mh-modal data-mh-page data-testid="devBarCallOpen"#', $bar, $found);
         $this->assertNotSame([], $found[1], 'A line of the bar opens its call.');
 
         return $found[1];
