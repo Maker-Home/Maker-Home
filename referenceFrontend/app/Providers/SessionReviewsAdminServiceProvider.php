@@ -28,7 +28,7 @@ final class SessionReviewsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Reviews', SessionReviewList::ROUTE, self::POSITION, SessionReviewList::OPERATION))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Reviews', SessionReviewList::ROUTE, self::POSITION, SessionReviewList::OPERATION))->in(AdminMenuGroup::ProgramsAndSessions));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(SessionReviewList::declaration());

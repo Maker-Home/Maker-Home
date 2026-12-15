@@ -416,7 +416,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
         $this->assertMatchesRegularExpression('#name="waitlistFollowsOrganizationSettings"[^>]*checked#', $new, 'A new session follows the organization\'s way.');
         $this->assertStringContainsString('data-mh-enabled-when="waitlistFollowsOrganizationSettings:" disabled', $new, 'While it follows, the choices are disabled.');
         $this->assertStringContainsString('name="waitlistMode" value="everyone" checked', $new, 'They show the organization\'s way.');
-        $this->assertStringContainsString('Set on the Event settings page; switch it off to set this session\'s own. Guests are always this session\'s own.', $new);
+        $this->assertStringContainsString('Set on the Session settings page; switch it off to set this session\'s own. Guests are always this session\'s own.', $new);
         $this->assertDoesNotMatchRegularExpression('#name="waitlistFollowsOrganizationSettings"[^>]*checked#', $ownPage, 'A session that states its own way is drawn off the switch.');
         $this->assertStringContainsString('name="waitlistMode" value="inTurn" checked', $ownPage);
         $this->assertStringNotContainsString('data-mh-enabled-when="waitlistFollowsOrganizationSettings:" disabled', $ownPage);

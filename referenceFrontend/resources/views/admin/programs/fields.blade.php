@@ -189,10 +189,10 @@
 @if ($shows('reviews'))
 <x-fits as="fieldset" class="mb-3" :enabled-when="$classOnlyWhen" :current="$typeNow" :disabled="$classOnlyOff" data-testid="programReviews">
     <legend class="visually-hidden">Reviews</legend>
-    <div class="form-hint mb-2" data-testid="programReviewsLine">Set on the Event settings page; switch it off to set this program's own.</div>
+    <div class="form-hint mb-2" data-testid="programReviewsLine">Set on the Session settings page; switch it off to set this program's own.</div>
     <input type="hidden" name="{{ ProgramInput::REVIEWS_FOLLOWS }}" value="0">
     <x-field :form="$form" :faults="$faults" :field="ProgramInput::REVIEWS_FOLLOWS" label="Use the organization's settings" type="switch" value="1" :checked="$reviewsFollow"
-             :hint="$reviewsDefaults->readable() ? null : 'Set on the Event settings page.'" testid="programReviewsFollows" />
+             :hint="$reviewsDefaults->readable() ? null : 'Set on the Session settings page.'" testid="programReviewsFollows" />
     <x-fits as="fieldset" :enabled-when="ProgramInput::REVIEWS_FOLLOWS.':'" :current="$reviewsFollow ? '1' : ''" data-testid="programReviewsFollowed">
         <input type="hidden" name="{{ ProgramInput::SESSION_REVIEWS }}" value="0">
         {{-- While it follows, it is drawn from the setting and not from what was sent, since a disabled switch sends nothing. --}}

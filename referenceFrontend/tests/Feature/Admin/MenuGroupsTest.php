@@ -52,7 +52,7 @@ final class MenuGroupsTest extends TestCase
         }
         $map = array_merge(
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
-            array_fill_keys(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'Instructor pay', 'No-shows', 'Closures', 'Event settings'], AdminMenuGroup::Events),
+            array_fill_keys(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'Instructor pay', 'No-shows', 'Closures', 'Session settings'], AdminMenuGroup::ProgramsAndSessions),
             array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Accounting postings', 'Payment settings'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], AdminMenuGroup::Communications),
@@ -72,9 +72,9 @@ final class MenuGroupsTest extends TestCase
 
     public function test_the_group_events_holds_the_sessions_and_the_programs_in_order(): void
     {
-        $this->assertSame(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'Instructor pay', 'No-shows', 'Closures', 'Event settings'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
+        $this->assertSame(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'Instructor pay', 'No-shows', 'Closures', 'Session settings'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
-            static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Events,
+            static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::ProgramsAndSessions,
         ))));
     }
 }

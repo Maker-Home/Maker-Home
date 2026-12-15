@@ -7,7 +7,7 @@ namespace App\Support\Admin\Sessions;
 use App\Http\Controllers\Admin\Sessions\SessionTermsDefaults;
 
 /**
- * The cards of the Event settings page (docs/design.md ADM-21), in its two tabs: Defaults, which every program
+ * The cards of the Session settings page (docs/design.md ADM-21), in its two tabs: Defaults, which every program
  * and session follows unless its own page sets otherwise, and Every class and event, settings no program or
  * session changes. Each tab is one form with one Save. A card declares its tab, the subject it stands under, its
  * title and its settings in order, each with the unit an integer is drawn with, in words, or null where it has
@@ -15,7 +15,7 @@ use App\Http\Controllers\Admin\Sessions\SessionTermsDefaults;
  * choices, as the setting's read declares its type. A card that names a `view` is drawn by that view, since
  * its fields are the forms' own: Registration and cancellation and Reviews.
  */
-final class EventSettingCards
+final class SessionSettingCards
 {
     /** The tab whose settings a program or a session follows unless it sets its own. */
     public const string DEFAULTS = 'defaults';
@@ -24,7 +24,7 @@ final class EventSettingCards
     public const string EVERY_EVENT = 'everyEvent';
 
     /** @var array<string, string> The route of each tab's page, by tab. */
-    public const array ROUTES = [self::DEFAULTS => 'admin.eventSettings.index', self::EVERY_EVENT => 'admin.eventSettings.everyEvent'];
+    public const array ROUTES = [self::DEFAULTS => 'admin.sessionSettings.index', self::EVERY_EVENT => 'admin.sessionSettings.everyEvent'];
 
     /** The card drawn by hand whose settings are the terms' table. */
     public const string TERMS = 'terms';
@@ -46,14 +46,14 @@ final class EventSettingCards
      * @var array<string, array{tab: string, subject: string, title: string, settings: array<string, ?string>, view?: string, more?: string}>
      */
     public const array CARDS = [
-        self::TERMS => ['tab' => self::DEFAULTS, 'subject' => 'Registration', 'title' => 'Registration and cancellation', 'view' => 'admin.sessions.eventSettings.terms', 'settings' => [
+        self::TERMS => ['tab' => self::DEFAULTS, 'subject' => 'Registration', 'title' => 'Registration and cancellation', 'view' => 'admin.sessions.sessionSettings.terms', 'settings' => [
             SessionTermsDefaults::SETTINGS[TermsForm::CLOSES] => null,
             SessionTermsDefaults::SETTINGS[TermsForm::CHANGE] => null,
             SessionTermsDefaults::SETTINGS[TermsForm::CANCEL] => null,
             SessionTermsDefaults::SETTINGS[TermsForm::FEE] => null,
         ]],
         'waitlistDefault' => ['tab' => self::DEFAULTS, 'subject' => 'Waiting list', 'title' => 'When a seat frees', 'settings' => ['sessionWaitlistMode' => null]],
-        self::REVIEWS => ['tab' => self::DEFAULTS, 'subject' => 'After a class', 'title' => 'Reviews', 'view' => 'admin.sessions.eventSettings.reviews', 'settings' => [SessionTermsDefaults::REVIEWS => null]],
+        self::REVIEWS => ['tab' => self::DEFAULTS, 'subject' => 'After a class', 'title' => 'Reviews', 'view' => 'admin.sessions.sessionSettings.reviews', 'settings' => [SessionTermsDefaults::REVIEWS => null]],
         'registering' => ['tab' => self::EVERY_EVENT, 'subject' => 'Registration', 'title' => 'Registering', 'settings' => [
             'sessionSeatHoldSeconds' => 'seconds',
             'sessionSeatsHeldPerAddress' => 'seats',
@@ -135,7 +135,7 @@ final class EventSettingCards
      */
     public static function form(string $tab): string
     {
-        return 'eventSettings'.ucfirst($tab);
+        return 'sessionSettings'.ucfirst($tab);
     }
 
     /**

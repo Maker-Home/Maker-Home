@@ -30,7 +30,7 @@ const THREE_GROUPS = `<!doctype html><html lang="en"><head><title>Search</title>
 <section class="card mh-card" aria-labelledby="searchGroup-goTo" data-testid="searchGoTo" data-mh-combobox-group>
 <div class="card-header"><h2 class="card-title" id="searchGroup-goTo">Go to</h2></div>
 <div class="list-group list-group-flush">
-<a class="list-group-item list-group-item-action mh-search__line" href="/admin/categories" data-mh-combobox-option data-testid="goToLine"><span class="mh-search__title">Events › Categories</span></a>
+<a class="list-group-item list-group-item-action mh-search__line" href="/admin/categories" data-mh-combobox-option data-testid="goToLine"><span class="mh-search__title">Programs and sessions › Categories</span></a>
 </div></section>
 </div></body></html>`;
 
@@ -111,11 +111,11 @@ test('Down and Up keep the focus in the box, pass between groups and wrap, and E
     expect(await chosenLine(page, field)).toContain('Sample plan');
     await field.press('ArrowDown');
     await field.press('ArrowDown');
-    expect(await chosenLine(page, field)).toContain('Events › Categories');
+    expect(await chosenLine(page, field)).toContain('Programs and sessions › Categories');
     await field.press('ArrowDown');
     expect(await chosenLine(page, field)).toContain('Sample Person');
     await field.press('ArrowUp');
-    expect(await chosenLine(page, field)).toContain('Events › Categories');
+    expect(await chosenLine(page, field)).toContain('Programs and sessions › Categories');
     await field.press('ArrowUp');
     expect(await chosenLine(page, field)).toContain('See all plans');
     await expect(field).toBeFocused();

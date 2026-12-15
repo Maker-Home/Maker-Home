@@ -210,7 +210,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->post('/admin/sessions', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'programId' => self::PROGRAM, 'registration' => 'here', 'waitlistFollowsOrganizationSettings' => '0', 'waitlistMode' => 'inTurn'])->assertRedirect();
 
         $this->assertMatchesRegularExpression('#name="waitlistFollowsOrganizationSettings"[^>]*checked#', $html);
-        $this->assertStringContainsString('Set on the Event settings page; switch it off to set this session\'s own. Guests are always this session\'s own.', $html);
+        $this->assertStringContainsString('Set on the Session settings page; switch it off to set this session\'s own. Guests are always this session\'s own.', $html);
         $this->assertSame('inTurn', $this->api->callsTo('POST', '/api/v1/programs/'.self::PROGRAM.'/sessions')[0]['body']['waitlistMode'] ?? null, 'Switched off, the session states its own way.');
     }
 

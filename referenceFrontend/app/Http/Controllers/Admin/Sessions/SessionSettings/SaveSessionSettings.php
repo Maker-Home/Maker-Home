@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Sessions\EventSettings;
+namespace App\Http\Controllers\Admin\Sessions\SessionSettings;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
@@ -15,7 +15,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
-use App\Support\Admin\Sessions\EventSettingCards;
+use App\Support\Admin\Sessions\SessionSettingCards;
 use App\Support\Admin\Sessions\TermsForm;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
@@ -25,9 +25,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/eventSettings` and `POST /admin/eventSettings/everyEvent`: the one Save of a tab of the Event
+ * `POST /admin/sessionSettings` and `POST /admin/sessionSettings/everyEvent`: the one Save of a tab of the Event
  * settings page (docs/design.md ADM-21, EVT-7, EVT-44, setSetting). Every setting of the tab's cards
- * ({@see EventSettingCards}) is read, and each whose value differs from what the tab was drawn with is sent,
+ * ({@see SessionSettingCards}) is read, and each whose value differs from what the tab was drawn with is sent,
  * in the page's order, as a setting of its own with the tag it was drawn with, each asking a reauthentication
  * as every setting does. The card Registration and cancellation is read as the forms' table: when
  * registration closes, until when a person can switch pricing level and until when a cancel gives back
@@ -39,9 +39,9 @@ use Illuminate\Http\Request;
  * not what its type takes, is refused beside it with nothing sent; the range is the server's to say. A
  * refusal of a setting comes back beside its field in the server's words, with what was typed kept; one
  * because the setting changed since the tab was drawn stands above the tab's cards; one after the first was
- * saved says so. Saved, it lands back on the tab with "Event settings saved".
+ * saved says so. Saved, it lands back on the tab with "Session settings saved".
  */
-final readonly class SaveEventSettings
+final readonly class SaveSessionSettings
 {
     /** The field of setSetting that a refusal of a setting's value names. */
     private const string VALUE = 'value';
@@ -74,31 +74,31 @@ final readonly class SaveEventSettings
      * Send what changed of the tab.
      *
      * @param  Request  $request  The tab's form, with each field, the values and types it was drawn with and each setting's tag.
-     * @param  string  $tab  {@see EventSettingCards::DEFAULTS} or {@see EventSettingCards::EVERY_EVENT}, as its route says.
+     * @param  string  $tab  {@see SessionSettingCards::DEFAULTS} or {@see SessionSettingCards::EVERY_EVENT}, as its route says.
      */
     public function __invoke(Request $request, string $tab): RedirectResponse
     {
-        $page = $this->urls->route(EventSettingCards::ROUTES[$tab]);
-        $form = EventSettingCards::form($tab);
+        $page = $this->urls->route(SessionSettingCards::ROUTES[$tab]);
+        $form = SessionSettingCards::form($tab);
         if ($this->access->knownNotPermitted('setSetting')) {
             return $this->outcome->notPermitted($request, $form, $page);
         }
-        $drawn = FormInput::group($request, EventSettingCards::DRAWN);
-        $types = FormInput::group($request, EventSettingCards::TYPE);
+        $drawn = FormInput::group($request, SessionSettingCards::DRAWN);
+        $types = FormInput::group($request, SessionSettingCards::TYPE);
         $typed = [];
         $fields = [];
         $faults = [];
-        foreach (EventSettingCards::of($tab) as $card) {
-            $read = $card === EventSettingCards::TERMS
+        foreach (SessionSettingCards::of($tab) as $card) {
+            $read = $card === SessionSettingCards::TERMS
                 ? self::terms($request)
-                : self::listed($request, array_keys(EventSettingCards::CARDS[$card]['settings']), $types);
+                : self::listed($request, array_keys(SessionSettingCards::CARDS[$card]['settings']), $types);
             foreach ($read as $field => [$key, $value]) {
                 if ($value instanceof ShownRefusal) {
                     $faults[$field] = $value->message;
 
                     continue;
                 }
-                if (($drawn[$field] ?? null) !== EventSettingCards::drawn($value)) {
+                if (($drawn[$field] ?? null) !== SessionSettingCards::drawn($value)) {
                     $typed[$key] = $value;
                     $fields[$key] = $field;
                 }
@@ -130,7 +130,7 @@ final readonly class SaveEventSettings
             $saved++;
         }
 
-        return $this->outcome->done($request, $page, 'Event settings saved');
+        return $this->outcome->done($request, $page, 'Session settings saved');
     }
 
     /**
@@ -240,7 +240,7 @@ final readonly class SaveEventSettings
             return $text === '1';
         }
         if ($type === SettingType::Text) {
-            $choices = EventSettingCards::CHOICES[$key] ?? null;
+            $choices = SessionSettingCards::CHOICES[$key] ?? null;
 
             return $choices === null || isset($choices[$text]) ? $text : new ShownRefusal(RefusalCode::InvalidArgument->value, self::NOT_OFFERED);
         }

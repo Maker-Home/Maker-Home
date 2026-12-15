@@ -25,7 +25,7 @@
 <x-field :form="$form" :faults="$faults" field="guestLimit" label="Guests each person may bring" type="number" width="short" :value="$values['guestLimit'] ?? ''" hint="From 0 to 8. Each guest takes a seat and is not named. Only a session that is free, requires no agreements and is open to every age alone takes guests." />
 <div class="mb-3" data-testid="waitlistModeChoices">
     @if ($waitlistSwitched)
-        <div class="form-hint mb-2" data-testid="waitlistLine">Set on the Event settings page; switch it off to set this session's own. Guests are always this session's own.</div>
+        <div class="form-hint mb-2" data-testid="waitlistLine">Set on the Session settings page; switch it off to set this session's own. Guests are always this session's own.</div>
         <input type="hidden" name="{{ SessionInput::WAITLIST_FOLLOWS }}" value="0">
         <x-field :form="$form" :faults="$faults" :field="SessionInput::WAITLIST_FOLLOWS" label="Use the organization's settings" type="switch" value="1" :checked="$waitlistFollows" testid="waitlistFollows" />
     @endif

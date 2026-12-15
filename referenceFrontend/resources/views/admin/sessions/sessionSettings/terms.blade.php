@@ -1,5 +1,5 @@
 {{--
-    The card Registration and cancellation of the Event settings page's tab Defaults (docs/design.md ADM-21,
+    The card Registration and cancellation of the Session settings page's tab Defaults (docs/design.md ADM-21,
     EVT-7, EVT-44), inside the tab's one form: $tab the tab, $cardSettings every setting of the tab as
     readSetting answered it, by key, $maySet whether the person may change settings, and $faults the page's
     faults.
@@ -15,18 +15,18 @@
     kit's sentence.
 --}}
 @use('App\Http\Controllers\Admin\Sessions\SessionTermsDefaults')
-@use('App\Support\Admin\Sessions\EventSettingCards')
+@use('App\Support\Admin\Sessions\SessionSettingCards')
 @use('App\Support\Admin\Sessions\TermsForm')
 @php
-    $tabForm = EventSettingCards::form($tab);
+    $tabForm = SessionSettingCards::form($tab);
     $values = array_map(static fn (string $key): ?int => is_int($cardSettings[$key]->value) ? $cardSettings[$key]->value : null, SessionTermsDefaults::SETTINGS);
     $fee = $values[TermsForm::FEE];
     $change = $values[TermsForm::CHANGE] !== null && $values[TermsForm::CHANGE] > SessionTermsDefaults::NO_CHANGE ? $values[TermsForm::CHANGE] : null;
-    $cardId = EventSettingCards::id($card);
+    $cardId = SessionSettingCards::id($card);
 @endphp
 <x-card title="Registration and cancellation" :id="$cardId.'Title'" :level="3" :testid="$cardId">
     @foreach (SessionTermsDefaults::SETTINGS as $field => $key)
-        <input type="hidden" name="{{ EventSettingCards::DRAWN }}[{{ $field }}]" value="{{ $values[$field] === null ? '' : (string) $values[$field] }}">
+        <input type="hidden" name="{{ SessionSettingCards::DRAWN }}[{{ $field }}]" value="{{ $values[$field] === null ? '' : (string) $values[$field] }}">
     @endforeach
     <x-field-table label="Registration and cancellation" hide-label :headings="['Before the class starts', 'Until']"
                    :no-permission="! $maySet" testid="eventTermsFields">

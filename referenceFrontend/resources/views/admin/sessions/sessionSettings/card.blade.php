@@ -1,5 +1,5 @@
 {{--
-    A card of the Event settings page drawn from the list of its settings (App\Support\Admin\Sessions\EventSettingCards,
+    A card of the Session settings page drawn from the list of its settings (App\Support\Admin\Sessions\SessionSettingCards,
     docs/design.md ADM-21), inside its tab's one form: $card the card's id, $tab the tab, $cardSettings every
     setting of the tab as readSetting answered it, by key, $maySet whether the person may change settings, and
     $faults the page's faults.
@@ -8,18 +8,18 @@
     whole number as a number field with its unit in words after it, a yes-or-no as a switch after a hidden
     `0`, and a text setting with choices as those choices (<x-choices>). The card carries each setting's value
     as drawn and its type (the tab's form carries its tag), so the tab's Save
-    (App\Http\Controllers\Admin\Sessions\EventSettings\SaveEventSettings) sends only the settings typed
+    (App\Http\Controllers\Admin\Sessions\SessionSettings\SaveSessionSettings) sends only the settings typed
     otherwise. A setting refused is marked beside its field in the server's words, with what was typed kept.
     A card that names a setting set on its own page links to it. Without the permission to change settings
     every field is drawn disabled with the kit's sentence.
 --}}
-@use('App\Support\Admin\Sessions\EventSettingCards')
+@use('App\Support\Admin\Sessions\SessionSettingCards')
 @use('App\Support\Admin\SettingWords')
 @use('App\ApiClient\SettingType')
 @php
-    $listed = EventSettingCards::CARDS[$card];
-    $cardId = EventSettingCards::id($card);
-    $tabForm = EventSettingCards::form($tab);
+    $listed = SessionSettingCards::CARDS[$card];
+    $cardId = SessionSettingCards::id($card);
+    $tabForm = SessionSettingCards::form($tab);
     $cardRedrawn = $faults->form === $tabForm;
 @endphp
 <x-card :title="$listed['title']" :id="$cardId.'Title'" :level="3" :testid="$cardId">
@@ -27,11 +27,11 @@
         @php
             $setting = $cardSettings[$key];
             $type = $setting->type instanceof SettingType ? $setting->type : SettingType::tryFrom((string) $setting->type);
-            $drawnValue = EventSettingCards::drawn($setting->value);
-            $choices = EventSettingCards::CHOICES[$key] ?? null;
+            $drawnValue = SessionSettingCards::drawn($setting->value);
+            $choices = SessionSettingCards::CHOICES[$key] ?? null;
         @endphp
-        <input type="hidden" name="{{ EventSettingCards::DRAWN }}[{{ $key }}]" value="{{ $drawnValue }}">
-        <input type="hidden" name="{{ EventSettingCards::TYPE }}[{{ $key }}]" value="{{ $type?->value ?? '' }}">
+        <input type="hidden" name="{{ SessionSettingCards::DRAWN }}[{{ $key }}]" value="{{ $drawnValue }}">
+        <input type="hidden" name="{{ SessionSettingCards::TYPE }}[{{ $key }}]" value="{{ $type?->value ?? '' }}">
         @if ($type === SettingType::Boolean)
             <div class="mb-3">
                 <input type="hidden" name="{{ $key }}" value="0">
@@ -52,6 +52,6 @@
         @endif
     @endforeach
     @if (isset($listed['more']))
-        <p class="mb-0"><a href="{{ route('admin.settings.show', ['settingKey' => $listed['more']]) }}" data-testid="{{ $cardId }}-more">{{ EventSettingCards::MORE }}</a></p>
+        <p class="mb-0"><a href="{{ route('admin.settings.show', ['settingKey' => $listed['more']]) }}" data-testid="{{ $cardId }}-more">{{ SessionSettingCards::MORE }}</a></p>
     @endif
 </x-card>

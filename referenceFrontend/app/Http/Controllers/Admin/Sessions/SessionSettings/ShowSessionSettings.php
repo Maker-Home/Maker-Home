@@ -2,36 +2,36 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Admin\Sessions\EventSettings;
+namespace App\Http\Controllers\Admin\Sessions\SessionSettings;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
-use App\Support\Admin\Sessions\EventSettingCards;
+use App\Support\Admin\Sessions\SessionSettingCards;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/eventSettings` and `GET /admin/eventSettings/everyEvent`: the two tabs of the Event settings
+ * `GET /admin/sessionSettings` and `GET /admin/sessionSettings/everyEvent`: the two tabs of the Session settings
  * page (docs/design.md ADM-21, EVT-7, readSetting), each a page of its own address, switched in place. The
  * tab Defaults holds what every program and session follows unless its own form sets otherwise; the tab Every
  * class and event the settings no program or session changes. Each tab draws its cards under their subjects
- * ({@see EventSettingCards}) in one form with one Save (SaveEventSettings), every field and Save drawn
+ * ({@see SessionSettingCards}) in one form with one Save (SaveSessionSettings), every field and Save drawn
  * disabled for a person who may not change settings. It reads every setting of the tab together.
  */
-final readonly class ShowEventSettings
+final readonly class ShowSessionSettings
 {
     /** The page's title. */
-    public const string TITLE = 'Event settings';
+    public const string TITLE = 'Session settings';
 
     /** @var array<string, string> What each tab says, by tab. */
-    public const array TABS = [EventSettingCards::DEFAULTS => 'Defaults', EventSettingCards::EVERY_EVENT => 'Every class and event'];
+    public const array TABS = [SessionSettingCards::DEFAULTS => 'Defaults', SessionSettingCards::EVERY_EVENT => 'Every class and event'];
 
     /** @var array<string, string> The line that stands first in each tab's panel, by tab. */
     public const array LINES = [
-        EventSettingCards::DEFAULTS => 'What every program and session follows unless its own page sets otherwise.',
-        EventSettingCards::EVERY_EVENT => 'These apply to every class and event. No program or session changes them.',
+        SessionSettingCards::DEFAULTS => 'What every program and session follows unless its own page sets otherwise.',
+        SessionSettingCards::EVERY_EVENT => 'These apply to every class and event. No program or session changes them.',
     ];
 
     /** The words of a control drawn disabled for a person who may not change settings. */
@@ -53,13 +53,13 @@ final readonly class ShowEventSettings
     /**
      * One tab of the page.
      *
-     * @param  string  $tab  {@see EventSettingCards::DEFAULTS} or {@see EventSettingCards::EVERY_EVENT}, as its route says.
+     * @param  string  $tab  {@see SessionSettingCards::DEFAULTS} or {@see SessionSettingCards::EVERY_EVENT}, as its route says.
      */
     public function __invoke(string $tab): Response
     {
         $this->access->token();
         $calls = [];
-        foreach (EventSettingCards::keys($tab) as $key) {
+        foreach (SessionSettingCards::keys($tab) as $key) {
             $calls[$key] = $this->pool->readSetting($key);
         }
         $cardSettings = [];
@@ -71,7 +71,7 @@ final readonly class ShowEventSettings
             $cardSettings[$key] = $setting;
         }
 
-        return new Response($this->views->make('admin.sessions.eventSettings.index', [
+        return new Response($this->views->make('admin.sessions.sessionSettings.index', [
             'tab' => $tab,
             'cardSettings' => $cardSettings,
             'maySet' => $this->access->mayCall('setSetting'),

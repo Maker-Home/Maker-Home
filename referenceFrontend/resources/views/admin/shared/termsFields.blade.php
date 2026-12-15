@@ -16,7 +16,7 @@
     allowed" where the setting allows no switching, and the kit's rule (<x-fits> enabledWhen, an unticked
     switch being `name:` with an empty value) enables them while it is turned off, which leaves the
     settings' values in them as a start. A person who may not read the settings sees them empty, with the
-    switch's words that they are set on the Event settings page. Off, each is the record's own: the value it
+    switch's words that they are set on the Session settings page. Off, each is the record's own: the value it
     holds, or the setting's where it holds none; Switch pricing level left empty allows none. The tick is the
     record's own whatever the switch says.
 
@@ -74,7 +74,7 @@
     ];
     $notAllowed = $switched && $shown[TermsForm::CHANGE] === null && ($termsDefaults->readable() || ! $follows) ? 'Not allowed' : null;
     $ownRows = $materialsFee !== null ? ' The materials fee is always this '.$recordWord.'\'s own.' : '';
-    $line = $fromLabel ?? $lineWords ?? ($followsProgram ? 'A new session starts with the program\'s terms. Switch it off to set this session\'s own.' : trim(($classLine ?? '').' Set on the Event settings page; switch it off to set this '.$recordWord.'\'s own.'.$ownRows));
+    $line = $fromLabel ?? $lineWords ?? ($followsProgram ? 'A new session starts with the program\'s terms. Switch it off to set this session\'s own.' : trim(($classLine ?? '').' Set on the Session settings page; switch it off to set this '.$recordWord.'\'s own.'.$ownRows));
     $enabledWhen = $switched ? $switchName.':' : null;
     $switchNow = $follows ? '1' : '';
     $cancelAmount = ($group !== null ? $group.'['.TermsForm::CANCEL.']' : TermsForm::CANCEL).'['.TimeBefore::AMOUNT.']';
@@ -89,7 +89,7 @@
             <div class="mb-2">
                 <input type="hidden" name="{{ $switchName }}" value="0">
                 <x-field :form="$form" :faults="$faults" :field="($group !== null ? $group.'.' : '').TermsForm::FOLLOWS" :label="$followsProgram ? 'Use the program\'s terms' : 'Use the organization\'s settings'" type="switch" value="1" :checked="$follows"
-                         :hint="$followsProgram || $termsDefaults->readable() ? null : 'Set on the Event settings page.'" :testid="$followsProgram ? 'termsFollowProgram' : 'termsFollows'" />
+                         :hint="$followsProgram || $termsDefaults->readable() ? null : 'Set on the Session settings page.'" :testid="$followsProgram ? 'termsFollowProgram' : 'termsFollows'" />
             </div>
         </x-slot:top>
     @endif

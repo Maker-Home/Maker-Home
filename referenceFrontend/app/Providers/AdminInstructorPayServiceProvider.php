@@ -36,7 +36,7 @@ final class AdminInstructorPayServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Instructor pay', 'admin.instructorPay.index', self::POSITION, 'listAllPersonEarnings'))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Instructor pay', 'admin.instructorPay.index', self::POSITION, 'listAllPersonEarnings'))->in(AdminMenuGroup::ProgramsAndSessions));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(WaitingList::declaration());

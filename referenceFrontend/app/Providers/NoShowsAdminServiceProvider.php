@@ -33,7 +33,7 @@ final class NoShowsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('No-shows', BlockList::ROUTE, self::POSITION, 'listRegistrationBlocks'))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('No-shows', BlockList::ROUTE, self::POSITION, 'listRegistrationBlocks'))->in(AdminMenuGroup::ProgramsAndSessions));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(BlockList::declaration());

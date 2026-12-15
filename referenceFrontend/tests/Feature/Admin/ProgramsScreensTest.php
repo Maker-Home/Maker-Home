@@ -511,7 +511,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => str_starts_with($entry->routeName, 'admin.programs.')));
         $this->assertSame(['admin.programs.index'], array_map(static fn (AdminMenuEntry $entry): string => $entry->routeName, $entries));
         foreach ($entries as $entry) {
-            $this->assertSame(AdminMenuGroup::Events, $entry->shownIn(), 'Programs stand with the sessions.');
+            $this->assertSame(AdminMenuGroup::ProgramsAndSessions, $entry->shownIn(), 'Programs stand with the sessions.');
         }
         $this->assertTrue($entries[0]->holdsRoute('admin.programs.show'), 'A program\'s page stands under it.');
         $page->assertSee('Safety class one')->assertSee('Make and take class');
@@ -798,7 +798,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         ], $rows, 'The rows are disabled, each showing the setting in its own unit, Switch pricing level empty where the setting allows none.');
         $this->assertStringContainsString('Not allowed', (string) $table->querySelector('[data-testid="termsOptionChangeRow"]')?->textContent);
         $this->assertSame(4, $table->querySelectorAll('fieldset[data-mh-enabled-when="followsOrganizationSettings:"]')->length, 'The script enables the four while the switch is off.');
-        $this->assertStringContainsString('Each new class of it starts with these as its own. Set on the Event settings page; switch it off to set this program&#039;s own. The materials fee is always this program&#039;s own.', $html);
+        $this->assertStringContainsString('Each new class of it starts with these as its own. Set on the Session settings page; switch it off to set this program&#039;s own. The materials fee is always this program&#039;s own.', $html);
         $this->assertNotNull($table->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands in the row Cancel for a full refund.');
         $this->assertNull($table->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"]'), 'The row Switch pricing level carries no tick.');
         $this->assertStringNotContainsString('placeholder="0"', $html);
@@ -879,7 +879,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertSame(['', '', '', ''], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'pricingLevelChangeHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']));
         $this->assertSame(4, $table->querySelectorAll('fieldset[disabled]')->length);
         $this->assertStringNotContainsString('Not allowed', (string) $table->textContent, 'Nothing is said of a setting the person may not read.');
-        $this->assertStringContainsString('Set on the Event settings page.', (string) $table->querySelector('[data-testid="termsFollows"]')?->closest('.mb-2')?->textContent, 'The switch says where they are set.');
+        $this->assertStringContainsString('Set on the Session settings page.', (string) $table->querySelector('[data-testid="termsFollows"]')?->closest('.mb-2')?->textContent, 'The switch says where they are set.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/sessionCancelHoursBefore'), 'Nothing is read that the person may not read.');
     }
 
@@ -1246,7 +1246,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $group = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="programReviews"]');
         $this->assertNotNull($group);
         $this->assertSame('Reviews', trim((string) $group->querySelector('legend')?->textContent));
-        $page->assertSeeInOrder(['Who can attend', 'Reviews', 'Set on the Event settings page; switch it off to set this program\'s own.', 'Use the organization\'s settings', 'Ask attendees for a review']);
+        $page->assertSeeInOrder(['Who can attend', 'Reviews', 'Set on the Session settings page; switch it off to set this program\'s own.', 'Use the organization\'s settings', 'Ask attendees for a review']);
         $this->assertTrue($group->querySelector('#program-reviewsFollowOrganizationSettings')?->hasAttribute('checked'), 'A program whose read leaves it out follows the setting.');
         $this->assertNotNull($group->querySelector('fieldset[disabled][data-mh-enabled-when="reviewsFollowOrganizationSettings:"]'), 'The switch below is disabled while it follows, and the script enables it when it is turned off.');
         $this->assertTrue($group->querySelector('input[type="checkbox"][name="reviewsAsked"]')?->hasAttribute('checked'), 'It shows the setting\'s value.');
@@ -1309,7 +1309,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertNotNull($group);
         $this->assertFalse($group->querySelector('input[type="checkbox"][name="reviewsAsked"]')?->hasAttribute('checked'));
         $this->assertNotNull($group->querySelector('fieldset[disabled]'));
-        $this->assertStringContainsString('Set on the Event settings page.', (string) $group->querySelector('#program-reviewsFollowOrganizationSettings-hint')?->textContent);
+        $this->assertStringContainsString('Set on the Session settings page.', (string) $group->querySelector('#program-reviewsFollowOrganizationSettings-hint')?->textContent);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/reviewsAsked'), 'Nothing is read that the person may not read.');
     }
 

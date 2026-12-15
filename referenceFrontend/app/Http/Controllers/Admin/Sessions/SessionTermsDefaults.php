@@ -22,7 +22,7 @@ use Illuminate\Container\Attributes\Scoped;
  * For a person who may not read them, or where a read fails, the row is drawn empty. Beside them it reads
  * the setting `reviewsAsked` ({@see REVIEWS}), whether a program's classes ask their attendees for a
  * review (EVT-47), which the program form's group Reviews shows while the program follows it. The Event
- * settings page (App\Http\Controllers\Admin\Sessions\EventSettings\ShowEventSettings) sets them all.
+ * settings page (App\Http\Controllers\Admin\Sessions\SessionSettings\ShowSessionSettings) sets them all.
  *
  * It is bound for the request, and asking it twice asks once.
  */

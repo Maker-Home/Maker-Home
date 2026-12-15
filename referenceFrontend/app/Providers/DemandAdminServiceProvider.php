@@ -41,7 +41,7 @@ final class DemandAdminServiceProvider extends ServiceProvider
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Demand', 'admin.demand.index', self::POSITION, PermissionKey::EventsDemandView, 'listSessionRequests', 'listTeachingOffers', 'listInstructorApplications'))
-                ->in(AdminMenuGroup::Events));
+                ->in(AdminMenuGroup::ProgramsAndSessions));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(RequestsList::declaration());

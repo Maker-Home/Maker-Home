@@ -12,7 +12,7 @@
     where the group stands only while a choice of its form fits it. On a phone the table stacks as the
     kit's tables do, each row a block headed by its name. `testid` names the group for the tests.
 
-        <x-field-table label="Registration and cancellation" line="Set on the Event settings page." :headings="['Before the class starts', 'Until']">
+        <x-field-table label="Registration and cancellation" line="Set on the Session settings page." :headings="['Before the class starts', 'Until']">
             <x-field-table.row label="Registration closes" testid="closesRow">
                 <x-time-before … field="registrationClosesHoursBefore" label="Registration closes" hide-label after="before" />
             </x-field-table.row>

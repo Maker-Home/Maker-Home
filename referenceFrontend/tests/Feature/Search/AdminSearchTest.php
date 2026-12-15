@@ -406,7 +406,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->api->respond('GET', self::GROUPS, 200, self::found([]));
         $programs = $this->get('/admin/search?search=progr');
 
-        $this->assertSame(['Events › Programs'], self::texts($programs, '[data-testid="goToLine"]'));
+        $this->assertSame(['Programs and sessions › Programs'], self::texts($programs, '[data-testid="goToLine"]'));
         $programs->assertDontSee(self::NOTHING);
     }
 
