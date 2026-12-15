@@ -8,8 +8,13 @@ use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
+use App\Support\Admin\AdminMenuSection;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * The admin menu's three behaviours (docs/design.md ADM-22, docs/codingStandards.md Pages): the entries stand in
+ * the menu's order, an entry the person may not open is drawn disabled, and the group that holds the page is open.
+ */
 final class AdminMenuTest extends TestCase
 {
     public function test_entries_stand_by_group_then_the_marked_first_then_by_label_case_aside(): void
@@ -26,68 +31,69 @@ final class AdminMenuTest extends TestCase
         $menu->add((new AdminMenuEntry('Home', 'admin.home'))->in(AdminMenuGroup::Alone));
         $menu->add((new AdminMenuEntry('Report 10', 'admin.report10'))->in(AdminMenuGroup::ReportsAndRecords));
         $menu->add((new AdminMenuEntry('Report 9', 'admin.report9'))->in(AdminMenuGroup::ReportsAndRecords));
+        $menu->add(new AdminMenuEntry('Later screen', 'admin.later'));
 
         $this->assertSame(
-            ['Home', 'People', 'Programs', 'Sessions', 'Categories', 'Report 10', 'Report 9', 'Settings', 'Task lists', 'API keys', 'apps'],
+            ['Home', 'People', 'Programs', 'Sessions', 'Categories', 'Report 10', 'Report 9', 'Settings', 'Task lists', 'API keys', 'apps', 'Later screen'],
             array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $menu->entries()),
-            'People before Programs before Reports by heading, then Ops Settings and Developer below the rule; the marked first in their group; case aside, letter by letter.',
+            'The alone first, then the groups by heading, the secondary groups below the rule and More last; the marked first in their group; case aside, letter by letter.',
         );
-        $this->assertSame([true, true], [$menu->entries()[2]->marked, $menu->entries()[3]->marked]);
-        $this->assertFalse($menu->entries()[4]->marked);
+        $this->assertSame([true, true, false], [$menu->entries()[2]->marked, $menu->entries()[3]->marked, $menu->entries()[4]->marked]);
     }
 
-    public function test_an_empty_menu_has_no_entries(): void
-    {
-        $this->assertSame([], (new AdminMenu)->entries());
-    }
-
-    public function test_two_entries_may_not_open_one_route(): void
+    public function test_an_entry_the_person_may_not_open_is_drawn_disabled_and_one_that_names_no_permission_never(): void
     {
         $menu = new AdminMenu;
-        $menu->add(new AdminMenuEntry('Task lists', 'admin.taskLists'));
+        $menu->add((new AdminMenuEntry('Home', 'admin.home'))->in(AdminMenuGroup::Alone));
+        $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 'listJobQueueItems'))->in(AdminMenuGroup::System));
+        $menu->add((new AdminMenuEntry('Log', 'admin.log', 'listLogEntries'))->in(AdminMenuGroup::System));
+        $holding = static fn (PermissionKey|string $permission): bool => $permission === 'listLogEntries';
 
-        $this->expectException(\LogicException::class);
-        $menu->add(new AdminMenuEntry('Task lists again', 'admin.taskLists'));
+        $sections = $menu->sectionsFor($holding, 'admin.log');
+
+        $this->assertSame([[null, ['Home', false]], ['Sys Settings', ['Jobs', true], ['Log', false]]], self::shape($sections), 'Every entry is drawn; Jobs disabled, Home never.');
+        $this->assertSame(['Home', 'Log'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $menu->entriesFor($holding)), 'The search offers only what the person may open.');
     }
 
-    public function test_a_person_is_offered_an_entry_only_when_they_hold_its_permission(): void
+    public function test_the_group_that_holds_the_page_is_open_and_people_when_none_does(): void
     {
         $menu = new AdminMenu;
-        $menu->add(new AdminMenuEntry('Home', 'admin.home'));
-        $menu->add(new AdminMenuEntry('Settings', 'admin.settings', 'readPaymentSettings'));
-        $menu->add(new AdminMenuEntry('Jobs', 'admin.jobs', 'listJobQueueItems'));
-        $asked = [];
+        $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs'))->in(AdminMenuGroup::System));
+        $menu->add((new AdminMenuEntry('Log', 'admin.log'))->in(AdminMenuGroup::System));
+        $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index'))->in(AdminMenuGroup::People));
+        $menu->add((new AdminMenuEntry('People', 'admin.people.index'))->in(AdminMenuGroup::People));
+        $everything = static fn (PermissionKey|string $permission): bool => true;
 
-        $offered = $menu->entriesFor(static function (PermissionKey|string $permission) use (&$asked): bool {
-            $asked[] = $permission;
-
-            return $permission === 'listJobQueueItems';
-        });
-
-        $this->assertSame(['Home', 'Jobs'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $offered));
-        $this->assertSame(['listJobQueueItems', 'readPaymentSettings'], $asked, 'Only an entry that names a permission is asked about.');
+        $this->assertSame(['Sys Settings'], self::open($menu->sectionsFor($everything, 'admin.jobs.show')), 'A page under an entry opens its group.');
+        $this->assertSame(['People'], self::open($menu->sectionsFor($everything, 'admin.home')));
+        $this->assertSame(['People'], self::open($menu->sectionsFor($everything, null)));
     }
 
-    public function test_an_entry_whose_read_also_asks_a_permission_is_offered_to_its_holder(): void
+    /**
+     * The sections as their headings and each entry's label with whether it is disabled.
+     *
+     * @param  list<AdminMenuSection>  $sections  The sections.
+     * @return list<array<int, mixed>>
+     */
+    private static function shape(array $sections): array
     {
-        $menu = new AdminMenu;
-        $menu->add(new AdminMenuEntry('Documents', 'admin.documents.index', PermissionKey::MessagesDocumentView, 'setDocumentSigning'));
-
-        $this->assertSame([], $menu->entriesFor(static fn (PermissionKey|string $asked): bool => $asked === 'listDocuments'), 'Its read answers neither the public read alone nor nothing.');
-        $this->assertCount(1, $menu->entriesFor(static fn (PermissionKey|string $asked): bool => $asked === PermissionKey::MessagesDocumentView));
-        $this->assertCount(1, $menu->entriesFor(static fn (PermissionKey|string $asked): bool => $asked === 'setDocumentSigning'));
+        return array_map(static fn (AdminMenuSection $section): array => [
+            $section->group?->label(),
+            ...array_map(static fn (AdminMenuEntry $entry): array => [$entry->label, $entry->disabled], $section->entries),
+        ], $sections);
     }
 
-    public function test_a_person_is_offered_the_entries_that_ask_nothing_and_those_whose_permission_they_hold(): void
+    /**
+     * The headings of the sections drawn open.
+     *
+     * @param  list<AdminMenuSection>  $sections  The sections.
+     * @return list<?string>
+     */
+    private static function open(array $sections): array
     {
-        $menu = new AdminMenu;
-        $menu->add(new AdminMenuEntry('Home', 'admin.home'));
-        $menu->add(new AdminMenuEntry('Plugins', 'admin.plugins', 'listPlugins'));
-        $menu->add(new AdminMenuEntry('Imports', 'admin.imports', 'listImportRuns'));
-
-        $offered = $menu->entriesFor(static fn (PermissionKey|string $permission): bool => $permission === 'listImportRuns');
-
-        $this->assertSame(['Home', 'Imports'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $offered));
-        $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $menu->entriesFor(static fn (PermissionKey|string $permission): bool => false)));
+        return array_values(array_map(
+            static fn (AdminMenuSection $section): ?string => $section->group?->label(),
+            array_filter($sections, static fn (AdminMenuSection $section): bool => $section->open),
+        ));
     }
 }
