@@ -1187,7 +1187,7 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 
 ### W-97 The treasurer reviews and pays instructors
 **Who:** the treasurer. **Starts when:** they open the instructor pay list, or their usual day for paying comes round.
-1. They open Instructor pay, under Money, on its Waiting tab, or a task of the list, which leads to its row. They see the earnings waiting for approval, session by session, each with the facts behind it.
+1. They open Instructor pay, under Financials, on its Waiting tab, or a task of the list, which leads to its row. They see the earnings waiting for approval, session by session, each with the facts behind it.
 2. They approve them. Where an amount is wrong they change it, stating the instructor's figure for the session with a reason, which approves that instructor's waiting lines for it, and the change is a new line. Reimbursement requests are answered on their own page (W-146).
 3. They open the Approved tab, or run the report Instructor pay owed: approved and unpaid earnings by instructor.
 4. They pay each instructor outside the system, by cash, check or transfer.

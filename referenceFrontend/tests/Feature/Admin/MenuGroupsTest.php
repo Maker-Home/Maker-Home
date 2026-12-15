@@ -33,7 +33,7 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(['Affiliations', 'Discount codes', 'Documents', 'Hardware', 'Plans', 'Profile fields', 'Roles', 'Settings', 'Store', 'Task lists', 'Tax rates', 'Units', 'Violation types'], $in(AdminMenuGroup::SetUp));
         $this->assertSame(['Backups', 'Feedback', 'Jobs', 'Limits and blocks', 'Plugins', 'Search', 'System log', 'System status'], $in(AdminMenuGroup::System));
         $this->assertSame(['API documentation', 'API keys', 'Apps', 'Frontend components', 'Personal access tokens', 'Plugin interfaces', 'Webhooks'], $in(AdminMenuGroup::Developer));
-        $this->assertSame(['Billing', 'Billing switch', 'Disputes', 'Invoices', 'Payment settings', 'Payments', 'Referrals', 'Reimbursements', 'Shadow billing'], $in(AdminMenuGroup::Money));
+        $this->assertSame(['Billing', 'Billing switch', 'Disputes', 'Instructor pay', 'Invoices', 'Payment settings', 'Payments', 'Referrals', 'Reimbursements', 'Shadow billing'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', 'Areas', 'Certifications', 'Tools', "Who's here"], $in(AdminMenuGroup::Access));
         $this->assertSame(['Announcements', 'Broadcasts', 'Directory sync', 'Mailing lists', 'Messages', 'Notifications'], $in(AdminMenuGroup::Communications));
         $this->assertSame(['Audit trail', 'Reports', 'Violations'], $in(AdminMenuGroup::ReportsAndRecords));
@@ -48,8 +48,8 @@ final class MenuGroupsTest extends TestCase
         }
         $map = array_merge(
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
-            array_fill_keys(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'Instructor pay', 'No-shows', 'Closures', 'Session settings'], AdminMenuGroup::Programs),
-            array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], AdminMenuGroup::Money),
+            array_fill_keys(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'No-shows', 'Closures', 'Session settings'], AdminMenuGroup::Programs),
+            array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], AdminMenuGroup::Communications),
             array_fill_keys(['Reports', 'Audit trail', 'Violations'], AdminMenuGroup::ReportsAndRecords),
@@ -73,7 +73,7 @@ final class MenuGroupsTest extends TestCase
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Programs,
         ));
 
-        $this->assertSame(['Programs', 'Sessions', 'Categories', 'Closures', 'Demand', 'Instructor pay', 'No-shows', 'Reviews', 'Session settings'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $entries));
+        $this->assertSame(['Programs', 'Sessions', 'Categories', 'Closures', 'Demand', 'No-shows', 'Reviews', 'Session settings'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $entries));
         $this->assertSame(['Programs', 'Sessions'], array_values(array_map(
             static fn (AdminMenuEntry $entry): string => $entry->label,
             array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->marked),
