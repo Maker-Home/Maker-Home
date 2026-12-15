@@ -60,7 +60,7 @@
         \App\Support\Admin\Events\PricingLevelForm::FIELD => \App\Support\Admin\Events\PricingLevelForm::signatureOf($course->pricingLevels),
         CourseInput::LENGTH => $course->lengthSeconds === null ? '' : (string) intdiv($course->lengthSeconds, CourseInput::MINUTE),
         'seats' => $course->seats === null ? '' : (string) $course->seats,
-        \App\Support\Admin\Events\TermsForm::CHANGE => $course->pricingLevelChangeHoursBefore === null ? '' : (string) $course->pricingLevelChangeHoursBefore,
+        \App\Support\Admin\Events\TermsForm::CHANGE => \App\Support\Admin\Events\TermsForm::changeDrawn($course->pricingLevelChangeHoursBefore, $course->pricingLevelChangeAllowed),
         \App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE => $course->keepsMaterialsFee ? '1' : '0',
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
         CourseInput::CLASS_REVIEWS => $course->classReviewsAsked === true ? '1' : '0',
@@ -136,7 +136,7 @@
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $course?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $course === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
     'seats' => $drawn['seats'] ?? ''])
 @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $course?->registrationClosesHoursBefore, 'cancel' => $course?->cancelHoursBefore, 'refund' => $course?->cancellationFeePercent,
-    'optionChange' => ['hours' => $course?->pricingLevelChangeHoursBefore], 'materialsFee' => ['keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
+    'optionChange' => ['hours' => $course?->pricingLevelChangeHoursBefore, 'allowed' => $course?->pricingLevelChangeAllowed !== false], 'materialsFee' => ['keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
     'classLine' => 'Each new class of it starts with these as its own.', 'recordWord' => 'course'])
 @include('admin.courses.taxClassFields')
 <x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Length of course" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''"

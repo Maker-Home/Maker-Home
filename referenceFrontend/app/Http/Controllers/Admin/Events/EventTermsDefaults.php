@@ -14,9 +14,11 @@ use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The organization's terms for registering and canceling, which a course or an event that states none
- * follows (docs/design.md EVT-7): the settings `eventRegistrationClosesHoursBefore`, `eventCancelHoursBefore`
- * and `eventCancellationFeePercent`, read together (readSetting) where the person may read the settings, so
- * the group Registration and cancellation draws each as the value of its row while the form follows them.
+ * follows (docs/design.md EVT-7, EVT-44): the settings `eventRegistrationClosesHoursBefore`,
+ * `eventPricingLevelChangeHoursBefore`, `eventCancelHoursBefore` and `eventCancellationFeePercent`, in the
+ * forms' order, read together (readSetting) where the person may read the settings, so the group
+ * Registration and cancellation draws each as the value of its row while the form follows them. The setting
+ * of switching pricing level holds -1 ({@see NO_CHANGE}) where no switching is allowed, read here as none.
  * For a person who may not read them, or where a read fails, the row is drawn empty. The Event settings page
  * (App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings) sets them.
  *
@@ -28,9 +30,13 @@ final class EventTermsDefaults
     /** The setting of each field, by the field's name. */
     public const array SETTINGS = [
         TermsForm::CLOSES => 'eventRegistrationClosesHoursBefore',
+        TermsForm::CHANGE => 'eventPricingLevelChangeHoursBefore',
         TermsForm::CANCEL => 'eventCancelHoursBefore',
         TermsForm::FEE => 'eventCancellationFeePercent',
     ];
+
+    /** The value of the setting of switching pricing level that allows no switching: a setting holds no null. */
+    public const int NO_CHANGE = -1;
 
     /** @var array<string, PendingCall<Setting>> Each setting asked, by its field; empty until asked, or where the person may not read them. */
     private array $asked = [];
@@ -48,7 +54,7 @@ final class EventTermsDefaults
     ) {}
 
     /**
-     * Ask for the three settings in the request's pool, once, where the person may read them.
+     * Ask for the four settings in the request's pool, once, where the person may read them.
      */
     public function ask(): void
     {
@@ -72,7 +78,8 @@ final class EventTermsDefaults
     }
 
     /**
-     * Each setting's value by its field: a whole number, or null where it was not read.
+     * Each setting's value by its field: a whole number, or null where it was not read, and for switching
+     * pricing level where none is allowed.
      *
      * @return array<string, ?int>
      */
@@ -86,7 +93,7 @@ final class EventTermsDefaults
             } catch (UnexpectedAnswer) {
                 continue;
             }
-            $values[$field] = $answer instanceof Setting && is_int($answer->value) ? $answer->value : null;
+            $values[$field] = $answer instanceof Setting && is_int($answer->value) && $answer->value > self::NO_CHANGE ? $answer->value : null;
         }
 
         return $values;

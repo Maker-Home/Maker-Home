@@ -8,16 +8,17 @@
     a deadline at the start; with script off it stands as drawn.
 
     The switch Use the organization's settings (TermsForm::FOLLOWS) heads the table, its hidden `0` before
-    it. It is drawn on where the record holds none of the three deadlines that have a setting (Registration
-    closes, Cancel for a full refund, Cancellation fee after deadline), as a new course's and a new general
-    event's, and a new class's whose course holds none; off otherwise; and as it was sent where the form is
-    drawn again. On, those three rows are drawn disabled, each showing the setting's value
-    (App\Http\Controllers\Admin\Events\EventTermsDefaults), and the kit's rule (<x-fits> enabledWhen, an
-    unticked switch being `name:` with an empty value) enables them while it is turned off, which leaves the
+    it. It is drawn on where the record follows the setting in every row that has one (Registration closes,
+    Switch pricing level where it is drawn, Cancel for a full refund, Cancellation fee after deadline), as a
+    new course's and a new general event's, and a new class's whose course holds none; off otherwise; and as
+    it was sent where the form is drawn again. On, those rows are drawn disabled, each showing the setting's
+    value (App\Http\Controllers\Admin\Events\EventTermsDefaults), Switch pricing level empty with "Not
+    allowed" where the setting allows no switching, and the kit's rule (<x-fits> enabledWhen, an unticked
+    switch being `name:` with an empty value) enables them while it is turned off, which leaves the
     settings' values in them as a start. A person who may not read the settings sees them empty, with the
     switch's words that they are set on the Event settings page. Off, each is the record's own: the value it
-    holds, or the setting's where it holds none. Switch pricing level and the tick are the record's own
-    whatever the switch says.
+    holds, or the setting's where it holds none; Switch pricing level left empty allows none. The tick is the
+    record's own whatever the switch says.
 
     The row Cancel for a full refund carries the tick Refund materials fee after its field where
     $materialsFee is given: ticked, a cancel after that deadline still refunds the materials fee less the
@@ -25,7 +26,8 @@
     the other way round: a hidden `1` (kept) first, and the tick's `0` (refunded) after it, which wins where
     it is ticked. $form and $faults are the form's; $closes, $cancel and $refund the values the record holds,
     each null for the organization's setting, $refund as the API's `cancellationFeePercent`. $optionChange,
-    where given, draws the row Switch pricing level: `hours`, what the record holds, null for none; and
+    where given, draws the row Switch pricing level: `hours`, what the record holds, null for none;
+    `allowed`, false where the record allows no switching, true where not given; and
     `shownWhen` and `current`, the choice it stands for, as a general event's while no course is chosen
     (<x-fits>). $materialsFee, where given, draws the tick: `keepsFee`, '1' or '0', whether the record keeps
     the fee, '0' drawing the tick ticked; and `shownWhen` and `current` as the row's above. A class's are its
@@ -54,14 +56,18 @@
     $switched = $fromLabel === null;
     $redrawn = $form !== null && $faults instanceof \App\Support\Admin\FormFaults && $faults->form === $form;
     $sentSwitch = $redrawn ? old(TermsForm::FOLLOWS) : null;
-    $follows = $switched && (is_string($sentSwitch) ? $sentSwitch === '1' : $closes === null && $cancel === null && $refund === null);
-    $defaults = $switched ? $termsDefaults->values() : array_fill_keys(TermsForm::FOLLOWED, null);
+    $changeAllowed = $optionChange === null || ($optionChange['allowed'] ?? true) !== false;
+    $changeFollows = $optionChange === null || ($changeAllowed && $optionChange['hours'] === null);
+    $follows = $switched && (is_string($sentSwitch) ? $sentSwitch === '1' : $closes === null && $cancel === null && $refund === null && $changeFollows);
+    $defaults = $switched ? $termsDefaults->values() : array_fill_keys(array_keys(\App\Http\Controllers\Admin\Events\EventTermsDefaults::SETTINGS), null);
     $shown = [
         TermsForm::CLOSES => $closes ?? $defaults[TermsForm::CLOSES],
+        TermsForm::CHANGE => $optionChange === null ? null : ($follows || ($switched && $changeFollows) ? $defaults[TermsForm::CHANGE] : ($changeAllowed ? $optionChange['hours'] : null)),
         TermsForm::CANCEL => $cancel ?? $defaults[TermsForm::CANCEL],
         TermsForm::FEE => $refund ?? $defaults[TermsForm::FEE],
     ];
-    $ownRows = $optionChange !== null || $materialsFee !== null ? ' Switch pricing level and the materials fee are always this '.$recordWord.'\'s own.' : '';
+    $notAllowed = $switched && $shown[TermsForm::CHANGE] === null && ($termsDefaults->readable() || ! $follows) ? 'Not allowed' : null;
+    $ownRows = $materialsFee !== null ? ' The materials fee is always this '.$recordWord.'\'s own.' : '';
     $line = $fromLabel ?? trim(($classLine ?? '').' Set on the Event settings page; switch it off to set this '.$recordWord.'\'s own.'.$ownRows);
     $enabledWhen = $switched ? TermsForm::FOLLOWS.':' : null;
     $switchNow = $follows ? '1' : '';
@@ -88,7 +94,9 @@
     </x-field-table.row>
     @if ($optionChange !== null)
         <x-field-table.row label="Switch pricing level" testid="termsOptionChangeRow" :shown-when="$optionChange['shownWhen'] ?? null" :current="$optionChange['current'] ?? null">
-            <x-time-before :form="$form" :faults="$faults" :field="TermsForm::CHANGE" label="Switch pricing level" :hours="$optionChange['hours']" placeholder="—" after="before" hide-label testid="termsOptionChange" />
+            <x-fits as="fieldset" :enabled-when="$enabledWhen" :current="$switchNow" data-testid="termsOptionChangeFollowed">
+                <x-time-before :form="$form" :faults="$faults" :field="TermsForm::CHANGE" label="Switch pricing level" :hours="$shown[TermsForm::CHANGE]" placeholder="—" :hint="$notAllowed" after="before" hide-label testid="termsOptionChange" />
+            </x-fits>
         </x-field-table.row>
     @endif
     <x-field-table.row label="Cancel for a full refund" testid="termsCancelRow">

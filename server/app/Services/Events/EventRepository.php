@@ -23,6 +23,7 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\KeepsMaterialsFeeFields;
+use App\Http\Requests\Events\PricingLevelChangeFields;
 use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventAccessTool;
@@ -1122,6 +1123,7 @@ final readonly class EventRepository
             $event->waitlist_mode,
             $general ? $event->pricing_level_change_hours_before : null,
             $general && $event->keeps_materials_fee,
+            ! $general || $event->pricing_level_change_allowed,
         );
     }
 
@@ -1265,7 +1267,8 @@ final readonly class EventRepository
     {
         $facts = $this->getDetails($from)->asCopy(false);
 
-        return new EventDetails($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->pricingLevels, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->cancellationFeePercent, $facts->registrationClosesHoursBefore, $facts->guestLimit);
+        return new EventDetails($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->pricingLevels, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->cancellationFeePercent, $facts->registrationClosesHoursBefore, $facts->guestLimit,
+            pricingLevelChangeHoursBefore: $facts->pricingLevelChangeHoursBefore, pricingLevelChangeAllowed: $facts->pricingLevelChangeAllowed);
     }
 
     /**
@@ -1284,6 +1287,22 @@ final readonly class EventRepository
 
         return new EventDetails(null, null, [], $course->key, null, null, $base->private, $base->note, $base->registration, null, [], null, $terms->cancelHoursBefore ?? $base->cancelHoursBefore,
             $terms->cancellationFeePercent ?? $base->cancellationFeePercent, $terms->registrationClosesHoursBefore ?? $base->registrationClosesHoursBefore, $base->guestLimit, $base->waitlistMode);
+    }
+
+    /**
+     * Whether a general event allows a person to change their pricing level after what was sent (EVT-44):
+     * as sent, else allowed where hours were sent, else as before.
+     *
+     * @param  EventInput  $input  What was sent.
+     * @param  bool  $before  Whether it allowed a change before: its own, its course's, or a previous event's.
+     */
+    private static function changeAllowed(EventInput $input, bool $before): bool
+    {
+        if ($input->has(PricingLevelChangeFields::ALLOWED) && $input->pricingLevelChangeAllowed !== null) {
+            return $input->pricingLevelChangeAllowed;
+        }
+
+        return ($input->has(PricingLevelChangeFields::FIELD) && $input->pricingLevelChangeHoursBefore !== null) || $before;
     }
 
     /**
@@ -1401,6 +1420,7 @@ final readonly class EventRepository
             $input->has('waitlistMode') ? $input->waitlistMode : $base->waitlistMode,
             $input->has('pricingLevelChangeHoursBefore') ? $input->pricingLevelChangeHoursBefore : ($from === null ? $base->pricingLevelChangeHoursBefore : $from->pricingLevelChangeHoursBefore),
             $input->has(KeepsMaterialsFeeFields::FIELD) && $input->keepsMaterialsFee !== null ? $input->keepsMaterialsFee : ($from === null ? $base->keepsMaterialsFee : $from->keepsMaterialsFee),
+            self::changeAllowed($input, $from === null ? $base->pricingLevelChangeAllowed : $from->pricingLevelChangeAllowed),
         ))->settled($currency, $audience);
         $both = $settled->courseKey === null ? PricingLevels::bothLimitsRefusal($settled->seats, $settled->pricingLevels) : null;
         if ($both !== null) {
@@ -1704,6 +1724,7 @@ final readonly class EventRepository
             'length_seconds' => $facts->lengthSeconds,
             'agreements_asked' => $facts->agreementsAsked,
             'pricing_level_change_hours_before' => $facts->pricingLevelChangeHoursBefore,
+            'pricing_level_change_allowed' => $facts->pricingLevelChangeAllowed,
             'keeps_materials_fee' => $facts->keepsMaterialsFee,
             'cancel_hours_before' => $facts->cancelHoursBefore,
             'cancellation_fee_percent' => $facts->cancellationFeePercent,
@@ -1886,7 +1907,7 @@ final readonly class EventRepository
             'registrationClosesHoursBefore' => $before->registrationClosesHoursBefore !== $after->registrationClosesHoursBefore,
             'guestLimit' => $before->guestLimit !== $after->guestLimit,
             'waitlistMode' => $before->waitlistMode !== $after->waitlistMode,
-            'pricingLevelChangeHoursBefore' => $before->pricingLevelChangeHoursBefore !== $after->pricingLevelChangeHoursBefore,
+            'pricingLevelChangeHoursBefore' => $before->pricingLevelChangeHoursBefore !== $after->pricingLevelChangeHoursBefore || $before->pricingLevelChangeAllowed !== $after->pricingLevelChangeAllowed,
             'keepsMaterialsFee' => $before->keepsMaterialsFee !== $after->keepsMaterialsFee,
         ];
 

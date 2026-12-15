@@ -16,11 +16,11 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/eventSettings`: the Event settings page (docs/design.md ADM-21, EVT-7, readSetting), what every
  * course and event follows unless its own form sets otherwise. Its one card, Registration and cancellation,
- * draws the three settings of the terms ({@see EventTermsDefaults::SETTINGS}) as the forms' table does: when
- * registration closes and until when a cancel gives back everything, each a time before the start, and the
- * cancellation fee after that deadline, a percent. Its Save sends each setting changed (SaveEventTerms) and
- * redraws the card in place. Every field and Save is drawn disabled for a person who may not change settings.
- * It reads the three settings together.
+ * draws the four settings of the terms ({@see EventTermsDefaults::SETTINGS}) as the forms' table does: when
+ * registration closes, until when a person can switch pricing level and until when a cancel gives back
+ * everything, each a time before the start, and the cancellation fee after that deadline, a percent. Its Save
+ * sends each setting changed (SaveEventTerms) and redraws the card in place. Every field and Save is drawn
+ * disabled for a person who may not change settings. It reads the four settings together.
  */
 final readonly class ShowEventSettings
 {

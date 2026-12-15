@@ -156,7 +156,8 @@ final readonly class Courses implements CourseRepository
                 'description' => $course->description,
                 'length_seconds' => $course->lengthSeconds,
                 'seats' => $course->seats,
-                'pricing_level_change_hours_before' => $course->pricingLevelChangeHoursBefore,
+                'pricing_level_change_hours_before' => $course->pricingLevelChangeAllowed ? $course->pricingLevelChangeHoursBefore : null,
+                'pricing_level_change_allowed' => $course->pricingLevelChangeAllowed,
                 'keeps_materials_fee' => $course->keepsMaterialsFee,
                 'class_reviews_asked' => $course->classReviewsAsked,
                 'cancel_hours_before' => $course->terms->cancelHoursBefore,
@@ -238,8 +239,18 @@ final readonly class Courses implements CourseRepository
             if ($change->seatsSent) {
                 $columns['seats'] = $change->seats;
             }
+            // Hours sent allow a change; a change not allowed states no hours (EVT-44).
             if ($change->pricingLevelChangeHoursBeforeSent) {
                 $columns['pricing_level_change_hours_before'] = $change->pricingLevelChangeHoursBefore;
+                if ($change->pricingLevelChangeHoursBefore !== null) {
+                    $columns['pricing_level_change_allowed'] = true;
+                }
+            }
+            if ($change->pricingLevelChangeAllowed !== null) {
+                $columns['pricing_level_change_allowed'] = $change->pricingLevelChangeAllowed;
+                if (! $change->pricingLevelChangeAllowed) {
+                    $columns['pricing_level_change_hours_before'] = null;
+                }
             }
             if ($change->keepsMaterialsFeeSent) {
                 $columns['keeps_materials_fee'] = $change->keepsMaterialsFee;
@@ -684,6 +695,7 @@ final readonly class Courses implements CourseRepository
                 $course->pricing_level_change_hours_before,
                 $course->keeps_materials_fee,
                 self::termsOf($course),
+                $course->pricing_level_change_allowed,
             );
         }
 

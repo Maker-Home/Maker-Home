@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Events;
 
+use App\ApiClient\Omitted;
 use App\Support\Admin\FormInput;
 use App\Support\Kit\TimeBefore;
 use Illuminate\Http\Request;
 
 /**
  * The group Registration and cancellation of a course's form and an event's (docs/design.md EVT-1, EVT-3,
- * EVT-7, EVT-43; admin/shared/termsFields.blade.php): when registration closes, until when a person can
- * switch pricing level and until when a cancel gives back everything, each a time before the start
+ * EVT-7, EVT-43, EVT-44; admin/shared/termsFields.blade.php): when registration closes, until when a person
+ * can switch pricing level and until when a cancel gives back everything, each a time before the start
  * (<x-time-before>) sent as whole hours, and the cancellation fee after that deadline, a whole percent from
- * 0 to 100, sent as typed. The change of option is a course's and a general event's alone, and empty is
- * none, never a setting. The switch Use the organization's settings ({@see FOLLOWS}) heads the group: on,
- * the three deadlines that have a setting follow it, so a new record is sent null for each, since one left
- * out would take the settings' values, or its course's, as its own, and on a change each the record held is
- * sent as null;
- * off, each of the three is the record's own and must be typed. Where the form draws no switch, as on an
- * event started from another, a field left empty is left out on a new record, the server taking that
- * event's, and is sent as null on a change. The change form carries the hours each field was drawn with,
+ * 0 to 100, sent as typed. The switch of pricing level is a course's and a general event's alone. The switch
+ * Use the organization's settings ({@see FOLLOWS}) heads the group: on, the deadlines follow the settings,
+ * so a new record is sent null for each, since one left out would take the settings' values, or its
+ * course's, as its own, and on a change each the record held is sent as null, the switch of pricing level
+ * with `pricingLevelChangeAllowed` true; off, each is the record's own: the three that have a number must be
+ * typed, and the switch of pricing level left empty allows none, sent as `pricingLevelChangeAllowed` false.
+ * Where the form draws no switch, as on an event started from another, a field left empty is left out on a
+ * new record, the server taking that event's. The change form carries the value each field was drawn with,
  * under the form's drawn values, so only a field typed otherwise is sent.
  */
 final readonly class TermsForm
@@ -36,6 +37,12 @@ final readonly class TermsForm
 
     /** Until when a person can change their option, in hours before the start (EVT-43). */
     public const string CHANGE = 'pricingLevelChangeHoursBefore';
+
+    /** Whether a person can switch pricing level at all, as the API names it (EVT-44). */
+    public const string ALLOWED = 'pricingLevelChangeAllowed';
+
+    /** The drawn value of the switch of pricing level where the record allows none; empty is the setting's. */
+    public const string NONE = 'none';
 
     /** The switch Use the organization's settings: `1` on, `0`, its hidden field, off. */
     public const string FOLLOWS = 'followsOrganizationSettings';
@@ -69,9 +76,22 @@ final readonly class TermsForm
     }
 
     /**
+     * The value the change form carries as drawn for the switch of pricing level: the hours as text, {@see NONE}
+     * where the record allows no switching, and empty where it follows the setting.
+     *
+     * @param  ?int  $hours  The hours the record states; null for none.
+     * @param  ?bool  $allowed  Whether it allows switching; null where the answer left it out, read as allowed.
+     */
+    public static function changeDrawn(?int $hours, ?bool $allowed): string
+    {
+        return $allowed === false ? self::NONE : ($hours === null ? '' : (string) $hours);
+    }
+
+    /**
      * What the group sends. With the switch on, the three deadlines that follow the settings are sent as null
-     * on a new record, and on a change each drawn with a value is sent as null. With it off, or where the form
-     * draws no switch, a new record sends each field typed, and a change each field typed otherwise than
+     * on a new record, and on a change each drawn with a value is sent as null; the switch of pricing level
+     * likewise, with whether it is allowed set back to true ({@see changeToSend()}). With it off, or where the
+     * form draws no switch, a new record sends each field typed, and a change each field typed otherwise than
      * drawn, an emptied one as null; with the switch off, each of the three left empty is a fault, but the
      * cancellation fee while the full refund ends at the start, where no row asks it. A field the form did
      * not draw, as one drawn disabled, sends nothing.
@@ -79,27 +99,28 @@ final readonly class TermsForm
      * @param  Request  $request  The form.
      * @param  ?array<string, mixed>  $drawn  What the change form carries as drawn; null for a new record.
      * @param  array<string, string>  $faults  The fields at fault, which a number that cannot be read joins.
-     * @param  bool  $optionChange  Whether the change of option is read: false for a class, whose is its course's.
+     * @param  bool  $optionChange  Whether the switch of pricing level is read: false for a class, whose is its course's.
+     * @param  ?bool  $changeAllowed  Set to whether a person can switch pricing level, where that is to be sent; left null otherwise.
      * @return array<string, ?int> Each field to send, by the API's name.
      */
-    public static function toSend(Request $request, ?array $drawn, array &$faults, bool $optionChange = true): array
+    public static function toSend(Request $request, ?array $drawn, array &$faults, bool $optionChange = true, ?bool &$changeAllowed = null): array
     {
         $switch = $request->request->get(self::FOLLOWS);
         $follows = $switch === '1';
         $own = $switch === '0';
         $typed = [];
         foreach (self::TIMES as $field) {
-            if ($follows && $field !== self::CHANGE) {
+            if ($follows || $field === self::CHANGE) {
                 continue;
             }
-            if (($optionChange || $field !== self::CHANGE) && TimeBefore::sent($request, $field)) {
+            if (TimeBefore::sent($request, $field)) {
                 $hours = TimeBefore::hours($request, $field);
                 if (is_string($hours)) {
-                    $faults[$field] = $own && $field !== self::CHANGE ? self::NOT_WHOLE : $hours;
+                    $faults[$field] = $own ? self::NOT_WHOLE : $hours;
 
                     continue;
                 }
-                if ($hours === null && $own && $field !== self::CHANGE) {
+                if ($hours === null && $own) {
                     $faults[$field] = self::NEEDED;
 
                     continue;
@@ -136,7 +157,58 @@ final readonly class TermsForm
                 }
             }
         }
+        if ($optionChange) {
+            [$hours, $allowed] = self::changeToSend($request, $drawn, $faults, $follows, $own);
+            if ($hours !== Omitted::Field) {
+                $send[self::CHANGE] = $hours;
+            }
+            $changeAllowed = $allowed;
+        }
 
         return $send;
+    }
+
+    /**
+     * What the row Switch pricing level sends: with the switch on, it follows the setting, sent as no hours
+     * and allowed; with it off, a number is the record's own hours, and empty allows none, sent as not
+     * allowed; where no switch is drawn, a number is sent and empty left out. On a change only a value other
+     * than the drawn one is sent.
+     *
+     * @param  Request  $request  The form.
+     * @param  ?array<string, mixed>  $drawn  What the change form carries as drawn; null for a new record.
+     * @param  array<string, string>  $faults  The fields at fault, which a number that cannot be read joins.
+     * @param  bool  $follows  Whether the switch is on.
+     * @param  bool  $own  Whether the switch is off.
+     * @return array{0: int|Omitted|null, 1: ?bool} The hours to send, or Omitted, and whether it is allowed, null where that is not sent.
+     */
+    private static function changeToSend(Request $request, ?array $drawn, array &$faults, bool $follows, bool $own): array
+    {
+        if ($follows) {
+            $now = '';
+        } else {
+            if (! TimeBefore::sent($request, self::CHANGE)) {
+                return [Omitted::Field, null];
+            }
+            $hours = TimeBefore::hours($request, self::CHANGE);
+            if (is_string($hours)) {
+                $faults[self::CHANGE] = $own ? self::NOT_WHOLE : $hours;
+
+                return [Omitted::Field, null];
+            }
+            if ($hours === null && ! $own && $drawn === null) {
+                return [Omitted::Field, null];
+            }
+            $now = $hours === null ? ($own ? self::NONE : '') : (string) $hours;
+        }
+        $was = $drawn === null ? null : ($drawn[self::CHANGE] ?? null);
+        if ($drawn !== null && (! is_string($was) || $was === $now)) {
+            return [Omitted::Field, null];
+        }
+
+        return match ($now) {
+            '' => [null, true],
+            self::NONE => [Omitted::Field, false],
+            default => [(int) $now, null],
+        };
     }
 }

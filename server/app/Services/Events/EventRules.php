@@ -12,8 +12,10 @@ use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Support\Api\RequestMemo;
 use App\Support\Events\AgeLines;
+use App\Support\Events\CourseDetails;
 use App\Support\Events\EventDetails;
 use App\Support\Events\EventRuleSet;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\WhoCanCome;
 use App\Support\System\SystemSettings;
@@ -34,7 +36,7 @@ final readonly class EventRules
 {
     /**
      * @param  CourseRepository  $courses  A class's course.
-     * @param  SettingsReader  $settings  The organization's currency, for a price of zero.
+     * @param  SettingsReader  $settings  The organization's currency, for a price of zero, and until when a person changes their pricing level where an event follows the setting.
      * @param  RequestMemo  $memo  Keeps each event's rules for a request that only reads, so the answer, its checks and its prices read them once.
      * @param  PricingLevels  $levels  A general event's pricing levels.
      */
@@ -86,16 +88,46 @@ final readonly class EventRules
             if ($course === null || self::statesItsOwn($event)) {
                 $whoCanCome = new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([]));
                 $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, $course === null ? (bool) $event->agreements_asked : true, $course,
-                    EventDetails::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds, $course === null ? $event->pricing_level_change_hours_before : $course->pricingLevelChangeHoursBefore,
+                    EventDetails::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds, $course === null ? $this->changeHours($event->pricing_level_change_allowed, $event->pricing_level_change_hours_before) : $this->changeHoursOf($course),
                     $course === null ? $event->keeps_materials_fee : $course->keepsMaterialsFee);
 
                 continue;
             }
             $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, true, $course,
-                EventDetails::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds, $course->pricingLevelChangeHoursBefore, $course->keepsMaterialsFee);
+                EventDetails::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds, $this->changeHoursOf($course), $course->keepsMaterialsFee);
         }
 
         return $rules;
+    }
+
+    /**
+     * Until how many hours before a class's first meeting a person changes their pricing level, as its course
+     * leaves it ({@see changeHours()}).
+     *
+     * @param  CourseDetails  $course  The course.
+     * @return ?int The hours; null where a person may not.
+     */
+    private function changeHoursOf(CourseDetails $course): ?int
+    {
+        return $this->changeHours($course->pricingLevelChangeAllowed, $course->pricingLevelChangeHoursBefore);
+    }
+
+    /**
+     * Until how many hours before the first meeting a person changes their pricing level, derived and never
+     * stored (EVT-44, P6): none where the record allows no change, its own hours where it states them, and
+     * otherwise the organization's setting, which may allow none.
+     *
+     * @param  bool  $allowed  Whether the record allows a change.
+     * @param  ?int  $hours  The hours it states; null for the setting.
+     * @return ?int The hours; null where a person may not.
+     */
+    private function changeHours(bool $allowed, ?int $hours): ?int
+    {
+        if (! $allowed) {
+            return null;
+        }
+
+        return $hours ?? EventTermsSettings::pricingLevelChangeHours($this->settings->integer(EventTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE));
     }
 
     /**

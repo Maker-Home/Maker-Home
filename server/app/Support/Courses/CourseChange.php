@@ -32,11 +32,12 @@ final readonly class CourseChange
      * @param  ?string  $rosterType  The key of the roster type its classes' instructors use from now; null where it was not sent.
      * @param  ?RosterScope  $rosterScope  Whom its instructors see from now; null where it was not sent.
      * @param  bool  $pricingLevelChangeHoursBeforeSent  Whether until when a person changes their pricing level was sent.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
      * @param  bool  $keepsMaterialsFeeSent  Whether keeping the materials fee was sent.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
      * @param  ?bool  $classReviewsAsked  Whether its classes ask their attendees for a review from now (EVT-47); null where it was not sent.
      * @param  StatedTerms  $terms  The terms a new class of it starts with, those sent, each null for the setting (EVT-1, EVT-7).
+     * @param  ?bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all from now (EVT-44); null where it was not sent.
      */
     public function __construct(
         public ?string $name,
@@ -57,5 +58,6 @@ final readonly class CourseChange
         public bool $keepsMaterialsFee = false,
         public ?bool $classReviewsAsked = null,
         public StatedTerms $terms = new StatedTerms(sent: []),
+        public ?bool $pricingLevelChangeAllowed = null,
     ) {}
 }

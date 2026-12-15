@@ -765,7 +765,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertFalse($empty?->hasAttribute('hidden'), 'An empty deadline follows the setting, so the row stands.');
     }
 
-    public function test_a_new_course_follows_the_organizations_settings_with_its_three_rows_disabled_showing_their_values(): void
+    public function test_a_new_course_follows_the_organizations_settings_with_its_rows_disabled_showing_their_values(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
         EventTermsAnswers::script($this->api);
@@ -786,12 +786,13 @@ final class CoursesScreensTest extends AdminScreenTestCase
         }
         $this->assertSame([
             ['Registration closes', '0', 'hours', true],
-            ['Switch pricing level', '', 'hours', false],
+            ['Switch pricing level', '', 'hours', true],
             ['Cancel for a full refund', '1', 'days', true],
             ['Cancellation fee after deadline', '100', null, true],
-        ], $rows, 'The three rows with a setting are disabled, each showing the setting in its own unit; Switch pricing level stays the course\'s own.');
-        $this->assertSame(3, $table->querySelectorAll('fieldset[data-mh-enabled-when="followsOrganizationSettings:"]')->length, 'The script enables the three while the switch is off.');
-        $this->assertStringContainsString('Each new class of it starts with these as its own. Set on the Event settings page; switch it off to set this course&#039;s own. Switch pricing level and the materials fee are always this course&#039;s own.', $html);
+        ], $rows, 'The rows are disabled, each showing the setting in its own unit, Switch pricing level empty where the setting allows none.');
+        $this->assertStringContainsString('Not allowed', (string) $table->querySelector('[data-testid="termsOptionChangeRow"]')?->textContent);
+        $this->assertSame(4, $table->querySelectorAll('fieldset[data-mh-enabled-when="followsOrganizationSettings:"]')->length, 'The script enables the four while the switch is off.');
+        $this->assertStringContainsString('Each new class of it starts with these as its own. Set on the Event settings page; switch it off to set this course&#039;s own. The materials fee is always this course&#039;s own.', $html);
         $this->assertNotNull($table->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands in the row Cancel for a full refund.');
         $this->assertNull($table->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"]'), 'The row Switch pricing level carries no tick.');
         $this->assertStringNotContainsString('placeholder="0"', $html);
@@ -845,6 +846,22 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertSame([['cancelHoursBefore' => null, 'cancellationFeePercent' => null]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'), 'Only what the course held is cleared.');
     }
 
+    public function test_switch_pricing_level_emptied_with_the_switch_off_allows_none_and_switched_on_follows_the_setting(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $own = ['registrationClosesHoursBefore' => ['amount' => '0', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '2', 'unit' => 'days'], 'cancellationFeePercent' => '75'];
+        $drawn = ['registrationClosesHoursBefore' => '0', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75'];
+        $off = [...self::edited(['followsOrganizationSettings' => '0']), ...$own, 'pricingLevelChangeHoursBefore' => ['amount' => '', 'unit' => 'hours']];
+        $on = self::edited(['followsOrganizationSettings' => '1']);
+
+        $this->patch('/admin/courses/'.A::id('two'), [...$off, 'drawn' => [...$off['drawn'], ...$drawn, 'pricingLevelChangeHoursBefore' => '24']]);
+        $this->patch('/admin/courses/'.A::id('two'), [...$on, 'drawn' => [...$on['drawn'], 'registrationClosesHoursBefore' => '', 'cancelHoursBefore' => '', 'cancellationFeePercent' => '', 'pricingLevelChangeHoursBefore' => 'none']]);
+
+        $this->assertSame([['pricingLevelChangeAllowed' => false], ['pricingLevelChangeHoursBefore' => null, 'pricingLevelChangeAllowed' => true]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
     public function test_a_person_who_may_not_read_the_settings_sees_the_followed_rows_empty_and_where_they_are_set(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
@@ -853,8 +870,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
 
         $table = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFields"]');
         $this->assertNotNull($table);
-        $this->assertSame(['', '', ''], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']));
-        $this->assertSame(3, $table->querySelectorAll('fieldset[disabled]')->length);
+        $this->assertSame(['', '', '', ''], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'pricingLevelChangeHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']));
+        $this->assertSame(4, $table->querySelectorAll('fieldset[disabled]')->length);
+        $this->assertStringNotContainsString('Not allowed', (string) $table->textContent, 'Nothing is said of a setting the person may not read.');
         $this->assertStringContainsString('Set on the Event settings page.', (string) $table->querySelector('[data-testid="termsFollows"]')?->closest('.mb-2')?->textContent, 'The switch says where they are set.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/eventCancelHoursBefore'), 'Nothing is read that the person may not read.');
     }

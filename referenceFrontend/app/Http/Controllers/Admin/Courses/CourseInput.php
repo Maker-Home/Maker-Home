@@ -47,8 +47,8 @@ use Illuminate\Http\Request;
  * ({@see CarriedDocuments}), and so are the Store items it lists ({@see ListedItemsChoice}). Whether its
  * classes ask for a review is sent where the form drew it: on a new course as it stands, on a change where
  * it differs from what the page drew. The terms each new class of it starts with
- * are read by {@see TermsForm}, the change of option among them: on a new course those typed, on a change
- * those typed otherwise, an emptied one as null.
+ * are read by {@see TermsForm}, the switch of pricing level among them: on a new course those typed, on a
+ * change those typed otherwise, each that follows the organization's settings as null.
  *
  * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
  * amount or a number that cannot be read, a price when the organization's currency could not be read, a
@@ -129,7 +129,8 @@ final readonly class CourseInput
         $faults = [];
         $read = $this->read($faults);
         $whoCanCome = WhoCanComeForm::read($this->request, $faults);
-        $terms = TermsForm::toSend($this->request, null, $faults);
+        $changeAllowed = null;
+        $terms = TermsForm::toSend($this->request, null, $faults, changeAllowed: $changeAllowed);
         $levels = PricingLevelForm::typed($this->request) ? PricingLevelForm::read($this->request, $this->currency(), true, $faults) : Omitted::Field;
         if ($faults !== []) {
             return self::invalidArgument($faults);
@@ -154,6 +155,7 @@ final readonly class CourseInput
             $read['seats'] ?? Omitted::Field,
             FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
             pricingLevelChangeHoursBefore: $terms[TermsForm::CHANGE] ?? Omitted::Field,
+            pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
             keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' ? true : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
@@ -194,7 +196,8 @@ final readonly class CourseInput
         $faults = [];
         $read = $this->read($faults);
         $whoCanCome = WhoCanComeForm::read($this->request, $faults);
-        $terms = TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults);
+        $changeAllowed = null;
+        $terms = TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults, changeAllowed: $changeAllowed);
         $drawnLevels = FormInput::group($this->request, self::DRAWN)[PricingLevelForm::FIELD] ?? null;
         $levels = PricingLevelForm::changed($this->request, is_string($drawnLevels) ? $drawnLevels : null) ? PricingLevelForm::read($this->request, $this->currency(), true, $faults) : Omitted::Field;
         if ($faults !== []) {
@@ -222,6 +225,7 @@ final readonly class CourseInput
             $changed('seats') ? $read['seats'] : Omitted::Field,
             $this->categoriesChanged($categories) ? $categories : Omitted::Field,
             pricingLevelChangeHoursBefore: array_key_exists(TermsForm::CHANGE, $terms) ? $terms[TermsForm::CHANGE] : Omitted::Field,
+            pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
             keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) !== '' && $changed(PricingLevelForm::KEEPS_FEE) ? FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,

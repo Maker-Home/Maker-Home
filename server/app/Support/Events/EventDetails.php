@@ -38,8 +38,9 @@ final readonly class EventDetails
      * @param  ?int  $registrationClosesHoursBefore  The hours before its first meeting at which registration closes; null for the settings'.
      * @param  int  $guestLimit  How many guests one registration may bring, as set, 0 to 8: taken only while the event qualifies.
      * @param  ?WaitlistMode  $waitlistMode  How its waiting list works, as it states it; null for the organization's default.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a general event's first meeting a person changes the pricing level of their own registration; null where a person may not, and for a class (EVT-44).
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a general event's first meeting a person changes the pricing level of their own registration; null for the setting where it allows a change, and for a class (EVT-44).
      * @param  bool  $keepsMaterialsFee  Whether a general event keeps the materials fee when a person cancels after the full-refund deadline; false for a class (EVT-7).
+     * @param  bool  $pricingLevelChangeAllowed  Whether a general event lets a person change the pricing level of their own registration at all; true for a class, which follows its course (EVT-44).
      */
     public function __construct(
         public ?string $title,
@@ -61,6 +62,7 @@ final readonly class EventDetails
         public ?WaitlistMode $waitlistMode = null,
         public ?int $pricingLevelChangeHoursBefore = null,
         public bool $keepsMaterialsFee = false,
+        public bool $pricingLevelChangeAllowed = true,
     ) {}
 
     /**
@@ -98,8 +100,9 @@ final readonly class EventDetails
             $this->registrationClosesHoursBefore,
             $this->guestLimit,
             $this->waitlistMode,
-            $class ? null : $this->pricingLevelChangeHoursBefore,
+            $class || ! $this->pricingLevelChangeAllowed ? null : $this->pricingLevelChangeHoursBefore,
             ! $class && $this->keepsMaterialsFee,
+            $class || $this->pricingLevelChangeAllowed,
         );
     }
 
@@ -196,6 +199,6 @@ final readonly class EventDetails
         $levels = array_map(static fn (PricingLevelInput $level): PricingLevelInput => new PricingLevelInput(null, $level->name, $level->description, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee, $level->limit,
             $keepTaxClasses ? $level->seatTaxClassKey : null, $keepTaxClasses ? $level->seatTaxClassAdvisedBy : null, $keepTaxClasses ? $level->materialsFeeTaxClassKey : null, $keepTaxClasses ? $level->materialsFeeTaxClassAdvisedBy : null), $this->pricingLevels);
 
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $levels, $this->lengthSeconds, $this->cancelHoursBefore, $this->cancellationFeePercent, $this->registrationClosesHoursBefore, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee);
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $levels, $this->lengthSeconds, $this->cancelHoursBefore, $this->cancellationFeePercent, $this->registrationClosesHoursBefore, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee, $this->pricingLevelChangeAllowed);
     }
 }

@@ -15,8 +15,9 @@ use Tests\Support\Admin\ViolationAnswers;
 use Tests\Support\InPlace;
 
 /**
- * The Event settings page (docs/design.md ADM-21, EVT-7), with the client faked: its card Registration and
- * cancellation drawn with the three settings and each one's tag, last in the menu's events group; its Save
+ * The Event settings page (docs/design.md ADM-21, EVT-7, EVT-44), with the client faked: its card Registration
+ * and cancellation drawn with the four settings and each one's tag, Switch pricing level empty where none is
+ * allowed and saved so where it is emptied, last in the menu's events group; its Save
  * sending each setting typed otherwise, by setSetting with that setting's tag, in place, after a
  * reauthentication where the server asks one; a field left empty refused with nothing sent; a refusal drawn
  * in the card in the server's words with what was typed kept; and every control drawn disabled without the
@@ -31,7 +32,7 @@ final class EventSettingsPageTest extends AdminScreenTestCase
     private const string PAGE = 'http://localhost/admin/eventSettings';
 
     /** The settings as the card reads them. */
-    private const array VALUES = ['eventRegistrationClosesHoursBefore' => 2, 'eventCancelHoursBefore' => 48, 'eventCancellationFeePercent' => 75];
+    private const array VALUES = ['eventRegistrationClosesHoursBefore' => 2, 'eventPricingLevelChangeHoursBefore' => -1, 'eventCancelHoursBefore' => 48, 'eventCancellationFeePercent' => 75];
 
     public function test_the_card_is_drawn_with_each_setting_and_its_tag(): void
     {
@@ -43,16 +44,31 @@ final class EventSettingsPageTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuEntryIn($page, 'Event settings', 'Events');
         $page->assertSee('What every course and event follows unless its own page sets otherwise.');
-        $page->assertSeeInOrder(['Registration and cancellation', 'Before the class starts', 'Until', 'Registration closes', 'Cancel for a full refund', 'Cancellation fee after deadline', 'Save']);
+        $page->assertSeeInOrder(['Registration and cancellation', 'Before the class starts', 'Until', 'Registration closes', 'Switch pricing level', 'Not allowed', 'Cancel for a full refund', 'Cancellation fee after deadline', 'Save']);
         $card = InPlace::part((string) $page->getContent(), ShowEventSettings::TERMS);
         $document = HTMLDocument::createFromString('<!doctype html><body>'.$card, LIBXML_NOERROR);
         $value = static fn (string $name): string => (string) $document->querySelector('[name="'.$name.'"]')?->getAttribute('value');
-        $this->assertSame(['2', '2', '75'], [$value('registrationClosesHoursBefore[amount]'), $value('cancelHoursBefore[amount]'), $value('cancellationFeePercent')]);
+        $this->assertSame(['2', '', '2', '75'], [$value('registrationClosesHoursBefore[amount]'), $value('pricingLevelChangeHoursBefore[amount]'), $value('cancelHoursBefore[amount]'), $value('cancellationFeePercent')]);
         $this->assertSame('days', $document->querySelector('[name="cancelHoursBefore[unit]"] option[selected]')?->getAttribute('value'), 'Two days are drawn in days.');
         foreach (array_keys(self::VALUES) as $key) {
             $this->assertSame(ViolationAnswers::setting($key, 0)['etag'], $value('etag['.$key.']'), 'Each setting carries its own tag.');
         }
-        $this->assertSame(['2', '48', '75'], [$value('drawn[registrationClosesHoursBefore]'), $value('drawn[cancelHoursBefore]'), $value('drawn[cancellationFeePercent]')]);
+        $this->assertSame(['2', '-1', '48', '75'], [$value('drawn[registrationClosesHoursBefore]'), $value('drawn[pricingLevelChangeHoursBefore]'), $value('drawn[cancelHoursBefore]'), $value('drawn[cancellationFeePercent]')]);
+    }
+
+    public function test_switch_pricing_level_saves_its_hours_and_emptied_saves_no_switching(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('PUT', '/api/v1/settings/eventPricingLevelChangeHoursBefore', 200, ViolationAnswers::setting('eventPricingLevelChangeHoursBefore', -1));
+        $this->scriptSettings(['eventPricingLevelChangeHoursBefore' => 24]);
+
+        $this->call('POST', '/admin/eventSettings/terms', [...self::form(), 'drawn' => [...self::form()['drawn'], 'pricingLevelChangeHoursBefore' => '24']], [], [], InPlace::pressed(ShowEventSettings::TERMS, self::PAGE))
+            ->assertNoContent();
+        $this->call('POST', '/admin/eventSettings/terms', [...self::form(), 'pricingLevelChangeHoursBefore' => ['amount' => '2', 'unit' => 'days']], [], [], InPlace::pressed(ShowEventSettings::TERMS, self::PAGE))
+            ->assertNoContent();
+
+        $sent = array_map(static fn (array $call): mixed => json_decode((string) json_encode($call['body']), true), $this->api->callsTo('PUT', '/api/v1/settings/eventPricingLevelChangeHoursBefore'));
+        $this->assertSame([['value' => -1], ['value' => 48]], $sent, 'Emptied, it allows no switching; typed, it is its hours.');
     }
 
     public function test_save_sends_each_setting_changed_with_its_tag_and_redraws_the_card_in_place(): void
@@ -129,7 +145,7 @@ final class EventSettingsPageTest extends AdminScreenTestCase
     }
 
     /**
-     * Answer each read of the three settings.
+     * Answer each read of the four settings.
      *
      * @param  array<string, int>  $values  The values that differ from {@see VALUES}.
      */
@@ -154,8 +170,9 @@ final class EventSettingsPageTest extends AdminScreenTestCase
 
         return [
             'etag' => $etags,
-            'drawn' => ['registrationClosesHoursBefore' => '2', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75'],
+            'drawn' => ['registrationClosesHoursBefore' => '2', 'pricingLevelChangeHoursBefore' => '-1', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75'],
             'registrationClosesHoursBefore' => ['amount' => '2', 'unit' => 'hours'],
+            'pricingLevelChangeHoursBefore' => ['amount' => '', 'unit' => 'hours'],
             'cancelHoursBefore' => ['amount' => '2', 'unit' => 'days'],
             'cancellationFeePercent' => '75',
         ];

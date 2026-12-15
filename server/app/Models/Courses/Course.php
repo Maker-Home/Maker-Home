@@ -45,7 +45,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $description Markdown, as a document's text is written (CNT-7), every line ended by a line feed.
  * @property ?int $length_seconds The length of a meeting of every class of it, in seconds; null for none.
  * @property ?int $seats The seats of every class of it; null for no limit.
- * @property ?int $pricing_level_change_hours_before Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
+ * @property ?int $pricing_level_change_hours_before Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null for the setting eventPricingLevelChangeHoursBefore where it allows a change (EVT-44).
+ * @property bool $pricing_level_change_allowed Whether a person changes the pricing level of their own registration to a class of it (EVT-44).
  * @property ?int $cancel_hours_before The hours before a class's first meeting until which a cancel gives back everything, which a new class of it starts with; null for the setting (EVT-7).
  * @property ?int $cancellation_fee_percent The cancellation fee after that, in whole percent of what was paid, which a new class of it starts with; null for the setting.
  * @property ?int $registration_closes_hours_before The hours before a class's first meeting at which registration closes, which a new class of it starts with; null for the setting.
@@ -63,7 +64,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'keeps_materials_fee', 'class_reviews_asked', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before'])]
+#[Fillable(['name', 'description', 'length_seconds', 'seats', 'audience', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'pricing_level_change_allowed', 'keeps_materials_fee', 'class_reviews_asked', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before'])]
 final class Course extends Model implements AuditedRecord, InstructedCourseRecord, Referable
 {
     use Audited;
@@ -93,6 +94,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'roster_type' => AuditClass::Ordinary,
             'roster_scope' => AuditClass::Ordinary,
             'pricing_level_change_hours_before' => AuditClass::Ordinary,
+            'pricing_level_change_allowed' => AuditClass::Ordinary,
             'keeps_materials_fee' => AuditClass::Ordinary,
             'class_reviews_asked' => AuditClass::Ordinary,
             'cancel_hours_before' => AuditClass::Ordinary,
@@ -163,6 +165,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'length_seconds' => 'integer',
             'seats' => 'integer',
             'pricing_level_change_hours_before' => 'integer',
+            'pricing_level_change_allowed' => 'boolean',
             'cancel_hours_before' => 'integer',
             'cancellation_fee_percent' => 'integer',
             'registration_closes_hours_before' => 'integer',

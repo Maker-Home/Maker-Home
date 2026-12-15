@@ -48,7 +48,8 @@ final readonly class Course
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; left out while it is offered.
      * @param  CoursePicture|null  $picture  Its picture, which every class of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
-     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; left out where a person may not (EVT-44).
+     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the course states it (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true.
+     * @param  bool|null  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a class of it at all; false allows no change, whatever the setting says (EVT-44).
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee (EVT-7).
      * @param  bool|null  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47). Given to a caller signed in, and to no visitor.
      * @param  int|null  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything, which a new class of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new class takes the setting eventCancelHoursBefore.
@@ -93,6 +94,7 @@ final readonly class Course
         public ?CoursePicture $picture,
         public ?array $taxClasses,
         public ?int $pricingLevelChangeHoursBefore,
+        public ?bool $pricingLevelChangeAllowed,
         public ?bool $keepsMaterialsFee,
         public ?bool $classReviewsAsked,
         public ?int $cancelHoursBefore,
@@ -148,6 +150,7 @@ final readonly class Course
             picture: ($data['picture'] ?? null) === null ? null : CoursePicture::fromArray(Decode::asObject($data['picture'] ?? null)),
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
             pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
+            pricingLevelChangeAllowed: ($data['pricingLevelChangeAllowed'] ?? null) === null ? null : Decode::asBool($data['pricingLevelChangeAllowed'] ?? null),
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
             classReviewsAsked: ($data['classReviewsAsked'] ?? null) === null ? null : Decode::asBool($data['classReviewsAsked'] ?? null),
             cancelHoursBefore: ($data['cancelHoursBefore'] ?? null) === null ? null : Decode::asInt($data['cancelHoursBefore'] ?? null),
@@ -202,6 +205,7 @@ final readonly class Course
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
         $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        $fields['pricingLevelChangeAllowed'] = $this->pricingLevelChangeAllowed;
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
         $fields['classReviewsAsked'] = $this->classReviewsAsked;
         $fields['cancelHoursBefore'] = $this->cancelHoursBefore;

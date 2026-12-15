@@ -8,10 +8,11 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The three settings that give an event its terms for registering and canceling (docs/design.md EVT-3,
- * EVT-7; proposal N3 of the plan): how many hours before its first meeting a person may cancel for a full
- * refund, the cancellation fee after that, in whole percent of what was paid, which starts at all of it, and how many hours before
- * its first meeting registration closes, which starts at the start.
+ * The four settings that give an event its terms for registering and canceling (docs/design.md EVT-3,
+ * EVT-7, EVT-44; proposal N3 of the plan): how many hours before its first meeting a person may cancel for a full
+ * refund, the cancellation fee after that, in whole percent of what was paid, which starts at all of it, how many hours before
+ * its first meeting registration closes, which starts at the start, and until how many hours before it a person
+ * changes the pricing level of their own registration, which starts at no change.
  */
 final readonly class EventTermsSettings
 {
@@ -33,6 +34,26 @@ final readonly class EventTermsSettings
     /** The default hours: none, so registration closes when the event starts. */
     public const int DEFAULT_REGISTRATION_CLOSES_HOURS_BEFORE = 0;
 
+    /** The hours before an event's first meeting until which a person changes the pricing level of their own registration. */
+    public const string PRICING_LEVEL_CHANGE_HOURS_BEFORE = 'eventPricingLevelChangeHoursBefore';
+
+    /** The value that says a person changes no pricing level: a setting holds no null, so -1 stands for none. */
+    public const int NO_PRICING_LEVEL_CHANGE = -1;
+
+    /** The most hours: a year. */
+    public const int MOST_PRICING_LEVEL_CHANGE_HOURS = 8760;
+
+    /**
+     * The hours a stored value of the pricing level change setting says.
+     *
+     * @param  int  $stored  The setting's value.
+     * @return ?int The hours; null where a person changes no pricing level.
+     */
+    public static function pricingLevelChangeHours(int $stored): ?int
+    {
+        return $stored < 0 ? null : $stored;
+    }
+
     /**
      * The declarations.
      *
@@ -44,6 +65,7 @@ final readonly class EventTermsSettings
             new SettingDeclaration(self::CANCEL_HOURS_BEFORE, SettingType::Integer, self::DEFAULT_CANCEL_HOURS_BEFORE),
             new SettingDeclaration(self::CANCELLATION_FEE_PERCENT, SettingType::Integer, self::DEFAULT_CANCELLATION_FEE_PERCENT),
             new SettingDeclaration(self::REGISTRATION_CLOSES_HOURS_BEFORE, SettingType::Integer, self::DEFAULT_REGISTRATION_CLOSES_HOURS_BEFORE),
+            new SettingDeclaration(self::PRICING_LEVEL_CHANGE_HOURS_BEFORE, SettingType::Integer, self::NO_PRICING_LEVEL_CHANGE),
         ];
     }
 }

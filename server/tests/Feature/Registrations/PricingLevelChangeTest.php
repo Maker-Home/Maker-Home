@@ -27,6 +27,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
+use App\Support\Events\EventTermsSettings;
 use App\Support\Events\SeatsTaken;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
@@ -48,7 +49,8 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * purchase of the difference, holds a seat of the new level while it is open, and changes the registration
  * only once it is paid, so a failed payment leaves it as it was and nothing is owed. A repeat with the same
  * key does nothing twice. The discount code the registration was priced with is worked again on the new
- * prices. A person changes until the time the event sets, and not where it sets none; an admin and an
+ * prices. A person changes until the time the event sets, or the organization's setting where it states no
+ * time, and not where it allows none; an admin and an
  * instructor of the class change it after that, until attendance is submitted, and the person is told who
  * changed it. Each refusal leaves the registration as it was, and another person's registration is answered
  * as one that does not exist.
@@ -225,6 +227,38 @@ final class PricingLevelChangeTest extends EventWalkInsTestCase
         $closed = $this->change($registration, $ids['Twin'], $as)->assertStatus(409)->assertJsonPath('error.code', 'pricingLevelChangeClosed');
         $this->assertStringStartsWith('You can\'t change this after ', (string) $closed->json('error.message'));
         $this->assertSame($this->keyOf($ids['Regular']), $this->stored(Registration::class)->whereKey($registration->id)->sole()->pricing_level_id);
+    }
+
+    public function test_an_event_that_states_no_hours_follows_the_setting_and_one_that_allows_none_or_states_its_own_does_not(): void
+    {
+        [$event, $ids, , $registration, $as] = $this->registered();
+        $may = fn (): mixed => $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->json('mayChangePricingLevel');
+
+        $this->byHand($event, ['pricing_level_change_hours_before' => null]);
+        $this->settings->set(EventTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE, 24);
+        $this->assertTrue($may(), 'It follows the setting.');
+
+        $this->byHand($event, ['pricing_level_change_allowed' => false]);
+        $this->assertFalse($may(), 'It allows none, whatever the setting.');
+        $this->change($registration, $ids['Twin'], $as)->assertStatus(409)->assertJsonPath('error.code', 'pricingLevelChangeNotAllowed');
+
+        $this->byHand($event, ['pricing_level_change_allowed' => true, 'pricing_level_change_hours_before' => 24 * 20]);
+        $this->assertFalse($may(), 'Its own hours stand over the setting.');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertJsonPath('pricingLevelChangeHoursBefore', 24 * 20)->assertJsonPath('pricingLevelChangeAllowed', true);
+    }
+
+    public function test_a_course_states_that_it_allows_no_change_and_hours_sent_with_that_are_refused(): void
+    {
+        [, $manager] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseEdit, Permission::EventsCourseView]);
+        $level = fn (string $name): array => ['name' => $name, 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY]];
+        $body = ['name' => 'Sample kit course '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level('Regular'), $level('Twin')], 'pricingLevelChangeAllowed' => false];
+        $this->callOperation('POST', '/api/v1/courses', [...$body, 'pricingLevelChangeHoursBefore' => 48], [...$manager, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevelChangeHoursBefore']]]);
+        $made = $this->callOperation('POST', '/api/v1/courses', $body, [...$manager, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('pricingLevelChangeAllowed', false)->assertJsonMissingPath('pricingLevelChangeHoursBefore');
+
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$made->json('id'), ['pricingLevelChangeHoursBefore' => 12], $manager)
+            ->assertStatus(200)->assertJsonPath('pricingLevelChangeAllowed', true)->assertJsonPath('pricingLevelChangeHoursBefore', 12);
     }
 
     public function test_an_admin_and_an_instructor_change_it_after_the_time_until_attendance_is_submitted_and_the_person_is_told(): void

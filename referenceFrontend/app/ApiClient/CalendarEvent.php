@@ -80,7 +80,8 @@ final readonly class CalendarEvent
      * @param  list<EventListing>|null  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
      * @param  EventRangeCounts|null  $ranges  How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), level by level, each naming its level, its seat (`classSeat`) before its materials fee (`materialsFee`); empty where none is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
-     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for: its course's for a class, its own for a general event; null where a person may not (EVT-44). Left out of the short answer.
+     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as it states it: its course's for a class, its own for a general event (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true, and of the short answer. A registration's mayChangePricingLevel gives the rule in force.
+     * @param  bool|null  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all: its course's for a class, its own for a general event; false allows no change, whatever the setting says (EVT-44). Left out of the short answer.
      * @param  int|null  $registrationClosesHoursBefore  How many hours before its first meeting registration closes, as the event states it (EVT-7); left out where it states none, for the setting eventRegistrationClosesHoursBefore, and of the short answer. `terms` gives the hours in force.
      * @param  int|null  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything, as the event states them (EVT-7); left out where it states none, for the setting eventCancelHoursBefore, and of the short answer.
      * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, as the event states it (EVT-7); left out where it states none, for the setting eventCancellationFeePercent, and of the short answer.
@@ -157,6 +158,7 @@ final readonly class CalendarEvent
         public ?EventRangeCounts $ranges,
         public ?array $taxClasses,
         public ?int $pricingLevelChangeHoursBefore,
+        public ?bool $pricingLevelChangeAllowed,
         public ?int $registrationClosesHoursBefore,
         public ?int $cancelHoursBefore,
         public ?int $cancellationFeePercent,
@@ -244,6 +246,7 @@ final readonly class CalendarEvent
             ranges: ($data['ranges'] ?? null) === null ? null : EventRangeCounts::fromArray(Decode::asObject($data['ranges'] ?? null)),
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
             pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
+            pricingLevelChangeAllowed: ($data['pricingLevelChangeAllowed'] ?? null) === null ? null : Decode::asBool($data['pricingLevelChangeAllowed'] ?? null),
             registrationClosesHoursBefore: ($data['registrationClosesHoursBefore'] ?? null) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'] ?? null),
             cancelHoursBefore: ($data['cancelHoursBefore'] ?? null) === null ? null : Decode::asInt($data['cancelHoursBefore'] ?? null),
             cancellationFeePercent: ($data['cancellationFeePercent'] ?? null) === null ? null : Decode::asInt($data['cancellationFeePercent'] ?? null),
@@ -330,6 +333,7 @@ final readonly class CalendarEvent
         $fields['ranges'] = $this->ranges === null ? null : $this->ranges->toArray();
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
         $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
+        $fields['pricingLevelChangeAllowed'] = $this->pricingLevelChangeAllowed;
         $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;
         $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
         $fields['cancellationFeePercent'] = $this->cancellationFeePercent;

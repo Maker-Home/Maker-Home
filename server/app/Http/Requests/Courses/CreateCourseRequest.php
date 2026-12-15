@@ -57,7 +57,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.', field: 'seats')]
 #[Describes(ListedItemFields::WORDS.' Every class of it answers them as its own. Left out, it lists none.', field: ListedItemFields::FIELD)]
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
-#[Describes(PricingLevelChangeFields::WORDS.' Left out, a person may not change it.', field: PricingLevelChangeFields::FIELD)]
+#[Describes(PricingLevelChangeFields::WORDS.' Left out, it follows the setting.', field: PricingLevelChangeFields::FIELD, checkedBeyondRules: true)]
+#[Describes(PricingLevelChangeFields::ALLOWED_WORDS.' Left out, it is true.', field: PricingLevelChangeFields::ALLOWED)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is false.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(EventTermsFields::CANCEL_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::CANCEL_HOURS)]
 #[Describes(EventTermsFields::CANCELLATION_FEE_WORDS.' '.CourseFields::TERMS_WORDS.' Left out, it is null.', field: EventTermsFields::CANCELLATION_FEE)]
@@ -115,13 +116,14 @@ final class CreateCourseRequest extends ApiRequest
     /**
      * The checks the rules cannot state: no band is given two lines, no tool is named twice, each door kept
      * unlocked is one of the areas, named once, and the list of
-     * the fields instructors may edit names each once, with its key exactly where it needs one.
+     * the fields instructors may edit names each once, with its key exactly where it needs one, and hours are
+     * not sent with a change of pricing level not allowed.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this)];
+        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this), PricingLevelChangeFields::FIELD => PricingLevelChangeFields::after($this)];
     }
 
     /**
@@ -141,6 +143,7 @@ final class CreateCourseRequest extends ApiRequest
             rosterType: (string) $this->validated('rosterType', InputDefault::of(self::class, 'rosterType')),
             rosterScope: CourseFields::rosterScope($this) ?? RosterScope::Registered,
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
+            pricingLevelChangeAllowed: PricingLevelChangeFields::allowed($this->validated()) ?? true,
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
             terms: EventTermsFields::of($this->validated()),
             classReviewsAsked: (bool) $this->validated('classReviewsAsked', InputDefault::of(self::class, 'classReviewsAsked')),

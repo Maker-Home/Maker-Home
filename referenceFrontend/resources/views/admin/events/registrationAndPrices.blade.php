@@ -181,7 +181,7 @@
     @php
         // A general event's change of option and its materials fee stand in the table; a class's are its course's (EVT-43).
         $changeDrawn = $values[\App\Support\Admin\Events\TermsForm::CHANGE] ?? '';
-        $optionChange = $ownPrices ? ['hours' => $changeDrawn === '' ? null : (int) $changeDrawn, 'shownWhen' => $ownPricesWhen, 'current' => $courseNow] : null;
+        $optionChange = $ownPrices ? ['hours' => ctype_digit($changeDrawn) ? (int) $changeDrawn : null, 'allowed' => $changeDrawn !== \App\Support\Admin\Events\TermsForm::NONE, 'shownWhen' => $ownPricesWhen, 'current' => $courseNow] : null;
         $materialsFee = $ownPrices ? ['keepsFee' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0', 'shownWhen' => $ownPricesWhen, 'current' => $courseNow] : null;
     @endphp
     @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $terms['closes'], 'cancel' => $terms['cancel'], 'refund' => $terms['refund'],

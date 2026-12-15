@@ -24,9 +24,11 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/eventSettings/terms`: Save of the card Registration and cancellation of the Event settings page
- * (docs/design.md ADM-21, EVT-7, setSetting). Each of the three is required: when registration closes and until
- * when a cancel gives back everything, each typed as hours or days before the start and sent as whole hours,
- * and the cancellation fee after that deadline, a whole percent. Each is a setting of its own, sent only where
+ * (docs/design.md ADM-21, EVT-7, EVT-44, setSetting): when registration closes, until when a person can switch
+ * pricing level and until when a cancel gives back everything, each typed as hours or days before the start
+ * and sent as whole hours, and the cancellation fee after that deadline, a whole percent. Each is required
+ * but the switch of pricing level, which left empty allows no switching, sent as -1
+ * ({@see EventTermsDefaults::NO_CHANGE}), since a setting holds no null. Each is a setting of its own, sent only where
  * it was typed otherwise than the card was drawn with, in the card's order, with that setting's version tag,
  * each asking a reauthentication as every setting does. A field left empty, or one that is not a whole number,
  * is refused beside it with nothing sent; the range is the server's to say. A refusal with nothing saved comes
@@ -76,6 +78,7 @@ final readonly class SaveEventTerms
         foreach (EventTermsDefaults::SETTINGS as $field => $key) {
             $value = $field === TermsForm::FEE ? self::percent($request) : TimeBefore::hours($request, $field);
             $value = is_string($value) && $field !== TermsForm::FEE ? TermsForm::NOT_WHOLE : $value;
+            $value = $value === null && $field === TermsForm::CHANGE ? EventTermsDefaults::NO_CHANGE : $value;
             if (! is_int($value)) {
                 $faults[$field] = $value ?? self::NEEDED;
 

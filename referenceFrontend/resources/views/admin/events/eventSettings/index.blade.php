@@ -1,13 +1,14 @@
 {{--
     The Event settings page (App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings, ADM-21, EVT-7):
-    $settings the three settings of the terms as readSetting answered them, by the form's field
+    $settings the four settings of the terms as readSetting answered them, by the form's field
     (App\Http\Controllers\Admin\Events\EventTermsDefaults::SETTINGS), $values each one's whole number, null
     where it holds none, and $maySet whether the person may change settings (setSetting).
 
     Its one card, Registration and cancellation, is the table the forms of a course, a class and an event draw
-    (<x-field-table>), headed Before the class starts and Until: Registration closes and Cancel for a full
-    refund, each a time before the start (<x-time-before>), and Cancellation fee after deadline, a percent.
-    Each is required. The form carries each setting's tag as this read gave it and each value as drawn, so its
+    (<x-field-table>), headed Before the class starts and Until: Registration closes, Switch pricing level and
+    Cancel for a full refund, each a time before the start (<x-time-before>), and Cancellation fee after
+    deadline, a percent. Each is required but Switch pricing level, drawn empty with "Not allowed" while its
+    setting holds -1 (EventTermsDefaults::NO_CHANGE), which empty saves. The form carries each setting's tag as this read gave it and each value as drawn, so its
     Save (App\Http\Controllers\Admin\Events\EventSettings\SaveEventTerms) sends only the settings typed
     otherwise, and redraws this card (#eventTerms). A save refused is drawn above the card's table in the
     server's words, with what was typed kept, and after a later setting was refused where an
@@ -25,6 +26,7 @@
     $denied = ShowEventSettings::NO_PERMISSION;
     $othersSaved = SeveralCallSave::othersSaved(app(\App\Services\Admin\AdminFeedback::class));
     $fee = $values[TermsForm::FEE];
+    $change = $values[TermsForm::CHANGE] !== null && $values[TermsForm::CHANGE] > EventTermsDefaults::NO_CHANGE ? $values[TermsForm::CHANGE] : null;
 @endphp
 <x-layouts.admin :title="ShowEventSettings::TITLE">
     <x-page-header :title="ShowEventSettings::TITLE">
@@ -47,6 +49,9 @@
                            :no-permission="! $maySet" testid="eventTermsFields">
                 <x-field-table.row label="Registration closes" testid="eventTermsClosesRow">
                     <x-time-before :form="$form" :faults="$faults" :field="TermsForm::CLOSES" label="Registration closes" :hours="$values[TermsForm::CLOSES]" after="before" hide-label testid="eventTermsCloses" />
+                </x-field-table.row>
+                <x-field-table.row label="Switch pricing level" testid="eventTermsChangeRow">
+                    <x-time-before :form="$form" :faults="$faults" :field="TermsForm::CHANGE" label="Switch pricing level" :hours="$change" placeholder="—" :hint="$change === null ? 'Not allowed' : null" after="before" hide-label testid="eventTermsChange" />
                 </x-field-table.row>
                 <x-field-table.row label="Cancel for a full refund" testid="eventTermsCancelRow">
                     <x-time-before :form="$form" :faults="$faults" :field="TermsForm::CANCEL" label="Cancel for a full refund" :hours="$values[TermsForm::CANCEL]" after="before" hide-label testid="eventTermsCancel" />

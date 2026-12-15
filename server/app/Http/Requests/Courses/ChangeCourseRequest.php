@@ -52,7 +52,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(ListedItemFields::WORDS.' Every class of it answers them as its own. Left out, it is unchanged.', field: ListedItemFields::FIELD)]
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
-#[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD)]
+#[Describes(PricingLevelChangeFields::WORDS.' A registration already made follows it from now.', field: PricingLevelChangeFields::FIELD, checkedBeyondRules: true)]
+#[Describes(PricingLevelChangeFields::ALLOWED_WORDS.' A registration already made follows it from now. Left out, it is unchanged.', field: PricingLevelChangeFields::ALLOWED)]
 #[Describes(KeepsMaterialsFeeFields::WORDS.' A registration already made follows it from now.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(EventTermsFields::CANCEL_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CANCEL_HOURS)]
 #[Describes(EventTermsFields::CANCELLATION_FEE_WORDS.' '.CourseFields::TERMS_WORDS, field: EventTermsFields::CANCELLATION_FEE)]
@@ -147,6 +148,7 @@ final class ChangeCourseRequest extends ApiRequest
             rosterScope: CourseFields::rosterScope($this),
             pricingLevelChangeHoursBeforeSent: PricingLevelChangeFields::sent($this->validated()),
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($this->validated()),
+            pricingLevelChangeAllowed: PricingLevelChangeFields::allowed($this->validated()),
             keepsMaterialsFeeSent: KeepsMaterialsFeeFields::sent($this->validated()),
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($this->validated()),
             terms: EventTermsFields::of($this->validated()),

@@ -30,10 +30,11 @@ final readonly class NewCourse
      * @param  list<string>  $categoryIds  The public ids of its categories, none to eight.
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, one that is declared.
      * @param  RosterScope  $rosterScope  Whom its instructors see.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null where a person may not (EVT-44).
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
      * @param  StatedTerms  $terms  The terms for registering and canceling a new class of it starts with, each null for the setting (EVT-1, EVT-7).
      * @param  bool  $classReviewsAsked  Whether its classes ask their attendees for a review (EVT-47).
+     * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all; false with no hours (EVT-44).
      */
     public function __construct(
         public string $name,
@@ -50,5 +51,6 @@ final readonly class NewCourse
         public bool $keepsMaterialsFee = false,
         public StatedTerms $terms = new StatedTerms,
         public bool $classReviewsAsked = true,
+        public bool $pricingLevelChangeAllowed = true,
     ) {}
 }

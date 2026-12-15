@@ -216,6 +216,7 @@ final readonly class CourseResources
                 record: $everyCourse || $taught === null || $paysShown || $taxShown || $instructorsShown || in_array($course->id, $taught, true) ? $course : null,
                 taxClasses: LineTypeTaxClass::setApart($levels[$course->id]),
                 pricingLevelChangeHoursBefore: $course->pricing_level_change_hours_before,
+                pricingLevelChangeAllowed: $course->pricing_level_change_allowed,
                 itemIds: array_map(static fn (Item $item): string => $item->public_id, $items[$course->id] ?? []),
                 keepsMaterialsFee: $course->keeps_materials_fee,
                 classReviewsAsked: $signedIn ? $course->class_reviews_asked : null,

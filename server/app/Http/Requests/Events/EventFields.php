@@ -268,8 +268,8 @@ final class EventFields
 
     /**
      * The checks the rules cannot state: a place names exactly the fact its type takes, an age band is given
-     * one line, a place an event is posted to is named once, and a meeting sent with its end ends after it
-     * starts.
+     * one line, a place an event is posted to is named once, a meeting sent with its end ends after it
+     * starts, and hours are not sent with a change of pricing level not allowed.
      *
      * @param  ApiRequest  $request  The request, its input as sent.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
@@ -298,6 +298,9 @@ final class EventFields
         }
         if (array_key_exists(WhoCanComeFields::FIELD, $request->rules())) {
             $checks[WhoCanComeFields::FIELD.'.ageLines'] = WhoCanComeFields::after($request);
+        }
+        if (array_key_exists(PricingLevelChangeFields::FIELD, $request->rules())) {
+            $checks[PricingLevelChangeFields::FIELD] = PricingLevelChangeFields::after($request);
         }
         if (array_key_exists('listingChoices', $request->rules())) {
             $checks['listingChoices'] = static function (Validator $validator) use ($request): void {
@@ -366,6 +369,7 @@ final class EventFields
             guestLimit: is_int($body['guestLimit'] ?? null) ? $body['guestLimit'] : null,
             waitlistMode: is_string($body['waitlistMode'] ?? null) ? WaitlistMode::from($body['waitlistMode']) : null,
             pricingLevelChangeHoursBefore: PricingLevelChangeFields::of($body),
+            pricingLevelChangeAllowed: PricingLevelChangeFields::allowed($body),
             keepsMaterialsFee: KeepsMaterialsFeeFields::of($body),
             itemIds: ListedItemFields::of($body),
         );

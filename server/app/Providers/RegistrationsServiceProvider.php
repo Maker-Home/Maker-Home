@@ -383,6 +383,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(EventTermsSettings::CANCEL_HOURS_BEFORE, SettingChecks::atLeast(0));
         $checks->add(EventTermsSettings::CANCELLATION_FEE_PERCENT, SettingChecks::between(0, 100));
         $checks->add(EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE, SettingChecks::atLeast(0));
+        $checks->add(EventTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE, SettingChecks::between(EventTermsSettings::NO_PRICING_LEVEL_CHANGE, EventTermsSettings::MOST_PRICING_LEVEL_CHANGE_HOURS));
         $checks->add(RegistrationSettings::SEAT_HOLD_SECONDS, SettingChecks::atLeast(60));
         $checks->add(RegistrationSettings::FREE_SEATS_PER_ADDRESS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::SEATS_HELD_PER_ADDRESS, SettingChecks::atLeast(1));

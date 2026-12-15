@@ -103,7 +103,8 @@ final readonly class Course implements ShownForRecord
      * @param  ?CoursePicture  $picture  Its picture, which every class of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for; left out where a person may not (EVT-44).
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the course states it (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true.
+     * @param  ?bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a class of it at all; false allows no change, whatever the setting says (EVT-44).
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee (EVT-7).
      * @param  ?bool  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47). Given to a caller signed in, and to no visitor.
      * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything, which a new class of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new class takes the setting eventCancelHoursBefore.
@@ -149,6 +150,7 @@ final readonly class Course implements ShownForRecord
         private ?CourseRecord $record = null,
         #[ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit)] public array $taxClasses = [],
         #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
+        #[MayBeLeftOut] public ?bool $pricingLevelChangeAllowed = null,
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         #[MayBeLeftOut] public ?bool $classReviewsAsked = null,
         #[MayBeLeftOut] public ?int $cancelHoursBefore = null,

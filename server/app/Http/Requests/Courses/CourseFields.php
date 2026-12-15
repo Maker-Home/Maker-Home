@@ -132,7 +132,8 @@ final class CourseFields
 
     /**
      * The checks the rules cannot state: a name sent is not empty, no band is given two lines, no tool is
-     * named twice, and each door kept unlocked is one of the areas, named once.
+     * named twice, each door kept unlocked is one of the areas, named once, and hours are not sent with a
+     * change of pricing level not allowed.
      *
      * @param  ApiRequest  $request  The request, its input as sent.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
@@ -148,6 +149,7 @@ final class CourseFields
                 }
             },
             WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($request),
+            PricingLevelChangeFields::FIELD => PricingLevelChangeFields::after($request),
             CourseEditableFields::FIELD => self::editableAfter($request),
             EventAccessFields::FIELD.'.tools' => EventAccessFields::after($request, true),
             EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($request, true),

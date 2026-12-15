@@ -147,7 +147,8 @@ final readonly class EventInput
         $keepsFee = $general && $this->fits($registration) ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $this->fits($registration) ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $this->fits($registration) ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
-        $terms = $this->fits($registration) ? TermsForm::toSend($this->request, null, $faults, $general) : [];
+        $changeAllowed = null;
+        $terms = $this->fits($registration) ? TermsForm::toSend($this->request, null, $faults, $general, $changeAllowed) : [];
         $place = $this->createPlace($faults);
         $meetings = $this->firstMeeting($place?->type === EventPlaceType::Area, $faults);
         if ($meetings instanceof Refusal) {
@@ -175,6 +176,7 @@ final readonly class EventInput
             registration: $registration ?? Omitted::Field,
             seats: $seats ?? Omitted::Field,
             pricingLevelChangeHoursBefore: $terms[TermsForm::CHANGE] ?? Omitted::Field,
+            pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
             keepsMaterialsFee: $keepsFee === true ? true : Omitted::Field,
             guestLimit: $guests ?? Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
@@ -222,7 +224,8 @@ final readonly class EventInput
         $keepsFee = $ownPrices ? $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults) : null;
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $fits ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
-        $terms = $fits ? TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults, $ownPrices) : [];
+        $changeAllowed = null;
+        $terms = $fits ? TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults, $ownPrices, $changeAllowed) : [];
         $prices = $ownPrices ? $this->changePrices($audience, $faults) : Omitted::Field;
         if ($prices instanceof Refusal) {
             return $prices;
@@ -243,6 +246,7 @@ final readonly class EventInput
             registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
             seats: $ownPrices && $this->changed('seats') ? $seats : Omitted::Field,
             pricingLevelChangeHoursBefore: array_key_exists(TermsForm::CHANGE, $terms) ? $terms[TermsForm::CHANGE] : Omitted::Field,
+            pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
             keepsMaterialsFee: $keepsFee !== null && $this->changed(PricingLevelForm::KEEPS_FEE) ? $keepsFee : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,

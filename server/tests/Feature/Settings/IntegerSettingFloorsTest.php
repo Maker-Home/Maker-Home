@@ -25,8 +25,11 @@ use Tests\TestCase;
  */
 final class IntegerSettingFloorsTest extends TestCase
 {
-    /** The whole-number settings for which nothing, 0, is a value the part works with: the first decent hour of texts, and the hour billing starts, may be midnight; an event's full refund may last until it starts, and nothing may be given back after it, and its registration may close when it starts; a seat that opens may be for its waiting list alone for no time at all; and a course may need more instructors only once it has none active; who counts as new for a referral may be only a person no membership ever covered. */
-    private const array ZERO_WORKS = [DiskGuard::MARGIN_SETTING, TextSettings::DECENT_FROM, BillingSettings::CHARGE_FROM_HOUR, EventTermsSettings::CANCEL_HOURS_BEFORE, EventTermsSettings::CANCELLATION_FEE_PERCENT, EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE, WaitlistSettings::WINDOW_MINUTES, CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, ReferralSettings::NEW_AFTER_DAYS, MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS, RegistrationSettings::PREREQUISITE_WINDOW_HOURS];
+    /** The whole-number settings for which nothing, 0, is a value the part works with: the first decent hour of texts, and the hour billing starts, may be midnight; an event's full refund may last until it starts, and nothing may be given back after it, its registration may close when it starts, and a person may switch pricing level until it starts; a seat that opens may be for its waiting list alone for no time at all; and a course may need more instructors only once it has none active; who counts as new for a referral may be only a person no membership ever covered. */
+    private const array ZERO_WORKS = [DiskGuard::MARGIN_SETTING, TextSettings::DECENT_FROM, BillingSettings::CHARGE_FROM_HOUR, EventTermsSettings::CANCEL_HOURS_BEFORE, EventTermsSettings::CANCELLATION_FEE_PERCENT, EventTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE, EventTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE, WaitlistSettings::WINDOW_MINUTES, CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, ReferralSettings::NEW_AFTER_DAYS, MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS, RegistrationSettings::PREREQUISITE_WINDOW_HOURS];
+
+    /** The whole-number settings for which -1 is a value the part works with: a setting holds no null, so the hours until which a person switches pricing level hold -1 where no switching is allowed. */
+    private const array NONE_WORKS = [EventTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE];
 
     public function test_every_declared_whole_number_refuses_what_its_part_cannot_work_with(): void
     {
@@ -37,7 +40,7 @@ final class IntegerSettingFloorsTest extends TestCase
                 continue;
             }
             $this->assertNull($checks->problem($name, $declaration->default), "The default of {$name} passes its own check.");
-            if ($checks->problem($name, -1) === null) {
+            if ($checks->problem($name, in_array($name, self::NONE_WORKS, true) ? -2 : -1) === null) {
                 $unguarded[] = "{$name} takes -1";
             }
             if (! in_array($name, self::ZERO_WORKS, true) && $checks->problem($name, 0) === null) {
