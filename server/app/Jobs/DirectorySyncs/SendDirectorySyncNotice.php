@@ -6,7 +6,6 @@ namespace App\Jobs\DirectorySyncs;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRepository;
-use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Models\People\Person;
@@ -14,12 +13,12 @@ use App\Services\DirectorySyncs\DirectorySyncRuns;
 use App\Services\Notifications\ChannelChoice;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\DirectorySyncs\DirectorySyncNotices;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -54,13 +53,13 @@ final class SendDirectorySyncNotice extends QueuedJob
      * @param  PersonRepository  $people  The person it is about.
      * @param  NotificationRoles  $roles  Who holds the role, and the system admins.
      * @param  ChannelChoice  $channels  Whether a holder can be reached.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  LoggerInterface  $log  Says a notice waits or reaches nobody.
      *
      * @throws \LogicException When the notice is not in the catalogue.
      * @throws MessageNotYetSent When a message cannot be handed over now: the job is tried again.
      */
-    public function handle(Notifier $notifier, NotificationCatalogue $catalogue, PersonRepository $people, NotificationRoles $roles, ChannelChoice $channels, SettingsReader $settings, LoggerInterface $log): void
+    public function handle(Notifier $notifier, NotificationCatalogue $catalogue, PersonRepository $people, NotificationRoles $roles, ChannelChoice $channels, FrontendHome $frontendHome, LoggerInterface $log): void
     {
         $entry = $catalogue->find($this->key) ?? throw new \LogicException("No notice has the key {$this->key}.");
         $kept = $people->resolveMergedIds([$this->personId])[$this->personId] ?? $this->personId;
@@ -75,7 +74,7 @@ final class SendDirectorySyncNotice extends QueuedJob
 
             return;
         }
-        $url = rtrim($settings->text(SystemSettings::FRONTEND_URL), '/');
+        $url = $frontendHome->origin() ?? '';
         $values = [...$this->values, DirectorySyncNotices::PERSON => $person->display_name, 'link' => $url === '' ? '' : $url.DirectorySyncRuns::PERSON_PAGE_PATH.$person->public_id];
         $reaches = static function (Person $holder) use ($entry, $channels): bool {
             foreach ($entry->channels as $channel) {

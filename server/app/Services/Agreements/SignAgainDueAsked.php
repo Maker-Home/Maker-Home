@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Contracts\People\PersonRepository;
-use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigner;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Hooks\HookAnnouncement;
-use App\Support\System\SystemSettings;
 
 /**
  * Who the hook `agreement.signAgainDue` still asks, read again as each of its notices is sent
@@ -33,14 +32,14 @@ final readonly class SignAgainDueAsked
      * @param  AgreementDocuments  $repository  Finds the agreement and its current version.
      * @param  AgreementSignatures  $signatures  Whether the person is still asked, and by which day.
      * @param  MembershipDays  $days  The time now.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private PersonRepository $people,
         private AgreementDocuments $repository,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -89,7 +88,7 @@ final readonly class SignAgainDueAsked
      */
     public function link(string $path): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').$path;
+        return ($this->frontendHome->origin() ?? '').$path;
     }
 
     /**

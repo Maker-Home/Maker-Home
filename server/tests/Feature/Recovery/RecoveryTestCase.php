@@ -33,13 +33,13 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\TextSettings;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Refusal;
-use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * The base of the recovery part's integration and operation tests, on the payments part's base: real
@@ -64,7 +64,7 @@ abstract class RecoveryTestCase extends PaymentsTestCase
             $this->app->make(RecoveryRetries::class)->followUp($charge);
         });
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $this->settings->set(TextSettings::DECENT_FROM, 0);
         $this->settings->set(TextSettings::DECENT_UNTIL, 24);
         $this->plugin = $this->fakePlugin();

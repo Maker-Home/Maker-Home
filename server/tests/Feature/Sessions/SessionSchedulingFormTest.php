@@ -19,10 +19,10 @@ use App\Services\Sessions\SessionScheduledNotice;
 use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Sessions\ProgramDetails;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\SignInPages\RecordingNotifier;
 
@@ -80,7 +80,7 @@ final class SessionSchedulingFormTest extends SessionSchedulingTestCase
     public function test_the_events_role_is_told_of_a_class_scheduled_and_the_instructor_is_not(): void
     {
         $notifier = $this->recording();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $sessionsAdmin = $this->sessionsRoleHolder();
         $program = $this->program();
         $area = $this->ground->area('Wood shop');

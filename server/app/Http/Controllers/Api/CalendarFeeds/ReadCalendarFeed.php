@@ -15,7 +15,7 @@ use App\Services\CalendarFeeds\CalendarFeedFiles;
  *
  * It holds every published session that starts from 30 days back to 366 days ahead, at most 1000 sessions,
  * the soonest first, as a visitor's calendar gives them, whoever calls: one entry a session, with its
- * title, its times in UTC, the place, the address of the session's page where the frontend's address is set,
+ * title, its times in UTC, the place, the address of the session's page where a first-party frontend is registered,
  * and its status, cancelled until the session is over. A session for members is given by its title, times
  * and status alone. A draft and a private session are in no feed. Anyone may read it.
  */

@@ -50,15 +50,10 @@ final class SystemSettingsTest extends TestCase
         $this->assertNull(SystemSettings::contactAddress('http://example.org/report'));
     }
 
-    public function test_the_frontend_address_is_a_web_address_with_no_query_and_the_alert_names_a_transport_and_one_line(): void
+    public function test_the_alert_names_a_transport_and_one_line(): void
     {
         $checks = SystemSettings::checks();
 
-        $this->assertNull($checks[SystemSettings::FRONTEND_URL]('https://members.example.org'));
-        $this->assertNull($checks[SystemSettings::FRONTEND_URL]('https://example.org/members/'));
-        foreach (['members.example.org', 'ftp://example.org', 'https://example.org/?next=1', 'https://someone:secret@example.org', 'https://example.org/a b'] as $refused) {
-            $this->assertNotNull($checks[SystemSettings::FRONTEND_URL]($refused), $refused);
-        }
         $this->assertNull($checks[SystemSettings::ALERT_TRANSPORT]('h4Tq9ZsLw2RxK7nVb5McJp'));
         $this->assertNotNull($checks[SystemSettings::ALERT_TRANSPORT]('the chat one'));
         $this->assertNull($checks[SystemSettings::ALERT_DESTINATION]('C0SAMPLE'));

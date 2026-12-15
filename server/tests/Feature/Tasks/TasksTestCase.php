@@ -46,6 +46,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
@@ -90,6 +91,8 @@ abstract class TasksTestCase extends ApiTestCase
         }
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
         $this->swap(HookAnnouncer::class, $this->hooks);
+        // A post carries a link only where a test registers the frontend it leads to.
+        $this->app->make(MarkedFrontends::class)->noneOnFile();
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
         foreach ([RoleGrantService::class, SystemAdmins::class, RoleService::class, GuardianshipService::class, GuardianshipRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);

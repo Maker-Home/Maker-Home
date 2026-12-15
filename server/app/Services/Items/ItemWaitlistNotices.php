@@ -12,6 +12,7 @@ use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Items\Item;
 use App\Models\People\Person;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -53,12 +54,14 @@ final readonly class ItemWaitlistNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  ItemWaitlistReader  $reader  The entry as it stands when the notice is sent.
-     * @param  SettingsReader  $settings  The organization's name, time zone and the frontend's address.
+     * @param  SettingsReader  $settings  The organization's name and time zone.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private Notifier $notifier,
         private ItemWaitlistReader $reader,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -107,7 +110,7 @@ final readonly class ItemWaitlistNotices
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'service' => $item->name,
             'until' => $until,
-            'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::ITEMS_PATH,
+            'link' => ($this->frontendHome->origin() ?? '').self::ITEMS_PATH,
         ];
         $this->notifier->send($key, new NotificationTarget(Recipient::person($person), $parameters), $key.'.'.$entry->public_id.'.'.$cause);
 

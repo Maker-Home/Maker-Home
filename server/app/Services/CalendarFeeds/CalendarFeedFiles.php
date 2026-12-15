@@ -17,6 +17,7 @@ use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionLists;
 use App\Services\Sessions\SessionResources;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\CalendarFeeds\CalendarFeedEntry;
@@ -66,7 +67,8 @@ final readonly class CalendarFeedFiles
      * @param  CategoryRepository  $categories  A category's name.
      * @param  RegistrationDetails  $registrations  The sessions a person holds a registration for.
      * @param  SessionInstructors  $instructors  The sessions a person is named on as an instructor.
-     * @param  SettingsReader  $settings  The organization's name and the frontend's address.
+     * @param  SettingsReader  $settings  The organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private SessionLists $lists,
@@ -77,6 +79,7 @@ final readonly class CalendarFeedFiles
         private RegistrationDetails $registrations,
         private SessionInstructors $instructors,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -90,7 +93,7 @@ final readonly class CalendarFeedFiles
         $organization = $this->settings->text(SystemSettings::ORGANIZATION_NAME);
         $category = $categoryId === null ? null : $this->categories->find($categoryId);
         $name = $category === null ? $organization : $organization.': '.$category->name;
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         $entries = [];
         foreach ($this->events($categoryId, false, []) as [$session, $answer]) {
             $page = $frontend === '' || ! $answer->whole ? null : $frontend.self::EVENT_PAGE_PATH.$answer->id->value;

@@ -21,12 +21,12 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Sessions\SessionPlaceInput;
 use App\Support\SettingDeclarations;
-use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CategoryFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\StaticSettings;
 
 /**
@@ -281,17 +281,18 @@ final class CertificationExpiryTest extends CertificationsTestCase
     }
 
     /**
-     * The receivers of the notices, reading the settings' defaults but for the frontend's address.
+     * The receivers of the notices, reading the settings' defaults, with the first-party frontend on file at
+     * an origin.
      *
-     * @param  string  $frontend  The frontend's address.
+     * @param  string  $frontend  The frontend's origin.
      */
     private function receivers(string $frontend): HolderOfCertificationMoment
     {
+        $this->app->make(MarkedFrontends::class)->onFile($frontend);
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $values[SystemSettings::FRONTEND_URL] = $frontend;
 
         return $this->app->make(HolderOfCertificationMoment::class, ['settings' => new StaticSettings($values)]);
     }

@@ -28,12 +28,12 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
-use App\Support\System\SystemSettings;
 use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * Attendance that is not submitted is chased (docs/design.md EVT-24, QUE-2, QUE-3): the organization's
@@ -71,7 +71,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->assertSame([AttendanceDueNotices::DUE], array_map(static fn (NotificationEntry $entry): string => $entry->key, $this->app->make(NotificationCatalogue::class)->ofHook(HookName::SessionAttendanceDue)));
         $entry = $this->entry();
         $this->assertFalse($entry->canBeTurnedOff);
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org/');
+        $this->app->make(MarkedFrontends::class)->onFile('https://members.example.org/');
         $this->travelTo(CarbonImmutable::instance($due->modify('+1 minute')));
         $targets = $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($session));
         $names = array_map(static fn (NotificationTarget $target): string => $target->parameters['name'], $targets);

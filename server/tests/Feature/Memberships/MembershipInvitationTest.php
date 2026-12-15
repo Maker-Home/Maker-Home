@@ -12,11 +12,11 @@ use App\Jobs\Memberships\SendPlanPeopleNotice;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\PlanPeopleNotices;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
@@ -51,7 +51,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
     {
         $notifier = new RecordingNotifier;
         $this->swap(Notifier::class, $notifier);
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org');
+        $this->app->make(MarkedFrontends::class)->onFile('https://members.example.org');
         [$membership, , $as] = $this->familyOfOne();
         $email = $this->address();
         $id = $this->invite($membership, $as, $email);

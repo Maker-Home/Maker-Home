@@ -7,7 +7,6 @@ namespace App\Services\NoShows;
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\GuardianshipRepository;
-use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -17,12 +16,12 @@ use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRepository;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\NoShows\NoShow;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
-use App\Support\System\SystemSettings;
 
 /**
  * The notice of a no-show that counts (docs/design.md EVT-21, MSG-2): which class was missed and on which
@@ -61,7 +60,7 @@ final readonly class NoShowNotices
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  NoShowAppealLinks  $links  The link of the person's copy.
      * @param  NoShowAppealStatusService  $appeals  The last day to appeal.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private Notifier $notifier,
@@ -71,7 +70,7 @@ final readonly class NoShowNotices
         private GuardianshipRepository $guardianships,
         private NoShowAppealLinks $links,
         private NoShowAppealStatusService $appeals,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -126,7 +125,7 @@ final readonly class NoShowNotices
             'next' => $step === 1 ? self::FIRST_WORDS : self::REPEAT_WORDS,
             'appealUntil' => $this->lastAppealDay($session),
         ];
-        $portal = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::PORTAL_PATH;
+        $portal = ($this->frontendHome->origin() ?? '').self::PORTAL_PATH;
         $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($person), $parameters, ['link' => $this->links->link($registration) ?? $portal]), self::RECORDED.'.'.$registration->public_id);
         foreach ($this->guardianships->getGuardians($person) as $guardian) {
             $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($guardian), $parameters, ['link' => $portal]), self::RECORDED.'.'.$registration->public_id);

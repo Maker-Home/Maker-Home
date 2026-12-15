@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
-use App\Support\System\SystemSettings;
 
 /**
  * The single-purpose link of a signature request sent by email (docs/design.md AGR-6, SEC-32): it reads that
@@ -31,23 +30,23 @@ final readonly class SignatureRequestLinks
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  SignatureRequests  $requests  The requests, and where each stands.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private SignatureRequests $requests,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
-     * The address of the link of a request, made now; null where no frontend's address is set, or the
+     * The address of the link of a request, made now; null where no first-party frontend is registered, or the
      * request no longer stands.
      *
      * @param  SignatureRequest  $request  The request.
      */
     public function link(SignatureRequest $request): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         if ($frontend === '') {
             return null;
         }

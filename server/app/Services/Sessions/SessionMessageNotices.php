@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Sessions;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageSource;
@@ -17,12 +16,12 @@ use App\Models\Sessions\Session;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationMessageNotices;
 use App\Services\Registrations\RegistrationNotices;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 use App\Support\Sessions\SessionMessageTold;
-use App\Support\System\SystemSettings;
 
 /**
  * The notice of Message the class (docs/design.md EVT-11, NTF-1, NTF-3, MSG-8), `session.messageFromInstructor`:
@@ -56,13 +55,13 @@ final readonly class SessionMessageNotices
      * @param  Notifier  $notifier  Sends each notice.
      * @param  RegistrationNotices  $notices  The class's facts, as a registration's notices say them.
      * @param  RegistrationLinks  $links  The link that manages a registration a purchase made.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private Notifier $notifier,
         private RegistrationNotices $notices,
         private RegistrationLinks $links,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -145,14 +144,14 @@ final readonly class SessionMessageNotices
     }
 
     /**
-     * A page of the frontend by its path; empty while no frontend's address is set, so no notice carries a
+     * A page of the frontend by its path; empty while no first-party frontend is registered, so no notice carries a
      * link that opens nothing (SLK-8).
      *
      * @param  string  $path  The page's path.
      */
     private function link(string $path): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
 
         return $frontend === '' ? '' : $frontend.$path;
     }

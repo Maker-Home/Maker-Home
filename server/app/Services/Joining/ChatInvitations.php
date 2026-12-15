@@ -6,7 +6,6 @@ namespace App\Services\Joining;
 
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Notifications\Channel;
 use App\Models\Notifications\ChatAccount;
@@ -17,6 +16,7 @@ use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
@@ -24,7 +24,6 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\System\AlertHandler;
-use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -53,7 +52,7 @@ final readonly class ChatInvitations
      * @param  NotificationRoles  $roles  Who holds the membership role, and the system admins.
      * @param  ChannelChoice  $channels  Whether a holder can be reached.
      * @param  Notifier  $notifier  Sends the notice.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -64,7 +63,7 @@ final readonly class ChatInvitations
         private NotificationRoles $roles,
         private ChannelChoice $channels,
         private Notifier $notifier,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private LoggerInterface $log,
     ) {}
 
@@ -179,13 +178,13 @@ final readonly class ChatInvitations
 
     /**
      * The link to the person's page at the frontend, where an admin ties an account by hand; empty while
-     * the frontend's address is not set.
+     * no first-party frontend is registered.
      *
      * @param  Person  $person  The person.
      */
     private function link(Person $person): string
     {
-        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $url = $this->frontendHome->origin() ?? '';
 
         return $url === '' ? '' : $url.self::PERSON_PAGE_PATH.$person->public_id;
     }

@@ -8,11 +8,11 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Referrals\ReferralCode;
 use App\Support\Referrals\ReferralSettings;
-use App\Support\System\SystemSettings;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
@@ -38,7 +38,7 @@ final class ReferralCodeTest extends MembershipsTestCase
     {
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://frontend.example.org/');
+        $this->app->make(MarkedFrontends::class)->onFile('https://frontend.example.org/');
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
 
@@ -55,7 +55,7 @@ final class ReferralCodeTest extends MembershipsTestCase
 
     public function test_the_link_is_null_while_the_frontends_address_is_not_set(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_URL, '');
+        $this->app->make(MarkedFrontends::class)->noneOnFile();
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
 

@@ -22,12 +22,12 @@ use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Registrations\RegistrationMessageNotices;
 use App\Services\Registrations\RegistrationReplies;
 use App\Support\Registrations\RegistrationSettings;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 use Tests\Support\TableText;
@@ -50,7 +50,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
     }
 
     public function test_a_member_s_message_reaches_both_instructors_and_an_instructor_s_answer_reaches_the_person_and_a_guardian(): void

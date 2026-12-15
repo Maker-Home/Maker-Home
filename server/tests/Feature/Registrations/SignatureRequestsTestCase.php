@@ -21,12 +21,12 @@ use App\Services\Registrations\SignatureRequestLinks;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\PublicId;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
@@ -46,7 +46,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
     }
 
     /**

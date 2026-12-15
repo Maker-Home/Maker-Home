@@ -6,17 +6,16 @@ namespace App\Services\Certifications;
 
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\PersonRepository;
-use App\Contracts\SettingsReader;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
 use App\Services\Documents\AttachedDocumentResources;
 use App\Services\Notifications\NoticeValues;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\System\SystemSettings;
 
 /**
  * The holder a hook of the certifications part is about, as its `personId` names them (docs/design.md
@@ -44,14 +43,14 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
      * @param  CertificationHoldings  $holdings  Finds the holding and where it stands.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      * @param  AttachedDocumentResources  $documents  The documents a certification carries that the holder reads.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private PersonRepository $people,
         private CertificationHoldings $holdings,
         private NoticeValues $values,
         private AttachedDocumentResources $documents,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -92,7 +91,7 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
      */
     private function documentLines(int $certificationKey, Person $person): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
 
         return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofCertificationFor($certificationKey, $person)));
     }

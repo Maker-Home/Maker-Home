@@ -22,6 +22,7 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /**
@@ -142,6 +143,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $this->grantRoleTo($out, $role);
         $outAccount = $this->tieChat($out, $chat);
         $this->fake->notAllowed = [$keptAccount, $outAccount];
+        $this->app->make(MarkedFrontends::class)->noneOnFile();
         $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $keptAccount]);
         $channel = $this->synced($chat, $channelId, $role);
 
@@ -157,7 +159,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $this->assertSame([
             $chat->name().' did not allow Sample Kept In to be removed from '.$channel->channel_name.'. Remove them by hand.',
             $chat->name().' did not allow Sample Kept Out to be added to '.$channel->channel_name.'. Add them by hand.',
-        ], $texts, 'With no frontend address set, the notice carries no link.');
+        ], $texts, 'With no first-party frontend registered, the notice carries no link.');
         $this->assertSame([], $this->outbox->to($this->emailOf($kept)), 'Nobody but the role hears of a removal refused.');
 
         $this->fake->notAllowed = [];

@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\MailingLists;
 
-use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscriptionRequest;
 use App\Models\MailingLists\MessageAddress;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
-use App\Support\System\SystemSettings;
 
 /**
  * The two single-purpose links of the mailing lists (docs/design.md MSG-5, SEC-14, SEC-32, R56): the link
@@ -41,16 +40,16 @@ final readonly class SubscriptionLinks
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the links.
      * @param  ListSubscriptions  $subscriptions  The requests and the addresses.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private ListSubscriptions $subscriptions,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
-     * The address of a link that confirms a sign-up, made now; null where no frontend's address is set, so
+     * The address of a link that confirms a sign-up, made now; null where no first-party frontend is registered, so
      * no page can be opened.
      *
      * @param  ListSubscriptionRequest  $request  The request.
@@ -69,7 +68,7 @@ final readonly class SubscriptionLinks
      * opens. A broadcast puts both in each email it sends (MSG-5).
      *
      * @param  string  $address  The address the message goes to.
-     * @return ?array{secret: string, page: string} Null where no frontend's address is set.
+     * @return ?array{secret: string, page: string} Null where no first-party frontend is registered.
      */
     public function manageLink(string $address): ?array
     {
@@ -136,7 +135,7 @@ final readonly class SubscriptionLinks
     }
 
     /**
-     * Issue a link, where a frontend's address is set.
+     * Issue a link, where a first-party frontend is registered.
      *
      * @param  SinglePurposeLinkType  $type  The type.
      * @param  string  $recordId  The record's public id.
@@ -164,10 +163,10 @@ final readonly class SubscriptionLinks
     }
 
     /**
-     * The frontend's address, with no slash at its end; empty where none is set.
+     * The first-party frontend's origin, with no slash at its end; empty while none is registered (SLK-8).
      */
     private function frontend(): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        return $this->frontendHome->origin() ?? '';
     }
 }

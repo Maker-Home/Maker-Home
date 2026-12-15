@@ -10,6 +10,7 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Notifications\Receivers\PersonOfHook;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
@@ -33,7 +34,8 @@ final readonly class RecoveryTargets
     /**
      * @param  RecoveryReader  $reader  The case as it stands.
      * @param  SinglePurposeLinkRepository  $links  Makes the case's link.
-     * @param  SettingsReader  $settings  The organization's name and the frontend's address.
+     * @param  SettingsReader  $settings  The organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  LoggerInterface  $log  The log.
      * @param  PersonOfHook  $person  Tells the payer at each of their addresses.
      */
@@ -41,6 +43,7 @@ final readonly class RecoveryTargets
         private RecoveryReader $reader,
         private SinglePurposeLinkRepository $links,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private LoggerInterface $log,
         private PersonOfHook $person,
     ) {}
@@ -100,11 +103,11 @@ final readonly class RecoveryTargets
     }
 
     /**
-     * The frontend's address, with no slash at its end.
+     * The first-party frontend's origin, with no slash at its end; empty while none is registered (SLK-8).
      */
     public function frontend(): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        return $this->frontendHome->origin() ?? '';
     }
 
     /**

@@ -129,7 +129,7 @@ final readonly class SessionPurchaseNotices
         }
         $confirm = $this->links->confirmAddressLink($live[0]);
         if ($manage === [] || $confirm === null) {
-            $this->log->warning('No confirmation of seats sent: no frontend address is set for its links to open', ['purchaseId' => $purchase->public_id]);
+            $this->log->warning('No confirmation of seats sent: no first-party frontend is registered for its links to open', ['purchaseId' => $purchase->public_id]);
 
             return false;
         }

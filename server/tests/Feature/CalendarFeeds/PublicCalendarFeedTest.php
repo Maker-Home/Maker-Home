@@ -7,9 +7,9 @@ namespace Tests\Feature\CalendarFeeds;
 use App\Enums\Sessions\SessionRegistration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionRepository;
-use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * The public calendar feed (docs/design.md EVT-14, EVT-2, EVT-26, D216): an iCalendar file anyone reads,
@@ -23,7 +23,7 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
 {
     public function test_a_visitor_reads_every_published_event_one_entry_an_event_with_its_place_and_page(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://frontend.example.org/');
+        $this->app->make(MarkedFrontends::class)->onFile('https://frontend.example.org/');
         $area = $this->ground->area('Sample workshop');
         $workshop = $this->sessions->event('Sample workshop night', [$this->category], SessionFixture::area($area), $this->at(5), ['registration' => SessionRegistration::None], 90);
         $online = $this->sessions->onlineClass($this->category, $this->ground->twoPriceProgram($this->money(1000), $this->money(2000), $this->money(0)), $this->at(6));
@@ -56,7 +56,7 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
 
     public function test_an_event_for_members_is_given_by_its_title_times_and_status_alone_to_anyone_a_member_too(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://frontend.example.org');
+        $this->app->make(MarkedFrontends::class)->onFile('https://frontend.example.org');
         $social = $this->sessions->membersSocial($this->ground->area('Sample lounge'), $this->category, $this->at(3));
         [, $member] = $this->signedIn(person: $this->member());
 

@@ -95,7 +95,7 @@ final readonly class SessionPassSampleFixture
 
         return [
             'The sample session pass for '.self::PERSON.', a nonmember registered for a sample class: '.self::PASS,
-            $link === null ? 'Its page has no address, since no frontend address is set.' : "Its page: {$link}",
+            $link === null ? 'Its page has no address, since no first-party frontend is registered.' : "Its page: {$link}",
             'Anyone who can reach this server can use this pass, since its text is in the repository.',
         ];
     }

@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\SessionReviews;
 
-use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SessionReviews\SessionReviewState;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\SessionReviews\SessionReview;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
-use App\Support\System\SystemSettings;
 
 /**
  * The single-purpose link that answers one session review (docs/design.md EVT-47, SEC-32): it reads that one
@@ -30,23 +29,23 @@ final readonly class SessionReviewLinks
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  SessionReviewStatus  $status  Where a review stands and when it closes.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private SessionReviewStatus $status,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
-     * The address of the link of a review, made now; null where no frontend's address is set or the review
+     * The address of the link of a review, made now; null where no first-party frontend is registered or the review
      * cannot be answered.
      *
      * @param  SessionReview  $review  The review.
      */
     public function link(SessionReview $review): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         if ($frontend === '') {
             return null;
         }

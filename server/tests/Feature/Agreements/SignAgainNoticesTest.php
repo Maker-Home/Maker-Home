@@ -44,6 +44,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
@@ -73,7 +74,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
     {
         parent::setUp();
         $this->organizationBehindUtc();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $this->notifier = new RecordingNotifier;
         $this->swap(Notifier::class, $this->notifier);
     }

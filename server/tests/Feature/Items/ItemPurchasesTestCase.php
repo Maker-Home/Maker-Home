@@ -20,13 +20,13 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationTarget;
-use App\Support\System\SystemSettings;
 use Database\Fixtures\ItemFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Items\ShownTotals;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
@@ -63,7 +63,7 @@ abstract class ItemPurchasesTestCase extends CheckoutsTestCase
         foreach ([InvoiceLineType::ItemTerm, InvoiceLineType::Donation] as $type) {
             $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
         }
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $this->items = $this->app->make(ItemFixture::class);
         $this->plugin = $this->fakePlugin();
         $this->jobsBefore = (int) DB::table('jobs')->max('id');

@@ -20,8 +20,8 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Permissions\StartingRoles;
-use App\Support\System\SystemSettings;
 use Tests\Feature\Notifications\NotificationsTestCase;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * A new member invited to chat at joining (docs/design.md SLK-3, SLK-2, P8): when a membership starts,
@@ -51,7 +51,7 @@ final class InvitedToChatAtJoiningTest extends NotificationsTestCase
 
     public function test_a_new_member_with_no_account_is_looked_up_then_the_membership_role_is_asked_once_to_invite_them(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $this->transport();
         $this->transport(['carriesChat', 'findsAccountByEmail']);
         $admin = $this->membershipAdmin();

@@ -5,18 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Reimbursements;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Models\People\Person;
 use App\Services\Notifications\NoticeValues;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\System\SystemSettings;
 
 /**
  * Who is told that their reimbursement request was approved, declined or voided (docs/design.md PAY-76,
@@ -46,12 +45,12 @@ final readonly class PersonOfReimbursementRequest implements NotificationReceive
 
     /**
      * @param  ReimbursementRequestReader  $reader  The request, the line that voids its line and the void of its credit.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      */
     public function __construct(
         private ReimbursementRequestReader $reader,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private NoticeValues $values,
     ) {}
 
@@ -90,7 +89,7 @@ final readonly class PersonOfReimbursementRequest implements NotificationReceive
             $values[self::WAY] = $request->approvedMethod() === ReimbursementMethod::Credit
                 ? 'It is credit on your account, taken off your next purchase or dues.'
                 : 'It will be paid to you by check, cash or transfer.';
-            $values[self::LINK] = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::BILLING_PATH;
+            $values[self::LINK] = ($this->frontendHome->origin() ?? '').self::BILLING_PATH;
         } else {
             $values[self::REASON] = (string) ($lineVoid->reason ?? $creditVoid->reason ?? $request->end_reason);
         }

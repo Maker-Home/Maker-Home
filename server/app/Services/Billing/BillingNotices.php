@@ -14,6 +14,7 @@ use App\Enums\Notifications\Timing;
 use App\Models\People\Person;
 use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Services\Payments\PaymentMethods;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Billing\CardExpiringReason;
 use App\Support\Billing\NoSavedMethodReason;
 use App\Support\Billing\RenewalComingReason;
@@ -60,7 +61,8 @@ final readonly class BillingNotices
      * @param  MembershipRepository  $memberships  The membership that renews.
      * @param  MembershipDueItems  $due  When it renews, at what plan, and who pays.
      * @param  PaymentMethods  $methods  The saved card.
-     * @param  SettingsReader  $settings  The organization's name and the frontend's address.
+     * @param  SettingsReader  $settings  The organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  PersonOfHook  $person  Tells the payer of a card at each of their addresses.
      */
     public function __construct(
@@ -69,6 +71,7 @@ final readonly class BillingNotices
         private MembershipDueItems $due,
         private PaymentMethods $methods,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private PersonOfHook $person,
     ) {}
 
@@ -198,7 +201,7 @@ final readonly class BillingNotices
      */
     private function payAt(): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').'/portal';
+        return ($this->frontendHome->origin() ?? '').'/portal';
     }
 
     /**

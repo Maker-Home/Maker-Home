@@ -22,7 +22,6 @@ use App\Services\MailingLists\SubscriptionLinks;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\MailingLists\ListRecipient;
 use App\Support\Refusal;
-use App\Support\System\SystemSettings;
 use Database\Fixtures\MailingListFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
@@ -31,6 +30,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\Notifications\RecordingTransport;
@@ -40,7 +40,7 @@ use Tests\Support\Notifications\TransportOutbox;
  * The base of the mailing lists part's integration and operation tests, on the memberships part's base: a
  * person acting, every setting at its default as values a test can change, real callers and the real
  * permission function over real roles, standing and sets of people, and real single-purpose links,
- * exchanged through their operation. The frontend's address is set, so a link can be made, and each test
+ * exchanged through their operation. A first-party frontend is registered, so a link can be made, and each test
  * places an email transport of its own, which keeps what it carries in one outbox.
  */
 abstract class MailingListsTestCase extends MembershipsTestCase
@@ -62,7 +62,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $this->outbox = new TransportOutbox;
         $this->swap(TransportOutbox::class, $this->outbox);
         $this->placeTransport();

@@ -12,6 +12,7 @@ use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -27,8 +28,8 @@ use App\Support\System\SystemSettings;
  * to a destination. None carries a row: the person opens the run, which shows them only what they may
  * see. A post says the report's name and its day, and how many rows it found only for a report that
  * holds no personal data: a count of people of one type is told to everyone in the destination, so for a
- * report that holds personal data the post carries no count (SLK-9). A link goes only while the
- * frontend's address is set, and the words read whole without one. Each is sent outside any
+ * report that holds personal data the post carries no count (SLK-9). A link goes only while a
+ * first-party frontend is registered, and the words read whole without one. Each is sent outside any
  * transaction, once for one run or one schedule's day, the notifier sending nothing twice for one origin.
  */
 final readonly class ReportNotices
@@ -47,12 +48,14 @@ final readonly class ReportNotices
 
     /**
      * @param  Notifier  $notifier  Sends them.
-     * @param  SettingsReader  $settings  The frontend's address, and the organization's time zone.
+     * @param  SettingsReader  $settings  The organization's time zone.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  ReportDefinitions  $definitions  Whether a run's report shows the state as it stands when run.
      */
     public function __construct(
         private Notifier $notifier,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private ReportDefinitions $definitions,
     ) {}
 
@@ -191,14 +194,14 @@ final readonly class ReportNotices
     }
 
     /**
-     * The link to a page of the frontend; empty while the frontend's address is not set, so a message
+     * The link to a page of the frontend; empty while no first-party frontend is registered, so a message
      * never carries a path alone (SLK-8).
      *
      * @param  string  $path  The page's path, from its first slash.
      */
     private function link(string $path): string
     {
-        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $url = $this->frontendHome->origin() ?? '';
 
         return $url === '' ? '' : $url.$path;
     }

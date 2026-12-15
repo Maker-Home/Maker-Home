@@ -15,6 +15,7 @@ use App\Http\Resources\Certifications\CertificationRefresher;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Services\Notifications\NoticeValues;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -67,7 +68,8 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
      * @param  CertificationHoldings  $holdings  Finds the holding and where it stands.
      * @param  CertificationRefreshers  $refreshers  The refresher program and its next session.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
-     * @param  SettingsReader  $settings  The frontend's address and the organization's time zone.
+     * @param  SettingsReader  $settings  The organization's time zone.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  CertificationSources  $sources  The permissions the certification carries.
      * @param  RoleRequirements  $roles  The roles of the holder that need it.
      */
@@ -77,6 +79,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         private CertificationRefreshers $refreshers,
         private NoticeValues $values,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private CertificationSources $sources,
         private RoleRequirements $roles,
     ) {}
@@ -182,7 +185,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         }
         $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);
         $starts = CarbonImmutable::instance($session->startsAt)->setTimezone(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC')->format(self::START_WORDS);
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
 
         return "{$program} Its next class starts {$starts}".($frontend === '' ? '.' : ': '.$frontend.self::CLASS_PAGE_PATH.$session->id->value);
     }

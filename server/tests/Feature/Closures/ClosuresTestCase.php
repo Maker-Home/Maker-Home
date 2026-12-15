@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 use Tests\Support\Closures\ConcurrentClosureDeclaration;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
@@ -295,7 +296,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     protected function placeTransport(array $abilities = ['carriesEmail', 'carriesChat', 'postsToDestinations']): InstalledPlugin
     {
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, self::POSTAL);
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->readFolders();
 

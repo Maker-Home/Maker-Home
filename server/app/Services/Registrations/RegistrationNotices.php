@@ -35,6 +35,7 @@ use App\Services\Documents\AttachedDocumentResources;
 use App\Services\Programs\ProgramCertifications;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRepository;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\MessageNotYetSent;
@@ -201,6 +202,7 @@ final readonly class RegistrationNotices
      * @param  AreaRepository  $areas  Its session's area.
      * @param  SessionDays  $days  The organization's time of a session.
      * @param  SettingsReader  $settings  The organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  Registrations  $registrations  The refund a cancel ordered.
      * @param  SessionPassSentences  $passes  The session pass a confirmation of a seat priced as a nonmember's carries.
      * @param  RegistrationLinks  $links  The link to the button a confirmation of an admin's registration carries.
@@ -221,6 +223,7 @@ final readonly class RegistrationNotices
         private AreaRepository $areas,
         private SessionDays $days,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private Registrations $registrations,
         private SessionPassSentences $passes,
         private RegistrationLinks $links,
@@ -439,7 +442,7 @@ final readonly class RegistrationNotices
         if ($left === []) {
             return '';
         }
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         $link = match (true) {
             $recipient->id === $person->id => static fn (array $one): string => $frontend.SignerOfSignAgainDue::SIGN_PATH.$one['documentId'].'/versions/'.$one['versionNumber'].'?event='.$session->public_id,
             self::among($recipient, $guardians) => static fn (array $one): string => $frontend.GuardiansOfSignAgainDue::CHILD_PATH.$person->public_id.'/agreements/'.$one['documentId'].'/versions/'.$one['versionNumber'],
@@ -529,7 +532,7 @@ final readonly class RegistrationNotices
      */
     private function documentLines(Session $session, Person $person): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
 
         return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofProgramFor($session->program_id, $person)));
     }
@@ -549,13 +552,13 @@ final readonly class RegistrationNotices
 
     /**
      * The classes open to take, one line each, "{title}, {start}: {link}", the link the session's page on
-     * the frontend, or without it where the frontend's address is not set.
+     * the frontend, or without it where no first-party frontend is registered.
      *
      * @param  list<Session>  $sessions  The classes.
      */
     private function classLines(array $sessions): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         $rules = $this->sessions->rulesOfEach($sessions);
         $lines = [];
         foreach ($sessions as $session) {

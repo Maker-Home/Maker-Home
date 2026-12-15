@@ -18,6 +18,7 @@ use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\People\Person;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Memberships\Money;
@@ -72,7 +73,8 @@ final readonly class LedgerNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  LedgerReader  $reader  What an invoice still owes.
-     * @param  SettingsReader  $settings  The organization's name and the frontend's address.
+     * @param  SettingsReader  $settings  The organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  RefundsUnderWay  $underWay  Whether the system's refund of a payment's credit is under way.
      * @param  ReceiptSentences  $sentences  What a payment's receipt says about each type of line it paid.
      */
@@ -80,6 +82,7 @@ final readonly class LedgerNotices
         private Notifier $notifier,
         private LedgerReader $reader,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private RefundsUnderWay $underWay,
         private ReceiptSentences $sentences,
     ) {}
@@ -152,7 +155,7 @@ final readonly class LedgerNotices
         if ($view->owed() === 0) {
             return null;
         }
-        $payAt = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').'/portal';
+        $payAt = ($this->frontendHome->origin() ?? '').'/portal';
 
         return [$view->payer, [
             'reference' => LedgerReferences::of($invoice->public_id),

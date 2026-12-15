@@ -20,10 +20,10 @@ use App\Services\SessionChangeRequests\SessionSignUps;
 use App\Support\Api\Caller;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
-use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * An instructor moves or cancels a class themselves while nobody is signed up for it (docs/design.md
@@ -182,7 +182,7 @@ final class SessionChangeMadeAtOnceTest extends SessionChangeRequestsTestCase
 
     public function test_the_events_role_is_told_once_of_each_and_the_instructor_and_nobody_else_is(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org');
+        $this->app->make(MarkedFrontends::class)->onFile('https://members.example.org');
         $holder = $this->sessionsRoleHolder();
         [$moved, $teacher] = $this->taughtClass(10, signedUp: false);
         $area = $this->ground->area('Wood shop');

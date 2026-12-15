@@ -11,13 +11,14 @@ use App\Enums\Items\RecurringItemState;
 use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Services\SignInPages\FrontendHome;
 use App\Services\SignInPages\Passwords;
 use App\Support\System\SystemSettings;
 
 /**
  * The sentence a recurring item's messages carry about stopping it (docs/design.md SVC-2, SVC-8, PAY-18), one
  * rule for every one of them, true for whoever it goes to: a person who signs in stops it by signing in, at
- * the address of the portal's Store, where the frontend's address is set; one who has not set up their
+ * the address of the portal's Store, where a first-party frontend is registered; one who has not set up their
  * sign-in yet, with neither a confirmed sign-in address, a password nor a second factor, is told too that a separate email
  * lets them set it up while their set-up link is still on its way or still works, and, once it has run out or been used, how to have a new one sent from
  * the sign-in page; and one with no sign-in address, for whom signing in stops nothing, is told to ask the
@@ -39,7 +40,8 @@ final readonly class RecurringItemStopSentences
      * @param  SignInAddressRepository  $signInAddresses  Whether the person signs in, and whether their sign-in address is confirmed.
      * @param  SetUpLinks  $setUpLinks  Whether their set-up link still works.
      * @param  Passwords  $passwords  Whether they have set up their sign-in, with a password or a second factor.
-     * @param  SettingsReader  $settings  The frontend's address and the organization's name.
+     * @param  SettingsReader  $settings  The organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  MembershipDays  $days  Today.
      */
     public function __construct(
@@ -48,6 +50,7 @@ final readonly class RecurringItemStopSentences
         private SetUpLinks $setUpLinks,
         private Passwords $passwords,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private MembershipDays $days,
     ) {}
 
@@ -69,7 +72,7 @@ final readonly class RecurringItemStopSentences
 
             return $lead.' by asking '.($organization === '' ? 'us' : $organization).'.';
         }
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         $sentence = $frontend === '' ? $lead.' by signing in.' : $lead.' by signing in at '.$frontend.self::STORE_PATH.'.';
         if ($signIn->confirmed_at !== null || $this->passwords->hasSetUpSignIn($person)) {
             return $sentence;

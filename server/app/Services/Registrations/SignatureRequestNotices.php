@@ -107,7 +107,7 @@ final readonly class SignatureRequestNotices
      *
      * @param  string  $requestId  The request's public id.
      * @return bool Whether it was handed to the notifier: false for a request gone, a code's, one no longer
-     *              open, one whose document is no longer one to sign, or no frontend's address for its link.
+     *              open, one whose document is no longer one to sign, or no first-party frontend for its link.
      */
     public function send(string $requestId): bool
     {

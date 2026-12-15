@@ -31,13 +31,13 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
-use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
@@ -66,7 +66,7 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
     {
         parent::setUp();
         $this->organizationBehindUtc();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $this->notifier = new RecordingNotifier;
         $this->swap(Notifier::class, $this->notifier);
     }

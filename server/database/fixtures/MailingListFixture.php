@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * writing rows.
  *
  * Every list's name and every address carries a random tail, so what one test makes never meets what
- * another made. The caller sets who is acting, and the frontend's address a link needs.
+ * another made. The caller sets who is acting, and registers the first-party frontend a link needs.
  */
 final readonly class MailingListFixture
 {
@@ -111,7 +111,7 @@ final readonly class MailingListFixture
      * @param  ?MessageAddress  $address  The address; a new one when null.
      * @return array{0: ListSubscriptionRequest, 1: string}
      *
-     * @throws \LogicException When no link is made, as where no frontend's address is set.
+     * @throws \LogicException When no link is made, as where no first-party frontend is registered.
      */
     public function signUp(MailingList $list, ?MessageAddress $address = null): array
     {
@@ -126,7 +126,7 @@ final readonly class MailingListFixture
      *
      * @param  MessageAddress  $address  The address.
      *
-     * @throws \LogicException When no link is made, as where no frontend's address is set.
+     * @throws \LogicException When no link is made, as where no first-party frontend is registered.
      */
     public function manageSecret(MessageAddress $address): string
     {

@@ -6,7 +6,6 @@ namespace App\Services\SessionListings;
 
 use App\Contracts\Capabilities\SessionListingDate;
 use App\Contracts\Capabilities\SessionListingPicture;
-use App\Contracts\SettingsReader;
 use App\Enums\Sessions\SessionPlaceType;
 use App\Http\Resources\Calendar\Session as SessionResource;
 use App\Models\Sessions\Session;
@@ -16,12 +15,12 @@ use App\Services\Sessions\ProgramAudiences;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionResources;
 use App\Services\Sessions\SessionRules;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Api\Caller;
 use App\Support\Files\PictureUrls;
 use App\Support\SessionListings\ListingRun;
 use App\Support\SessionListings\PreparedListing;
 use App\Support\SessionListings\SessionListingDestination;
-use App\Support\System\SystemSettings;
 
 /**
  * What a listing of a session says (docs/design.md EVT-13, EVT-38, EVT-2, EVT-28, EVT-29, R421), built
@@ -43,7 +42,7 @@ final readonly class SessionListingContent
      * @param  SessionResources  $resources  Each session as the calendar answers it.
      * @param  ProgramAudiences  $audiences  A visitor, as the calendar sees one.
      * @param  SessionDays  $days  The time now.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  ProgramPictures  $pictures  The picture of the session's program, with its file's type.
      * @param  SessionRules  $rules  How a person comes, its program's, where the answer leaves it out.
      */
@@ -51,20 +50,20 @@ final readonly class SessionListingContent
         private SessionResources $resources,
         private ProgramAudiences $audiences,
         private SessionDays $days,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private ProgramPictures $pictures,
         private SessionRules $rules,
     ) {}
 
     /**
-     * What the run's listing says now; null while the frontend's address is not set, since a listing links
+     * What the run's listing says now; null while no first-party frontend is registered, since a listing links
      * to the session's page.
      *
      * @param  ListingRun  $run  The run.
      */
     public function of(ListingRun $run): ?PreparedListing
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         if ($frontend === '') {
             return null;
         }

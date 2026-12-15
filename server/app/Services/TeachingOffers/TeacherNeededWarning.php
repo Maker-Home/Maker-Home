@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\TeachingOffers;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
@@ -16,6 +15,7 @@ use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRules;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -24,7 +24,6 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
 use App\Support\System\AlertHandler;
-use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -50,7 +49,7 @@ final readonly class TeacherNeededWarning
      * @param  TeacherNeeds  $needs  Whether the class still needs a teacher, and its first start.
      * @param  SessionRules  $rules  The session's title.
      * @param  SessionDays  $days  The organization's time of a moment.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  LoggerInterface  $log  Where a notice that reaches nobody is reported.
      */
     public function __construct(
@@ -61,7 +60,7 @@ final readonly class TeacherNeededWarning
         private TeacherNeeds $needs,
         private SessionRules $rules,
         private SessionDays $days,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private LoggerInterface $log,
     ) {}
 
@@ -107,7 +106,7 @@ final readonly class TeacherNeededWarning
         }
         $entry = $this->catalogue->find(self::KEY) ?? throw new \LogicException('The notice of a class with no instructor close to its start is declared.');
         $first = $this->needs->firstStart($session);
-        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $url = $this->frontendHome->origin() ?? '';
         $values = [
             'class' => $this->rules->one($session)->title,
             'start' => $this->days->local($first)->format('l j F \a\t g:i a'),

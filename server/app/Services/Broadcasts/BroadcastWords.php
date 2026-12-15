@@ -30,7 +30,7 @@ final readonly class BroadcastWords
     public const string PREVIEW_LINK = '(a link of the recipient\'s own)';
 
     /**
-     * @param  SettingsReader  $settings  The postal address and the frontend's address.
+     * @param  SettingsReader  $settings  The postal address.
      */
     public function __construct(private SettingsReader $settings) {}
 
@@ -63,7 +63,7 @@ final readonly class BroadcastWords
 
     /**
      * The fields of the system's settings an email of a broadcast needs and that are empty, each with what it is
-     * for: the postal address it ends with, and the frontend's address its link opens.
+     * for: the postal address it ends with.
      *
      * @return array<string, string>
      */
@@ -72,9 +72,6 @@ final readonly class BroadcastWords
         $needed = [];
         if ($this->postalAddress() === '') {
             $needed[SystemSettings::ORGANIZATION_POSTAL_ADDRESS] = 'An email to a mailing list ends with the organization\'s postal address: set it first.';
-        }
-        if (trim($this->settings->text(SystemSettings::FRONTEND_URL)) === '') {
-            $needed[SystemSettings::FRONTEND_URL] = 'An email to a mailing list carries a link to a page of the website that manages subscriptions: set the website\'s address first.';
         }
 
         return $needed;

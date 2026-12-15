@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Memberships\MembershipInvitation;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
-use App\Support\System\SystemSettings;
 
 /**
  * The single-purpose link of an invitation to take a place on a plan (docs/design.md MEM-2, D271, SEC-32): it
@@ -32,22 +31,22 @@ final readonly class MembershipInvitationLinks
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  PlanPeopleReader  $reader  Whether an invitation still waits.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private PlanPeopleReader $reader,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
-     * The address of the link of an invitation, made now; null where no frontend's address is set.
+     * The address of the link of an invitation, made now; null where no first-party frontend is registered.
      *
      * @param  MembershipInvitation  $invitation  The invitation.
      */
     public function link(MembershipInvitation $invitation): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         if ($frontend === '') {
             return null;
         }

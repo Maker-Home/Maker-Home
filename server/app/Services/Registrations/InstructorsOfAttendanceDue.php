@@ -5,18 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\SettingsReader;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRules;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\System\SystemSettings;
 
 /**
  * Who is told that a session's attendance is due (docs/design.md EVT-24, NTF-1): each person who teaches
@@ -49,14 +48,14 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
      * @param  SessionRules  $rules  The session's title.
      * @param  SessionDays  $days  The organization's time of a moment.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private SessionInstructors $instructors,
         private SessionRules $rules,
         private SessionDays $days,
         private NoticeValues $values,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -82,7 +81,7 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
         $values = [
             self::CLASS_TITLE => $this->rules->one($session)->title,
             self::DAY => $this->days->local($session->starts_at)->format(self::DAY_WORDS),
-            self::LINK => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::ROSTER_PATH.$session->public_id,
+            self::LINK => ($this->frontendHome->origin() ?? '').self::ROSTER_PATH.$session->public_id,
         ];
         $targets = [];
         foreach ($people as $person) {

@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\NoShows;
 
-use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
-use App\Support\System\SystemSettings;
 
 /**
  * The single-purpose link that appeals one no-show (docs/design.md EVT-22, SEC-32): it reads that one
@@ -31,7 +30,7 @@ final readonly class NoShowAppealLinks
      * @param  NoShowLadder  $ladder  Whether the no-show counts.
      * @param  NoShowAppealStatusService  $statuses  When appeals of it close, and the appeal on file.
      * @param  RegistrationBlockTerms  $terms  The moment now.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
      */
     public function __construct(
@@ -39,19 +38,19 @@ final readonly class NoShowAppealLinks
         private NoShowLadder $ladder,
         private NoShowAppealStatusService $statuses,
         private RegistrationBlockTerms $terms,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private NoShowAppealsTable $table,
     ) {}
 
     /**
-     * The address of the link of a no-show, made now; null where no frontend's address is set, the
+     * The address of the link of a no-show, made now; null where no first-party frontend is registered, the
      * migration of the appeals is pending, or the no-show cannot be appealed.
      *
      * @param  Registration  $registration  The registration, a no-show.
      */
     public function link(Registration $registration): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         if ($frontend === '' || ! $this->table->isThere()) {
             return null;
         }

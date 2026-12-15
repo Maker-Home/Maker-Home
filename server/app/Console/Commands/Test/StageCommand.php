@@ -13,7 +13,6 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hooks\HookQueue;
 use App\Support\JobQueue\LongQueue;
 use App\Support\Payments\PaymentsQueue;
-use App\Support\System\SystemSettings;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Hidden;
 use Illuminate\Console\Attributes\Signature;
@@ -33,8 +32,8 @@ use Tests\TestRun;
  * BuiltInServer}), so neither app writes into the checkout; the reference frontend the same way, with a
  * short environment of its own and nothing of the server's ({@see FrontendEnvironment}), calling the
  * server on the loopback, and registered on the server as a client with its key, through the stage's
- * fixture address, so a person can sign in through it ({@see FrontendCredentials}), with the frontend's address set
- * as the address a link in a message opens, as an install sets it; and a queue worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
+ * fixture address, so a person can sign in through it ({@see FrontendCredentials}) and a link in a message opens
+ * it; and a queue worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
  * run's folder ({@see StageStatus}): starting, then ready with both addresses as the browser names them
  * (`server.localhost` and `frontend.localhost`, each with its port), or failed with why. Ready means
  * answered: the server's health address and the frontend's home page have each answered 200, and the
@@ -75,9 +74,6 @@ final class StageCommand extends Command
 
     /** The frontend's return address, the path its sign-in comes back to. */
     private const string FRONTEND_RETURNS_TO = '/signIn/return';
-
-    /** The fixture address that sets one setting (Database\Fixtures\SettingFixture::set()). */
-    private const string SETTING_FIXTURE_PATH = '/stage/fixtures/setting/set';
 
     /** How many free ports a server is tried on before the stage gives up: another process can take one first. */
     private const int PORT_TRIES = 3;
@@ -257,11 +253,6 @@ final class StageCommand extends Command
         $registered = $this->runFixture($server, FrontendCredentials::FIXTURE_PATH, $credentials->fixtureBody($frontendUrl.self::FRONTEND_RETURNS_TO));
         if ($registered !== null) {
             return 'the frontend was not registered on the server: '.$registered;
-        }
-        // The address a link in a message opens, as an install sets it, so a link the server makes leads to the stage's frontend.
-        $addressSet = $this->runFixture($server, self::SETTING_FIXTURE_PATH, ['arguments' => ['name' => SystemSettings::FRONTEND_URL, 'value' => $frontendUrl]]);
-        if ($addressSet !== null) {
-            return 'the frontend\'s address was not set on the server: '.$addressSet;
         }
 
         foreach ($this->running as $process) {

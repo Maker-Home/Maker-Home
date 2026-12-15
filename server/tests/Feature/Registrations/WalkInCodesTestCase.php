@@ -12,11 +12,11 @@ use App\Http\Requests\SessionPurchases\StartSessionPurchaseRequest;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use App\Support\Sessions\PricingLevelInput;
-use App\Support\System\SystemSettings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * The base of the tests of walk-in codes (docs/design.md EVT-40): a class with its instructor, and
@@ -31,7 +31,7 @@ abstract class WalkInCodesTestCase extends AttendanceTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org');
+        $this->app->make(MarkedFrontends::class)->onFile('https://members.example.org');
     }
 
     /**

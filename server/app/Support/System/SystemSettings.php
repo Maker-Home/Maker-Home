@@ -76,15 +76,6 @@ final class SystemSettings
     /** The fewest seconds either health setting may be: a minute, the scheduler's tick. */
     private const int LEAST_HEALTH_SECONDS = 60;
 
-    /**
-     * The address of the frontend a link in a message opens (SLK-8), such as `https://members.example.org`;
-     * empty while none is set, and a message then carries no link.
-     */
-    public const string FRONTEND_URL = 'frontendUrl';
-
-    /** The frontend's address until it is set. */
-    public const string DEFAULT_FRONTEND_URL = '';
-
     /** The id of the message transport an error's alert is posted at (LOG-5); empty for no alert. */
     public const string ALERT_TRANSPORT = 'alertTransport';
 
@@ -184,7 +175,6 @@ final class SystemSettings
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
             new SettingDeclaration(self::HEALTH_SCHEDULER_QUIET_SECONDS, SettingType::Integer, self::DEFAULT_HEALTH_SCHEDULER_QUIET_SECONDS),
             new SettingDeclaration(self::HEALTH_WORKER_WAIT_SECONDS, SettingType::Integer, self::DEFAULT_HEALTH_WORKER_WAIT_SECONDS),
-            new SettingDeclaration(self::FRONTEND_URL, SettingType::Text, self::DEFAULT_FRONTEND_URL),
             new SettingDeclaration(self::ALERT_TRANSPORT, SettingType::Text, ''),
             new SettingDeclaration(self::ALERT_DESTINATION, SettingType::Text, ''),
             new SettingDeclaration(self::ALERT_REPEAT_SECONDS, SettingType::Integer, self::DEFAULT_ALERT_REPEAT_SECONDS),
@@ -223,8 +213,6 @@ final class SystemSettings
                 ? null : 'Lines are kept for at least one day.',
             self::HEALTH_SCHEDULER_QUIET_SECONDS => self::atLeastATick(...),
             self::HEALTH_WORKER_WAIT_SECONDS => self::atLeastATick(...),
-            self::FRONTEND_URL => static fn (string|int|bool|array $address): ?string => is_string($address) && ($address === '' || self::isWebUrl($address))
-                ? null : 'This is the address a person opens, such as https://members.example.org, with no query, or empty.',
             self::ALERT_TRANSPORT => static fn (string|int|bool|array $id): ?string => is_string($id) && ($id === '' || PublicId::fromText($id) instanceof PublicId)
                 ? null : 'This is a message transport\'s id, or empty for no alert.',
             self::ALERT_DESTINATION => static fn (string|int|bool|array $place): ?string => is_string($place) && mb_strlen($place) <= self::NAME_MAX_LENGTH && preg_match('/[\r\n]/', $place) !== 1
@@ -302,19 +290,6 @@ final class SystemSettings
         return count($lines) <= self::POSTAL_ADDRESS_MOST_LINES
             && preg_match('/[\x00-\x09\x0B-\x1F\x7F\x{85}\x{2028}\x{2029}]/u', $value) === 0
             && array_filter($lines, static fn (string $line): bool => trim($line) === '') === [];
-    }
-
-    /**
-     * Whether a text is an absolute https or http address with a host, and no query, fragment or account.
-     *
-     * @param  string  $address  The text.
-     */
-    private static function isWebUrl(string $address): bool
-    {
-        $parts = parse_url($address);
-
-        return is_array($parts) && in_array($parts['scheme'] ?? '', ['https', 'http'], true) && ($parts['host'] ?? '') !== ''
-            && array_intersect_key($parts, array_flip(['query', 'fragment', 'user', 'pass'])) === [] && preg_match('/\s/', $address) !== 1;
     }
 
     /**

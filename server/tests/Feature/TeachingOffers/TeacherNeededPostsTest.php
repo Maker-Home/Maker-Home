@@ -21,10 +21,10 @@ use App\Services\TeachingOffers\TeacherNeededAnnouncements;
 use App\Services\TeachingOffers\TeachingOfferNotices;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\TransportDestination;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
@@ -97,7 +97,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
 
     public function test_the_post_carries_no_link_while_the_frontend_s_address_is_not_set(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_URL, '');
+        $this->app->make(MarkedFrontends::class)->noneOnFile();
         $transport = $this->transport();
         $program = $this->neededProgram();
         $destination = $this->destinationFor(TeachingOfferNotices::PROGRAM_NEEDS_TEACHER_TO_CHANNEL, $transport);

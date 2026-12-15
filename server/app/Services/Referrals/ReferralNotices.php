@@ -13,6 +13,7 @@ use App\Enums\Notifications\Timing;
 use App\Enums\Referrals\ReferralRewardType;
 use App\Models\People\Person;
 use App\Models\Referrals\Referral;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -44,12 +45,14 @@ final readonly class ReferralNotices
 
     /**
      * @param  Notifier  $notifier  Sends it.
-     * @param  SettingsReader  $settings  Whether it is enabled, the organization's name and the frontend's address.
+     * @param  SettingsReader  $settings  Whether it is enabled and the organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  ReferralStatusService  $status  The reward the referral gave.
      */
     public function __construct(
         private Notifier $notifier,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private ReferralStatusService $status,
     ) {}
 
@@ -119,7 +122,7 @@ final readonly class ReferralNotices
             'name' => $referrer->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'reward' => self::rewardWords($reward),
-            'referralsLink' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::REFERRALS_PATH,
+            'referralsLink' => ($this->frontendHome->origin() ?? '').self::REFERRALS_PATH,
         ]), self::REWARDED.'.'.$referralId);
 
         return true;

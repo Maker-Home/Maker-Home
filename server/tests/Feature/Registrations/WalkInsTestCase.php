@@ -20,11 +20,11 @@ use App\Services\Programs\ProgramInstructors;
 use App\Services\Programs\Programs;
 use App\Services\Sessions\SessionInstructors;
 use App\Support\Certifications\CertificationDetails;
-use App\Support\System\SystemSettings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Registrations\QuotedRegistrations;
 
 /**
@@ -42,7 +42,7 @@ abstract class WalkInsTestCase extends WaitlistTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
     }
 
     /**

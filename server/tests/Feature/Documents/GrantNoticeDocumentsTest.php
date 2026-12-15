@@ -14,7 +14,7 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\System\SystemSettings;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * The notice of a grant names its certification's documents (docs/design.md CNT-7, CERT-4): one line for each
@@ -25,7 +25,7 @@ final class GrantNoticeDocumentsTest extends AttachedDocumentsTestCase
 {
     public function test_the_grant_s_notice_has_a_line_for_each_document_the_holder_reads_and_none_where_there_are_none(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org/');
+        $this->app->make(MarkedFrontends::class)->onFile('https://members.example.org/');
         $certification = $this->certificationIn(null);
         $bare = $this->certificationIn(null);
         $forHolders = $this->procedure(self::holdersOf($certification));

@@ -13,7 +13,7 @@ final readonly class ReferralCode
 {
     /**
      * @param  string  $code  Eight characters of Crockford's base32, upper case. A person who types it may use either case, and I, L and O read as 1, 1 and 0.
-     * @param  ?string  $link  The frontend's join page with the code filled in; null while the frontend's address is not set.
+     * @param  ?string  $link  The frontend's join page with the code filled in; null while no first-party frontend is registered.
      */
     public function __construct(
         public string $code,

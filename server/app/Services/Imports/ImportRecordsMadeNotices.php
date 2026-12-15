@@ -12,6 +12,7 @@ use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationRoles;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
@@ -53,13 +54,15 @@ final readonly class ImportRecordsMadeNotices
     /**
      * @param  Notifier  $notifier  Sends each notice.
      * @param  NotificationRoles  $roles  Who holds the Membership role.
-     * @param  SettingsReader  $settings  The organization's name and the frontend's address.
+     * @param  SettingsReader  $settings  The organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private Notifier $notifier,
         private NotificationRoles $roles,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private LoggerInterface $log,
     ) {}
 
@@ -108,7 +111,7 @@ final readonly class ImportRecordsMadeNotices
         if ($run->dryRun || $made['plans'] + $made['certifications'] + $made['programs'] === 0) {
             return 0;
         }
-        $page = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').'/admin/plugins/'.$source->id->value.'/runs/'.$run->publicId->value;
+        $page = ($this->frontendHome->origin() ?? '').'/admin/plugins/'.$source->id->value.'/runs/'.$run->publicId->value;
         $told = 0;
         foreach ($this->roles->holdersOfRoles([StartingRoles::keyOf(StartingRoles::MEMBERSHIP) ?? throw new \LogicException('The membership role is a starting role with a key.')]) as $person) {
             try {

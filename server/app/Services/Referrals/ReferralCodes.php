@@ -10,10 +10,10 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\Referrals\ReferralCode;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Referrals\ReferralCodeText;
 use App\Support\Referrals\ReferralSettings;
 use App\Support\Refusal;
-use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
@@ -42,7 +42,8 @@ final readonly class ReferralCodes
      * @param  ConnectionResolverInterface  $connections  The transaction the lock is held for.
      * @param  NamedLock  $locks  One person's asks at a time.
      * @param  RandomSource  $random  The system's random source.
-     * @param  SettingsReader  $settings  Whether referrals are offered, and the frontend's address.
+     * @param  SettingsReader  $settings  Whether referrals are offered.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -50,6 +51,7 @@ final readonly class ReferralCodes
         private NamedLock $locks,
         private RandomSource $random,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private LoggerInterface $log,
     ) {}
 
@@ -113,14 +115,14 @@ final readonly class ReferralCodes
     }
 
     /**
-     * The link that carries a code: the frontend's join page with the code; null while the frontend's address
-     * is not set.
+     * The link that carries a code: the frontend's join page with the code; null while no first-party
+     * frontend is registered.
      *
      * @param  string  $code  The code.
      */
     public function linkOf(string $code): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
 
         return $frontend === '' ? null : $frontend.self::JOIN_PATH.$code;
     }

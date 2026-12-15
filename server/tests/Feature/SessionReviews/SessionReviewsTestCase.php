@@ -29,12 +29,12 @@ use App\Services\SessionReviews\SessionReviewNotices;
 use App\Support\ActedBy;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Programs\ProgramChange;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * The base of the tests of session reviews (docs/design.md EVT-47): the frontend's address set, so a notice
@@ -54,7 +54,7 @@ abstract class SessionReviewsTestCase extends AttendanceTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
     }
 
     /**

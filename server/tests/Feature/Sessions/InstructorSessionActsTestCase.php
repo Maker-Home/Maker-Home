@@ -20,7 +20,6 @@ use App\Services\Notifications\MessageTransports;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use App\Support\Sessions\SessionMessageTold;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -29,6 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
@@ -60,7 +60,7 @@ abstract class InstructorSessionActsTestCase extends AttendanceTestCase
     {
         parent::setUp();
         $this->useLocalStorageRoot();
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org');
+        $this->app->make(MarkedFrontends::class)->onFile('https://members.example.org');
         $this->outbox = new TransportOutbox;
         $this->swap(TransportOutbox::class, $this->outbox);
         $email = $this->folders->place([...RecordingTransport::placedWith(['carriesEmail']), 'abilities' => ['carriesEmail'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);

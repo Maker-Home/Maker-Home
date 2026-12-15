@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\SessionWaitlistEntry;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
-use App\Support\System\SystemSettings;
 
 /**
  * The single-purpose link of a place on a session's waitlist (docs/design.md EVT-31, SEC-32): it reads that
@@ -28,22 +27,22 @@ final readonly class WaitlistLinks
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  WaitlistReader  $reader  The places.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private WaitlistReader $reader,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
-     * The address of the link of a place, made now; null where no frontend's address is set.
+     * The address of the link of a place, made now; null where no first-party frontend is registered.
      *
      * @param  SessionWaitlistEntry  $entry  The place.
      */
     public function link(SessionWaitlistEntry $entry): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         if ($frontend === '') {
             return null;
         }

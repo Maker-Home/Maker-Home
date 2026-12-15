@@ -30,7 +30,6 @@ use App\Support\Notifications\TransportDestination;
 use App\Support\Programs\ProgramChange;
 use App\Support\Refusal;
 use App\Support\Sessions\CategoryDetails;
-use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -38,6 +37,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Sessions\SessionsTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\ScriptedSessionPublisher;
 use Tests\Support\Integrations\TestPluginFolders;
@@ -45,7 +45,7 @@ use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The base of the session listings part's tests, on the events part's base: the frontend's address set, a
+ * The base of the session listings part's tests, on the events part's base: a first-party frontend registered, a
  * category for each session, and plugin folders of each test's own, read alone, so no other test's place is a
  * place here. A publisher is the scripted one, which keeps each call it was asked and each listing it was
  * handed in the script; a message transport is the recording one, with a destination set on the three
@@ -69,7 +69,7 @@ abstract class SessionListingsTestCase extends SessionsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $this->script = new PluginScript;
         $this->swap(PluginScript::class, $this->script);
         $this->outbox = new TransportOutbox;

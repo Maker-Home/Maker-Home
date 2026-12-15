@@ -27,6 +27,7 @@ use App\Services\Areas\AreaRequirements;
 use App\Services\Audit\WorkingStore;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Memberships\MembershipDays;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Access\AccessSettings;
 use App\Support\Agreements\AgreementReaders;
 use App\Support\Areas\AreaChain;
@@ -97,7 +98,8 @@ final readonly class ImportedMembersAsked
      * @param  GuardianshipRepository  $guardianships  The guardians on record.
      * @param  Notifier  $notifier  Sends each notice.
      * @param  WorkingStore  $store  The notices sent.
-     * @param  SettingsReader  $settings  Whether asking is on, the spacing and the count, the organization's name, the frontend's address and the doors' day.
+     * @param  SettingsReader  $settings  Whether asking is on, the spacing and the count, the organization's name and the doors' day.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  MembershipDays  $days  The time now and the organization's today.
      * @param  LoggerInterface  $log  The log.
      * @param  AskedAgreements  $asked  Whom each agreement listed is asked of, read once for a run.
@@ -116,6 +118,7 @@ final readonly class ImportedMembersAsked
         private Notifier $notifier,
         private WorkingStore $store,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private MembershipDays $days,
         private LoggerInterface $log,
         private AskedAgreements $asked,
@@ -404,6 +407,6 @@ final readonly class ImportedMembersAsked
      */
     private function link(string $path): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').$path;
+        return ($this->frontendHome->origin() ?? '').$path;
     }
 }

@@ -6,7 +6,6 @@ namespace App\Services\Registrations;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\GuardianshipRepository;
-use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageSource;
@@ -17,11 +16,11 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionInstructors;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
-use App\Support\System\SystemSettings;
 
 /**
  * The notices of a message about a registration (docs/design.md EVT-46, NTF-3): a message from the
@@ -65,7 +64,7 @@ final readonly class RegistrationMessageNotices
      * @param  SessionInstructors  $instructors  Who is named on the class now.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  RegistrationLinks  $links  The link that manages a registration a purchase made.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private Notifier $notifier,
@@ -74,7 +73,7 @@ final readonly class RegistrationMessageNotices
         private SessionInstructors $instructors,
         private GuardianshipRepository $guardianships,
         private RegistrationLinks $links,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -176,14 +175,14 @@ final readonly class RegistrationMessageNotices
     }
 
     /**
-     * A page of the frontend by its path; empty while no frontend's address is set, so no notice carries a
+     * A page of the frontend by its path; empty while no first-party frontend is registered, so no notice carries a
      * link that opens nothing (SLK-8).
      *
      * @param  string  $path  The page's path.
      */
     private function link(string $path): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
 
         return $frontend === '' ? '' : $frontend.$path;
     }

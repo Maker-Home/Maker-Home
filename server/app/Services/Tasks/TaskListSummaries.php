@@ -15,6 +15,7 @@ use App\Enums\Notifications\Timing;
 use App\Enums\Tasks\PostingMode;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -59,8 +60,9 @@ use Psr\Log\LoggerInterface;
  * connection, which goes when the run ends or its process dies.
  *
  * Each post ends with a link to the task list's page at the frontend (SLK-8): it carries no authority, so
- * whoever opens it signs in and acts under their own permission. It is the frontend's address, a setting,
- * and the reference frontend's path to the task list; while no address is set the post carries no link.
+ * whoever opens it signs in and acts under their own permission. It is the first-party frontend's origin
+ * and the reference frontend's path to the task list; while no first-party frontend is registered the
+ * post carries no link.
  */
 final readonly class TaskListSummaries
 {
@@ -92,7 +94,8 @@ final readonly class TaskListSummaries
      * @param  TaskListSettings  $settings  The task lists and where each posts.
      * @param  Tasks  $items  Counts each task list's tasks.
      * @param  Notifier  $notifier  Sends the posts.
-     * @param  SettingsReader  $readSettings  The organization's time zone and the frontend's address.
+     * @param  SettingsReader  $readSettings  The organization's time zone.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  Says a post waits.
      * @param  MessageRecords  $messages  Which posts were made, and whether each waits.
@@ -104,6 +107,7 @@ final readonly class TaskListSummaries
         private Tasks $items,
         private Notifier $notifier,
         private SettingsReader $readSettings,
+        private FrontendHome $frontendHome,
         private ClockInterface $clock,
         private LoggerInterface $log,
         private MessageRecords $messages,
@@ -408,13 +412,13 @@ final readonly class TaskListSummaries
     }
 
     /**
-     * The link to a task list's page at the frontend; empty while the frontend's address is not set.
+     * The link to a task list's page at the frontend; empty while no first-party frontend is registered.
      *
      * @param  TaskListKey  $key  The task list.
      */
     public function link(TaskListKey $key): string
     {
-        $url = rtrim($this->readSettings->text(SystemSettings::FRONTEND_URL), '/');
+        $url = $this->frontendHome->origin() ?? '';
 
         return $url === '' ? '' : $url.self::TASK_LIST_PAGE_PATH.$key->value;
     }

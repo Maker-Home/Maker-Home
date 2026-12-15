@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionRepository;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Refusal;
 use App\Support\Registrations\SessionPassText;
 use App\Support\SignIn\LinkSubject;
-use App\Support\System\SystemSettings;
 
 /**
  * The two single-purpose links of a registration (docs/design.md EVT-4, EVT-34, SEC-32): the link that
@@ -47,18 +46,18 @@ final readonly class RegistrationLinks
      * @param  SinglePurposeLinkRepository  $links  Issues the links.
      * @param  RegistrationReader  $reader  The registrations.
      * @param  SessionRepository  $sessions  Whether a session has ended.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private RegistrationReader $reader,
         private SessionRepository $sessions,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
-     * The address of a link that manages a registration, made now; null where no frontend's address is
-     * set, or the registration no longer stands.
+     * The address of a link that manages a registration, made now; null where no first-party frontend
+     * is registered, or the registration no longer stands.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -69,7 +68,7 @@ final readonly class RegistrationLinks
 
     /**
      * The address of a link that proves the address of a registration's confirmation, made now; null where
-     * no frontend's address is set, or the registration no longer stands.
+     * no first-party frontend is registered, or the registration no longer stands.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -81,14 +80,14 @@ final readonly class RegistrationLinks
     /**
      * The address of the page that shows a registration's session pass (docs/design.md EVT-33): the page's
      * path under the frontend's address, the session in its query, and the pass after `#`, which a browser
-     * sends to no server; null where no frontend's address is set.
+     * sends to no server; null where no first-party frontend is registered.
      *
      * @param  Registration  $registration  The registration the pass is for.
      * @param  SessionPassText  $pass  The pass, made in the worker that sends it.
      */
     public function passLink(Registration $registration, SessionPassText $pass): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         $sessionId = Session::query()->whereKey($registration->session_id)->value('public_id');
         if ($frontend === '' || ! is_string($sessionId)) {
             return null;
@@ -98,11 +97,11 @@ final readonly class RegistrationLinks
     }
 
     /**
-     * Whether the page of a session pass can be linked to: the frontend's address is set.
+     * Whether the page of a session pass can be linked to: a first-party frontend is registered.
      */
     public function passPageLinked(): bool
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/') !== '';
+        return $this->frontendHome->origin() !== null;
     }
 
     /**
@@ -168,7 +167,7 @@ final readonly class RegistrationLinks
      */
     private function link(SinglePurposeLinkType $type, Registration $registration, string $path): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         if ($frontend === '') {
             return null;
         }

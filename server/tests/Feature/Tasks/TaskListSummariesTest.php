@@ -18,7 +18,6 @@ use App\Support\Notifications\TransportDestination;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
-use App\Support\System\SystemSettings;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use App\Support\Tasks\TaskListPosting;
@@ -30,6 +29,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\StaticSettings;
 
 /**
@@ -109,7 +109,8 @@ final class TaskListSummariesTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::FRONTEND_URL => 'https://frontend.example.org']));
+        $this->swap(SettingsReader::class, new StaticSettings($values));
+        $this->app->make(MarkedFrontends::class)->onFile('https://frontend.example.org');
         $said = new class implements TaskListSummary
         {
             /** @var ?array<string, string> What it says; null for nothing. */
@@ -350,14 +351,14 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
     }
 
-    public function test_a_post_links_to_the_task_lists_page_at_the_frontend_once_its_address_is_set(): void
+    public function test_a_post_links_to_the_task_lists_page_at_the_frontend_once_one_is_registered(): void
     {
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $settings = new StaticSettings([...$values, SystemSettings::FRONTEND_URL => 'https://members.example.org/']);
-        $this->swap(SettingsReader::class, $settings);
+        $this->swap(SettingsReader::class, new StaticSettings($values));
+        $this->app->make(MarkedFrontends::class)->onFile('https://members.example.org/');
         $transport = $this->transport();
         $destination = 'placeholderChannel'.$this->ids->next()->value;
         $taskLists = $this->app->make(TaskListSettings::class);
@@ -371,7 +372,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->runJob();
 
         $this->assertMatchesRegularExpression('#^Guardian missing: \d+ waiting\. https://members\.example\.org/admin/taskLists/guardianMissing$#', $this->outbox->to($destination)[0]->text ?? '');
-        $settings->set(SystemSettings::FRONTEND_URL, '');
+        $this->app->make(MarkedFrontends::class)->noneOnFile();
         $this->assertSame('', $this->app->make(TaskListSummaries::class)->link(TaskListKey::GuardianMissing), 'No address, no link.');
     }
 

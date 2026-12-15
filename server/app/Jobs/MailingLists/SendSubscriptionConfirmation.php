@@ -72,7 +72,7 @@ final class SendSubscriptionConfirmation extends QueuedJob
         $request = $subscriptions->request($list, $address);
         $link = $links->confirmLink($request);
         if ($link === null) {
-            $log->warning('No sign-up email sent: no frontend address is set for the link to open', ['mailingListId' => $list->public_id]);
+            $log->warning('No sign-up email sent: no first-party frontend is registered for the link to open', ['mailingListId' => $list->public_id]);
 
             return;
         }

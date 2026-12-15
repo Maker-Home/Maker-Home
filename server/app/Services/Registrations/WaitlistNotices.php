@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -13,11 +12,11 @@ use App\Enums\Notifications\Timing;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionDays;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
-use App\Support\System\SystemSettings;
 
 /**
  * The five notices of a place on a session's waitlist (docs/design.md EVT-31, MSG-2): joining, from an
@@ -67,7 +66,7 @@ final readonly class WaitlistNotices
      * @param  WaitlistLinks  $links  Makes the link.
      * @param  RegistrationNotices  $registrationNotices  The session's facts, as every notice of a registration says them.
      * @param  SessionDays  $days  The organization's time of a moment.
-     * @param  SettingsReader  $settings  The frontend's address, for the link to a session's page.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private Notifier $notifier,
@@ -75,7 +74,7 @@ final readonly class WaitlistNotices
         private WaitlistLinks $links,
         private RegistrationNotices $registrationNotices,
         private SessionDays $days,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -102,7 +101,7 @@ final readonly class WaitlistNotices
      * @param  ?string  $cause  The moment the offer it is about runs out, or the moment the place was told of
      *                          the seat that opened; null for the joining.
      * @return bool Whether it was handed to the notifier: false for a place gone or ended, an offer no longer
-     *              live, an opening the place is no longer told of, or no frontend's address for its link.
+     *              live, an opening the place is no longer told of, or no first-party frontend for its link.
      *
      * @throws \LogicException For a key that is not one of the five.
      */
@@ -128,7 +127,7 @@ final readonly class WaitlistNotices
         $parameters = ['event' => $details['event'], 'when' => $details['when'], 'until' => $until, 'terms' => $entry->offer_shared ? 'It goes to the first person on the waitlist who takes it.' : "It is held for you until {$until}."];
         $secrets = [];
         if ($key === self::OPENED) {
-            $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+            $frontend = $this->frontendHome->origin() ?? '';
             if ($frontend === '') {
                 return false;
             }

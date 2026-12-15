@@ -14,7 +14,7 @@ use Psr\Log\LoggerInterface;
  * and a member's seat has none, since a member shows their badge (D303).
  *
  * Each pass is issued here, in the worker that sends the message, and its text goes into the sentence and
- * nowhere else: the sentence is a secret value of its notice. Where no frontend's address is set, no link
+ * nowhere else: the sentence is a secret value of its notice. Where no first-party frontend is registered, no link
  * can be made, so no pass is issued and the sentence is empty.
  */
 final readonly class SessionPassSentences
@@ -31,7 +31,7 @@ final readonly class SessionPassSentences
     /**
      * @param  SessionPasses  $passes  Issues each pass.
      * @param  RegistrationLinks  $links  The link of the page that shows it.
-     * @param  LoggerInterface  $log  Notes a pass not issued for want of a frontend's address.
+     * @param  LoggerInterface  $log  Notes a pass not issued for want of a first-party frontend.
      */
     public function __construct(
         private SessionPasses $passes,
@@ -52,7 +52,7 @@ final readonly class SessionPassSentences
             return '';
         }
         if (! $this->links->passPageLinked()) {
-            $this->log->warning('No session pass issued: no frontend address is set for its link to open', ['registrationId' => array_values($given)[0]->public_id]);
+            $this->log->warning('No session pass issued: no first-party frontend is registered for its link to open', ['registrationId' => array_values($given)[0]->public_id]);
 
             return '';
         }

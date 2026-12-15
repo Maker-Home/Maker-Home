@@ -285,8 +285,6 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, '');
         $send($this->broadcasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['organizationPostalAddress']]]);
-        $this->settings->set(SystemSettings::FRONTEND_URL, '');
-        $send($this->broadcasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['frontendUrl']]]);
         $this->assertSame($ordered, DB::table('broadcasts')->whereNotNull('send_at')->count(), 'No send was set.');
     }
 

@@ -22,12 +22,12 @@ use App\Models\Sessions\Session;
 use App\Services\Checkouts\CheckoutOutcomes;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Sessions\PricingLevelInput;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\CheckoutGuard\GuardWindows;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\Integrations\FakePaymentPlugin;
 use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\Purchases\ShownPurchaseTotal;
@@ -55,7 +55,7 @@ abstract class SessionPurchasesTestCase extends RegistrationsTestCase
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Checkout, function (Charge $charge): void {
             $this->app->make(CheckoutOutcomes::class)->charged($charge);
         });
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
     }
 
     /**

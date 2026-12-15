@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\TeachingOffers;
 
-use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Models\Programs\Program;
 use App\Models\Sessions\Session;
 use App\Services\Demand\Demand;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRules;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Hooks\HookAnnouncement;
-use App\Support\System\SystemSettings;
 
 /**
  * What a notice of a teacher being needed says (docs/design.md EVT-18, SLK-5, SLK-8, SLK-9): the program's
@@ -50,14 +49,14 @@ final readonly class TeacherNeededValues
      * @param  Demand  $demand  How many people want the program.
      * @param  SessionRules  $rules  The session's title.
      * @param  SessionDays  $days  The organization's time of a moment.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private TeacherNeeds $needs,
         private Demand $demand,
         private SessionRules $rules,
         private SessionDays $days,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -98,11 +97,11 @@ final readonly class TeacherNeededValues
     }
 
     /**
-     * The address of the Teaching page; empty while the frontend's address is not set.
+     * The address of the Teaching page; empty while no first-party frontend is registered.
      */
     private function link(): string
     {
-        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $url = $this->frontendHome->origin() ?? '';
 
         return $url === '' ? '' : $url.self::BOARD_PATH;
     }

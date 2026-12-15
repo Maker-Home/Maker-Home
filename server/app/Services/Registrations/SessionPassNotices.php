@@ -159,7 +159,7 @@ final readonly class SessionPassNotices
             return false;
         }
         if (! $this->links->passPageLinked()) {
-            $this->log->warning('No new session pass sent: no frontend address is set for its link to open', ['registrationId' => $registration->public_id]);
+            $this->log->warning('No new session pass sent: no first-party frontend is registered for its link to open', ['registrationId' => $registration->public_id]);
 
             return false;
         }

@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
-use App\Contracts\SettingsReader;
 use App\Models\Programs\Program;
 use App\Services\Programs\Programs;
 use App\Services\Purchases\PurchasePlacing;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\SessionPurchases;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Refusal;
 use App\Support\Registrations\SessionPurchaseAsk;
 use App\Support\Sessions\ProgramDetails;
-use App\Support\System\SystemSettings;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -43,7 +42,7 @@ final readonly class NonmemberRegisterScreensFixture
      * @param  PurchasePlacing  $placing  Completes it with nothing to pay.
      * @param  RegistrationReader  $registrations  The registration it made.
      * @param  RegistrationLinks  $links  The two links, as the confirmation's worker makes them.
-     * @param  SettingsReader  $settings  The frontend's address, which each link opens.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  RandomSource  $random  The tail of the address typed.
      * @param  ClockInterface  $clock  Now, from which the session is placed.
      */
@@ -57,7 +56,7 @@ final readonly class NonmemberRegisterScreensFixture
         private PurchasePlacing $placing,
         private RegistrationReader $registrations,
         private RegistrationLinks $links,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private RandomSource $random,
         private ClockInterface $clock,
     ) {}
@@ -69,7 +68,7 @@ final readonly class NonmemberRegisterScreensFixture
      *
      * @return array{registrationId: string, manage: string, confirm: string}
      *
-     * @throws \LogicException When a part refuses what is made, or no frontend's address is set.
+     * @throws \LogicException When a part refuses what is made, or no first-party frontend is registered.
      */
     public function confirmationLinks(): array
     {
@@ -99,11 +98,11 @@ final readonly class NonmemberRegisterScreensFixture
      *
      * @param  ?string  $link  The link's whole address; null where none was made.
      *
-     * @throws \LogicException Where no link was made, as where no frontend's address is set.
+     * @throws \LogicException Where no link was made, as where no first-party frontend is registered.
      */
     private function path(?string $link): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
+        $frontend = $this->frontendHome->origin() ?? '';
         if ($link === null || $frontend === '' || ! str_starts_with($link, $frontend)) {
             throw new \LogicException('No link was made: the frontend\'s address is not set.');
         }

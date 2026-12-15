@@ -48,6 +48,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\Agreements\TestAgreements;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
@@ -94,7 +95,7 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
         $this->settings->set(SystemSettings::ORGANIZATION_NAME, 'Sample Space');
         $this->notifier = new RecordingNotifier;
         $this->swap(Notifier::class, $this->notifier);

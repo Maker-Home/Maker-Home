@@ -5,17 +5,16 @@ declare(strict_types=1);
 namespace App\Services\InstructorApplications;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
 use App\Services\Notifications\NoticeValues;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\System\SystemSettings;
 
 /**
  * Who is told that their instructor application was accepted or declined (docs/design.md EVT-41, NTF-1):
@@ -40,12 +39,12 @@ final readonly class PersonOfInstructorApplication implements NotificationReceiv
 
     /**
      * @param  InstructorApplicationReader  $reader  The application.
-     * @param  SettingsReader  $settings  The frontend's address.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      */
     public function __construct(
         private InstructorApplicationReader $reader,
-        private SettingsReader $settings,
+        private FrontendHome $frontendHome,
         private NoticeValues $values,
     ) {}
 
@@ -73,7 +72,7 @@ final readonly class PersonOfInstructorApplication implements NotificationReceiv
         }
         $values = [self::PROGRAM => $program->name];
         if ($end === InstructorApplicationEnd::Accepted) {
-            $values[self::LINK] = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::TEACHING_PATH;
+            $values[self::LINK] = ($this->frontendHome->origin() ?? '').self::TEACHING_PATH;
         } else {
             $values[self::REASON] = (string) $application->end_reason;
         }

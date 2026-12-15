@@ -29,9 +29,9 @@ use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\MembershipDetails;
 use App\Support\Referrals\ReferralSettings;
-use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * Settling referrals and giving their rewards (docs/design.md REF-3, REF-4, PAY-41, PAY-73, NTF-3, P6, P7):
@@ -274,7 +274,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
 
     public function test_the_notice_is_sent_once_while_enabled_never_while_not_and_never_names_the_person_referred(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://frontend.example.org');
+        $this->app->make(MarkedFrontends::class)->onFile('https://frontend.example.org');
         $this->settings->set(ReferralSettings::REWARD_NOTICES_ENABLED, true);
         $referrer = $this->referrer();
         $told = $this->referralOf($referrer);

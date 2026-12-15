@@ -14,11 +14,11 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\NoShows\NoShowAppealLinks;
 use App\Services\NoShows\NoShowNotices;
-use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * The base of the tests of appeals of no-shows (docs/design.md EVT-22): the frontend's address set, so a
@@ -38,7 +38,7 @@ abstract class NoShowAppealsTestCase extends RegistrationBlocksTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
+        $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
     }
 
     /**

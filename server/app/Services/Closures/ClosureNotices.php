@@ -16,6 +16,7 @@ use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRules;
+use App\Services\SignInPages\FrontendHome;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -68,7 +69,8 @@ final readonly class ClosureNotices
      * @param  SessionInstructors  $instructors  Who teaches each class.
      * @param  SessionRules  $rules  The session's title.
      * @param  SessionDays  $days  The organization's time of a moment.
-     * @param  SettingsReader  $settings  The organization's name and the frontend's address.
+     * @param  SettingsReader  $settings  The organization's name.
+     * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      */
     public function __construct(
         private Notifier $notifier,
@@ -76,6 +78,7 @@ final readonly class ClosureNotices
         private SessionRules $rules,
         private SessionDays $days,
         private SettingsReader $settings,
+        private FrontendHome $frontendHome,
     ) {}
 
     /**
@@ -143,7 +146,7 @@ final readonly class ClosureNotices
             'class' => $this->rules->one($session)->title,
             'day' => $this->days->local($session->starts_at)->format(self::DAY_WORDS),
             'reason' => $closure->reason,
-            'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::CLASS_PATH.$session->public_id,
+            'link' => ($this->frontendHome->origin() ?? '').self::CLASS_PATH.$session->public_id,
             ...$this->period($closure),
         ];
         foreach ($people as $person) {
